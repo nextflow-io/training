@@ -9,12 +9,11 @@
   "preview_urls": false,
   "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "nextflow-training-docs" }],
   // My courses progress for logged-in learners. Schema in worker/migrations/.
-  // TODO(redesign): the real database_id, once the database exists.
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "nextflow-training",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "11622456-5cd3-43ab-8490-92dc2fd33d48",
       "migrations_dir": "worker/migrations",
     },
   ],
