@@ -17,6 +17,14 @@ ROLES = {
     "channel": ("#76d2c8", "#018178", INK),
     "item": ("#ffffff", "#018178", INK),  # a value (not a file) inside a channel
 }
+# project structure (code files and folders), kept neutral so it never reads as pipeline data
+CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
+ROLES.update({
+    "codefile": (CODE_FILL, CODE_STROKE, INK),  # page with a folded corner
+    "codedir": ("#f1f3f5", CODE_STROKE, INK),  # folder with a tab
+    "codecard": ("#ffffff", CODE_STROKE, INK),  # a file shown as a small editor window (body)
+    "codebar": (CODE_BAR, CODE_STROKE, INK),  # ...and its title bar
+})
 # fills used by the old Excalidraw diagrams, mapped to roles by the converter
 LEGACY_FILLS = {
     "#ffec99": "process",
@@ -96,6 +104,17 @@ BASE_TEXT = _s(html=0, whiteSpace="nowrap")
 def vertex_style(role, size=None, code=False):
     """code=True: a caption that names a code object (sayHello.out) is set in the code font."""
     """draw.io style string for a vertex of the given role."""
+    if role in ("codefile", "codedir", "codecard", "codebar"):
+        fill, stroke, text = ROLES[role]
+        base = _s(fillColor=fill, strokeColor=stroke, strokeWidth=W_BOX, fontFamily=CODE_FONT,
+                  fontSize=size or SIZE_ITEM, fontColor=text) + BASE_TEXT
+        if role == "codefile":
+            return "shape=note;size=18;" + base
+        if role == "codedir":
+            return "shape=folder;tabWidth=70;tabHeight=14;tabPosition=left;" + base
+        if role == "codecard":
+            return "rounded=1;absoluteArcSize=1;arcSize=12;container=1;collapsible=0;recursiveResize=0;" + base
+        return "align=left;spacingLeft=12;fontStyle=1;" + base
     if role in ROLES:
         fill, stroke, text = ROLES[role]
         arc = ARC_CHANNEL if role == "channel" else ARC_BOX
