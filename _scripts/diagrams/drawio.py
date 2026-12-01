@@ -209,6 +209,19 @@ class Diagram:
                     if st.get(side, "1") != "0":
                         o.append(f'<line x1="{num(ax)}" y1="{num(ay)}" x2="{num(bx)}" y2="{num(by)}" '
                                  f'stroke="{st.get("strokeColor", INK)}" stroke-width="{st.get("strokeWidth", 1)}"/>')
+            elif st.get("shape") in ("note", "folder"):
+                fill, stroke, sw = st.get("fillColor", "none"), st.get("strokeColor", INK), st.get("strokeWidth", 1)
+                if st["shape"] == "note":  # page with a folded top-right corner
+                    k = float(st.get("size", 18))
+                    pts = [(x, y), (x + w - k, y), (x + w, y + k), (x + w, y + h), (x, y + h)]
+                    fold = f'<path d="M{num(x + w - k)} {num(y)} L{num(x + w - k)} {num(y + k)} L{num(x + w)} {num(y + k)}" ' \
+                           f'fill="none" stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>'
+                else:  # folder with a tab on the top left
+                    tw, th = float(st.get("tabWidth", 60)), float(st.get("tabHeight", 14))
+                    pts = [(x, y + h), (x, y), (x + tw, y), (x + tw + th, y + th), (x + w, y + th), (x + w, y + h)]
+                    fold = ""
+                o.append('<path d="M' + " L".join(f"{num(a)} {num(b)}" for a, b in pts) + f' Z" fill="{fill}" '
+                         f'stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>' + fold)
             elif st.get("shape") == "singleArrow":
                 aw, asz = float(st.get("arrowWidth", 0.3)), float(st.get("arrowSize", 0.2))
                 cy, half, hx = y + h / 2, aw * h / 2, x + w - asz * w
