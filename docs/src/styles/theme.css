@@ -200,7 +200,6 @@
   border-color: var(--nf-link);
   color: var(--nf-ink);
 }
-.nf-link-u,
 .nf-email-login {
   display: block;
   margin-top: 8px;
@@ -211,6 +210,7 @@
 .nf-email-login:hover {
   color: var(--nf-ink);
 }
+.nf-link-u,
 .nf-text-btn {
   color: var(--nf-ink);
   font-weight: 500;

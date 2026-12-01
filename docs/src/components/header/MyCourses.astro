@@ -110,12 +110,6 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
         this.setOpen(false);
         this.btn.focus();
         announce(this.t('loggedOut'));
-      } else if (act === 'change') {
-        const tabs = document.getElementById('goals');
-        if (!tabs) return;
-        e.preventDefault();
-        this.setOpen(false);
-        tabs.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
       }
     }
 
@@ -236,7 +230,7 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
           ? `<p class="mc-hidden">${icon('eyeOff', 16)}<span>${t('hiddenNote', { n: hidden, link: `<a href="${esc(home)}progress/">${esc(t('progressPage'))}</a>` })}</span></p>`
           : '';
       const foot =
-        `<div class="mc-foot"><span class="mc-foot-links"><a class="nf-text-btn" href="${esc(home)}#goals" data-act="change">${esc(t('change'))}</a>` +
+        `<div class="mc-foot"><span class="mc-foot-links">` +
         `<a class="nf-text-btn" href="${esc(home)}progress/">${esc(t('allProgress'))}</a></span>` +
         (user ? `<button type="button" class="nf-text-btn" data-act="logout">${esc(t('logout'))}</button>` : '') +
         `</div>`;

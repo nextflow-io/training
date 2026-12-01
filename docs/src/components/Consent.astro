@@ -1,26 +1,12 @@
 ---
-import EditLink from 'virtual:starlight/components/EditLink';
 import Default from 'starlight-quiz/overrides/Footer.astro';
 
 const { t } = Astro.locals;
-const llmsTxt = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}llms.txt`;
 ---
 
 <Default>
   <slot />
 </Default>
-
-{/* The edit link moves below the pagination, next to the licence line. */}
-<div class="site-footer">
-  <EditLink />
-  <p>
-    <span>{t('nf.footer.content', { year: new Date().getFullYear() })}</span>
-    <a href={llmsTxt}>llms.txt</a>
-    <button type="button" id="consent-open">
-      Cookie settings
-    </button>
-  </p>
-</div>
 
 {/* A manual popover, not a modal: it sits above the page without blocking it or taking focus. */}
 {/* It stays at the end of the tab order, after all the page content. */}
@@ -137,49 +123,6 @@ const llmsTxt = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}llms.txt`;
   :global(footer > .meta) {
     display: none;
   }
-  .site-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem 2rem;
-    margin-top: 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--nf-line);
-    font-size: 13px;
-    color: var(--nf-muted);
-  }
-  .site-footer p {
-    margin: 0;
-  }
-  .site-footer p {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-  }
-  .site-footer svg {
-    width: 1em;
-    height: 1em;
-    margin-inline-end: 0.25em;
-    vertical-align: -0.125em;
-  }
-  .site-footer a,
-  #consent-open {
-    color: inherit;
-  }
-  .site-footer a:hover,
-  #consent-open:hover {
-    color: var(--sl-color-white);
-  }
-  #consent-open {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
   #consent {
     position: fixed;
     inset: auto 16px 16px auto;

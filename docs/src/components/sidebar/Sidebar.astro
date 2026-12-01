@@ -199,10 +199,14 @@ const allCoursesHref = `${prefix}courses/`;
       </div>
     </div>
     <a href={allCoursesHref} aria-current={slug === 'courses' ? 'page' : undefined}>
-      <Fragment set:html={icon('list')} />
+      <Fragment set:html={icon('clipboard')} />
       {t('nf.home.allCourses')}
     </a>
-    <details open={inSetup || !current}>
+    <a href={`${prefix}progress/`} aria-current={slug === 'progress' ? 'page' : undefined}>
+      <Fragment set:html={icon('checkSquare')} />
+      {t('nf.progress.title')}
+    </a>
+    <details open={inSetup}>
       <summary>
         <Fragment set:html={icon('help')} />
         {t('nf.sb.setupHelp')}

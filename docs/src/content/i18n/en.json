@@ -37,7 +37,6 @@
   "nf.mc.empty": "Nothing here yet. Pick a goal on this page and add courses to your route.",
   "nf.mc.emptyOther": "Nothing here yet. Pick a goal on the {{link}} and add courses to your route.",
   "nf.mc.homepage": "homepage",
-  "nf.mc.change": "Change courses",
   "nf.mc.allProgress": "All progress",
   "nf.mc.logout": "Log out",
   "nf.mc.toast": "{{title}} added to My courses",

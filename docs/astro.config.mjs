@@ -68,6 +68,7 @@ export default defineConfig({
         PageTitle: './src/components/course/PageTitle.astro',
         Sidebar: './src/components/sidebar/Sidebar.astro',
         Footer: './src/components/Consent.astro',
+        PageFrame: './src/components/PageFrame.astro',
       },
       plugins: [
         codeblocks({
