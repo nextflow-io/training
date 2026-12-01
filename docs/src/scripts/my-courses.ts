@@ -33,7 +33,12 @@ const PUSH_DELAY = 1000;
 export const loginEnabled = import.meta.env?.PUBLIC_LOGIN === 'true';
 
 export function loginHref() {
-  return `/api/auth/login?return=${encodeURIComponent(location.pathname + location.search)}`;
+  return `/api/auth/login/?return=${encodeURIComponent(location.pathname + location.search)}`;
+}
+
+/** The alternative to a Seqera login: kept low-key, so most people use Seqera. `home` is the base and locale. */
+export function emailLoginHref(home: string) {
+  return `${home}sign-in/?return=${encodeURIComponent(location.pathname + location.search)}`;
 }
 
 export const localBackend: Backend = {
@@ -58,13 +63,13 @@ export const localBackend: Backend = {
 
 export const accountRemote: Remote = {
   async load() {
-    const res = await fetch('/api/progress', { credentials: 'same-origin' });
+    const res = await fetch('/api/progress/', { credentials: 'same-origin' });
     if (res.status === 401) return null;
     if (!res.ok) throw new Error(`GET /api/progress: ${res.status}`);
     return res.json();
   },
   async save(state) {
-    const res = await fetch('/api/progress', {
+    const res = await fetch('/api/progress/', {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
@@ -76,7 +81,7 @@ export const accountRemote: Remote = {
     return true;
   },
   logout() {
-    location.assign(`/api/auth/logout?return=${encodeURIComponent(location.pathname + location.search)}`);
+    location.assign(`/api/auth/logout/?return=${encodeURIComponent(location.pathname + location.search)}`);
   },
 };
 

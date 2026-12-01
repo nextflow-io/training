@@ -19,7 +19,7 @@ const all = Astro.locals.t.all();
 const strings = { ...uiStrings(all, 'nf.mc.'), ...uiStrings(all, 'nf.progress.') };
 ---
 
-<nf-all-progress class="progress not-content" data-t={JSON.stringify(strings)}>
+<nf-all-progress class="progress not-content" data-t={JSON.stringify(strings)} data-home={prefix}>
   <div class="note"></div>
   <p class="empty" hidden>
     <Fragment
@@ -70,7 +70,7 @@ const strings = { ...uiStrings(all, 'nf.mc.'), ...uiStrings(all, 'nf.progress.')
 
 <script>
   import { icon } from '../../icons.mjs';
-  import { loginEnabled, loginHref, myCourses } from '../../scripts/my-courses';
+  import { emailLoginHref, loginEnabled, loginHref, myCourses } from '../../scripts/my-courses';
   import { courseRing, esc, strings } from '../../scripts/ui';
 
   class AllProgress extends HTMLElement {
@@ -113,7 +113,10 @@ const strings = { ...uiStrings(all, 'nf.mc.'), ...uiStrings(all, 'nf.progress.')
         }
       }
       this.querySelector<HTMLElement>('.empty')!.hidden = any;
-      const login = loginEnabled ? `<a class="nf-btn" href="${esc(loginHref())}">${esc(t('login'))}</a>` : '';
+      const login = loginEnabled
+        ? `<a class="nf-btn" href="${esc(loginHref())}">${esc(t('login'))}</a>` +
+          `<a class="nf-email-login" href="${esc(emailLoginHref(this.dataset.home!))}">${esc(t('loginEmail'))}</a>`
+        : '';
       this.querySelector('.note')!.innerHTML = store.user
         ? `<p class="mc-sync">${icon('cloudCheck', 16)}${esc(t('synced'))}</p>`
         : any

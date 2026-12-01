@@ -201,6 +201,16 @@
   color: var(--nf-ink);
 }
 .nf-link-u,
+.nf-email-login {
+  display: block;
+  margin-top: 8px;
+  text-align: center;
+  color: var(--nf-muted);
+  font-size: 0.8125rem;
+}
+.nf-email-login:hover {
+  color: var(--nf-ink);
+}
 .nf-text-btn {
   color: var(--nf-ink);
   font-weight: 500;

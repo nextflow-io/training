@@ -195,7 +195,7 @@ const allCoursesHref = `${prefix}courses/`;
       <p class="saved" data-ref="saved" hidden>
         <Fragment set:html={icon('check', 16, 2.5)} />
         <span data-ref="saved-text">{t('nf.home.savedLocal')}</span>
-        <a class="nf-text-btn" data-ref="login" href="/api/auth/login" hidden>
+        <a class="nf-text-btn" data-ref="login" href="/api/auth/login/" hidden>
           {t('nf.home.login')}
         </a>
         <button type="button" class="nf-text-btn" data-ref="reset">

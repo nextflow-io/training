@@ -62,6 +62,8 @@ npm run dev                        # terminal 1: the Worker on port 8790
 cd .. && PUBLIC_LOGIN=true npm run dev   # terminal 2: astro dev, sending /api to the Worker
 ```
 
+Email sign-in works locally too: instead of sending the email, the Worker saves it under `docs/.wrangler/tmp/email/`, and its terminal prints the file paths.
+
 To check a change the way CI does, run a full build.
 It builds every language and runs the links validator, so it takes about 80 seconds and 6 GB of RAM:
 

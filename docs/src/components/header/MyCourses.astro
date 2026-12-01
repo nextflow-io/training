@@ -28,7 +28,7 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
 
 <script>
   import { icon } from '../../icons.mjs';
-  import { loginEnabled, loginHref, myCourses, type Change } from '../../scripts/my-courses';
+  import { emailLoginHref, loginEnabled, loginHref, myCourses, type Change } from '../../scripts/my-courses';
   import { announce, courseRing, esc, reducedMotion, ring, strings } from '../../scripts/ui';
 
   class MyCoursesMenu extends HTMLElement {
@@ -39,9 +39,13 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
     toast = this.querySelector<HTMLElement>('.mc-toast')!;
     toastTimer = 0;
     open = false;
+    /** Set by the Worker for a minute after signing in; shown once the account has loaded. */
+    welcome = document.cookie.split('; ').includes('nf_welcome=1');
 
     connectedCallback() {
+      if (this.welcome) document.cookie = 'nf_welcome=; Path=/; Max-Age=0';
       this.render();
+      this.greet();
       this.store.subscribe((c) => this.onChange(c));
       this.btn.addEventListener('click', () => {
         this.hideToast();
@@ -81,6 +85,7 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
         const acts = this.panel.querySelectorAll<HTMLElement>('.mc-act');
         (acts[Math.min(rowIndex, acts.length - 1)] ?? this.btn).focus();
       }
+      this.greet();
       if (c.type === 'add' && c.id) {
         const id = c.id;
         // After every listener has run: a follow-up change (marking a part done) re-renders the button.
@@ -128,13 +133,26 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
       el.classList.add('bump');
     }
 
+    greet() {
+      const user = this.store.user;
+      if (!this.welcome || !user) return;
+      this.welcome = false;
+      const text = this.t('loggedIn', { name: `<strong>${esc(user.name)}</strong>` });
+      this.flash(`<span>${text}</span>`);
+      announce(this.t('loggedIn', { name: user.name }));
+    }
+
     showToast(id: string) {
-      if (this.open) return;
       const title = this.store.get(id)?.title ?? '';
-      this.toast.innerHTML =
-        `<span class="mc-tick">${icon('check', 12, 3.5)}</span>` +
+      this.flash(
         `<span>${this.t('toast', { title: `<strong>${esc(title)}</strong>` })}</span>` +
-        `<button type="button" class="nf-text-btn" data-act="view">${esc(this.t('view'))}</button>`;
+          `<button type="button" class="nf-text-btn" data-act="view">${esc(this.t('view'))}</button>`,
+      );
+    }
+
+    flash(html: string) {
+      if (this.open) return;
+      this.toast.innerHTML = `<span class="mc-tick">${icon('check', 12, 3.5)}</span>${html}`;
       this.toast.hidden = false;
       this.toast.classList.remove('show');
       void this.toast.offsetWidth;
@@ -168,9 +186,12 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
       );
 
       const login = (label: string) =>
-        loginEnabled ? `<a class="nf-btn mc-login" href="${esc(loginHref())}">${esc(label)}</a>` : '';
+        loginEnabled
+          ? `<a class="nf-btn mc-login" href="${esc(loginHref())}">${esc(label)}</a>` +
+            `<a class="nf-email-login" href="${esc(emailLoginHref(this.dataset.home!))}">${esc(t('loginEmail'))}</a>`
+          : '';
       const head = user
-        ? `<div class="mc-head"><span class="mc-avatar mc-avatar-lg">${esc(user.initials)}</span><div class="mc-head-text"><span class="mc-title">${esc(user.name)}</span><span class="mc-sub">${esc(user.email)}</span></div></div>` +
+        ? `<div class="mc-head"><span class="mc-avatar mc-avatar-lg">${esc(user.initials)}</span><div class="mc-head-text"><span class="mc-title">${esc(user.name)}</span>${user.email !== user.name ? `<span class="mc-sub">${esc(user.email)}</span>` : ''}</div></div>` +
           `<p class="mc-sync">${icon('cloudCheck', 16)}${esc(t('synced'))}</p>`
         : `<div class="mc-head"><div class="mc-head-text"><span class="mc-title">${esc(t('label'))}</span><span class="mc-sub">${esc(t('subtitle'))}</span></div></div>` +
           // The "browser only" warning only matters once there is something to lose.
@@ -371,9 +392,11 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
     color: var(--nf-warn-ink);
     font-size: 13px;
     line-height: 1.45;
+    text-align: center;
   }
   .mc-warn p {
     display: flex;
+    justify-content: center;
     gap: 8px;
     margin: 0 0 10px;
   }

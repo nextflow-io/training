@@ -17,7 +17,15 @@
       "migrations_dir": "worker/migrations",
     },
   ],
-  // Seqera login, with Seqera Platform as the OIDC provider. OIDC_CLIENT_SECRET and AUTH_SECRET are Worker secrets.
-  // `npm run dev` in worker/ blanks the issuer, so local dev signs in a dev user instead.
-  "vars": { "OIDC_ISSUER": "https://cloud.seqera.io/api", "OIDC_CLIENT_ID": "nextflow_training" },
+  // Login with Seqera Platform as the OIDC provider, or with an emailed link. OIDC_CLIENT_SECRET and AUTH_SECRET
+  // are Worker secrets. `npm run dev` in worker/ blanks the issuer, so local dev signs in a dev user instead.
+  "vars": {
+    "OIDC_ISSUER": "https://cloud.seqera.io/api",
+    "OIDC_CLIENT_ID": "nextflow_training",
+    "EMAIL_FROM": "training@nextflow.io",
+  },
+  // The sender's domain must be onboarded to Cloudflare Email Sending, which needs its DNS in this account.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["training@nextflow.io"] }],
+  // Sign-in emails per visitor IP. Each address also gets at most 5 an hour (worker/src/api.ts).
+  "ratelimits": [{ "name": "EMAIL_LIMIT", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }],
 }

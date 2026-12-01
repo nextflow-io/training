@@ -1,5 +1,6 @@
-// Optional Seqera login (OIDC code flow with PKCE) and synced My courses progress.
+// Optional login (Seqera via OIDC code flow with PKCE, or an emailed link) and synced My courses progress.
 import { SignJWT, createRemoteJWKSet, jwtVerify } from 'jose';
+import { LINK_MINUTES, signInEmail } from './email';
 
 export interface ApiEnv {
   DB: D1Database;
@@ -7,17 +8,23 @@ export interface ApiEnv {
   OIDC_CLIENT_ID?: string;
   OIDC_CLIENT_SECRET?: string;
   AUTH_SECRET?: string;
+  EMAIL?: SendEmail;
+  EMAIL_FROM?: string;
+  EMAIL_LIMIT?: RateLimit;
 }
 
+/** `sub` is the account ID. */
 type User = { sub: string; name: string; email: string };
 
 const SESSION = 'nf_session';
 /** Readable by page scripts: tells them to sync, so logged-out visitors make no API calls. */
 const MARKER = 'nf_login';
 const OAUTH = 'nf_oauth';
+/** Read once by the My courses menu, which shows a "Logged in" toast. */
+const WELCOME = 'nf_welcome';
 const MAX_AGE = 60 * 60 * 24 * 30;
 const MAX_BODY = 32 * 1024;
-const DEV_USER: User = { sub: 'dev|learner', name: 'Dev Learner', email: 'dev@localhost' };
+const EMAILS_PER_HOUR = 5;
 
 export async function api(request: Request, env: ApiEnv): Promise<Response> {
   const url = new URL(request.url);
@@ -30,7 +37,10 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
   switch (route) {
     case 'GET /api/auth/login': {
       const back = returnPath(url.searchParams.get('return'));
-      if (dev) return signIn(url, DEV_USER, key, back);
+      if (dev) {
+        const id = await platformAccount(env.DB, 'dev|learner', 'dev@localhost');
+        return signIn(url, { sub: String(id), name: 'Dev Learner', email: 'dev@localhost' }, key, back);
+      }
       if (!env.OIDC_ISSUER || !env.OIDC_CLIENT_ID) return text('Login is not configured', 503);
       const oidc = await discover(env.OIDC_ISSUER);
       const state = random();
@@ -86,11 +96,13 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
           issuer: oidc.issuer,
           audience: env.OIDC_CLIENT_ID,
         });
-        if (!payload.sub) throw new Error('No sub');
         const str = (v: unknown) => (typeof v === 'string' ? v : '');
-        const email = str(payload.email);
-        const name = str(payload.name) || str(payload.preferred_username) || email || payload.sub;
-        user = { sub: payload.sub, name, email };
+        const email = normalEmail(str(payload.email));
+        if (!payload.sub || !email) throw new Error('No sub or email');
+        const name = str(payload.name) || str(payload.preferred_username) || email;
+        const id = await platformAccount(env.DB, payload.sub, email);
+        if (!id) return text('Login failed: this email address belongs to another Seqera account.', 409);
+        user = { sub: String(id), name, email };
       } catch {
         return text('Login failed', 401);
       }
@@ -99,8 +111,63 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
       return res;
     }
 
+    // The sign-in page is a site page (src/pages/[...lang]/sign-in.astro): these redirect back to it with the
+    // next step in the query string. Redirect targets are paths, as wrangler dev rewrites full URLs.
+    case 'POST /api/auth/email': {
+      if (request.headers.get('Origin') !== url.origin) return text('Forbidden', 403);
+      const form = await request.formData();
+      const back = returnPath(String(form.get('return') ?? ''));
+      const page = signInPage(form.get('page'));
+      const to = (q: Record<string, string>) => redirect(`${page}?${new URLSearchParams({ ...q, return: back })}`);
+      const email = normalEmail(String(form.get('email') ?? ''));
+      if (!email) return to({ error: 'invalid' });
+      const ip = request.headers.get('CF-Connecting-IP') ?? '';
+      if (env.EMAIL_LIMIT && !(await env.EMAIL_LIMIT.limit({ key: ip })).success) return to({ error: 'limit' });
+      const now = Date.now();
+      await env.DB.prepare('DELETE FROM login_tokens WHERE created_at < ?1')
+        .bind(now - 3600_000)
+        .run();
+      const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM login_tokens WHERE email = ?1')
+        .bind(email)
+        .first<number>('n');
+      // Over the limit, the page still says "sent", so it can't be used to probe or flood an inbox.
+      if ((recent ?? 0) < EMAILS_PER_HOUR) {
+        if (!env.EMAIL) return to({ error: 'config' });
+        const token = random();
+        await env.DB.prepare('INSERT INTO login_tokens (hash, email, back, created_at) VALUES (?1, ?2, ?3, ?4)')
+          .bind(await sha256(token), email, back, now)
+          .run();
+        // The link opens the sign-in page, whose script posts the token (see the page for why).
+        const link = `${url.origin}${page}?${new URLSearchParams({ token })}`;
+        try {
+          await env.EMAIL.send({
+            to: email,
+            from: { email: env.EMAIL_FROM ?? 'training@nextflow.io', name: 'Nextflow Training' },
+            ...signInEmail(link, email),
+          });
+        } catch (e) {
+          console.error('Email sign-in send failed', (e as { code?: string }).code, (e as Error).message);
+          return to({ error: 'send' });
+        }
+      }
+      return to({ sent: '1', email });
+    }
+
+    case 'POST /api/auth/email/verify': {
+      if (request.headers.get('Origin') !== url.origin) return text('Forbidden', 403);
+      const form = await request.formData();
+      const row = await env.DB.prepare(
+        'DELETE FROM login_tokens WHERE hash = ?1 AND created_at > ?2 RETURNING email, back',
+      )
+        .bind(await sha256(String(form.get('token') ?? '')), Date.now() - LINK_MINUTES * 60_000)
+        .first<{ email: string; back: string }>();
+      if (!row) return redirect(`${signInPage(form.get('page'))}?error=expired`);
+      const id = await emailAccount(env.DB, row.email);
+      return signIn(url, { sub: String(id), name: row.email, email: row.email }, key, returnPath(row.back));
+    }
+
     case 'GET /api/auth/logout': {
-      const res = redirect(new URL(returnPath(url.searchParams.get('return')), url).href);
+      const res = redirect(returnPath(url.searchParams.get('return')));
       res.headers.append('Set-Cookie', cookie(url, SESSION, '', 0, '/api'));
       res.headers.append('Set-Cookie', cookie(url, MARKER, '', 0, '/', false));
       return res;
@@ -109,10 +176,11 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
     case 'GET /api/progress': {
       const user = await session(request, key);
       if (!user) return loggedOut(url);
-      const state = await env.DB.prepare('SELECT state FROM progress WHERE sub = ?1')
+      const row = await env.DB.prepare('SELECT state FROM accounts WHERE id = ?1')
         .bind(user.sub)
-        .first<string>('state');
-      return json({ user, state: state ? JSON.parse(state) : null });
+        .first<{ state: string | null }>();
+      if (!row) return loggedOut(url);
+      return json({ user, state: row.state ? JSON.parse(row.state) : null });
     }
 
     case 'PUT /api/progress': {
@@ -128,16 +196,71 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
         state = JSON.parse(body);
       } catch {}
       if (!state || typeof state !== 'object' || Array.isArray(state)) return text('Expected a JSON object', 400);
-      await env.DB.prepare(
-        'INSERT INTO progress (sub, state, updated_at) VALUES (?1, ?2, ?3) ' +
-          'ON CONFLICT (sub) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at',
-      )
-        .bind(user.sub, body, new Date().toISOString())
+      const saved = await env.DB.prepare('UPDATE accounts SET state = ?1, updated_at = ?2 WHERE id = ?3')
+        .bind(body, new Date().toISOString(), user.sub)
         .run();
+      if (!saved.meta.changes) return loggedOut(url);
       return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
     }
   }
   return text('Not Found', 404);
+}
+
+/**
+ * The account for a Seqera user. Found by their Seqera ID first, so a changed email in Seqera keeps
+ * their progress; otherwise by email, which links an account made with an email link.
+ * Returns null if the email already belongs to a different Seqera user.
+ */
+export async function platformAccount(db: D1Database, sub: string, email: string): Promise<number | null> {
+  const linked = await db
+    .prepare('SELECT id, email FROM accounts WHERE platform_sub = ?1')
+    .bind(sub)
+    .first<{ id: number; email: string }>();
+  if (linked) {
+    // ponytail: if the new email already has its own account, the two stay separate; merge their states if that happens.
+    if (linked.email !== email) {
+      await db
+        .prepare(
+          'UPDATE accounts SET email = ?1 WHERE id = ?2 AND NOT EXISTS (SELECT 1 FROM accounts WHERE email = ?1)',
+        )
+        .bind(email, linked.id)
+        .run();
+    }
+    return linked.id;
+  }
+  return db
+    .prepare(
+      'INSERT INTO accounts (email, platform_sub, updated_at) VALUES (?1, ?2, ?3) ' +
+        'ON CONFLICT (email) DO UPDATE SET platform_sub = excluded.platform_sub WHERE accounts.platform_sub IS NULL ' +
+        'RETURNING id',
+    )
+    .bind(email, sub, new Date().toISOString())
+    .first<number>('id');
+}
+
+async function emailAccount(db: D1Database, email: string): Promise<number> {
+  const id = await db
+    .prepare(
+      'INSERT INTO accounts (email, updated_at) VALUES (?1, ?2) ON CONFLICT (email) DO UPDATE SET email = email RETURNING id',
+    )
+    .bind(email, new Date().toISOString())
+    .first<number>('id');
+  return id!;
+}
+
+export function normalEmail(value: string): string {
+  const email = value.trim().toLowerCase();
+  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : '';
+}
+
+/** The sign-in page the form was sent from, so local dev (no /latest/ base) and every version work. */
+function signInPage(value: unknown): string {
+  const page = typeof value === 'string' ? value : '';
+  return /^\/([\w.-]+\/)*sign-in\/$/.test(page) ? page : '/latest/sign-in/';
+}
+
+async function sha256(value: string): Promise<string> {
+  return base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 }
 
 /** Only paths on this site, so the login can't be used to send people elsewhere. */
@@ -153,9 +276,11 @@ async function signIn(url: URL, user: User, key: Uint8Array, back: string): Prom
     .setIssuedAt()
     .setExpirationTime(`${MAX_AGE}s`)
     .sign(key);
-  const res = redirect(new URL(back, url).href);
+  // A path, not a URL: wrangler dev rewrites absolute redirects to its own port.
+  const res = redirect(back);
   res.headers.append('Set-Cookie', cookie(url, SESSION, token, MAX_AGE, '/api'));
   res.headers.append('Set-Cookie', cookie(url, MARKER, '1', MAX_AGE, '/', false));
+  res.headers.append('Set-Cookie', cookie(url, WELCOME, '1', 60, '/', false));
   return res;
 }
 
