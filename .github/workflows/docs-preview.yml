@@ -9,7 +9,7 @@ name: Docs preview
 # wrangler config and never checks out or runs PR code. The artifact is only uploaded.
 #
 # Repository secrets:
-#   CLOUDFLARE_PREVIEW_API_TOKEN_TRAINING_REPO  "Workers Scripts: Edit", scoped to the preview Worker only
+#   CLOUDFLARE_PREVIEW_API_TOKEN_TRAINING_REPO  Account token: Workers Scripts Edit only
 #   CLOUDFLARE_ACCOUNT_ID_TRAINING_REPO
 # `wrangler preview` needs the Worker in docs/wrangler.preview.jsonc to exist: deploy it
 # once by hand first (any dist-preview/ contents will do).

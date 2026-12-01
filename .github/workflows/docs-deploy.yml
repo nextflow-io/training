@@ -8,8 +8,8 @@ name: Docs deploy
 # The Router Worker is deployed on pushes that change it.
 #
 # Repository secrets, named like seqeralabs/docs's:
-#   CLOUDFLARE_API_TOKEN_TRAINING_REPO   "Workers Scripts: Edit" on nextflow-training, plus R2 Object Read & Write
-#                                        on nextflow-training-docs (rclone's S3 keys are derived from it)
+#   CLOUDFLARE_API_TOKEN_TRAINING_REPO   Account token: Workers Scripts, D1 and Workers R2 Storage Edit
+#                                        (rclone's S3 keys are derived from it)
 #   CLOUDFLARE_ACCOUNT_ID_TRAINING_REPO
 
 on:
