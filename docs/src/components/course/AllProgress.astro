@@ -96,7 +96,8 @@ const strings = { ...uiStrings(all, 'nf.mc.'), ...uiStrings(all, 'nf.progress.')
         const id = card.dataset.id!;
         const item = store.get(id);
         const d = store.done(id);
-        card.hidden = !item || !d;
+        // Started, or picked in My courses and not started yet.
+        card.hidden = !item || (!d && !store.has(id));
         if (card.hidden) continue;
         any = true;
         const p = item!.parts.length;

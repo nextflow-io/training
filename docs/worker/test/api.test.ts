@@ -167,16 +167,10 @@ describe('auth', () => {
     expect(res.headers.getSetCookie().every((c) => c.includes('Max-Age=0'))).toBe(true);
   });
 
-  it('signs in a dev user on localhost only, when no issuer is set', async () => {
-    const dev = { BUCKET: {}, DB: prod.DB } as unknown as Env;
-    const local = await call('/api/auth/login?return=/x/', {}, dev, 'http://localhost:4321');
-    expect(local.headers.get('Location')).toBe('/x/');
-    expect(local.headers.getSetCookie().join()).not.toMatch(/Secure/);
-    expect((await call('/api/auth/login', {}, dev)).status).toBe(503);
-    expect((await call('/api/auth/login', {}, { ...dev, AUTH_SECRET: 'x'.repeat(32) } as Env)).status).toBe(503);
-    expect((await call('/api/auth/login', {}, prod, 'http://localhost:4321')).headers.get('Location')).toMatch(
-      /^https:\/\/login\.example\.com\//,
-    );
+  it('has no Seqera login without an issuer, as in local dev', async () => {
+    const local = { ...prod, OIDC_ISSUER: '' } as Env;
+    expect((await call('/api/auth/login', {}, local, 'http://localhost:4321')).status).toBe(503);
+    expect((await call('/api/auth/login', {}, { ...prod, AUTH_SECRET: undefined } as Env)).status).toBe(503);
   });
 });
 

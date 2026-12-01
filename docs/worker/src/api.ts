@@ -29,18 +29,12 @@ const EMAILS_PER_HOUR = 5;
 export async function api(request: Request, env: ApiEnv): Promise<Response> {
   const url = new URL(request.url);
   const route = `${request.method} ${url.pathname.replace(/\/$/, '')}`;
-  const dev = !env.OIDC_ISSUER && ['localhost', '127.0.0.1'].includes(url.hostname);
-  const secret = env.AUTH_SECRET ?? (dev ? 'local-development-only-secret' : undefined);
-  if (!secret) return text('Login is not configured', 503);
-  const key = new TextEncoder().encode(secret);
+  if (!env.AUTH_SECRET) return text('Login is not configured', 503);
+  const key = new TextEncoder().encode(env.AUTH_SECRET);
 
   switch (route) {
     case 'GET /api/auth/login': {
       const back = returnPath(url.searchParams.get('return'));
-      if (dev) {
-        const id = await platformAccount(env.DB, 'dev|learner', 'dev@localhost');
-        return signIn(url, { sub: String(id), name: 'Dev Learner', email: 'dev@localhost' }, key, back);
-      }
       if (!env.OIDC_ISSUER || !env.OIDC_CLIENT_ID) return text('Login is not configured', 503);
       const oidc = await discover(env.OIDC_ISSUER);
       const state = random();

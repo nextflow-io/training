@@ -18,7 +18,7 @@
     },
   ],
   // Login with Seqera Platform as the OIDC provider, or with an emailed link. OIDC_CLIENT_SECRET and AUTH_SECRET
-  // are Worker secrets. `npm run dev` in worker/ blanks the issuer, so local dev signs in a dev user instead.
+  // are Worker secrets. `npm run dev` in worker/ blanks the issuer, so local dev has only the email login.
   "vars": {
     "OIDC_ISSUER": "https://cloud.seqera.io/api",
     "OIDC_CLIENT_ID": "nextflow_training",

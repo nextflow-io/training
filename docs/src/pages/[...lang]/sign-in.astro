@@ -52,6 +52,19 @@ const strings = uiStrings(Astro.locals.t.all(), 'nf.signin.');
         </p>
       </section>
 
+      <section data-step="signed-in" hidden>
+        <h1>{t('nf.signin.signedInTitle')}</h1>
+        <p class="lede" data-signed-in></p>
+        <a class="nf-btn" data-back href="/">
+          {t('nf.signin.back')}
+        </a>
+        <p class="muted">
+          <a data-logout href="/api/auth/logout/">
+            {t('nf.signin.logout')}
+          </a>
+        </p>
+      </section>
+
       <section data-step="confirm" hidden>
         <h1>{t('nf.signin.signingIn')}</h1>
         <form method="post" action="/api/auth/email/verify/">
@@ -64,22 +77,35 @@ const strings = uiStrings(Astro.locals.t.all(), 'nf.signin.');
 </StarlightPage>
 
 <script>
+  import { loginEnabled, myCourses } from '../../scripts/my-courses';
   import { esc, strings } from '../../scripts/ui';
 
   class SignIn extends HTMLElement {
-    connectedCallback() {
+    async connectedCallback() {
       const t = strings(this);
       const q = new URLSearchParams(location.search);
       const back = q.get('return') || '/';
       const email = q.get('email') ?? '';
-      const step = q.has('token') ? 'confirm' : q.has('sent') ? 'sent' : 'form';
+      let step = q.has('token') ? 'confirm' : q.has('sent') ? 'sent' : 'form';
+      // Already signed in: say so, rather than offer the form. Until the account loads, show nothing.
+      if (step === 'form' && loginEnabled && document.cookie.split('; ').includes('nf_login=1')) {
+        this.show('');
+        const store = myCourses();
+        await store.ready;
+        if (store.user) {
+          step = 'signed-in';
+          this.html('[data-signed-in]', t('signedIn', { email: `<strong>${esc(store.user.email)}</strong>` }));
+          this.querySelector<HTMLAnchorElement>('[data-logout]')!.href =
+            `/api/auth/logout/?return=${encodeURIComponent(location.pathname + location.search)}`;
+        }
+      }
       const self = `${location.pathname}?return=${encodeURIComponent(back)}`;
 
-      for (const s of this.querySelectorAll<HTMLElement>('[data-step]')) s.hidden = s.dataset.step !== step;
+      this.show(step);
       for (const i of this.querySelectorAll<HTMLInputElement>('input[name=page]')) i.value = location.pathname;
       this.querySelector<HTMLInputElement>('input[name=return]')!.value = back;
       this.querySelector<HTMLInputElement>('input[name=token]')!.value = q.get('token') ?? '';
-      this.querySelector<HTMLAnchorElement>('[data-back]')!.href = back;
+      for (const a of this.querySelectorAll<HTMLAnchorElement>('[data-back]')) a.href = back;
 
       const link = (href: string, text: string) => `<a href="${esc(href)}">${esc(text)}</a>`;
       const strong = `<strong>${esc(email)}</strong>`;
@@ -99,6 +125,10 @@ const strings = uiStrings(Astro.locals.t.all(), 'nf.signin.');
       if (step === 'form') this.querySelector<HTMLInputElement>('input[type=email]')!.focus();
       // Mail scanners open links but don't run scripts, so they can't use up the single-use token.
       if (step === 'confirm') this.querySelector<HTMLFormElement>('[data-step=confirm] form')!.submit();
+    }
+
+    show(step: string) {
+      for (const s of this.querySelectorAll<HTMLElement>('[data-step]')) s.hidden = s.dataset.step !== step;
     }
 
     html(selector: string, value: string) {
@@ -155,7 +185,7 @@ const strings = uiStrings(Astro.locals.t.all(), 'nf.signin.');
     font-size: 14px;
   }
   /* Set from the script, so outside Astro's scoping. */
-  .card :global(a) {
+  .card :global(a:not(.nf-btn)) {
     color: var(--nf-link);
   }
   .error {

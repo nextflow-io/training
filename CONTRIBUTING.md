@@ -53,7 +53,7 @@ To work faster on English pages, run `TRANSLATIONS=false npm run dev`: it leaves
 
 The "Log in with Seqera" buttons are hidden unless `PUBLIC_LOGIN=true`, because login runs in the Router Worker (`docs/worker/`).
 To work on login or synced progress, run the Worker in a second terminal.
-It signs you in as a dev user rather than through Seqera Platform, and it keeps progress in a local database:
+Locally there is no Seqera login: use "Sign in with email". Progress is kept in a local database:
 
 ```bash
 cd docs/worker
@@ -62,7 +62,7 @@ npm run dev                        # terminal 1: the Worker on port 8790
 cd .. && PUBLIC_LOGIN=true npm run dev   # terminal 2: astro dev, sending /api to the Worker
 ```
 
-Email sign-in works locally too: instead of sending the email, the Worker saves it under `docs/.wrangler/tmp/email/`, and its terminal prints the file paths.
+The Worker doesn't send the email: it saves it under `docs/.wrangler/tmp/email/` and prints the file paths in its terminal. Open the HTML file and click its link to sign in.
 
 To check a change the way CI does, run a full build.
 It builds every language and runs the links validator, so it takes about 80 seconds and 6 GB of RAM:
