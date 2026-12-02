@@ -47,6 +47,8 @@ def role_of(d, v):
     for role, (f, _, _) in S.ROLES.items():
         if fill == f:
             return role
+    if fill == "#ffffff" and st.get("shape") == "note":
+        return "codefile"
     return "unknown"
 
 

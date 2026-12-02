@@ -24,7 +24,12 @@ ROLES.update({
     "codedir": ("#f1f3f5", CODE_STROKE, INK),  # folder with a tab
     "codecard": ("#ffffff", CODE_STROKE, INK),  # a file shown as a small editor window (body)
     "codebar": (CODE_BAR, CODE_STROKE, INK),  # ...and its title bar
+    # colour by what the code is, so a file's parts can be traced to where they end up
+    "code-workflow": ("#ffe8cc", "#d9480f", INK),  # workflow code (main.nf)
+    "code-module": ("#eee6fb", "#6741d9", INK),  # process code (modules)
+    "code-config": ("#f1f3f5", "#495057", INK),  # configuration
 })
+CODE_KINDS = ("code-workflow", "code-module", "code-config")
 # fills used by the old Excalidraw diagrams, mapped to roles by the converter
 LEGACY_FILLS = {
     "#ffec99": "process",
@@ -104,6 +109,10 @@ BASE_TEXT = _s(html=0, whiteSpace="nowrap")
 def vertex_style(role, size=None, code=False):
     """code=True: a caption that names a code object (sayHello.out) is set in the code font."""
     """draw.io style string for a vertex of the given role."""
+    if role in CODE_KINDS:  # a coloured page (file), or a coloured block inside a file (shape="block")
+        fill, stroke, text = ROLES[role]
+        return "shape=note;size=22;" + _s(fillColor=fill, strokeColor=stroke, strokeWidth=W_BOX, fontFamily=CODE_FONT,
+                                          fontSize=size or SIZE_ITEM, fontColor=text) + BASE_TEXT
     if role in ("codefile", "codedir", "codecard", "codebar"):
         fill, stroke, text = ROLES[role]
         base = _s(fillColor=fill, strokeColor=stroke, strokeWidth=W_BOX, fontFamily=CODE_FONT,
