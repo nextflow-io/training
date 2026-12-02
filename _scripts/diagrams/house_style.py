@@ -24,11 +24,14 @@ ROLES.update({
     "codedir": ("#f1f3f5", CODE_STROKE, INK),  # folder with a tab
     "codecard": ("#ffffff", CODE_STROKE, INK),  # a file shown as a small editor window (body)
     "codebar": (CODE_BAR, CODE_STROKE, INK),  # ...and its title bar
-    # colour by what the code is, so a file's parts can be traced to where they end up
-    "code-workflow": ("#ffe8cc", "#d9480f", INK),  # workflow code (main.nf)
-    "code-module": ("#eee6fb", "#6741d9", INK),  # process code (modules)
-    "code-config": ("#f1f3f5", "#495057", INK),  # configuration
-    "code-config-block": ("#dee2e6", "#495057", INK),  # a block of configuration inside a config page
+    # colour by what the code is (as a coloured edge on neutral boxes), so a file's parts can be traced
+    "code-workflow": ("#f8f9fa", "#d55e00", INK),  # workflow code (main.nf): vermillion
+    "code-module": ("#f8f9fa", "#9c36b5", INK),  # process code (modules): purple
+    "code-config": ("#f8f9fa", "#495057", INK),  # configuration: grey
+    "code-block": ("#ffffff", "#ced4da", INK),  # a block of code inside a file, with a coloured edge bar
+    "code-edge-workflow": ("#d55e00", "#d55e00", INK),
+    "code-edge-module": ("#9c36b5", "#9c36b5", INK),
+    "code-edge-config": ("#495057", "#495057", INK),
 })
 CODE_KINDS = ("code-workflow", "code-module", "code-config")
 # fills used by the old Excalidraw diagrams, mapped to roles by the converter

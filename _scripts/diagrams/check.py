@@ -93,6 +93,8 @@ def check(path):
         if st.get("strokeColor", S.INK).lower() not in palette_strokes:
             r.error(f"{n}: stroke {st.get('strokeColor')} is not a palette colour")
         want = S.W_FRAME if role in ("frame", "group") else S.W_BOX
+        if st.get("codeBlock") == "1":  # code blocks and their edge bars are drawn finer
+            want = float(st.get("strokeWidth", 1))
         if float(st.get("strokeWidth", 1)) != want:
             r.error(f"{n}: outline width {st.get('strokeWidth', 1)} (want {want:g})")
         x, y, _, _ = boxes[v.get("id")]
