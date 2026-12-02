@@ -1,0 +1,112 @@
+---
+// Replaces Starlight's theme select (header and phone menu) with a menu like the version menu.
+// Same storage as Starlight (`starlight-theme`: 'dark', 'light' or '' for auto), which its
+// ThemeProvider reads before the page shows.
+import { Icon } from '@astrojs/starlight/components';
+import { icon } from '../../icons.mjs';
+
+const t = Astro.locals.t;
+const themes = [
+  ['dark', 'moon'],
+  ['light', 'sun'],
+  ['auto', 'laptop'],
+] as const;
+---
+
+<nf-theme-menu class="nf-menu">
+  <button type="button" class="nf-menu-btn" aria-expanded="false" aria-haspopup="true">
+    <span class="nf-sr-only">{t('themeSelect.accessibleLabel')}: </span>
+    {themes.map(([value, name]) => (
+      <span class="tm-current" data-value={value} hidden={value !== 'auto'}>
+        <Icon name={name} size="16px" />
+        {t(`themeSelect.${value}`)}
+      </span>
+    ))}
+    <Fragment set:html={icon('chevronDown', 14, 2, 'nf-menu-chev')} />
+  </button>
+  <div class="nf-menu-panel" hidden>
+    <ul>
+      {themes.map(([value, name]) => (
+        <li>
+          <button type="button" class="nf-menu-item" data-value={value}>
+            <Icon name={name} size="16px" />
+            {t(`themeSelect.${value}`)}
+            <Fragment set:html={icon('check', 14, 2.5, 'nf-menu-tick')} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  </div>
+</nf-theme-menu>
+
+{/* Inlined, so the button shows the stored choice before the page is drawn. */}
+<script
+  is:inline
+  set:html={`(() => {
+    let v = ''; try { v = localStorage.getItem('starlight-theme') || ''; } catch {}
+    if (v !== 'dark' && v !== 'light') return;
+    document.querySelectorAll('nf-theme-menu .tm-current').forEach((s) => { s.hidden = s.dataset.value !== v; });
+  })();`}
+/>
+<script>
+  import { menu } from '../../scripts/ui';
+
+  type Theme = 'auto' | 'dark' | 'light';
+  const KEY = 'starlight-theme';
+  const parse = (v: unknown): Theme => (v === 'dark' || v === 'light' ? v : 'auto');
+  const load = (): Theme => {
+    try {
+      return parse(localStorage.getItem(KEY));
+    } catch {
+      return 'auto';
+    }
+  };
+  const system = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+
+  function apply(theme: Theme) {
+    document.documentElement.dataset.theme = theme === 'auto' ? system() : theme;
+    try {
+      localStorage.setItem(KEY, theme === 'auto' ? '' : theme);
+    } catch {}
+    document.querySelectorAll<ThemeMenu>('nf-theme-menu').forEach((m) => m.show(theme));
+  }
+
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (load() === 'auto') apply('auto');
+  });
+
+  class ThemeMenu extends HTMLElement {
+    connectedCallback() {
+      const { close } = menu(this);
+      this.show(load());
+      this.querySelector('.nf-menu-panel')!.addEventListener('click', (e) => {
+        const item = (e.target as Element).closest<HTMLElement>('[data-value]');
+        if (!item) return;
+        apply(parse(item.dataset.value));
+        close();
+      });
+    }
+
+    show(theme: Theme) {
+      this.querySelectorAll<HTMLElement>('.tm-current').forEach((s) => (s.hidden = s.dataset.value !== theme));
+      this.querySelectorAll<HTMLElement>('.nf-menu-item').forEach((b) =>
+        b.dataset.value === theme ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'),
+      );
+    }
+  }
+  customElements.define('nf-theme-menu', ThemeMenu);
+</script>
+
+<style>
+  .tm-current {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tm-current[hidden] {
+    display: none;
+  }
+  .nf-menu-panel {
+    width: 160px;
+  }
+</style>

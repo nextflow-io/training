@@ -110,6 +110,14 @@ describe('router', () => {
     );
   });
 
+  it('redirects /dev/ to /development/', async () => {
+    expect((await get('/dev/hello_nextflow/?a=b')).headers.get('Location')).toBe(
+      'https://training.nextflow.io/development/hello_nextflow/?a=b',
+    );
+    expect((await get('/dev')).headers.get('Location')).toBe('https://training.nextflow.io/development');
+    expect((await get('/devops/')).status).toBe(404);
+  });
+
   it('sends noindex outside /latest/ only', async () => {
     expect((await get('/latest/')).headers.get('X-Robots-Tag')).toBeNull();
     expect((await get('/development/')).headers.get('X-Robots-Tag')).toBe('noindex');

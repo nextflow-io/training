@@ -30,8 +30,17 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   redirects,
-  // Login needs the Router Worker's /api: run `npm run dev` in worker/ alongside.
-  vite: process.env.PUBLIC_LOGIN === 'true' ? { server: { proxy: { '/api': 'http://localhost:8790' } } } : {},
+  vite: {
+    server: {
+      proxy: {
+        // The version menu's list: `npm run dev` has no versions of its own.
+        // TODO(redesign): training.nextflow.io once it serves the Astro site.
+        '/versions.json': { target: 'https://nextflow-training.nextflow.workers.dev', changeOrigin: true },
+        // Login needs the Router Worker's /api: run `npm run dev` in worker/ alongside.
+        ...(process.env.PUBLIC_LOGIN === 'true' && { '/api': 'http://localhost:8790' }),
+      },
+    },
+  },
   markdown: {
     processor: satteri({
       features: { headingAttributes: true },
@@ -69,6 +78,7 @@ export default defineConfig({
         Sidebar: './src/components/sidebar/Sidebar.astro',
         Footer: './src/components/Consent.astro',
         PageFrame: './src/components/PageFrame.astro',
+        ThemeSelect: './src/components/header/ThemeMenu.astro',
       },
       plugins: [
         codeblocks({

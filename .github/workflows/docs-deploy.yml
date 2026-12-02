@@ -168,6 +168,7 @@ jobs:
       - *r2-credentials
 
       # mike's schema, newest first, so the version menus of frozen MkDocs builds keep working.
+      # The `development` entry was added by hand (pushes don't run this job); it sorts last.
       - name: Add the version to versions.json
         env:
           VERSION: ${{ needs.plan.outputs.version }}

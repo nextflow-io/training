@@ -323,3 +323,124 @@
   border-color: var(--nf-link);
   color: var(--nf-ink);
 }
+
+/* Header dropdowns (version, theme): a button opening a panel of links or buttons. */
+/* `menu()` in scripts/ui.ts does the opening, closing and keys. Styled to match the My courses menu. */
+.nf-menu {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+.nf-menu[hidden] {
+  display: none;
+}
+.nf-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 10px 0 12px;
+  border: 1px solid var(--nf-line);
+  border-radius: var(--nf-radius-sm);
+  background: var(--nf-surface);
+  color: var(--nf-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nf-menu-btn:hover,
+.nf-menu-btn[aria-expanded='true'] {
+  border-color: var(--nf-link);
+}
+.nf-menu-btn svg {
+  flex: none;
+  color: var(--nf-muted);
+}
+.nf-menu-chev {
+  transition: transform 0.15s;
+}
+.nf-menu-btn[aria-expanded='true'] .nf-menu-chev {
+  transform: rotate(180deg);
+}
+.nf-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 50;
+  min-width: 100%;
+  max-width: calc(100vw - 32px);
+  padding: 6px;
+  border: 1px solid var(--nf-card-border);
+  border-radius: var(--nf-radius-lg);
+  background: var(--nf-surface);
+  box-shadow: var(--nf-shadow-pop);
+  color: var(--nf-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+.nf-menu-panel[hidden] {
+  display: none;
+}
+.nf-menu-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nf-menu-group + .nf-menu-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--nf-line);
+}
+.nf-menu-head {
+  margin: 0;
+  padding: 6px 10px 4px;
+  font-family: var(--nf-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nf-muted);
+}
+.nf-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--nf-radius-md);
+  background: none;
+  color: var(--nf-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nf-menu-item:hover,
+.nf-menu-item:focus-visible {
+  background: var(--nf-soft);
+  outline: none;
+}
+.nf-menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--nf-green);
+}
+.nf-menu-item[aria-current] {
+  color: var(--nf-link);
+  font-weight: 600;
+}
+.nf-menu-item svg {
+  flex: none;
+}
+.nf-menu-tick {
+  margin-inline-start: auto;
+  color: var(--nf-link);
+  visibility: hidden;
+}
+.nf-menu-item[aria-current] .nf-menu-tick {
+  visibility: visible;
+}

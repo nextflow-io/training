@@ -71,6 +71,7 @@ async function route(url: URL, env: Env): Promise<Response> {
   const first = path.split('/')[1];
   if (path === '/') return redirect(url, '/latest/', 302);
   if (LEGACY.has(first)) return redirect(url, `/latest${path}`, 301);
+  if (first === 'dev') return redirect(url, `/development${path.slice(4)}`, 301);
 
   let key: string;
   try {

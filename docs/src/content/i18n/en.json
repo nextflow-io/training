@@ -211,5 +211,11 @@
   "nf.signin.error.limit": "Too many requests. Wait a minute, then try again.",
   "nf.signin.error.send": "We could not send the email. Try again later, or log in with Seqera.",
   "nf.signin.error.config": "Email sign-in is not available here.",
-  "nf.signin.error.expired": "This link has expired or was already used. Get a new link below."
+  "nf.signin.error.expired": "This link has expired or was already used. Get a new link below.",
+  "nf.version.label": "Version",
+  "nf.version.latest": "Latest",
+  "nf.version.latestTag": "latest",
+  "nf.version.others": "Other versions",
+  "nf.version.development": "Development",
+  "nf.version.devNote": "unreleased"
 }

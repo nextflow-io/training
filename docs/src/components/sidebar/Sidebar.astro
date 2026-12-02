@@ -481,6 +481,16 @@ const allCoursesHref = `${prefix}courses/`;
     gap: 8px;
     margin-top: 6px;
   }
+  /* The theme menu opens upwards here, at the bottom of the phone menu. */
+  .prefs :global(.nf-menu-btn) {
+    height: 40px;
+  }
+  .prefs :global(.nf-menu-panel) {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 8px);
+    left: 0;
+  }
   .prefs :global(label:has(> select)) {
     height: 40px;
     padding-inline: 12px;

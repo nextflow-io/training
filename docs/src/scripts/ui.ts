@@ -39,3 +39,46 @@ export function announce(msg: string) {
 }
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * A `.nf-menu`: its `.nf-menu-btn` opens and closes its `.nf-menu-panel` of `.nf-menu-item`s.
+ * Closes on a click or focus outside and on Escape; the arrow keys open it and move between items.
+ */
+export function menu(root: HTMLElement) {
+  const btn = root.querySelector<HTMLButtonElement>('.nf-menu-btn')!;
+  const panel = root.querySelector<HTMLElement>('.nf-menu-panel')!;
+  const items = () => [...panel.querySelectorAll<HTMLElement>('.nf-menu-item')];
+  const setOpen = (open: boolean, focus = false) => {
+    panel.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (!open) return;
+    const here = panel.querySelector<HTMLElement>('[aria-current]');
+    here?.scrollIntoView({ block: 'nearest' });
+    if (focus) (here ?? items()[0])?.focus();
+  };
+  btn.addEventListener('click', () => setOpen(panel.hidden));
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) {
+      setOpen(false);
+      btn.focus();
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (panel.hidden) return setOpen(true, true);
+      const all = items();
+      const i = all.indexOf(document.activeElement as HTMLElement);
+      all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!panel.hidden && !root.contains(e.target as Node)) setOpen(false);
+  });
+  root.addEventListener('focusout', (e) => {
+    if (!panel.hidden && !root.contains(e.relatedTarget as Node | null)) setOpen(false);
+  });
+  return {
+    close() {
+      setOpen(false);
+      btn.focus();
+    },
+  };
+}
