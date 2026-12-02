@@ -28,6 +28,7 @@ ROLES.update({
     "code-workflow": ("#ffe8cc", "#d9480f", INK),  # workflow code (main.nf)
     "code-module": ("#eee6fb", "#6741d9", INK),  # process code (modules)
     "code-config": ("#f1f3f5", "#495057", INK),  # configuration
+    "code-config-block": ("#dee2e6", "#495057", INK),  # a block of configuration inside a config page
 })
 CODE_KINDS = ("code-workflow", "code-module", "code-config")
 # fills used by the old Excalidraw diagrams, mapped to roles by the converter
