@@ -139,6 +139,42 @@ test('the browser copy merges into the account once', async () => {
   assert.equal(account.saves, 1);
 });
 
+test('an older version keeps fields, goals and version numbers it does not know', async () => {
+  const newer = {
+    version: 3,
+    goal: 'teach',
+    basket: ['hello_nextflow'],
+    progress: {},
+    studios: { url: 'https://cloud.seqera.io', workspace: 'training' },
+  };
+  const backend = memory(structuredClone(newer));
+  const store = createStore(items, backend);
+  assert.equal(store.state.goal, 'run');
+  store.add('nextflow_run');
+  assert.deepEqual(backend.saved, { ...newer, basket: ['nextflow_run', 'hello_nextflow'] });
+  assert.equal(validate(backend.saved, items).goal, 'run');
+
+  // Picking a goal this version knows replaces the unknown one; everything else still rides along.
+  store.setGoal('write');
+  assert.equal(backend.saved.goal, 'write');
+  assert.deepEqual(backend.saved.studios, newer.studios);
+  assert.equal(backend.saved.version, 3);
+
+  // The account gets them too, and merging keeps fields from both sides, the account's first.
+  const account = remote({ version: 2, goal: 'run', basket: [], progress: {}, studios: { url: 'account' } });
+  const synced = createStore(
+    items,
+    memory({ basket: [], progress: {}, cohort: 'ABCD1234', studios: { url: 'browser' } }),
+    account,
+  );
+  await synced.ready;
+  assert.deepEqual(account.server.studios, { url: 'account' });
+  assert.equal(account.server.cohort, 'ABCD1234');
+  assert.equal(account.server.version, 2);
+  assert.equal(account.server.account, undefined);
+  assert.equal(account.server.pending, undefined);
+});
+
 test('changes are pushed, and unsaved ones merge on the next load', async () => {
   const account = remote(null);
   const backend = memory();

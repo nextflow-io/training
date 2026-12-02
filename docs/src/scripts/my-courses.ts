@@ -5,7 +5,8 @@
 export type Item = { id: string; title: string; parts: string[]; minutes: number; partial?: boolean; sq?: boolean };
 export type Goal = 'run' | 'write' | 'custom';
 export type State = {
-  version: 1;
+  /** 1 here; a later version may write a higher one, which is kept. */
+  version: number;
   goal: Goal;
   /** Picked items, in canonical order. */
   basket: string[];
@@ -15,13 +16,13 @@ export type State = {
 export type User = { name: string; email: string; initials: string };
 export type Account = { sub: string; name: string; email: string };
 /** What localStorage holds: the state, plus which account it mirrors and whether it has unsaved changes. */
-type Stored = State & { account?: Account; pending?: boolean };
+type Stored = Raw & { account?: Account; pending?: boolean };
 export type Backend = { load(): unknown; save(state: Stored): void; clear(): void };
 export type Remote = {
   /** `null` when logged out. Throws when offline. */
   load(): Promise<{ user: Account; state: unknown } | null>;
   /** `false` when logged out. Throws when offline. */
-  save(state: State): Promise<boolean>;
+  save(state: object): Promise<boolean>;
   logout(): void;
 };
 
@@ -101,17 +102,29 @@ export function formatMinutes(m: number) {
 
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((s) => typeof s === 'string') : []);
 
-/** Shape only: keeps ids and parts this version's catalogue doesn't know. */
-function parse(raw: unknown): State {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<State>;
+/**
+ * A stored state as written by any version of the site: this version's fields, plus fields, a goal
+ * and a version number that only a later version knows. Those ride along untouched.
+ */
+type Raw = Omit<State, 'goal'> & { goal: string; [field: string]: unknown };
+
+/**
+ * Shape only. Keeps ids, parts, fields, goals and version numbers this version doesn't know: every
+ * version of the site shares one store, and frozen older versions must not erase newer data.
+ */
+function parse(raw: unknown): Raw {
+  const s = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+  // `account` and `pending` describe the browser copy (Stored), not the state.
+  const { account: _account, pending: _pending, ...rest } = s;
   const progress: State['progress'] = {};
   for (const [id, parts] of Object.entries(s.progress && typeof s.progress === 'object' ? s.progress : {})) {
     const list = strings(parts);
     if (list.length) progress[id] = list;
   }
   return {
-    version: 1,
-    goal: GOALS.includes(s.goal as Goal) ? (s.goal as Goal) : 'run',
+    ...rest,
+    version: typeof s.version === 'number' && s.version > 1 ? s.version : 1,
+    goal: typeof s.goal === 'string' && s.goal ? s.goal : 'run',
     basket: strings(s.basket),
     progress,
   };
@@ -126,14 +139,19 @@ export function validate(raw: unknown, items: Item[]): State {
     const done = byId.get(id)?.parts.filter((p) => parts.includes(p)) ?? [];
     if (done.length) progress[id] = done;
   }
-  return { ...s, basket: items.map((i) => i.id).filter((id) => s.basket.includes(id)), progress };
+  return {
+    ...s,
+    goal: GOALS.includes(s.goal as Goal) ? (s.goal as Goal) : 'run',
+    basket: items.map((i) => i.id).filter((id) => s.basket.includes(id)),
+    progress,
+  };
 }
 
 /**
  * `state` plus whatever in `raw` this version's catalogue doesn't know. Every version of the site
  * shares one store, so an older version must not erase progress on courses and parts it lacks.
  */
-export function preserve(state: State, raw: unknown, items: Item[]): State {
+export function preserve(state: State, raw: unknown, items: Item[]): Raw {
   const r = parse(raw);
   const known = new Map(items.map((i) => [i.id, new Set(i.parts)]));
   const progress = { ...state.progress };
@@ -141,17 +159,32 @@ export function preserve(state: State, raw: unknown, items: Item[]): State {
     const extra = parts.filter((p) => !known.get(id)?.has(p));
     if (extra.length) progress[id] = [...(progress[id] ?? []), ...extra];
   }
-  return { ...state, basket: [...state.basket, ...r.basket.filter((id) => !known.has(id))], progress };
+  return {
+    ...r,
+    ...state,
+    version: Math.max(state.version, r.version),
+    // A goal only a later version knows shows as the default here, and stays unless the learner picks another.
+    goal: !GOALS.includes(r.goal as Goal) && state.goal === 'run' ? r.goal : state.goal,
+    basket: [...state.basket, ...r.basket.filter((id) => !known.has(id))],
+    progress,
+  };
 }
 
-/** Union of two states: picked courses and done parts from both. The account's goal wins. */
-export function merge(account: unknown, browser: unknown): State {
+/** Union of two states: picked courses and done parts from both. The account's goal and other fields win. */
+export function merge(account: unknown, browser: unknown): Raw {
   const a = parse(account);
   const b = parse(browser);
   const progress = { ...a.progress };
   for (const [id, parts] of Object.entries(b.progress))
     progress[id] = [...new Set([...(progress[id] ?? []), ...parts])];
-  return { ...a, goal: account ? a.goal : b.goal, basket: [...new Set([...a.basket, ...b.basket])], progress };
+  return {
+    ...b,
+    ...a,
+    version: Math.max(a.version, b.version),
+    goal: account ? a.goal : b.goal,
+    basket: [...new Set([...a.basket, ...b.basket])],
+    progress,
+  };
 }
 
 const initials = (name: string) =>
