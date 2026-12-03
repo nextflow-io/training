@@ -409,7 +409,7 @@ If your output matches that, congratulations! You've just run your first nf-core
 
     If the run failed with `Validation of pipeline parameters failed!` and complaints about missing `sample` and `fastq_1` fields, check which directory you launched it from.
     Nextflow loads any `nextflow.config` file present in the launch directory and gives it priority over the pipeline's own configuration.
-    Other course directories, such as `nextflow-run/`, contain a `nextflow.config` that sets its own `input` parameter and `test` profile, which replace the pipeline's test samplesheet.
+    Other course directories, such as `nextflow-run/`, contain a `nextflow.config` with its own `test` profile, whose `input` parameter replaces the pipeline's test samplesheet.
     Change to the `nfcore-use/` directory and run the command again.
 
 You'll notice that there is a lot more console output than when you run a basic Nextflow pipeline.

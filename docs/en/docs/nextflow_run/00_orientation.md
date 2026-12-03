@@ -65,14 +65,14 @@ tree . -L 2
     .
     ├── custom.config
     ├── data
-    │   ├── greetings.csv
-    │   └── single-greeting.csv
+    │   ├── names.csv
+    │   └── single-name.csv
     ├── main.nf
     ├── modules
     │   ├── collectGreetings.nf
-    │   ├── convertToUpper.nf
     │   ├── cowpy.nf
-    │   └── sayHello.nf
+    │   ├── sayHello.nf
+    │   └── translateGreeting.nf
     ├── nextflow.config
     ├── test-params.json
     └── test-params.yaml
