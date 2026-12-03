@@ -76,10 +76,10 @@ nf-core modules list remote
 
     ```console
     ...
-    │ fastqc                                                │
+    │ finaletoolkit/wps                                     │
     │ find/concatenate                                      │
-    │ gatk4/applybqsr                                       │
-    │ gatk4/baserecalibrator                                │
+    │ find/unpigz                                           │
+    │ flash                                                 │
     ...
     ```
 
@@ -121,8 +121,6 @@ This displays documentation about the module, including its inputs, outputs, and
         nf-core/tools version 4.1.0 - https://nf-co.re
 
 
-    INFO     Reinstalling modules found in 'modules.json' but missing from
-             directory:
     ╭─ Module: find/concatenate  ──────────────────────────────────────────────────╮
     │ 🌐 Repository: https://github.com/nf-core/modules.git                        │
     │ 🔧 Tools: find, pigz                                                         │
@@ -186,7 +184,8 @@ This displays documentation about the module, including its inputs, outputs, and
 
 This is the exact same information you can find on the website.
 
-You can ignore the `INFO Reinstalling modules found in 'modules.json' but missing from directory` message; it is emitted by nf-core/tools 4.1.0 for any module you query with `info`, whether or not it is actually installed, and has no effect since the `info` command doesn't install anything.
+If you run nf-core module commands from inside a pipeline directory, they may also print an `INFO Reinstalling modules found in 'modules.json' but missing from directory` message.
+You can ignore it; nf-core/tools 4.1.0 emits it whether or not any modules are actually missing, and it has no effect.
 
 ### 1.4. Install the find/concatenate module
 
@@ -236,9 +235,9 @@ tree -L 4 modules
     modules
     ├── local
     │   ├── collectGreetings.nf
-    │   ├── convertToUpper.nf
     │   ├── cowpy.nf
-    │   └── sayHello.nf
+    │   ├── sayHello.nf
+    │   └── translateGreeting.nf
     └── nf-core
         └── find
             └── concatenate
@@ -256,48 +255,40 @@ You can also confirm the installation by inspecting `modules.json`, which now li
 
     ```json title="modules.json"
     {
-        "name": "core/hello",
-        "homePage": "https://github.com/core/hello",
-        "repos": {
-            "https://github.com/nf-core/modules.git": {
-                "modules": {
-                    "nf-core": {
-                        "find/concatenate": {
-                            "branch": "master",
-                            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
-                            "installed_by": [
-                                "modules"
-                            ]
-                        }
-                    }
-                },
-                "subworkflows": {
-                    "nf-core": {
-                        "utils_nextflow_pipeline": {
-                            "branch": "master",
-                            "git_sha": "c2b22d85f30a706a3073387f30380704fcae013b",
-                            "installed_by": [
-                                "subworkflows"
-                            ]
-                        },
-                        "utils_nfcore_pipeline": {
-                            "branch": "master",
-                            "git_sha": "a3fb7351b1fdb2b1de282b765816bbea190e86a8",
-                            "installed_by": [
-                                "subworkflows"
-                            ]
-                        },
-                        "utils_nfschema_plugin": {
-                            "branch": "master",
-                            "git_sha": "a7b27fd25bfa8dcc07d299e88bd790585901a436",
-                            "installed_by": [
-                                "subworkflows"
-                            ]
-                        }
-                    }
-                }
+      "name": "core/hello",
+      "homePage": "https://github.com/core/hello",
+      "repos": {
+        "https://github.com/nf-core/modules.git": {
+          "modules": {
+            "nf-core": {
+              "find/concatenate": {
+                "branch": "master",
+                "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                "installed_by": ["modules"]
+              }
             }
+          },
+          "subworkflows": {
+            "nf-core": {
+              "utils_nextflow_pipeline": {
+                "branch": "master",
+                "git_sha": "c2b22d85f30a706a3073387f30380704fcae013b",
+                "installed_by": ["subworkflows"]
+              },
+              "utils_nfcore_pipeline": {
+                "branch": "master",
+                "git_sha": "a3fb7351b1fdb2b1de282b765816bbea190e86a8",
+                "installed_by": ["subworkflows"]
+              },
+              "utils_nfschema_plugin": {
+                "branch": "master",
+                "git_sha": "a7b27fd25bfa8dcc07d299e88bd790585901a436",
+                "installed_by": ["subworkflows"]
+              }
+            }
+          }
         }
+      }
     }
     ```
 
@@ -362,7 +353,7 @@ Open up `core-hello/workflows/hello.nf` and make the following substitution:
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { FIND_CONCATENATE       } from '../modules/nf-core/find/concatenate/main'
     include { cowpy                  } from '../modules/local/cowpy.nf'
     ```
@@ -378,7 +369,7 @@ Open up `core-hello/workflows/hello.nf` and make the following substitution:
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { collectGreetings       } from '../modules/local/collectGreetings.nf'
     include { cowpy                  } from '../modules/local/cowpy.nf'
     ```
@@ -432,25 +423,30 @@ Ideally this is something you should do _before_ you even install the module, bu
 
 As a reminder, this is what the interface to our `collectGreetings` module looks like:
 
-```groovy title="modules/local/collectGreetings.nf (excerpt)" linenums="4" hl_lines="6-7 10"
+```groovy title="modules/local/collectGreetings.nf (excerpt)" linenums="4" hl_lines="6-8 11-12"
 process collectGreetings {
 
-    publishDir 'results', mode: 'copy'
+    tag "${batch_name}"
 
     input:
     path input_files
     val batch_name
+    val language
 
     output:
-    path "COLLECTED-${batch_name}-output.txt" , emit: outfile
+    path "${batch_name}-${language}-greetings.txt", emit: outfile
+    path "${batch_name}-${language}-report.txt", emit: report
 ```
 
-The `collectGreetings` module takes two inputs:
+The `collectGreetings` module takes three inputs:
 
 - `input_files` contains one or more input files to process;
-- `batch_name` is a value that we use to assign a run-specific name to the output file, which is a form of metadata.
+- `batch_name` and `language` are values that we use to assign a run-specific name to the output files, which is a form of metadata.
 
-Upon completion, `collectGreetings` outputs a single file path, emitted with the `outfile` tag.
+Upon completion, `collectGreetings` outputs two file paths:
+
+- The concatenated greetings, emitted with the `outfile` tag;
+- A batch report that counts the greetings processed, emitted with the `report` tag.
 
 In comparison, the `find/concatenate` module's interface is more complex:
 
@@ -486,6 +482,9 @@ Upon completion, `FIND_CONCATENATE` delivers its outputs in two parts:
 - Three version tuples (one per tool used) published to the `versions` topic channel for software version tracking.
 
 Note also that by default, the output file will be named based on an identifier that is part of the metadata (code not shown here).
+
+`FIND_CONCATENATE` only concatenates files; it does not produce anything equivalent to the batch report.
+When we swap in the new module, the pipeline will no longer produce the report.
 
 This may seem like a lot to keep track of just looking at the code, so here's a diagram to help you visualize how everything fits together.
 
@@ -572,9 +571,9 @@ Not only does it allow you to name outputs based on metadata, but you can also d
 
 Based on what we've reviewed, these are the major changes we need to make to our pipeline to utilize the `find/concatenate` module:
 
-- Create a metamap containing the batch name;
-- Package the metamap into a tuple with the set of input files to concatenate (coming out of `convertToUpper`);
-- Switch the call from `collectGreetings()` to `FIND_CONCATENATE`;
+- Create a metamap whose `id` combines the batch name and the language, to name the output file;
+- Package the metamap into a tuple with the set of input files to concatenate (coming out of `translateGreeting`);
+- Switch the call from `collectGreetings()` to `FIND_CONCATENATE`, which means dropping the batch report;
 - Extract the output file from the tuple produced by the `FIND_CONCATENATE` process before passing it to `cowpy`.
 
 That should do the trick! Now that we've got a plan, we're ready to dive in.
@@ -609,50 +608,51 @@ Since we don't need any other metadata, we can keep it simple and use something 
 def cat_meta = [id: 'test']
 ```
 
-Except we don't want to hardcode the `id` value; we want to use the value of the `params.batch` parameter.
-So the code becomes:
+Except we don't want to hardcode the `id` value.
+`collectGreetings` named its outputs after the batch name and the language, so we combine the values of the `params.batch` and `params.language` parameters into the `id`:
 
 ```groovy title="Syntax example"
-def cat_meta = [id: params.batch]
+def cat_meta = [id: "${params.batch}-${params.language}"]
 ```
 
 Yes, it is literally that simple to create a basic metamap.
 
-Let's add these lines after the `convertToUpper` call, removing the `collectGreetings` call:
+Let's add these lines after the `translateGreeting` call, removing the `collectGreetings` call:
 
 === "After"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="7-8"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
 === "Before"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="7-8"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
         // collect all the greetings into one file
-        collectGreetings(convertToUpper.out.collect(), params.batch)
+        collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
-This creates a simple metadata map where the `id` is set to our batch name (which will be `test` when using the test profile).
+This creates a simple metadata map where the `id` combines the batch name and the language (`test-es` when using the test profile).
+`FIND_CONCATENATE` uses this `id` to name its output file, `test-es.txt`.
 
 ### 3.2. Create a channel with metadata tuples
 
@@ -661,41 +661,41 @@ Next, transform the channel of files into a channel of tuples containing metadat
 === "After"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="10-11"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // create a channel with metadata and files in tuple format
-        ch_for_cat = convertToUpper.out.collect().map { files -> tuple(cat_meta, files) }
+        ch_for_cat = translated_ch.collect().map { files -> tuple(cat_meta, files) }
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
 === "Before"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
 The line we've added achieves two things:
 
-- `.collect()` gathers all files from the `convertToUpper` output into a single list
+- `.collect()` gathers all files from the `translateGreeting` output into a single list
 - `#!groovy .map { files -> tuple(cat_meta, files) }` creates a tuple of `[metadata, files]` in the format `FIND_CONCATENATE` expects
 
 That is all we need to do to set up the input tuple for `FIND_CONCATENATE`.
@@ -707,42 +707,42 @@ Now call `FIND_CONCATENATE` on the newly created channel:
 === "After"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="13-14"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // create a channel with metadata and files in tuple format
-        ch_for_cat = convertToUpper.out.collect().map { files -> tuple(cat_meta, files) }
+        ch_for_cat = translated_ch.collect().map { files -> tuple(cat_meta, files) }
 
         // concatenate the greetings
         FIND_CONCATENATE(ch_for_cat)
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
 === "Before"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // create a channel with metadata and files in tuple format
-        ch_for_cat = convertToUpper.out.collect().map { files -> tuple(cat_meta, files) }
+        ch_for_cat = translated_ch.collect().map { files -> tuple(cat_meta, files) }
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
 This completes the trickiest part of this substitution, but we're not quite done yet: we still need to update how we pass the concatenated output to the `cowpy` process.
@@ -757,53 +757,53 @@ Since `cowpy` doesn't accept metadata tuples yet (we'll fix this in the next par
 === "After"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="16-17 20"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // create a channel with metadata and files in tuple format
-        ch_for_cat = convertToUpper.out.collect().map { files -> tuple(cat_meta, files) }
+        ch_for_cat = translated_ch.collect().map { files -> tuple(cat_meta, files) }
 
         // concatenate the greetings
         FIND_CONCATENATE(ch_for_cat)
 
         // extract the file from the tuple since cowpy doesn't use metadata yet
-        ch_for_cowpy = FIND_CONCATENATE.out.file_out.map{ meta, file -> file }
+        ch_for_cowpy = FIND_CONCATENATE.out.file_out.map { meta, file -> file }
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(ch_for_cowpy, params.character)
+        cowpy_ch = cowpy(ch_for_cowpy, params.character)
     ```
 
 === "Before"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="17"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
-        // create metadata map with batch name as the ID
-        def cat_meta = [ id: params.batch ]
+        // create metadata map with the batch name and language as the ID
+        def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
         // create a channel with metadata and files in tuple format
-        ch_for_cat = convertToUpper.out.collect().map { files -> tuple(cat_meta, files) }
+        ch_for_cat = translated_ch.collect().map { files -> tuple(cat_meta, files) }
 
         // concatenate the greetings
         FIND_CONCATENATE(ch_for_cat)
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
     ```
 
 The `#!groovy .map { meta, file -> file }` operation extracts the file from the `[metadata, file]` tuple produced by `FIND_CONCATENATE` into a new channel, `ch_for_cowpy`.
 
-Then it's just a matter of passing `ch_for_cowpy` to `cowpy` instead of `collectGreetings.out.outfile` in that last line.
+Then it's just a matter of passing `ch_for_cowpy` to `cowpy` instead of `collected_out.outfile` in that last line.
 
 !!! info
 
@@ -824,10 +824,10 @@ This should run reasonably quickly.
     ```console
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [romantic_turing] revision: d6bbba9521
+    Launching `./main.nf` [scruffy_lagrange] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -836,10 +836,10 @@ This should run reasonably quickly.
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2026-11-23_22-45-15
+      trace_report_suffix       : 2026-12-03_16-44-39
 
     Core Nextflow options
-      runName                   : romantic_turing
+      runName                   : scruffy_lagrange
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build/core-hello
       workDir                   : /workspaces/training/nfcore-build/core-hello/work
@@ -851,14 +851,56 @@ This should run reasonably quickly.
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [36/dbe3ed] CORE_HELLO:HELLO:sayHello (2)            | 3 of 3 ✔
-    [ad/d30403] CORE_HELLO:HELLO:convertToUpper (3)      | 3 of 3 ✔
-    [f0/554e34] CORE_HELLO:HELLO:FIND_CONCATENATE (test) | 1 of 1 ✔
-    [7b/0ce1e6] CORE_HELLO:HELLO:cowpy                   | 1 of 1 ✔
+    [20/5adf30] CORE_HELLO:HELLO:sayHello (Mateo)                  | 3 of 3 ✔
+    [92/463966] CORE_HELLO:HELLO:translateGreeting (es-Celine.txt) | 3 of 3 ✔
+    [62/9ad43e] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)        | 1 of 1 ✔
+    [0b/0461e3] CORE_HELLO:HELLO:cowpy (tux)                       | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
-Notice that `FIND_CONCATENATE` now appears in the process execution list instead of `collectGreetings`.
+Notice that `FIND_CONCATENATE` now appears in the process execution list instead of `collectGreetings`, tagged with the metamap `id`, `test-es`.
+
+Have a look at the published outputs:
+
+```bash
+tree core-hello-results
+```
+
+??? abstract "Directory contents"
+
+    ```console
+    core-hello-results
+    ├── cowpy
+    │   └── cowpy-test-es.txt
+    ├── find
+    │   └── test-es.txt
+    ├── pipeline_info
+    │   ├── execution_report_2026-12-03_16-44-39.html
+    │   ├── execution_timeline_2026-12-03_16-44-39.html
+    │   ├── execution_trace_2026-12-03_16-44-39.txt
+    │   ├── hello_software_versions.yml
+    │   ├── params_2026-12-03_16-44-41.json
+    │   └── pipeline_dag_2026-12-03_16-44-39.html
+    ├── sayhello
+    │   ├── Celine.txt
+    │   ├── Mateo.txt
+    │   └── Raphael.txt
+    └── translategreeting
+        ├── es-Celine.txt
+        ├── es-Mateo.txt
+        └── es-Raphael.txt
+
+    5 directories, 14 files
+    ```
+
+The concatenated greetings are now in `find/test-es.txt`, named after the metamap `id`, and the ASCII art in `cowpy/cowpy-test-es.txt`.
+There is no `collectgreetings/` directory and no batch report.
+
+!!! note
+
+    If you ran the pipeline with the same `--outdir` earlier (for example, to test the `core-hello-part1` starting point), the old outputs are still there: a `collectgreetings/` directory with `test-es-greetings.txt` and `test-es-report.txt`, and `cowpy/cowpy-test-es-greetings.txt` next to the new `cowpy/cowpy-test-es.txt`.
+    Nextflow does not clean up the output directory between runs.
+    Delete `core-hello-results/` before running if you want to see only the new outputs.
 
 And that's it! We're now using a robust community-curated module instead of custom prototype-grade code for that step in the pipeline.
 
