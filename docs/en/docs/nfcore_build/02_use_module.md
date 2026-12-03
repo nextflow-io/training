@@ -76,10 +76,10 @@ nf-core modules list remote
 
     ```console
     ...
-    │ fastqc                                                │
+    │ finaletoolkit/wps                                     │
     │ find/concatenate                                      │
-    │ gatk4/applybqsr                                       │
-    │ gatk4/baserecalibrator                                │
+    │ find/unpigz                                           │
+    │ flash                                                 │
     ...
     ```
 
@@ -121,8 +121,6 @@ This displays documentation about the module, including its inputs, outputs, and
         nf-core/tools version 4.1.0 - https://nf-co.re
 
 
-    INFO     Reinstalling modules found in 'modules.json' but missing from
-             directory:
     ╭─ Module: find/concatenate  ──────────────────────────────────────────────────╮
     │ 🌐 Repository: https://github.com/nf-core/modules.git                        │
     │ 🔧 Tools: find, pigz                                                         │
@@ -186,7 +184,8 @@ This displays documentation about the module, including its inputs, outputs, and
 
 This is the exact same information you can find on the website.
 
-You can ignore the `INFO Reinstalling modules found in 'modules.json' but missing from directory` message; it is emitted by nf-core/tools 4.1.0 for any module you query with `info`, whether or not it is actually installed, and has no effect since the `info` command doesn't install anything.
+If you run nf-core module commands from inside a pipeline directory, they may also print an `INFO Reinstalling modules found in 'modules.json' but missing from directory` message.
+You can ignore it; nf-core/tools 4.1.0 emits it whether or not any modules are actually missing, and it has no effect.
 
 ### 1.4. Install the find/concatenate module
 
@@ -256,48 +255,40 @@ You can also confirm the installation by inspecting `modules.json`, which now li
 
     ```json title="modules.json"
     {
-        "name": "core/hello",
-        "homePage": "https://github.com/core/hello",
-        "repos": {
-            "https://github.com/nf-core/modules.git": {
-                "modules": {
-                    "nf-core": {
-                        "find/concatenate": {
-                            "branch": "master",
-                            "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
-                            "installed_by": [
-                                "modules"
-                            ]
-                        }
-                    }
-                },
-                "subworkflows": {
-                    "nf-core": {
-                        "utils_nextflow_pipeline": {
-                            "branch": "master",
-                            "git_sha": "c2b22d85f30a706a3073387f30380704fcae013b",
-                            "installed_by": [
-                                "subworkflows"
-                            ]
-                        },
-                        "utils_nfcore_pipeline": {
-                            "branch": "master",
-                            "git_sha": "a3fb7351b1fdb2b1de282b765816bbea190e86a8",
-                            "installed_by": [
-                                "subworkflows"
-                            ]
-                        },
-                        "utils_nfschema_plugin": {
-                            "branch": "master",
-                            "git_sha": "a7b27fd25bfa8dcc07d299e88bd790585901a436",
-                            "installed_by": [
-                                "subworkflows"
-                            ]
-                        }
-                    }
-                }
+      "name": "core/hello",
+      "homePage": "https://github.com/core/hello",
+      "repos": {
+        "https://github.com/nf-core/modules.git": {
+          "modules": {
+            "nf-core": {
+              "find/concatenate": {
+                "branch": "master",
+                "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                "installed_by": ["modules"]
+              }
             }
+          },
+          "subworkflows": {
+            "nf-core": {
+              "utils_nextflow_pipeline": {
+                "branch": "master",
+                "git_sha": "c2b22d85f30a706a3073387f30380704fcae013b",
+                "installed_by": ["subworkflows"]
+              },
+              "utils_nfcore_pipeline": {
+                "branch": "master",
+                "git_sha": "a3fb7351b1fdb2b1de282b765816bbea190e86a8",
+                "installed_by": ["subworkflows"]
+              },
+              "utils_nfschema_plugin": {
+                "branch": "master",
+                "git_sha": "a7b27fd25bfa8dcc07d299e88bd790585901a436",
+                "installed_by": ["subworkflows"]
+              }
+            }
+          }
         }
+      }
     }
     ```
 
@@ -899,7 +890,7 @@ tree core-hello-results
         ├── es-Mateo.txt
         └── es-Raphael.txt
 
-    6 directories, 14 files
+    5 directories, 14 files
     ```
 
 The concatenated greetings are now in `find/test-es.txt`, named after the metamap `id`, and the ASCII art in `cowpy/cowpy-test-es.txt`.

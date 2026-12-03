@@ -1,0 +1,100 @@
+repository_type: pipeline
+
+nf_core_version: 4.1.0
+
+lint:
+  files_unchanged:
+    - .prettierignore
+    - .github/ISSUE_TEMPLATE/bug_report.yml
+    - .github/ISSUE_TEMPLATE/config.yml
+    - .github/ISSUE_TEMPLATE/feature_request.yml
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - .github/workflows/branch.yml
+    - .github/workflows/pr-comment.yml
+    - .github/workflows/linting.yml
+    - .github/.dockstore.yml
+    - .prettierignore
+    - LICENSE
+    - assets/sendmail_template.txt
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-hello_logo_light.png
+    - docs/images/nf-core-hello_logo_light.png
+    - docs/images/nf-core-hello_logo_dark.png
+    - .github/ISSUE_TEMPLATE/bug_report.yml
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - assets/email_template.txt
+    - docs/README.md
+    - docs/CONTRIBUTING.md
+  nextflow_config:
+    - manifest.name
+    - manifest.homePage
+  nf_test_content: false
+  multiqc_config: false
+  files_exist:
+    - .github/workflows/branch.yml
+    - .github/workflows/nf-test.yml
+    - .github/actions/get-shards/action.yml
+    - .github/actions/nf-test/action.yml
+    - .github/workflows/pr-comment.yml
+    - .github/workflows/linting.yml
+    - assets/email_template.html
+    - assets/sendmail_template.txt
+    - assets/email_template.txt
+    - .github/workflows/nf-test.yml
+    - .github/actions/get-shards/action.yml
+    - .github/actions/nf-test/action.yml
+    - nf-test.config
+    - tests/default.nf.test
+    - CITATIONS.md
+    - .github/ISSUE_TEMPLATE/bug_report.yml
+    - .github/ISSUE_TEMPLATE/feature_request.yml
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - .github/.dockstore.yml
+    - docs/CONTRIBUTING.md
+    - LICENSE
+    - conf/igenomes.config
+    - conf/igenomes_ignored.config
+    - assets/multiqc_config.yml
+    - .prettierignore
+    - .prettierrc.yml
+    - CHANGELOG.md
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-hello_logo_light.png
+    - docs/images/nf-core-hello_logo_light.png
+    - docs/images/nf-core-hello_logo_dark.png
+    - .github/ISSUE_TEMPLATE/config.yml
+    - .github/workflows/awstest.yml
+    - .github/workflows/awsfulltest.yml
+  readme:
+    - nextflow_badge
+    - nfcore_template_badge
+    - nextflow_badge
+
+template:
+  org: core
+  name: hello
+  description: A basic nf-core style version of Hello Nextflow
+  author: your-name
+  version: 1.0.0dev
+  force: true
+  outdir: .
+  skip_features:
+    - github
+    - github_badges
+    - changelog
+    - license
+    - ci
+    - nf-test
+    - igenomes
+    - multiqc
+    - fastqc
+    - is_nfcore
+    - seqera_platform
+    - gpu
+    - codespaces
+    - vscode
+    - code_linters
+    - citations
+    - rocrate
+    - email
+  is_nfcore: false

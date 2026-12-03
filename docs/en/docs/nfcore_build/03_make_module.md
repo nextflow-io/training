@@ -839,6 +839,8 @@ You should see the cowpy output file with the same name as before, `cowpy-test-e
     ```console
     core-hello-results/cowpy
     └── cowpy-test-es.txt
+
+    0 directories, 1 file
     ```
 
 Feel free to change the `ext.prefix` configuration in `conf/modules.config` to satisfy yourself that you can change the naming pattern without having to make any changes to the module or workflow code.
@@ -884,23 +886,28 @@ tree core-hello-results
     ├── find
     │   └── test-es.txt
     ├── pipeline_info
+    │   ├── execution_report_2026-12-03_16-44-39.html
     │   ├── execution_report_2026-12-03_16-45-18.html
     │   ├── execution_report_2026-12-03_16-45-34.html
     │   ├── execution_report_2026-12-03_16-45-54.html
     │   ├── execution_report_2026-12-03_16-46-15.html
+    │   ├── execution_timeline_2026-12-03_16-44-39.html
     │   ├── execution_timeline_2026-12-03_16-45-18.html
     │   ├── execution_timeline_2026-12-03_16-45-34.html
     │   ├── execution_timeline_2026-12-03_16-45-54.html
     │   ├── execution_timeline_2026-12-03_16-46-15.html
+    │   ├── execution_trace_2026-12-03_16-44-39.txt
     │   ├── execution_trace_2026-12-03_16-45-18.txt
     │   ├── execution_trace_2026-12-03_16-45-34.txt
     │   ├── execution_trace_2026-12-03_16-45-54.txt
     │   ├── execution_trace_2026-12-03_16-46-15.txt
     │   ├── hello_software_versions.yml
+    │   ├── params_2026-12-03_16-44-41.json
     │   ├── params_2026-12-03_16-45-19.json
     │   ├── params_2026-12-03_16-45-36.json
     │   ├── params_2026-12-03_16-45-56.json
     │   ├── params_2026-12-03_16-46-17.json
+    │   ├── pipeline_dag_2026-12-03_16-44-39.html
     │   ├── pipeline_dag_2026-12-03_16-45-18.html
     │   ├── pipeline_dag_2026-12-03_16-45-34.html
     │   ├── pipeline_dag_2026-12-03_16-45-54.html
@@ -914,10 +921,10 @@ tree core-hello-results
         ├── es-Mateo.txt
         └── es-Raphael.txt
 
-    6 directories, 29 files
+    5 directories, 34 files
     ```
 
-If you ran the pipeline in earlier parts of the course, you'll also see a `collectgreetings` directory and more `pipeline_info` files from those runs.
+If you started from a solution directory and ran its test command, you may also see a `collectgreetings` directory and more `pipeline_info` files from that run.
 
 Each process publishes to its own subdirectory, named after the process.
 
@@ -1051,6 +1058,7 @@ nextflow run . --outdir core-hello-results -profile test,docker
 
 Open `core-hello-results/pipeline_info/hello_software_versions.yml` and you'll now see both modules:
 
+<!-- prettier-ignore -->
 ```yaml title="core-hello-results/pipeline_info/hello_software_versions.yml"
 COWPY:
   cowpy: 1.1.5
@@ -1059,8 +1067,8 @@ FIND_CONCATENATE:
   find: 4.6.0
   pigz: 2.8
 Workflow:
-  core/hello: v1.0.0dev
-  Nextflow: 26.10.7
+    core/hello: v1.0.0dev
+    Nextflow: 26.10.7
 ```
 
 The workflow-side collection — the `channel.topic("versions")` block you saw in the placeholder workflow in Part 1 — subscribes to the topic and writes this combined report automatically.
@@ -1312,23 +1320,23 @@ Update the input and output blocks:
 === "After"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="10" hl_lines="1-2 5-6"
-    input:
-    tuple val(meta), path(input_file)
+        input:
+        tuple val(meta), path(input_file)
 
-    output:
-    tuple val(meta), path("${prefix}.txt")                                       , emit: cowpy_output
-    tuple val("${task.process}"), val('cowpy'), val("1.1.5"), topic: versions    , emit: versions_cowpy
+        output:
+        tuple val(meta), path("${prefix}.txt")                                       , emit: cowpy_output
+        tuple val("${task.process}"), val('cowpy'), val("1.1.5"), topic: versions    , emit: versions_cowpy
     ```
 
 === "Before"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="10" hl_lines="1 4-6"
-    input:tuple val(meta), path(input)
+        input:tuple val(meta), path(input)
 
-    output:
-    tuple val(meta), path("*"), emit: output
+        output:
+        tuple val(meta), path("*"), emit: output
 
-    tuple val("${task.process}"), val('cowpy'), eval("cowpy --version"), topic: versions, emit: versions_cowpy
+        tuple val("${task.process}"), val('cowpy'), eval("cowpy --version"), topic: versions, emit: versions_cowpy
     ```
 
 This specifies:
@@ -1351,26 +1359,26 @@ Based on the module we wrote manually earlier, we should make the following edit
 === "After"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="20" hl_lines="3 6"
-    script:
-    def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
+        script:
+        def args = task.ext.args ?: ''
+        prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
-    cat $input_file | cowpy $args > ${prefix}.txt
+        """
+        cat $input_file | cowpy $args > ${prefix}.txt
 
-    """
+        """
     ```
 
 === "Before"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="20" hl_lines="3"
-    script:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
+        script:
+        def args = task.ext.args ?: ''
+        def prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
+        """
 
-    """
+        """
     ```
 
 Key changes:
@@ -1391,27 +1399,27 @@ Don't worry too much if this seems mysterious; we include this for completeness 
 === "After"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="29" hl_lines="3 6"
-    stub:
-    def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
+        stub:
+        def args = task.ext.args ?: ''
+        prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
-    touch ${prefix}.txt
+        """
+        touch ${prefix}.txt
 
-    """
+        """
     ```
 
 === "Before"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="29" hl_lines="3 6"
-    stub:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
+        stub:
+        def args = task.ext.args ?: ''
+        def prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
-    echo $args
+        """
+        echo $args
 
-    """
+        """
     ```
 
 Key changes:

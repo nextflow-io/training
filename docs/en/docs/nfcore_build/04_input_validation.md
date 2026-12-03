@@ -356,50 +356,50 @@ grep -A 43 '"input_output_options"' nextflow_schema.json
 ```
 
 ```json title="core-hello/nextflow_schema.json (excerpt)" linenums="8" hl_lines="19-36"
-        "input_output_options": {
-            "title": "Input/output options",
-            "type": "object",
-            "fa_icon": "fas fa-terminal",
-            "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
-            "properties": {
-                "input": {
-                    "type": "string",
-                    "format": "file-path",
-                    "exists": true,
-                    "schema": "assets/schema_input.json",
-                    "mimetype": "text/csv",
-                    "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
-                    "fa_icon": "fas fa-file-csv"
-                },
-                "batch": {
-                    "type": "string",
-                    "default": "batch",
-                    "description": "Name for this batch of greetings",
-                    "fa_icon": "fas fa-layer-group"
-                },
-                "language": {
-                    "type": "string",
-                    "default": "es",
-                    "description": "Code of the language to translate the greetings into",
-                    "fa_icon": "fas fa-language"
-                },
-                "character": {
-                    "type": "string",
-                    "default": "turkey",
-                    "description": "Character that cowpy uses to say the greetings",
-                    "fa_icon": "fas fa-comment"
-                },
-                "outdir": {
-                    "type": "string",
-                    "format": "directory-path",
-                    "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
-                    "fa_icon": "fas fa-folder-open"
-                }
-            }
+    "input_output_options": {
+      "title": "Input/output options",
+      "type": "object",
+      "fa_icon": "fas fa-terminal",
+      "description": "Define where the pipeline should find input data and save output data.",
+      "required": ["input", "outdir"],
+      "properties": {
+        "input": {
+          "type": "string",
+          "format": "file-path",
+          "exists": true,
+          "schema": "assets/schema_input.json",
+          "mimetype": "text/csv",
+          "pattern": "^\\S+\\.csv$",
+          "description": "Path to comma-separated file containing information about the samples in the experiment.",
+          "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+          "fa_icon": "fas fa-file-csv"
         },
+        "batch": {
+          "type": "string",
+          "default": "batch",
+          "description": "Name for this batch of greetings",
+          "fa_icon": "fas fa-layer-group"
+        },
+        "language": {
+          "type": "string",
+          "default": "es",
+          "description": "Code of the language to translate the greetings into",
+          "fa_icon": "fas fa-language"
+        },
+        "character": {
+          "type": "string",
+          "default": "turkey",
+          "description": "Character that cowpy uses to say the greetings",
+          "fa_icon": "fas fa-comment"
+        },
+        "outdir": {
+          "type": "string",
+          "format": "directory-path",
+          "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
+          "fa_icon": "fas fa-folder-open"
+        }
+      }
+    },
 ```
 
 The `batch`, `language` and `character` parameters are now in the "Input/output options" group, each with its default value and a description.
@@ -418,6 +418,12 @@ nextflow run . --outdir core-hello-results -profile docker
 ??? failure "Command output"
 
     ```console
+     N E X T F L O W   ~  version 26.10.7
+
+    Launching `./main.nf` [friendly_bose] revision: d6bbba9521
+
+    ...
+
     ERROR ~ Validation of pipeline parameters failed!
 
      -- Check '.nextflow.log' file for details
@@ -441,6 +447,12 @@ nextflow run . --outdir core-hello-results -profile test,docker --publish_dir_mo
 ??? failure "Command output"
 
     ```console
+     N E X T F L O W   ~  version 26.10.7
+
+    Launching `./main.nf` [fabulous_ramachandran] revision: d6bbba9521
+
+    ...
+
     ERROR ~ Validation of pipeline parameters failed!
 
      -- Check '.nextflow.log' file for details
@@ -456,8 +468,11 @@ The error names the parameter, the value provided, and the values that are allow
 Now try with a valid set of parameters:
 
 ```bash
-nextflow run . --input assets/names.csv --outdir core-hello-results --batch my-batch -profile docker
+nextflow run . --input assets/names.csv --outdir core-hello-results --batch my-batch -profile test,docker
 ```
+
+The `test` profile caps the resources that each task requests so that the run fits on a small machine.
+Values given on the command line take precedence over the values set in the profile.
 
 ??? success "Command output"
 
@@ -465,6 +480,8 @@ nextflow run . --input assets/names.csv --outdir core-hello-results --batch my-b
      N E X T F L O W   ~  version 26.10.7
 
     Launching `./main.nf` [silly_curie] revision: d6bbba9521
+
+    ...
 
     executor >  local (8)
     [ef/5fa357] CORE_HELLO:HELLO:sayHello (Raphael)               | 3 of 3 ✔
@@ -773,6 +790,8 @@ nextflow run . --outdir core-hello-results -profile test,docker
      N E X T F L O W   ~  version 26.10.7
 
     Launching `./main.nf` [furious_yonath] revision: d6bbba9521
+
+    ...
 
     executor >  local (8)
     [e7/c3af3d] CORE_HELLO:HELLO:sayHello (Raphael)                 | 3 of 3 ✔
