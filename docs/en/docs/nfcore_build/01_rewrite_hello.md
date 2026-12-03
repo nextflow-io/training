@@ -1585,7 +1585,8 @@ This is the channel factory that parses the samplesheet and passes it on in a fo
 
 !!! info
 
-    The syntax above is a little different from what we've used previously, but basically this:
+    The template assigns the channel with the `set` operator, which is a little different from what we've used previously.
+    This:
 
     ```groovy
     channel.<...>.set { ch_samplesheet }
@@ -1596,6 +1597,9 @@ This is the channel factory that parses the samplesheet and passes it on in a fo
     ```groovy
     ch_samplesheet = channel.<...>
     ```
+
+    Typed workflows do not support the `set` operator, so prefer the standard assignment shown in the second form.
+    The replacement code in the next step uses it.
 
 This code involves some parsing and validation steps that are highly specific to the example samplesheet included with the nf-core pipeline template, which at time of writing is very domain-specific and not suitable for our simple pipeline project.
 
