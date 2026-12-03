@@ -165,6 +165,12 @@ def vertex_style(role, size=None, code=False):
     raise ValueError(role)
 
 
+def code_link_style():
+    """A code reference (e.g. an include pointing to its module file): thin, dotted, grey, no arrowhead."""
+    return _s(edgeStyle="none", html=0, codeLink=1, strokeColor=GROUP_STROKE, strokeWidth=2, dashed=1, dashPattern="1 3",
+              endArrow="none", startArrow="none")
+
+
 def edge_style(kind="data", orthogonal=False):
     st = _s(edgeStyle="orthogonalEdgeStyle" if orthogonal else "none", html=0, strokeColor=INK, endSize=ARROW_SIZE)
     if orthogonal:

@@ -270,7 +270,7 @@ class Diagram:
             dl = math.hypot(bx - ax, by - ay) or 1
             ux, uy = (bx - ax) / dl, (by - ay) / dl
             filled = st.get("endFill", "1") == "1"
-            back = L * 0.75 if filled else sw / 2
+            back = 0 if st.get("endArrow") == "none" else (L * 0.75 if filled else sw / 2)
             q = p[:-1] + [(bx - ux * back, by - uy * back)]
             d = f"M{num(q[0][0])} {num(q[0][1])}"
             r = 10 if st.get("rounded") == "1" else 0
@@ -287,6 +287,9 @@ class Diagram:
             op = f' opacity="{float(st["opacity"]) / 100:g}"' if "opacity" in st else ""
             o.append(f"<g{op}>")
             o.append(f'<path d="{d}" fill="none" stroke="{stroke}" stroke-width="{num(sw)}"{dash}/>')
+            if st.get("endArrow") == "none":
+                o.append("</g>")
+                continue
             nx, ny = -uy, ux
             hw = L * 0.42
             a = (bx - ux * L + nx * hw, by - uy * L + ny * hw)

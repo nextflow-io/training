@@ -115,6 +115,20 @@ def check(path):
         rows = (boxes[v.get("id")][3] + S.ITEM_GAP) / (S.ITEM_H + S.ITEM_GAP)  # an item may span whole rows
         if role in ("item", "file") and in_channel and not has_kids and abs(rows - round(rows)) > 0.01:
             r.warn(f"{n}: height {boxes[v.get('id')][3]:g} (items in a channel are {S.ITEM_H} high)")
+    # labels must fit inside their boxes
+    for v in d.vertices():
+        st = d.style(v)
+        if not v.get("value") or "text" in st or st.get("verticalAlign") == "top":
+            continue
+        fs = float(st.get("fontSize", 12))
+        lines = v.get("value").split("\n")
+        if st.get("fontFamily") == S.CODE_FONT:  # Menlo is monospaced, so this is exact
+            tw = max(len(line) for line in lines) * fs * S.MENLO_ADVANCE
+        else:
+            tw = max(_helvetica_width(line, fs) for line in lines)
+        room = boxes[v.get("id")][2] - float(st.get("spacingLeft", 0)) - 8
+        if tw > room + TOL:
+            r.error(f"{name(d, v)}: label is about {tw:.0f} px wide but the box has room for {room:.0f}")
     for v in d.vertices():
         if roles[v.get("id")] == "param":
             want = S.param_label_width(v.get("value"), float(d.style(v).get("fontSize", S.SIZE_PARAM)))
@@ -131,6 +145,8 @@ def check(path):
         st = d.style(e)
         s, t = e.get("source"), e.get("target")
         label = f"{name(d, cells[s]) if s in cells else '(free)'} -> {name(d, cells[t]) if t in cells else '(free)'}"
+        if st.get("codeLink") == "1":  # code-reference links in project-structure diagrams have their own style
+            continue
         param = st.get("dashed") == "1"
         want = S.W_PARAM_ARROW if param else S.W_DATA_ARROW
         if float(st.get("strokeWidth", 1)) != want:
@@ -283,6 +299,25 @@ def check(path):
         if any(abs(p - S.FRAME_PAD) > TOL for p in pads):
             r.warn(f"frame padding left/top/right/bottom {[round(p) for p in pads]} (want {S.FRAME_PAD})")
     return r
+
+
+def _helvetica_width(text, size):
+    """Approximate Helvetica advance widths (em) by character class."""
+    w = 0.0
+    for ch in text:
+        if ch in "ijlI.,:;'!|":
+            w += 0.24
+        elif ch in "ftr()[]{}-/ ":
+            w += 0.32
+        elif ch in "mwMW":
+            w += 0.85
+        elif ch.isupper():
+            w += 0.68
+        elif ch.isdigit():
+            w += 0.56
+        else:
+            w += 0.54
+    return w * size
 
 
 def _ancestors(cells, cid):
