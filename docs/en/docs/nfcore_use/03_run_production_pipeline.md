@@ -34,7 +34,6 @@ nextflow pull nf-core/rnaseq -r 3.27.0
 The pipeline is now cached locally and ready to run.
 
 As mentioned in [Part 1](./01_run_demo.md#22-run-the-pipeline), the `-r` option pins the pipeline to a specific version, here release 3.27.0.
-When you ran `nf-core/demo` without `-r`, Nextflow used whatever version of the pipeline's default branch it had downloaded, which changes as the pipeline is updated.
 
 Pipelines change from one release to the next: parameters, default resource requests, error messages and even results can differ.
 For any real analysis, always pin the version with `-r`, so that your results are reproducible and you can report exactly which version you used.
