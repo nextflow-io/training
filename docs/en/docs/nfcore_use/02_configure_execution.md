@@ -178,17 +178,17 @@ The `SEQTK_TRIM` process no longer appears in the output.
 
     **Setting boolean parameters on the command line**
 
-    With the v2 syntax parser, which is the default from Nextflow 26.04, all values supplied on the command line are typed as strings.
-    For a boolean parameter like `skip_trim`, passing it as a bare flag (`--skip_trim`) or as `--skip_trim true` is evaluated as the **string** `"true"`, which fails schema validation:
+    Nextflow stores every value supplied on the command line as a string.
+    Passing a boolean parameter as a bare flag (`--skip_trim`) or as `--skip_trim true` works: schema validation accepts the strings `"true"` and `"false"` for boolean parameters, and the pipeline behaves as expected.
 
-    ```console
-    * --skip_trim (true): Value is [string] but should be [boolean]
-    ```
+    Setting a boolean to false on the command line does not work as expected.
+    `--skip_trim false` passes validation, but the value is the string `"false"`, and any non-empty string counts as true when the pipeline tests it with `if (!params.skip_trim)`.
+    The pipeline would skip trimming, the opposite of what you asked for.
 
-    To set a boolean parameter to a genuine `true`/`false` value, use a `-params-file` as shown above, or set it in a config file.
-    Integer parameters are affected in the same way, so set them in a params file too.
-    String and file-path parameters can still be set directly on the command line.
-    This course uses this pattern throughout for boolean and integer parameters.
+    To set a boolean parameter to a genuine `true`/`false` value, use a `-params-file` as shown above.
+    Integer parameters are also stored as strings when set on the command line, so set them in a params file too.
+    String and file-path parameters can be set directly on the command line.
+    This course uses params files throughout for boolean and integer parameters.
 
     **Using custom configuration files**
 
@@ -229,7 +229,7 @@ This is meant to draw your attention to non-breaking typos, like `--outDir` bein
 #### 1.3.2. Invalid parameter values
 
 Validation also checks parameter **values**.
-The `--skip_trim` parameter is a boolean flag, so passing a string value causes the pipeline to fail immediately:
+The `--skip_trim` parameter is a boolean flag, so passing a value other than `true` or `false` causes the pipeline to fail immediately:
 
 ```bash
 nextflow run nf-core/demo -profile test,docker --outdir demo-results --skip_trim yes
@@ -247,7 +247,7 @@ The following invalid input values have been detected:
 ```
 
 The pipeline stops before any processes run, saving you from a failed or incorrect execution.
-As noted in [1.2](#12-set-parameter-values), boolean parameters should be set to a genuine `true`/`false` value in a params file rather than passed on the command line, since command-line values are typed as strings.
+As noted in [1.2](#12-set-parameter-values), boolean parameters are best set to a genuine `true`/`false` value in a params file, since command-line values are stored as strings.
 
 ### 1.4. Input validation
 

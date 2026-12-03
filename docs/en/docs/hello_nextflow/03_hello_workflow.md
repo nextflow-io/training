@@ -1279,38 +1279,38 @@ When you're ready, move on to [**Part 4: Hello Modules**](./04_hello_modules.md)
 ## Quiz
 
 <quiz>
-How do you access the output of a process in the workflow block?
-- [ ] `process.output`
-- [ ] `output.processName`
-- [x] `processName.out`
-- [ ] `get(processName)`
+How do you access the output of a process named `sayHello` in the workflow block?
+- [ ] `sayHello.output`
+- [x] `sayHello.out`
+- [ ] `output.sayHello`
+- [ ] `get(sayHello)`
 
 Learn more: [1.4. Pass the output of the first process to the second process](#14-pass-the-output-of-the-first-process-to-the-second-process)
 </quiz>
 
 <quiz>
-What determines the order of process execution in Nextflow?
-- [ ] The order processes are written in the workflow block
-- [ ] Alphabetical order by process name
-- [x] Data dependencies between processes
-- [ ] Random order for parallel execution
+What determines the order in which processes run?
+- [ ] The order of the process calls in the workflow block
+- [ ] The order of the process definitions in the script
+- [ ] The alphabetical order of the process names
+- [x] The data dependencies between processes
 
 Learn more: [1.4. Pass the output of the first process to the second process](#14-pass-the-output-of-the-first-process-to-the-second-process)
 </quiz>
 
 <quiz>
-Which operator should replace `???` to gather all outputs into a single list for the downstream process?
+Which operator should replace `???` so that `GATHER_ALL` receives all greetings in a single task?
 
 ```groovy hl_lines="4"
 workflow {
-    greetings_ch = Channel.of('Hello', 'Bonjour', 'Hola')
+    greetings_ch = channel.of('Hello', 'Bonjour', 'Hola')
     SAYHELLO(greetings_ch)
     GATHER_ALL(SAYHELLO.out.???)
 }
 ```
 
-- [ ] `flatten()`
 - [x] `collect()`
+- [ ] `flatten()`
 - [ ] `mix()`
 - [ ] `join()`
 
@@ -1318,41 +1318,41 @@ Learn more: [2.4. Use an operator to collect the greetings into a single input](
 </quiz>
 
 <quiz>
-When should you use the `collect()` operator?
-- [ ] When you want to process items in parallel
-- [ ] When you need to filter channel contents
-- [x] When a downstream process needs all items from an upstream process
-- [ ] When you want to split data across multiple processes
+When do you need the `collect()` operator?
+- [ ] When each item should be processed in its own task
+- [ ] When some items should be removed from a channel
+- [x] When a single task must receive every item from a channel
+- [ ] When items should be split across several processes
 
 Learn more: [2.4. Use an operator to collect the greetings into a single input](#24-use-an-operator-to-collect-the-greetings-into-a-single-input)
 </quiz>
 
 <quiz>
-How do you access a named output from a process?
-- [ ] `processName.outputName`
-- [ ] `processName.get(outputName)`
-- [x] `processName.out.outputName`
-- [ ] `output.processName.outputName`
+A process named `collectGreetings` declares an output with `emit: report`. How do you access that output in the workflow block?
+- [ ] `collectGreetings.report`
+- [ ] `collectGreetings.get('report')`
+- [ ] `report.collectGreetings`
+- [x] `collectGreetings.out.report`
 
 Learn more: [4.1.2. Emit the report file and name outputs](#412-emit-the-report-file-and-name-outputs)
 </quiz>
 
 <quiz>
-What is the correct syntax for naming an output in a process?
-- [ ] `name: outputName`
-- [ ] `output: outputName`
-- [x] `emit: outputName`
-- [ ] `label: outputName`
+Which keyword gives a name to a process output?
+- [x] `emit:`
+- [ ] `name:`
+- [ ] `output:`
+- [ ] `label:`
 
 Learn more: [4.1.2. Emit the report file and name outputs](#412-emit-the-report-file-and-name-outputs)
 </quiz>
 
 <quiz>
-When providing multiple inputs to a process, what must be true?
-- [ ] All inputs must be of the same type
-- [ ] Inputs must be provided in alphabetical order
-- [x] The order of inputs must match the order defined in the input block
-- [ ] Only two inputs can be provided at a time
+A process declares two inputs. How does Nextflow match the arguments of the process call to those inputs?
+- [ ] By matching each argument name to an input name
+- [x] By position: the first argument goes to the first input, and so on
+- [ ] By type: values go to `val` inputs and files to `path` inputs
+- [ ] By the alphabetical order of the input names
 
 Learn more: [3. Pass additional parameters to a process](#3-pass-additional-parameters-to-a-process)
 </quiz>

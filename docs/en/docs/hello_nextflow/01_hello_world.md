@@ -1204,35 +1204,35 @@ When you're ready, move on to [**Part 2: Hello Channels**](./02_hello_channels.m
 ## Quiz
 
 <quiz>
-What are the minimum required components of a Nextflow process?
-- [ ] Input and output blocks only
-- [x] Output and script blocks
-- [ ] Input, output, and script blocks
-- [ ] Only a script block
+What must a Nextflow process definition contain at minimum?
+- [ ] An `input` block and a `script` block
+- [ ] An `output` block and a `script` block
+- [ ] `input`, `output`, and `script` blocks
+- [x] A `script` block
 
 Learn more: [1.1.1. The process definition](#111-the-process-definition)
 </quiz>
 
 <quiz>
-What is the purpose of the output block in a process?
-- [ ] To print results to the console
-- [ ] To save files to the work directory
-- [x] To declare expected outputs from the process
-- [ ] To define environment variables
+What does the `output` block of a process do?
+- [x] Declares the outputs Nextflow should look for when the task completes
+- [ ] Creates the output files when the task runs
+- [ ] Copies the output files to the results directory
+- [ ] Prints the task results to the console
 
 Learn more: [1.1.1. The process definition](#111-the-process-definition)
 </quiz>
 
 <quiz>
-What command is used to run a Nextflow workflow?
+Which command launches a Nextflow workflow script?
 - [ ] `nextflow start`
-- [ ] `nextflow execute`
-- [x] `nextflow run`
 - [ ] `nextflow launch`
+- [x] `nextflow run`
+- [ ] `nextflow execute`
 </quiz>
 
 <quiz>
-Looking at a task's work directory, which file contains the actual command that was executed?
+Looking at a task's work directory, which file contains the process `script` block as it was executed, with variables replaced by their values?
 
 ```
 work/a3/7be2fa.../
@@ -1256,38 +1256,38 @@ Learn more: [1.2.2. Find the output and logs in the `work` directory](#122-find-
 
 <quiz>
 What does the `-resume` flag do?
-- [ ] Restarts the workflow from the beginning
-- [ ] Pauses the workflow
-- [x] Skips processes that have already completed successfully
-- [ ] Creates a backup of the workflow
+- [ ] Runs the workflow from the beginning, ignoring previous results
+- [ ] Continues the previous run from the last process that started
+- [ ] Restores the previous run's outputs into the results directory
+- [x] Reuses cached results for tasks whose code and inputs have not changed
 
 Learn more: [4.1. Re-launch a workflow with `-resume`](#41-re-launch-a-workflow-with--resume)
 </quiz>
 
 <quiz>
-What is the default mode for publishing workflow outputs?
-- [ ] Copy files to the output directory
-- [x] Create symbolic links in the output directory
-- [ ] Move files to the output directory
-- [ ] Compress files in the output directory
+By default, how are workflow outputs published to the output directory?
+- [x] As symbolic links to files in the `work` directory
+- [ ] As copies of the files in the `work` directory
+- [ ] As files moved out of the `work` directory
+- [ ] As compressed archives of the `work` directory
 
 Learn more: [2.3. Set the publish mode to copy](#23-set-the-publish-mode-to-copy)
 </quiz>
 
 <quiz>
-How do you pass a parameter value to a Nextflow workflow from the command line?
-- [ ] `-parameter value`
-- [ ] `--parameter:value`
-- [x] `--parameter value`
-- [ ] `-p parameter=value`
+How do you set the value of a pipeline parameter named `input` on the command line?
+- [ ] `-input value`
+- [x] `--input value`
+- [ ] `--input:value`
+- [ ] `-p input=value`
 
 Learn more: [3.2. Set up a command-line parameter to capture user input](#32-set-up-a-command-line-parameter-to-capture-user-input)
 </quiz>
 
 <quiz>
-How do you reference a variable inside a Nextflow script block?
-- [ ] Use `%variable%` syntax
-- [x] Use `#!groovy ${variable}` syntax
-- [ ] Use `{{variable}}` syntax
-- [ ] Use `[variable]` syntax
+How do you insert the value of a variable named `greeting` into a process `script` block?
+- [ ] `%greeting%`
+- [ ] `{{greeting}}`
+- [x] `#!groovy ${greeting}`
+- [ ] `[greeting]`
 </quiz>

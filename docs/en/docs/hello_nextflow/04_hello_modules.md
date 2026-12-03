@@ -505,47 +505,47 @@ When you're ready, move on to [**Part 5: Hello Containers**](./05_hello_containe
 
 <quiz>
 What is a module in Nextflow?
-- [ ] A configuration file
-- [x] A standalone file that can contain process definitions
-- [ ] A workflow definition
-- [ ] A channel operator
+- [ ] A configuration file that sets process directives
+- [ ] A channel operator that transforms data
+- [ ] A directory that holds the pipeline's input data
+- [x] A separate `.nf` file with definitions, such as processes, that workflows can import
 
 Learn more: [2. Create a module for `sayHello()`](#2-create-a-module-for-sayhello)
 </quiz>
 
 <quiz>
-What convention is typically used for storing module files?
-- [ ] In the same directory as the workflow
-- [ ] In a `bin/` directory
+Where are module files conventionally stored?
 - [x] In a `modules/` directory
+- [ ] In a `bin/` directory
 - [ ] In a `lib/` directory
+- [ ] In the `work/` directory
 
 Learn more: [1. Create a directory to store modules](#1-create-a-directory-to-store-modules)
 </quiz>
 
 <quiz>
-What is the correct syntax to use a module?
+Which statement imports the `SAYHELLO` process from a module file?
 
 - [ ] `#!groovy import { SAYHELLO } from './modules/sayhello.nf'`
-- [ ] `#!groovy require { SAYHELLO } from './modules/sayhello.nf'`
 - [x] `#!groovy include { SAYHELLO } from './modules/sayhello.nf'`
+- [ ] `#!groovy require { SAYHELLO } from './modules/sayhello.nf'`
 - [ ] `#!groovy load { SAYHELLO } from './modules/sayhello.nf'`
 
 Learn more: [2.3. Add an include declaration](#23-add-an-include-declaration-before-the-workflow-block)
 </quiz>
 
 <quiz>
-What happens to the `-resume` functionality when using modules?
-- [ ] It no longer works
-- [ ] It requires additional configuration
-- [x] It works the same as before
-- [ ] It only works for local modules
+You move a process into a module without changing its code, then run the workflow with `-resume`. What happens?
+- [ ] All tasks run again, because the process moved to a new file
+- [ ] Nextflow reports an error until the cache is cleared
+- [x] The tasks are cached, because their code and inputs are unchanged
+- [ ] Only the tasks of processes still in the main script are cached
 </quiz>
 
 <quiz>
 What are the benefits of using modules? (Select all that apply)
-- [x] Code reusability across workflows
-- [x] Easier maintenance
-- [x] Better organization of workflow code
-- [ ] Faster execution speed
+- [ ] Faster execution of each task
+- [x] Reuse of the same process in several workflows
+- [x] Easier maintenance of process code
+- [x] Shorter, better organized workflow scripts
 </quiz>

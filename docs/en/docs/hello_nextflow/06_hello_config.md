@@ -1897,115 +1897,119 @@ Head on to the final [course summary](./next_steps.md) to review what you learne
 ## Quiz
 
 <quiz>
-What is the name of the configuration file that Nextflow automatically loads?
+Which configuration file does Nextflow load automatically from the launch directory?
 - [ ] `config.nf`
-- [ ] `pipeline.config`
 - [x] `nextflow.config`
+- [ ] `pipeline.config`
 - [ ] `workflow.config`
 </quiz>
 
 <quiz>
-What takes precedence when the same parameter is set in both the config file and command line?
-- [ ] The config file value
-- [x] The command line value
-- [ ] The first value encountered
-- [ ] Neither; it causes an error
+A parameter is set in `nextflow.config` and also on the command line. Which value does Nextflow use?
+- [ ] The value in `nextflow.config`
+- [ ] Whichever value was set first
+- [x] The value on the command line
+- [ ] Neither; Nextflow reports an error
 
 Learn more: [1.1. Move default values to `nextflow.config`](#11-move-default-values-to-nextflowconfig)
 </quiz>
 
 <quiz>
-Can you have both Docker and Conda enabled in the same configuration?
-- [x] Yes, Nextflow can use both depending on process directives
-- [ ] No, only one can be enabled at a time
-- [ ] Yes, but only in profiles
-- [ ] No, they are mutually exclusive
-</quiz>
-
-<quiz>
-If both Docker and Conda are enabled and a process has both directives, which is prioritized?
-- [x] Docker (containers)
-- [ ] Conda
-- [ ] The first one defined
-- [ ] It causes an error
+Can Docker and Conda both be enabled in the same configuration?
+- [ ] No; enabling one disables the other
+- [ ] No; Nextflow reports an error at launch
+- [ ] Only if each is enabled in a separate profile
+- [x] Yes; each process uses whichever one it specifies
 
 Learn more: [3. Select a software packaging technology](#3-select-a-software-packaging-technology)
 </quiz>
 
 <quiz>
-What is the default memory allocation for Nextflow processes?
-- [ ] 1 GB
-- [x] 2 GB
-- [ ] 4 GB
-- [ ] No limit
+Docker and Conda are both enabled, and a process sets both the `container` and `conda` directives. Which does Nextflow use?
+- [ ] The Conda environment
+- [ ] Whichever directive appears first in the process
+- [x] The container
+- [ ] Neither; Nextflow reports an error
+
+Learn more: [3. Select a software packaging technology](#3-select-a-software-packaging-technology)
 </quiz>
 
 <quiz>
-How do you set resource requirements for a specific process in the config file?
-- [ ] `#!groovy processName.memory = '4 GB'`
-- [ ] `#!groovy process.memory.processName = '4 GB'`
-- [x] `#!groovy process { withName: 'processName' { memory = '4 GB' } }`
-- [ ] `#!groovy resources.processName.memory = '4 GB'`
+Which configuration sets the memory allocation for all processes?
+- [x] `#!groovy process { memory = 1.GB }`
+- [ ] `#!groovy memory { process = 1.GB }`
+- [ ] `#!groovy params { memory = 1.GB }`
+- [ ] `#!groovy resources { memory = 1.GB }`
+
+Learn more: [5.2. Set resource allocations for all processes](#52-set-resource-allocations-for-all-processes)
+</quiz>
+
+<quiz>
+Which configuration sets the memory allocation for the `cowpy` process only?
+- [ ] `#!groovy cowpy.memory = '4 GB'`
+- [x] `#!groovy process { withName: 'cowpy' { memory = '4 GB' } }`
+- [ ] `#!groovy process.memory.cowpy = '4 GB'`
+- [ ] `#!groovy resources.cowpy.memory = '4 GB'`
 
 Learn more: [5.3. Set resource allocations for a specific process](#53-set-resource-allocations-for-a-specific-process)
 </quiz>
 
 <quiz>
-What command line option generates a resource utilization report?
+Which command-line option generates an HTML report of resource usage?
 - [ ] `-with-metrics`
 - [ ] `-with-stats`
-- [x] `-with-report`
 - [ ] `-with-profile`
+- [x] `-with-report`
 
 Learn more: [5.1. Run the workflow to generate a resource utilization report](#51-run-the-workflow-to-generate-a-resource-utilization-report)
 </quiz>
 
 <quiz>
 What does the `resourceLimits` directive do?
-- [ ] Sets minimum resource requirements
-- [ ] Allocates resources to processes
-- [x] Caps the maximum resources that can be requested
-- [ ] Monitors resource usage
+- [ ] Sets the minimum resources each task requests
+- [ ] Records the resources each task used
+- [x] Caps the resources a task can request at a maximum value
+- [ ] Reserves resources on the cluster before the run starts
 
 Learn more: [5.5. Add resource limits](#55-add-resource-limits)
 </quiz>
 
 <quiz>
-What is the default executor in Nextflow?
-- [x] `local`
+Which executor does Nextflow use if none is configured?
 - [ ] `slurm`
+- [x] `local`
 - [ ] `kubernetes`
-- [ ] `aws`
+- [ ] `awsbatch`
 
 Learn more: [4. Select an execution platform](#4-select-an-execution-platform)
 </quiz>
 
 <quiz>
-How do you specify a parameter file when running Nextflow?
-- [ ] `--params params.json`
-- [ ] `-config params.json`
-- [x] `-params-file params.json`
-- [ ] `--input params.json`
+How do you load parameter values from a file when running Nextflow?
+- [x] `-params-file test-params.yaml`
+- [ ] `--params test-params.yaml`
+- [ ] `-config test-params.yaml`
+- [ ] `--input test-params.yaml`
 
 Learn more: [1.3. Use a parameter file](#13-use-a-parameter-file)
 </quiz>
 
 <quiz>
 What can profiles be used for? (Select all that apply)
+- [ ] Defining new processes
 - [x] Defining infrastructure-specific settings
 - [x] Setting resource limits for different environments
 - [x] Providing test parameters
-- [ ] Defining new processes
 
 Learn more: [6. Use profiles to switch between preset configurations](#6-use-profiles-to-switch-between-preset-configurations)
 </quiz>
 
 <quiz>
-How do you specify multiple profiles in a single command?
+How do you activate two profiles in a single command?
 - [ ] `-profile profile1 -profile profile2`
 - [ ] `-profiles profile1,profile2`
 - [x] `-profile profile1,profile2`
-- [ ] `--profile profile1 --profile profile2`
+- [ ] `--profile profile1,profile2`
 
 Learn more: [6. Use profiles to switch between preset configurations](#6-use-profiles-to-switch-between-preset-configurations)
 </quiz>

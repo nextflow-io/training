@@ -1120,45 +1120,45 @@ It's the very last part, and then you'll be done with this course!
 
 <quiz>
 What is a container?
-- [ ] A type of virtual machine
-- [ ] A file compression format
-- [x] A lightweight, standalone executable unit that includes everything needed to run an application
-- [ ] A network protocol
+- [x] An isolated environment that packages an application with its dependencies
+- [ ] A virtual machine that runs its own operating system kernel
+- [ ] A compressed archive of a pipeline's output files
+- [ ] A network protocol for transferring data between hosts
 </quiz>
 
 <quiz>
-What is the difference between a container image and a container instance?
-- [ ] They are the same thing
-- [x] An image is a template; an instance is a running container created from that image
-- [ ] An instance is a template; an image is a running container
-- [ ] Images are for Docker; instances are for Singularity
+What is the difference between a container image and a container?
+- [ ] They are two names for the same thing
+- [ ] A container is a template; an image is a running instance of it
+- [ ] Images are used by Docker; containers are used by Apptainer
+- [x] An image is a template; a container is a running instance created from it
 </quiz>
 
 <quiz>
 What does the `-v` flag do in a `docker run` command?
-- [ ] Enables verbose output
-- [ ] Validates the container
-- [x] Mounts a volume from the host system into the container
-- [ ] Specifies the version of the container
+- [ ] Prints verbose output
+- [x] Mounts a directory from the host into the container
+- [ ] Selects the version of the image to run
+- [ ] Validates the image before running it
 
 Learn more: [1.3.4. Mount data into the container](#134-mount-data-into-the-container)
 </quiz>
 
 <quiz>
-Why do you need to mount volumes when using containers?
-- [ ] To improve container performance
-- [ ] To save disk space
-- [x] Because containers are isolated from the host filesystem by default
-- [ ] To enable networking
+Why do you need to mount a volume to give a container access to your data?
+- [ ] Mounting makes the container run faster
+- [ ] Mounting compresses the data to save disk space
+- [x] A container cannot see the host filesystem unless directories are mounted
+- [ ] Mounting gives the container access to the network
 
 Learn more: [1.3.4. Mount data into the container](#134-mount-data-into-the-container)
 </quiz>
 
 <quiz>
-How do you specify a container for a Nextflow process?
+Which process directive specifies the container for a process?
+- [x] `container 'container-uri'`
 - [ ] `docker 'container-uri'`
 - [ ] `image 'container-uri'`
-- [x] `container 'container-uri'`
 - [ ] `use 'container-uri'`
 
 Learn more: [2.3.1. Specify a container for cowpy](#231-specify-a-container-for-cowpy)
@@ -1167,19 +1167,19 @@ Learn more: [2.3.1. Specify a container for cowpy](#231-specify-a-container-for-
 <quiz>
 Which `nextflow.config` setting enables Docker for your workflow?
 - [ ] `#!groovy process.docker = true`
-- [x] `#!groovy docker.enabled = true`
 - [ ] `#!groovy container.engine = 'docker'`
 - [ ] `#!groovy docker.activate = true`
+- [x] `#!groovy docker.enabled = true`
 
 Learn more: [2.3.2. Enable use of Docker via the `nextflow.config` file](#232-enable-use-of-docker-via-the-nextflowconfig-file)
 </quiz>
 
 <quiz>
-What does Nextflow automatically handle when running a process in a container? (Select all that apply)
-- [x] Pulling the container image if needed
-- [x] Mounting the work directory
+When Docker is enabled, what does Nextflow handle for a process that specifies a container? (Select all that apply)
+- [x] Pulling the container image if it is not available locally
+- [ ] Installing Docker on the host if it is missing
+- [x] Mounting the task's work directory into the container
 - [x] Running the process script inside the container
-- [x] Cleaning up the container instance after execution
 
 Learn more: [2.3.4. Inspect how Nextflow launched the containerized task](#234-inspect-how-nextflow-launched-the-containerized-task)
 </quiz>
