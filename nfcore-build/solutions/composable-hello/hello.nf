@@ -1,37 +1,31 @@
 #!/usr/bin/env nextflow
 
-/*
- * Pipeline parameters
- */
-// params.greeting = 'greetings.csv'
-params.batch = 'test-batch'
-params.character = 'turkey'
-
 // Include modules
 include { sayHello } from './modules/sayHello.nf'
-include { convertToUpper } from './modules/convertToUpper.nf'
+include { translateGreeting } from './modules/translateGreeting.nf'
 include { collectGreetings } from './modules/collectGreetings.nf'
 include { cowpy } from './modules/cowpy.nf'
 
 workflow HELLO {
 
     take:
-    // channel of greetings
-    greeting_ch
+    // channel of names
+    name_ch
 
     main:
     // emit a greeting
-    sayHello(greeting_ch)
-
-    // convert the greeting to uppercase
-    convertToUpper(sayHello.out)
-
+    greetings_ch = sayHello(name_ch)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
     // collect all the greetings into one file
-    collectGreetings(convertToUpper.out.collect(), params.batch)
-
+    collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
     // generate ASCII art of the greetings with cowpy
-    cowpy(collectGreetings.out.outfile, params.character)
+    cowpy_ch = cowpy(collected_out.outfile, params.character)
 
     emit:
-    cowpy_hellos = cowpy.out
+    greetings = greetings_ch
+    translated = translated_ch
+    collected = collected_out.outfile
+    batch_report = collected_out.report
+    cowpy_art = cowpy_ch
 }
