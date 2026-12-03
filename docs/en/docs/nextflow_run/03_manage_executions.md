@@ -20,10 +20,10 @@ Every time you launch a Nextflow workflow, a line gets written to a log file cal
 ??? abstract "File contents"
 
     ```txt title=".nextflow/history" linenums="1"
-    2026-11-23 23:37:27	2.5s	soggy_heyrovsky	OK	f5f2664c7a42831ad27cde8269282db8	43d52f9c-245a-4b8c-a22a-e972440278fe	nextflow run main.nf --input data/greetings.csv --character turkey
-    2026-11-23 23:37:31	2.3s	cheesy_ptolemy	OK	f5f2664c7a42831ad27cde8269282db8	b19e5c7e-693b-411e-924b-827e0cea9423	nextflow run main.nf --input data/greetings.csv --character tux
-    2026-11-23 23:37:35	2.6s	silly_mercator	OK	f5f2664c7a42831ad27cde8269282db8	aeb89dce-8133-4a2f-b622-ef67fb9309e1	nextflow run main.nf --input data/greetings.csv --character stegosaurus
-    2026-11-23 23:37:39	1.9s	silly_galileo	OK	f5f2664c7a42831ad27cde8269282db8	aeb89dce-8133-4a2f-b622-ef67fb9309e1	nextflow run main.nf --input data/greetings.csv --character stegosaurus -resume
+    2026-12-03 13:40:17	2.7s	chaotic_fermi	OK	36a8bb9ecf398a8748176de579a2c063	cea2d2f2-7f9d-4350-836b-ba67c0d40916	nextflow run main.nf --input data/names.csv --character turkey
+    2026-12-03 13:40:21	2.4s	magical_gutenberg	OK	36a8bb9ecf398a8748176de579a2c063	4ee663e1-7729-472f-9e19-3a073b719c93	nextflow run main.nf --input data/names.csv --character tux
+    2026-12-03 13:40:25	2.2s	goofy_spence	OK	36a8bb9ecf398a8748176de579a2c063	6e283e9e-7c0c-46b3-86de-a737baf55c39	nextflow run main.nf --input data/names.csv --character stegosaurus
+    2026-12-03 13:40:29	1.1s	intergalactic_yalow	OK	36a8bb9ecf398a8748176de579a2c063	6e283e9e-7c0c-46b3-86de-a737baf55c39	nextflow run main.nf --input data/names.csv --character stegosaurus -resume
     ```
 
 Each line gives you the timestamp, duration, run name, status, revision ID, session ID, and full command line for a run launched from this directory.
@@ -42,11 +42,11 @@ nextflow log
 ??? success "Command output"
 
     ```console linenums="1"
-    TIMESTAMP          	DURATION	RUN NAME       	STATUS	REVISION ID	SESSION ID                          	COMMAND
-    2026-11-23 23:37:27	2.5s    	soggy_heyrovsky	OK    	f5f2664c7a 	43d52f9c-245a-4b8c-a22a-e972440278fe	nextflow run main.nf --input data/greetings.csv --character turkey
-    2026-11-23 23:37:31	2.3s    	cheesy_ptolemy 	OK    	f5f2664c7a 	b19e5c7e-693b-411e-924b-827e0cea9423	nextflow run main.nf --input data/greetings.csv --character tux
-    2026-11-23 23:37:35	2.6s    	silly_mercator 	OK    	f5f2664c7a 	aeb89dce-8133-4a2f-b622-ef67fb9309e1	nextflow run main.nf --input data/greetings.csv --character stegosaurus
-    2026-11-23 23:37:39	1.9s    	silly_galileo  	OK    	f5f2664c7a 	aeb89dce-8133-4a2f-b622-ef67fb9309e1	nextflow run main.nf --input data/greetings.csv --character stegosaurus -resume
+    TIMESTAMP          	DURATION	RUN NAME           	STATUS	REVISION ID	SESSION ID                          	COMMAND
+    2026-12-03 13:40:17	2.7s    	chaotic_fermi      	OK    	36a8bb9ecf 	cea2d2f2-7f9d-4350-836b-ba67c0d40916	nextflow run main.nf --input data/names.csv --character turkey
+    2026-12-03 13:40:21	2.4s    	magical_gutenberg  	OK    	36a8bb9ecf 	4ee663e1-7729-472f-9e19-3a073b719c93	nextflow run main.nf --input data/names.csv --character tux
+    2026-12-03 13:40:25	2.2s    	goofy_spence       	OK    	36a8bb9ecf 	6e283e9e-7c0c-46b3-86de-a737baf55c39	nextflow run main.nf --input data/names.csv --character stegosaurus
+    2026-12-03 13:40:29	1.1s    	intergalactic_yalow	OK    	36a8bb9ecf 	6e283e9e-7c0c-46b3-86de-a737baf55c39	nextflow run main.nf --input data/names.csv --character stegosaurus -resume
     ```
 
 Nextflow groups the caching information it uses for `-resume` under `.nextflow/cache`, keyed by session ID.
@@ -72,7 +72,7 @@ Run enough pipelines during development and those subdirectories add up, so Next
 `nextflow clean` supports several ways to select what to remove; see the [reference documentation](https://www.nextflow.io/docs/latest/reference/cli.html#clean) for the full list.
 Here you'll delete everything from runs before a given run, using its run name.
 
-Look up the most recent run you want to keep using `nextflow log`; in the [example from 1.2](#12-use-nextflow-log-for-a-friendlier-view) that's `silly_mercator`, the last plain run before the `-resume` one.
+Look up the most recent run you want to keep using `nextflow log`; in the [example from 1.2](#12-use-nextflow-log-for-a-friendlier-view) that's `goofy_spence`, the last plain run before the `-resume` one.
 The run name is the machine-generated two-part string shown in the `Launching (...)` console line, or in the `RUN NAME` column of `nextflow log`.
 
 ### 2.2. Do a dry run
@@ -80,32 +80,32 @@ The run name is the machine-generated two-part string shown in the `Launching (.
 Add `-n` first to check what a given command would delete without actually deleting anything:
 
 ```bash
-nextflow clean -before silly_mercator -n
+nextflow clean -before goofy_spence -n
 ```
 
 ??? success "Command output"
 
     ```console
-    Would remove /workspaces/training/nextflow-run/work/7c/5801ce6e01159a03b56278824151e5
-    Would remove /workspaces/training/nextflow-run/work/82/5a06fd4cb701738f88022546aaedea
-    Would remove /workspaces/training/nextflow-run/work/2f/130379895837b7a95fe652adc335a3
-    Would remove /workspaces/training/nextflow-run/work/3a/b9f6c79dd7bd225e63a2024f10ea63
-    Would remove /workspaces/training/nextflow-run/work/7a/b2502a27862d8b859b46f86fe110e1
-    Would remove /workspaces/training/nextflow-run/work/99/b0f0a37ab91cd109e4f40f7eeccc88
-    Would remove /workspaces/training/nextflow-run/work/23/2ba361a071b20dba45fd6b271247f1
-    Would remove /workspaces/training/nextflow-run/work/d2/c79a535f01076389275c2b66574c8f
-    Would remove /workspaces/training/nextflow-run/work/bf/da869e3a9d07e755c86287f451bfdb
-    Would remove /workspaces/training/nextflow-run/work/be/8f9ba84dab8e42e4b8e6c7e619fe03
-    Would remove /workspaces/training/nextflow-run/work/4b/6553fb233c0ae93f0827c0bcdd0e88
-    Would remove /workspaces/training/nextflow-run/work/a4/e13b1ad066c5ab77a6731e68b3cdaa
-    Would remove /workspaces/training/nextflow-run/work/9f/b630d59ea3eef8c1b712e34fbf2d96
-    Would remove /workspaces/training/nextflow-run/work/a0/2a5226725af0509c4b00f800364853
-    Would remove /workspaces/training/nextflow-run/work/20/6212cc5a86a58e100935966c9f74eb
-    Would remove /workspaces/training/nextflow-run/work/8a/0707e0d57c39f1e0ae62bb2c6cc034
+    Would remove /workspaces/training/nextflow-run/work/bf/ef4738763c8493c76cc82efdb4716a
+    Would remove /workspaces/training/nextflow-run/work/f0/71dd86e48de65d33162505152101d9
+    Would remove /workspaces/training/nextflow-run/work/6c/2c55050e59d16e7575e3d92567841e
+    Would remove /workspaces/training/nextflow-run/work/c6/136dcdb624e05b4bbfef184f49c0fc
+    Would remove /workspaces/training/nextflow-run/work/2b/dbecddf322dc93b8426a1a26578e8b
+    Would remove /workspaces/training/nextflow-run/work/cf/a1bd86691594c603946481b489e78d
+    Would remove /workspaces/training/nextflow-run/work/9c/3882836f6dd1a95f31c6267d57f5a1
+    Would remove /workspaces/training/nextflow-run/work/4a/942e681c4edfde64e3710b054d6aa0
+    Would remove /workspaces/training/nextflow-run/work/04/86f0f7f9a8f2dd9dd8803694649a32
+    Would remove /workspaces/training/nextflow-run/work/bf/596d485568f69866beabff15a78f30
+    Would remove /workspaces/training/nextflow-run/work/34/913fb4d4d230c1470aa9b493ecba16
+    Would remove /workspaces/training/nextflow-run/work/65/2b6ad5cdcc72da72d6208b7e4f6e76
+    Would remove /workspaces/training/nextflow-run/work/94/75b53c3141b5d689170a3ea7e9e5bd
+    Would remove /workspaces/training/nextflow-run/work/fb/5c183807a74dfe1e0936960093cbee
+    Would remove /workspaces/training/nextflow-run/work/6e/239a1bc98864fe90a62fccb0c27803
+    Would remove /workspaces/training/nextflow-run/work/9b/38129a2b8e8fb5c34c64a7d2286bd5
     ```
 
 That's 16 task directories: the 8 tasks from the `turkey` run plus the 8 from the `tux` run, exactly as many as you'd expect for two full runs of this four-process pipeline.
-The `silly_mercator` run itself, and the cached tasks the `-resume` run reused from it, are left alone.
+The `goofy_spence` run itself, and the cached tasks the `-resume` run reused from it, are left alone.
 
 Your output will list different directory names, and how many lines you get depends on how many runs you've done; if you don't see any lines, either the run name doesn't match one in your log, or there's nothing to delete before it.
 
@@ -114,31 +114,31 @@ Your output will list different directory names, and how many lines you get depe
 Once the dry run looks right, re-run the same command with `-f` instead of `-n`:
 
 ```bash
-nextflow clean -before silly_mercator -f
+nextflow clean -before goofy_spence -f
 ```
 
 ??? success "Command output"
 
     ```console
-    Removed /workspaces/training/nextflow-run/work/7c/5801ce6e01159a03b56278824151e5
-    Removed /workspaces/training/nextflow-run/work/82/5a06fd4cb701738f88022546aaedea
-    Removed /workspaces/training/nextflow-run/work/2f/130379895837b7a95fe652adc335a3
-    Removed /workspaces/training/nextflow-run/work/3a/b9f6c79dd7bd225e63a2024f10ea63
-    Removed /workspaces/training/nextflow-run/work/7a/b2502a27862d8b859b46f86fe110e1
-    Removed /workspaces/training/nextflow-run/work/99/b0f0a37ab91cd109e4f40f7eeccc88
-    Removed /workspaces/training/nextflow-run/work/23/2ba361a071b20dba45fd6b271247f1
-    Removed /workspaces/training/nextflow-run/work/d2/c79a535f01076389275c2b66574c8f
-    Removed /workspaces/training/nextflow-run/work/bf/da869e3a9d07e755c86287f451bfdb
-    Removed /workspaces/training/nextflow-run/work/be/8f9ba84dab8e42e4b8e6c7e619fe03
-    Removed /workspaces/training/nextflow-run/work/4b/6553fb233c0ae93f0827c0bcdd0e88
-    Removed /workspaces/training/nextflow-run/work/a4/e13b1ad066c5ab77a6731e68b3cdaa
-    Removed /workspaces/training/nextflow-run/work/9f/b630d59ea3eef8c1b712e34fbf2d96
-    Removed /workspaces/training/nextflow-run/work/a0/2a5226725af0509c4b00f800364853
-    Removed /workspaces/training/nextflow-run/work/20/6212cc5a86a58e100935966c9f74eb
-    Removed /workspaces/training/nextflow-run/work/8a/0707e0d57c39f1e0ae62bb2c6cc034
+    Removed /workspaces/training/nextflow-run/work/bf/ef4738763c8493c76cc82efdb4716a
+    Removed /workspaces/training/nextflow-run/work/f0/71dd86e48de65d33162505152101d9
+    Removed /workspaces/training/nextflow-run/work/6c/2c55050e59d16e7575e3d92567841e
+    Removed /workspaces/training/nextflow-run/work/c6/136dcdb624e05b4bbfef184f49c0fc
+    Removed /workspaces/training/nextflow-run/work/2b/dbecddf322dc93b8426a1a26578e8b
+    Removed /workspaces/training/nextflow-run/work/cf/a1bd86691594c603946481b489e78d
+    Removed /workspaces/training/nextflow-run/work/9c/3882836f6dd1a95f31c6267d57f5a1
+    Removed /workspaces/training/nextflow-run/work/4a/942e681c4edfde64e3710b054d6aa0
+    Removed /workspaces/training/nextflow-run/work/04/86f0f7f9a8f2dd9dd8803694649a32
+    Removed /workspaces/training/nextflow-run/work/bf/596d485568f69866beabff15a78f30
+    Removed /workspaces/training/nextflow-run/work/34/913fb4d4d230c1470aa9b493ecba16
+    Removed /workspaces/training/nextflow-run/work/65/2b6ad5cdcc72da72d6208b7e4f6e76
+    Removed /workspaces/training/nextflow-run/work/94/75b53c3141b5d689170a3ea7e9e5bd
+    Removed /workspaces/training/nextflow-run/work/fb/5c183807a74dfe1e0936960093cbee
+    Removed /workspaces/training/nextflow-run/work/6e/239a1bc98864fe90a62fccb0c27803
+    Removed /workspaces/training/nextflow-run/work/9b/38129a2b8e8fb5c34c64a7d2286bd5
     ```
 
-`nextflow clean` empties the task directories but leaves the two-character parent directories (like `7c/`) in place.
+`nextflow clean` empties the task directories but leaves the two-character parent directories (like `bf/`) in place.
 
 !!! warning
 
