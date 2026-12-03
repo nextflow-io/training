@@ -24,7 +24,16 @@ ROLES.update({
     "codedir": ("#f1f3f5", CODE_STROKE, INK),  # folder with a tab
     "codecard": ("#ffffff", CODE_STROKE, INK),  # a file shown as a small editor window (body)
     "codebar": (CODE_BAR, CODE_STROKE, INK),  # ...and its title bar
+    # colour by what the code is (as a coloured edge on neutral boxes), so a file's parts can be traced
+    "code-workflow": ("#f8f9fa", "#d55e00", INK),  # workflow code (main.nf): vermillion
+    "code-module": ("#f8f9fa", "#9c36b5", INK),  # process code (modules): purple
+    "code-config": ("#f8f9fa", "#495057", INK),  # configuration: grey
+    "code-block": ("#ffffff", "#ced4da", INK),  # a block of code inside a file, with a coloured edge bar
+    "code-edge-workflow": ("#d55e00", "#d55e00", INK),
+    "code-edge-module": ("#9c36b5", "#9c36b5", INK),
+    "code-edge-config": ("#495057", "#495057", INK),
 })
+CODE_KINDS = ("code-workflow", "code-module", "code-config")
 # fills used by the old Excalidraw diagrams, mapped to roles by the converter
 LEGACY_FILLS = {
     "#ffec99": "process",
@@ -104,6 +113,10 @@ BASE_TEXT = _s(html=0, whiteSpace="nowrap")
 def vertex_style(role, size=None, code=False):
     """code=True: a caption that names a code object (sayHello.out) is set in the code font."""
     """draw.io style string for a vertex of the given role."""
+    if role in CODE_KINDS:  # a coloured page (file), or a coloured block inside a file (shape="block")
+        fill, stroke, text = ROLES[role]
+        return "shape=note;size=22;" + _s(fillColor=fill, strokeColor=stroke, strokeWidth=W_BOX, fontFamily=CODE_FONT,
+                                          fontSize=size or SIZE_ITEM, fontColor=text) + BASE_TEXT
     if role in ("codefile", "codedir", "codecard", "codebar"):
         fill, stroke, text = ROLES[role]
         base = _s(fillColor=fill, strokeColor=stroke, strokeWidth=W_BOX, fontFamily=CODE_FONT,
@@ -150,6 +163,12 @@ def vertex_style(role, size=None, code=False):
         open_side = "top" if role == "bracket-below" else "bottom"
         return f"shape=partialRectangle;{open_side}=0;fillColor=none;strokeColor={INK};strokeWidth={W_FRAME};" + BASE_TEXT
     raise ValueError(role)
+
+
+def code_link_style():
+    """A code reference (e.g. an include pointing to its module file): thin, dotted, grey, no arrowhead."""
+    return _s(edgeStyle="none", html=0, codeLink=1, strokeColor=GROUP_STROKE, strokeWidth=2, dashed=1, dashPattern="1 3",
+              endArrow="none", startArrow="none")
 
 
 def edge_style(kind="data", orthogonal=False):
