@@ -28,7 +28,7 @@ For all nf-core pipelines, you can obtain a full list of pipeline parameters dir
 Run the help command for the demo pipeline:
 
 ```bash
-nextflow run nf-core/demo --help
+nextflow run nf-core/demo -r 1.2.0 --help
 ```
 
 ??? success "Command output"
@@ -36,7 +36,7 @@ nextflow run nf-core/demo --help
     ```console
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `https://github.com/nf-core/demo` [grave_morse] revision: 671a0726cb [master]
+    Launching `https://github.com/nf-core/demo` [grave_morse] revision: 32893afef8 [1.2.0]
 
 
     ------------------------------------------------------
@@ -108,7 +108,7 @@ skip_trim: true
 Pass it with `-params-file`:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results-notrim -params-file my_params.yml
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results-notrim -params-file my_params.yml
 ```
 
 ??? success "Command output"
@@ -116,7 +116,7 @@ nextflow run nf-core/demo -profile test,docker --outdir demo-results-notrim -par
     ```console
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `https://github.com/nf-core/demo` [distraught_pesquet] revision: 671a0726cb [master]
+    Launching `https://github.com/nf-core/demo` [distraught_pesquet] revision: 32893afef8 [1.2.0]
 
 
     ------------------------------------------------------
@@ -148,10 +148,10 @@ nextflow run nf-core/demo -profile test,docker --outdir demo-results-notrim -par
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-use
       workDir                   : /workspaces/training/nfcore-use/work
-      projectDir                : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/671a0726cb489b22636d90b7c7352baed473790d
+      projectDir                : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/32893afef8076a03a2767a020b3f0cab2e0b40b2
       userName                  : root
       profile                   : test,docker
-      configFiles               : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/671a0726cb489b22636d90b7c7352baed473790d/nextflow.config
+      configFiles               : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/32893afef8076a03a2767a020b3f0cab2e0b40b2/nextflow.config
 
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
@@ -187,7 +187,9 @@ The `SEQTK_TRIM` process no longer appears in the output.
     ```
 
     To set an integer parameter, use a `-params-file` as shown above, or set it in a config file.
-    Boolean parameters like `skip_trim` can be set on the command line, either as a bare flag (`--skip_trim`) or as `--skip_trim true`: schema validation accepts the values `true` and `false` for boolean parameters.
+    Boolean parameters like `skip_trim` can be switched on from the command line, either as a bare flag (`--skip_trim`) or as `--skip_trim true`.
+    Switching them off that way does not work: `--skip_trim false` passes schema validation, but the pipeline receives the string `"false"`, which counts as true, so it skips trimming anyway.
+    To set a boolean parameter to `false`, use a `-params-file`.
     String and file-path parameters can also be set directly on the command line.
     This course uses this pattern throughout for integer parameters.
 
@@ -196,7 +198,7 @@ The `SEQTK_TRIM` process no longer appears in the output.
     Although it is technically possible to set pipeline parameters in a custom configuration file passed with `-c`, this may not override defaults already set in the pipeline's own `nextflow.config`, depending on Nextflow's configuration precedence rules.
     Using `--param_name` on the command line or `-params-file` is more reliable, as these always take precedence.
 
-    As a rule of thumb: If it appears in the `--help` output, set it via a params file (or on the command line for string, path and boolean values) rather than a config file.
+    As a rule of thumb: If it appears in the `--help` output, set it via a params file (or on the command line for string and path values, and for switching a boolean on) rather than a config file.
 
 ### 1.3. Parameter validation
 
@@ -213,7 +215,7 @@ You can see it in action by giving the demo pipeline some invalid parameter inpu
 Try passing a parameter that does not exist:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results --foobar "invalid"
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results --foobar "invalid"
 ```
 
 The console output includes a warning:
@@ -233,7 +235,7 @@ Validation also checks parameter **values**.
 The `--skip_trim` parameter is a boolean flag, so passing a string value causes the pipeline to fail immediately:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results --skip_trim yes
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results --skip_trim yes
 ```
 
 ```console
@@ -244,7 +246,7 @@ The following invalid input values have been detected:
 
 * --skip_trim (yes): Value is [string] but should be [boolean]
 
- -- Check script '/workspaces/.nextflow/assets/.repos/nf-core/demo/clones/671a0726cb489b22636d90b7c7352baed473790d/subworkflows/nf-core/utils_nfschema_plugin/main.nf' at line: 68 or see '.nextflow.log' file for more details
+ -- Check script '/workspaces/.nextflow/assets/.repos/nf-core/demo/clones/32893afef8076a03a2767a020b3f0cab2e0b40b2/subworkflows/nf-core/utils_nfschema_plugin/main.nf' at line: 68 or see '.nextflow.log' file for more details
 ```
 
 The pipeline stops before any processes run, saving you from a failed or incorrect execution.
@@ -315,7 +317,7 @@ This samplesheet is missing the required `fastq_1` column and has a non-existent
 Run the demo pipeline using `malformed_samplesheet.csv` as the input:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results --input malformed_samplesheet.csv
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results --input malformed_samplesheet.csv
 ```
 
 ```console
@@ -328,7 +330,7 @@ The following invalid input values have been detected:
     -> Entry 1: Error for field 'fastq_2' (/not/a/real/file.fastq.gz): the file or directory '/not/a/real/file.fastq.gz' does not exist (FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz')
     -> Entry 1: Missing required field(s): fastq_1
 
- -- Check script '/workspaces/.nextflow/assets/.repos/nf-core/demo/clones/671a0726cb489b22636d90b7c7352baed473790d/subworkflows/nf-core/utils_nfschema_plugin/main.nf' at line: 68 or see '.nextflow.log' file for more details
+ -- Check script '/workspaces/.nextflow/assets/.repos/nf-core/demo/clones/32893afef8076a03a2767a020b3f0cab2e0b40b2/subworkflows/nf-core/utils_nfschema_plugin/main.nf' at line: 68 or see '.nextflow.log' file for more details
 ```
 
 As you can see, the pipeline fails immediately and reports **all** validation errors at once.
@@ -423,7 +425,7 @@ The `-b 5` flag tells `seqtk trimfq` to trim 5 bases from the beginning of each 
 Run the pipeline with this config:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results-custom -c custom.config
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results-custom -c custom.config
 ```
 
 ??? success "Command output"
