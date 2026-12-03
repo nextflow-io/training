@@ -14,9 +14,6 @@ We provide you with a configuration file that covers four areas: software packag
 ??? full-code "nextflow.config"
 
     ```groovy title="nextflow.config" linenums="1"
-    /*
-     * Software packaging
-     */
     docker.enabled = true
 
     /*
@@ -31,7 +28,7 @@ We provide you with a configuration file that covers four areas: software packag
      * Pipeline parameters
      */
     params {
-        input = 'data/greetings.csv'
+        language = 'es'
         batch = 'batch'
         character = 'turkey'
     }
@@ -41,7 +38,7 @@ We provide you with a configuration file that covers four areas: software packag
      */
     profiles {
         test {
-            params.input = 'data/greetings.csv'
+            params.input = 'data/names.csv'
             params.batch = 'test'
             params.character = 'tux'
         }
@@ -59,9 +56,6 @@ Let's go through each one, then put profiles to use by running the pipeline with
 Software packaging is how Nextflow supplies the actual tools your processes need, whether that's a container image, a Conda environment, or something else.
 
 ```groovy title="nextflow.config" linenums="1"
-/*
- * Software packaging
- */
 docker.enabled = true
 ```
 
@@ -73,7 +67,7 @@ Any process that declares a `container` directive runs inside the specified imag
 Remember that a process is a single step in your pipeline, like `sayHello` or `cowpy`.
 Nextflow lets you configure a number of things about how each one actually runs: how much CPU and memory it gets, which container or Conda environment it uses, and more.
 
-```groovy title="nextflow.config" linenums="6"
+```groovy title="nextflow.config" linenums="3"
 /*
  * Process settings
  */
@@ -89,33 +83,36 @@ Nextflow also lets you set different values for individual named processes or gr
 
 ### 1.3. Pipeline parameters
 
-Parameters are the pipeline's command-line inputs: `--input`, which you've been setting directly on the command line since Part 1, plus `--batch` and `--character`.
+Parameters are the pipeline's command-line inputs: `--input`, which you've been setting directly on the command line since Part 1, plus `--language`, `--batch` and `--character`.
+`--language` sets the language that `translateGreeting` translates the greetings into, as a two-letter code such as `es` for Spanish or `fr` for French.
 Setting defaults for them here means you don't have to type them out every time, though as you'll see later in this part, there are a couple of other ways to supply them too.
 
-```groovy title="nextflow.config" linenums="14"
+```groovy title="nextflow.config" linenums="11"
 /*
  * Pipeline parameters
  */
 params {
-    input = 'data/greetings.csv'
+    language = 'es'
     batch = 'batch'
     character = 'turkey'
 }
 ```
 
-These defaults kick in whenever a parameter isn't supplied on the command line, so running `nextflow run main.nf` with no flags still works.
+These defaults kick in whenever a parameter isn't supplied on the command line.
+There is no default for `input`, since the pipeline can't guess which file you want to process.
+Every run needs a value for it, from the command line, a profile or a parameter file; without one, Nextflow stops with the error ``Parameter `input` is required but no value was provided``.
 
 ### 1.4. Profiles
 
 Profiles let you bundle up a set of settings under a single name, so you can switch between whole configurations with one flag instead of changing values by hand every time.
 
-```groovy title="nextflow.config" linenums="23"
+```groovy title="nextflow.config" linenums="20"
 /*
  * Profiles
  */
 profiles {
     test {
-        params.input = 'data/greetings.csv'
+        params.input = 'data/names.csv'
         params.batch = 'test'
         params.character = 'tux'
     }
@@ -126,7 +123,7 @@ profiles {
 }
 ```
 
-The `test` profile overrides three parameters to run the pipeline with a small, well-defined input set; every nf-core pipeline ships with one of these for quick validation, and it's a convention worth following in your own pipelines too.
+The `test` profile sets three parameters to run the pipeline with a small, well-defined input set; every nf-core pipeline ships with one of these for quick validation, and it's a convention worth following in your own pipelines too.
 
 The `conda` profile switches software packaging from Docker to Conda.
 
@@ -143,36 +140,36 @@ nextflow run main.nf -profile test
     ```console hl_lines="6 7 8 9"
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [prickly_pike] revision: f5f2664c7a
+    Launching `main.nf` [peaceful_wescoff] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [cd/345227] sayHello (2)       | 3 of 3 ✔
-    [72/317d0f] convertToUpper (3) | 3 of 3 ✔
-    [d0/907439] collectGreetings   | 1 of 1 ✔
-    [84/cb9596] cowpy              | 1 of 1 ✔
+    [82/6f90d6] sayHello (Raphael)                 | 3 of 3 ✔
+    [94/3b9839] translateGreeting (es-Raphael.txt) | 3 of 3 ✔
+    [55/137488] collectGreetings (test)            | 1 of 1 ✔
+    [eb/459d08] cowpy (tux)                        | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/nextflow-run/results
 
-      first_output:
-        - test/intermediates/Hello-output.txt
-        - test/intermediates/Hola-output.txt
-        - test/intermediates/Bonjour-output.txt
+      greetings:
+        - test/intermediates/Mateo.txt
+        - test/intermediates/Celine.txt
+        - test/intermediates/Raphael.txt
 
-      uppercased:
-        - test/intermediates/UPPER-Hello-output.txt
-        - test/intermediates/UPPER-Hola-output.txt
-        - test/intermediates/UPPER-Bonjour-output.txt
+      translated:
+        - test/intermediates/es-Mateo.txt
+        - test/intermediates/es-Celine.txt
+        - test/intermediates/es-Raphael.txt
 
-      collected: test/intermediates/COLLECTED-test-output.txt
+      collected: test/intermediates/test-es-greetings.txt
 
-      batch_report: test/test-report.txt
+      batch_report: test/test-es-report.txt
 
-      cowpy_art: test/cowpy-COLLECTED-test-output.txt
+      cowpy_art: test/cowpy-test-es-greetings.txt
     ```
 
-The pipeline runs with `batch = 'test'` and `character = 'tux'`.
+The pipeline runs with `input = 'data/names.csv'`, `batch = 'test'` and `character = 'tux'`.
 Check `results/test/`: the batch name is now part of the directory path itself, and the ASCII art features the tux penguin instead of a turkey.
 
 !!! note
@@ -202,7 +199,7 @@ In this section, you'll generate an execution report to see how the pipeline use
 Add `-with-report` to any `nextflow run` command to generate an HTML report after the pipeline completes:
 
 ```bash
-nextflow run main.nf -with-report
+nextflow run main.nf --input data/names.csv -with-report
 ```
 
 ??? success "Command output"
@@ -210,33 +207,33 @@ nextflow run main.nf -with-report
     ```console hl_lines="6 7 8 9"
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [furious_gates] revision: f5f2664c7a
+    Launching `main.nf` [special_jones] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [58/66e6ca] sayHello (3)       | 3 of 3 ✔
-    [00/a614e2] convertToUpper (2) | 3 of 3 ✔
-    [5d/d95f15] collectGreetings   | 1 of 1 ✔
-    [db/35f842] cowpy              | 1 of 1 ✔
+    [63/de936d] sayHello (Celine)                 | 3 of 3 ✔
+    [15/96954f] translateGreeting (es-Celine.txt) | 3 of 3 ✔
+    [97/f282ee] collectGreetings (batch)          | 1 of 1 ✔
+    [7d/f762e2] cowpy (turkey)                    | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/nextflow-run/results
 
-      first_output:
-        - batch/intermediates/Hello-output.txt
-        - batch/intermediates/Bonjour-output.txt
-        - batch/intermediates/Hola-output.txt
+      greetings:
+        - batch/intermediates/Raphael.txt
+        - batch/intermediates/Mateo.txt
+        - batch/intermediates/Celine.txt
 
-      uppercased:
-        - batch/intermediates/UPPER-Hola-output.txt
-        - batch/intermediates/UPPER-Hello-output.txt
-        - batch/intermediates/UPPER-Bonjour-output.txt
+      translated:
+        - batch/intermediates/es-Raphael.txt
+        - batch/intermediates/es-Mateo.txt
+        - batch/intermediates/es-Celine.txt
 
-      collected: batch/intermediates/COLLECTED-batch-output.txt
+      collected: batch/intermediates/batch-es-greetings.txt
 
-      batch_report: batch/batch-report.txt
+      batch_report: batch/batch-es-report.txt
 
-      cowpy_art: batch/cowpy-COLLECTED-batch-output.txt
+      cowpy_art: batch/cowpy-batch-es-greetings.txt
     ```
 
 Nextflow writes the report to a file named `report-<timestamp>.html` in the working directory.
@@ -270,7 +267,7 @@ conda.enabled = true
 Pass it alongside your main pipeline with `-c`, and generate a report again:
 
 ```bash
-nextflow run main.nf -c custom.config -with-report
+nextflow run main.nf -c custom.config --input data/names.csv -with-report
 ```
 
 ??? success "Command output"
@@ -278,34 +275,34 @@ nextflow run main.nf -c custom.config -with-report
     ```console hl_lines="6 7 8 9"
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [wise_blackwell] revision: f5f2664c7a
+    Launching `main.nf` [agitated_shockley] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [db/cd2f0c] sayHello (1)       | 3 of 3 ✔
-    [cb/8c6ae7] convertToUpper (1) | 3 of 3 ✔
-    [e8/b4565b] collectGreetings   | 1 of 1 ✔
-    [ab/862866] cowpy              | 1 of 1 ✔
+    [b4/985cb0] sayHello (Celine)                | 3 of 3 ✔
+    [9e/e969f0] translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [99/7af5a9] collectGreetings (batch)         | 1 of 1 ✔
+    [b8/ff7c18] cowpy (turkey)                   | 1 of 1 ✔
     Creating env using conda: conda-forge::cowpy==1.1.5 [cache /workspaces/training/nextflow-run/work/conda/env-898314d566668b6587ad714ae06b8520]
 
     Outputs:
 
       /workspaces/training/nextflow-run/results
 
-      first_output:
-        - batch/intermediates/Hello-output.txt
-        - batch/intermediates/Bonjour-output.txt
-        - batch/intermediates/Hola-output.txt
+      greetings:
+        - batch/intermediates/Celine.txt
+        - batch/intermediates/Raphael.txt
+        - batch/intermediates/Mateo.txt
 
-      uppercased:
-        - batch/intermediates/UPPER-Hola-output.txt
-        - batch/intermediates/UPPER-Bonjour-output.txt
-        - batch/intermediates/UPPER-Hello-output.txt
+      translated:
+        - batch/intermediates/es-Raphael.txt
+        - batch/intermediates/es-Celine.txt
+        - batch/intermediates/es-Mateo.txt
 
-      collected: batch/intermediates/COLLECTED-batch-output.txt
+      collected: batch/intermediates/batch-es-greetings.txt
 
-      batch_report: batch/batch-report.txt
+      batch_report: batch/batch-es-report.txt
 
-      cowpy_art: batch/cowpy-COLLECTED-batch-output.txt
+      cowpy_art: batch/cowpy-batch-es-greetings.txt
     ```
 
 Nextflow merges `custom.config` on top of the pipeline's own `nextflow.config`, so every process now gets 2 CPUs and 2 GB of memory instead of the defaults, and runs through Conda instead of Docker.
@@ -372,7 +369,7 @@ Learn how to supply and share pipeline parameters.
 ## 3. Configure pipeline parameters
 
 Parameters describe the analysis itself: which inputs to process and how.
-You've already set `--input` on the command line and seen the defaults for all of them in `nextflow.config`.
+You've already set `--input` on the command line and seen the defaults for the others in `nextflow.config`.
 This section covers a more shareable way to supply them, what happens when the same parameter is set in more than one place, and what happens when a value is invalid.
 
 ### 3.1. Use a parameter file
@@ -384,12 +381,14 @@ Nextflow allows you to supply [parameter files](https://nextflow.io/docs/latest/
 A parameter file called `test-params.yaml` is already provided in your working directory:
 
 ```yaml title="test-params.yaml" linenums="1"
-input: "data/greetings.csv"
+input: "data/names.csv"
 batch: "yaml"
+language: "fr"
 character: "stegosaurus"
 ```
 
 The syntax uses colons (`:`) instead of the equal signs (`=`) used in `nextflow.config`, since this file is plain YAML rather than Groovy.
+Besides the input, it sets a different batch name, language and character from the defaults.
 
 !!! info
 
@@ -406,43 +405,45 @@ nextflow run main.nf -params-file test-params.yaml
     ```console
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [shrivelled_kay] revision: f5f2664c7a
+    Launching `main.nf` [marvelous_babbage] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [c0/60d6e3] sayHello (2)       | 3 of 3 ✔
-    [53/ae5c04] convertToUpper (3) | 3 of 3 ✔
-    [ac/80eccf] collectGreetings   | 1 of 1 ✔
-    [cd/57c79f] cowpy              | 1 of 1 ✔
+    [8e/779b2e] sayHello (Celine)                  | 3 of 3 ✔
+    [8a/918a10] translateGreeting (fr-Raphael.txt) | 3 of 3 ✔
+    [9d/d75427] collectGreetings (yaml)            | 1 of 1 ✔
+    [17/fc8abb] cowpy (stegosaurus)                | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/nextflow-run/results
 
-      first_output:
-        - yaml/intermediates/Hola-output.txt
-        - yaml/intermediates/Hello-output.txt
-        - yaml/intermediates/Bonjour-output.txt
+      greetings:
+        - yaml/intermediates/Raphael.txt
+        - yaml/intermediates/Celine.txt
+        - yaml/intermediates/Mateo.txt
 
-      uppercased:
-        - yaml/intermediates/UPPER-Hello-output.txt
-        - yaml/intermediates/UPPER-Hola-output.txt
-        - yaml/intermediates/UPPER-Bonjour-output.txt
+      translated:
+        - yaml/intermediates/fr-Mateo.txt
+        - yaml/intermediates/fr-Celine.txt
+        - yaml/intermediates/fr-Raphael.txt
 
-      collected: yaml/intermediates/COLLECTED-yaml-output.txt
+      collected: yaml/intermediates/yaml-fr-greetings.txt
 
-      batch_report: yaml/yaml-report.txt
+      batch_report: yaml/yaml-fr-report.txt
 
-      cowpy_art: yaml/cowpy-COLLECTED-yaml-output.txt
+      cowpy_art: yaml/cowpy-yaml-fr-greetings.txt
     ```
+
+The language code is part of the output file names, so the translated files are now named `fr-*.txt` and the collected greetings are in `yaml-fr-greetings.txt`.
 
 ??? abstract "File contents"
 
-    ```console title="results/yaml/cowpy-COLLECTED-yaml-output.txt"
-     _________
-    / HELLO   \
-    | HOLA    |
-    \ BONJOUR /
-     ---------
+    ```console title="results/yaml/cowpy-yaml-fr-greetings.txt"
+     ___________________
+    / Bonjour, Mateo!   \
+    | Bonjour, Celine!  |
+    \ Bonjour, Raphael! /
+     -------------------
     \                             .       .
      \                           / `.   .' "
       \                  .---.  <    > <    >  .---.
@@ -478,46 +479,46 @@ nextflow run main.nf -params-file test-params.yaml --character tux
     ```console hl_lines="6 7 8 9"
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [nice_aryabhata] revision: f5f2664c7a
+    Launching `main.nf` [sharp_shaw] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [79/0c0d81] sayHello (2)       | 3 of 3 ✔
-    [29/85f21c] convertToUpper (3) | 3 of 3 ✔
-    [e5/c62750] collectGreetings   | 1 of 1 ✔
-    [18/96f851] cowpy              | 1 of 1 ✔
+    [71/524881] sayHello (Celine)                 | 3 of 3 ✔
+    [0d/a6cea3] translateGreeting (fr-Celine.txt) | 3 of 3 ✔
+    [b9/92e888] collectGreetings (yaml)           | 1 of 1 ✔
+    [6f/5e9d6c] cowpy (tux)                       | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/nextflow-run/results
 
-      first_output:
-        - yaml/intermediates/Hello-output.txt
-        - yaml/intermediates/Hola-output.txt
-        - yaml/intermediates/Bonjour-output.txt
+      greetings:
+        - yaml/intermediates/Raphael.txt
+        - yaml/intermediates/Mateo.txt
+        - yaml/intermediates/Celine.txt
 
-      uppercased:
-        - yaml/intermediates/UPPER-Hola-output.txt
-        - yaml/intermediates/UPPER-Bonjour-output.txt
-        - yaml/intermediates/UPPER-Hello-output.txt
+      translated:
+        - yaml/intermediates/fr-Raphael.txt
+        - yaml/intermediates/fr-Mateo.txt
+        - yaml/intermediates/fr-Celine.txt
 
-      collected: yaml/intermediates/COLLECTED-yaml-output.txt
+      collected: yaml/intermediates/yaml-fr-greetings.txt
 
-      batch_report: yaml/yaml-report.txt
+      batch_report: yaml/yaml-fr-report.txt
 
-      cowpy_art: yaml/cowpy-COLLECTED-yaml-output.txt
+      cowpy_art: yaml/cowpy-yaml-fr-greetings.txt
     ```
 
-The outputs are still written under `yaml/`, because `batch` was only set in the parameter file.
+The outputs are still written under `yaml/` and the greetings are still in French, because `batch` and `language` were only set in the parameter file.
 The ASCII art now shows the tux penguin instead of the stegosaurus, because the command-line value of `character` overrides the one in the parameter file:
 
 ??? abstract "File contents"
 
-    ```console title="results/yaml/cowpy-COLLECTED-yaml-output.txt"
-     _________
-    / HOLA    \
-    | BONJOUR |
-    \ HELLO   /
-     ---------
+    ```console title="results/yaml/cowpy-yaml-fr-greetings.txt"
+     ___________________
+    / Bonjour, Raphael! \
+    | Bonjour, Mateo!   |
+    \ Bonjour, Celine!  /
+     -------------------
        \
         \
             .--.
@@ -552,7 +553,7 @@ nextflow run main.nf --input data/nonexistent.csv
     ```console
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [romantic_payne] revision: f5f2664c7a
+    Launching `main.nf` [big_bardeen] revision: 36a8bb9ecf
 
     Input file 'data/nonexistent.csv' does not exist
     ```
@@ -590,7 +591,7 @@ By default, Nextflow publishes outputs under `results/`.
 Point it elsewhere with `-output-dir` (or its short form, `-o`):
 
 ```bash
-nextflow run main.nf -output-dir outputs
+nextflow run main.nf --input data/names.csv -output-dir outputs
 ```
 
 ??? success "Command output"
@@ -598,49 +599,49 @@ nextflow run main.nf -output-dir outputs
     ```console hl_lines="6 7 8 9"
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [admiring_brazil] revision: f5f2664c7a
+    Launching `main.nf` [focused_ampere] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [45/cffb73] sayHello (2)       | 3 of 3 ✔
-    [3b/10443d] convertToUpper (3) | 3 of 3 ✔
-    [fd/0259d2] collectGreetings   | 1 of 1 ✔
-    [78/41dcd8] cowpy              | 1 of 1 ✔
+    [08/ab7db4] sayHello (Celine)                  | 3 of 3 ✔
+    [d6/ba70df] translateGreeting (es-Raphael.txt) | 3 of 3 ✔
+    [69/b44588] collectGreetings (batch)           | 1 of 1 ✔
+    [63/f3de39] cowpy (turkey)                     | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/nextflow-run/outputs
 
-      first_output:
-        - batch/intermediates/Hola-output.txt
-        - batch/intermediates/Hello-output.txt
-        - batch/intermediates/Bonjour-output.txt
+      greetings:
+        - batch/intermediates/Mateo.txt
+        - batch/intermediates/Raphael.txt
+        - batch/intermediates/Celine.txt
 
-      uppercased:
-        - batch/intermediates/UPPER-Hola-output.txt
-        - batch/intermediates/UPPER-Hello-output.txt
-        - batch/intermediates/UPPER-Bonjour-output.txt
+      translated:
+        - batch/intermediates/es-Celine.txt
+        - batch/intermediates/es-Mateo.txt
+        - batch/intermediates/es-Raphael.txt
 
-      collected: batch/intermediates/COLLECTED-batch-output.txt
+      collected: batch/intermediates/batch-es-greetings.txt
 
-      batch_report: batch/batch-report.txt
+      batch_report: batch/batch-es-report.txt
 
-      cowpy_art: batch/cowpy-COLLECTED-batch-output.txt
+      cowpy_art: batch/cowpy-batch-es-greetings.txt
     ```
 
 ??? abstract "Directory contents"
 
     ```console
     outputs/batch
-    ├── batch-report.txt
-    ├── cowpy-COLLECTED-batch-output.txt
+    ├── batch-es-report.txt
+    ├── cowpy-batch-es-greetings.txt
     └── intermediates
-        ├── Bonjour-output.txt
-        ├── COLLECTED-batch-output.txt
-        ├── Hello-output.txt
-        ├── Hola-output.txt
-        ├── UPPER-Bonjour-output.txt
-        ├── UPPER-Hello-output.txt
-        └── UPPER-Hola-output.txt
+        ├── Celine.txt
+        ├── Mateo.txt
+        ├── Raphael.txt
+        ├── batch-es-greetings.txt
+        ├── es-Celine.txt
+        ├── es-Mateo.txt
+        └── es-Raphael.txt
     ```
 
 The outputs now land under `outputs/batch/` instead of the built-in `results/batch/` default.
@@ -660,12 +661,13 @@ See [Configuration file](https://nextflow.io/docs/latest/config.html) in the Nex
 By default, Nextflow publishes outputs as symlinks that point to the locations of the outputs under `work/`, not real copies:
 
 ```console
-$ ls -l results/batch/intermediates/Hello-output.txt
-lrwxr-xr-x  ...  Hello-output.txt -> /workspaces/training/nextflow-run/work/db/cd2f0c.../Hello-output.txt
+$ ls -l results/batch/intermediates/Mateo.txt
+lrwxr-xr-x  ...  Mateo.txt -> /workspaces/training/nextflow-run/work/2f/59217b.../Mateo.txt
 ```
 
 Pipeline authors can set the 'publish mode' to either `'copy'` or `'move'` for each individual output in the `output` block.
 They typically do this for the final outputs of the pipeline, while leaving the default `'symlink'` behavior set for intermediate files that can be deleted once the full pipeline has been run.
+This pipeline does exactly that: `batch_report` and `cowpy_art` are set to `mode 'copy'`, so the two files directly under `results/batch/` are real files, while everything under `intermediates/` is a symlink.
 
 That avoids duplicating data on disk, but it means you can't delete the task directories under `work/` without breaking the link, losing the ability to use `-resume`.
 If you want all output files to be properly copied instead, set [`workflow.output.mode`](https://nextflow.io/docs/latest/reference/config.html#workflow) to `'copy'` in your pipeline configuration. (Unlike `-output-dir`, there's no command-line flag for this; it's config-only.)
@@ -676,7 +678,7 @@ Try setting it in `nextflow.config`:
 
     ```groovy title="nextflow.config" hl_lines="7"
     params {
-        input = 'data/greetings.csv'
+        language = 'es'
         batch = 'batch'
         character = 'turkey'
     }
@@ -688,7 +690,7 @@ Try setting it in `nextflow.config`:
 
     ```groovy title="nextflow.config"
     params {
-        input = 'data/greetings.csv'
+        language = 'es'
         batch = 'batch'
         character = 'turkey'
     }
@@ -697,7 +699,7 @@ Try setting it in `nextflow.config`:
 Then run the pipeline, changing the batch name so that you can see the difference in the outputs:
 
 ```bash
-nextflow run main.nf --batch withmode
+nextflow run main.nf --input data/names.csv --batch withmode
 ```
 
 ??? success "Command output"
@@ -705,40 +707,40 @@ nextflow run main.nf --batch withmode
     ```console hl_lines="6 7 8 9"
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [adoring_ride] revision: f5f2664c7a
+    Launching `main.nf` [infallible_rosalind] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [68/715bd7] sayHello (1)       | 3 of 3 ✔
-    [65/ace448] convertToUpper (1) | 3 of 3 ✔
-    [d2/938bab] collectGreetings   | 1 of 1 ✔
-    [91/41b900] cowpy              | 1 of 1 ✔
+    [36/101ad1] sayHello (Celine)                | 3 of 3 ✔
+    [25/4ffdd9] translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [6d/c5ce12] collectGreetings (withmode)      | 1 of 1 ✔
+    [d1/dea421] cowpy (turkey)                   | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/nextflow-run/results
 
-      first_output:
-        - withmode/intermediates/Hello-output.txt
-        - withmode/intermediates/Bonjour-output.txt
-        - withmode/intermediates/Hola-output.txt
+      greetings:
+        - withmode/intermediates/Mateo.txt
+        - withmode/intermediates/Celine.txt
+        - withmode/intermediates/Raphael.txt
 
-      uppercased:
-        - withmode/intermediates/UPPER-Bonjour-output.txt
-        - withmode/intermediates/UPPER-Hola-output.txt
-        - withmode/intermediates/UPPER-Hello-output.txt
+      translated:
+        - withmode/intermediates/es-Raphael.txt
+        - withmode/intermediates/es-Celine.txt
+        - withmode/intermediates/es-Mateo.txt
 
-      collected: withmode/intermediates/COLLECTED-withmode-output.txt
+      collected: withmode/intermediates/withmode-es-greetings.txt
 
-      batch_report: withmode/withmode-report.txt
+      batch_report: withmode/withmode-es-report.txt
 
-      cowpy_art: withmode/cowpy-COLLECTED-withmode-output.txt
+      cowpy_art: withmode/cowpy-withmode-es-greetings.txt
     ```
 
-Have a look at one of the output files like before:
+Have a look at one of the intermediate files like before:
 
 ```console
-$ ls -l results/withmode/intermediates/Hello-output.txt
--rw-r--r--  ...  Hello-output.txt
+$ ls -l results/withmode/intermediates/Mateo.txt
+-rw-r--r--  ...  Mateo.txt
 ```
 
 Now it's a real, independent file that will stay available even if `work/` gets cleaned up.
@@ -747,6 +749,7 @@ Now it's a real, independent file that will stay available even if `work/` gets 
 
     The `workflow.output.mode` setting only fills in a default for outputs that don't already have a mode set in the pipeline code.
     It cannot override a mode the author hardcoded, no matter what you set it to.
+    For example, setting it to `'symlink'` still leaves `batch_report` and `cowpy_art` as copies, because the pipeline code sets their mode to `'copy'`.
 
 ### 4.3. Recognize pipelines that use `publishDir`
 
