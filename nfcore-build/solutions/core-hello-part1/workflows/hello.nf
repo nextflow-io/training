@@ -6,7 +6,7 @@
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { sayHello               } from '../modules/local/sayHello.nf'
-include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+include { translateGreeting      } from '../modules/local/translateGreeting.nf'
 include { collectGreetings       } from '../modules/local/collectGreetings.nf'
 include { cowpy                  } from '../modules/local/cowpy.nf'
 
@@ -26,17 +26,17 @@ workflow HELLO {
 
     def ch_versions = channel.empty()
 
-    // emit a greeting (updated to use the nf-core convention for samplesheets)
-    sayHello(ch_samplesheet)
+    // emit a greeting
+    greetings_ch = sayHello(ch_samplesheet)
 
-    // convert the greeting to uppercase
-    convertToUpper(sayHello.out)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
 
     // collect all the greetings into one file
-    collectGreetings(convertToUpper.out.collect(), params.batch)
+    collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
 
     // generate ASCII art of the greetings with cowpy
-    cowpy(collectGreetings.out.outfile, params.character)
+    cowpy_ch = cowpy(collected_out.outfile, params.character)
 
     //
     // Collate and save software versions
@@ -67,7 +67,7 @@ workflow HELLO {
             newLine: true
         )
     emit:
-    cowpy_hellos   = cowpy.out
+    cowpy_hellos   = cowpy_ch
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 
 }

@@ -10,7 +10,7 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir", "batch"],
+            "required": ["input", "outdir"],
             "properties": {
                 "input": {
                     "type": "string",
@@ -25,8 +25,21 @@
                 },
                 "batch": {
                     "type": "string",
+                    "default": "batch",
                     "description": "Name for this batch of greetings",
                     "fa_icon": "fas fa-layer-group"
+                },
+                "language": {
+                    "type": "string",
+                    "default": "es",
+                    "description": "Code of the language to translate the greetings into",
+                    "fa_icon": "fas fa-language"
+                },
+                "character": {
+                    "type": "string",
+                    "default": "turkey",
+                    "description": "Character that cowpy uses to say the greetings",
+                    "fa_icon": "fas fa-comment"
                 },
                 "outdir": {
                     "type": "string",
