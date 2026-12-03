@@ -74,14 +74,14 @@ Fortunately Nextflow makes it easy to retrieve pipelines from correctly-formatte
 Let's return to the terminal and run the following:
 
 ```bash
-nextflow pull nf-core/demo
+nextflow pull nf-core/demo -r 1.2.0
 ```
 
 ??? success "Command output"
 
     ```console
-    Checking nf-core/demo ...
-     downloaded from https://github.com/nf-core/demo.git - revision: 671a0726cb [master]
+    Checking nf-core/demo:1.2.0 ...
+     downloaded from https://github.com/nf-core/demo.git - revision: 32893afef8 [1.2.0]
     ```
 
 Nextflow does a `pull` of the pipeline code, meaning it downloads the full repository to your local drive.
@@ -132,7 +132,7 @@ nextflow info nf-core/demo
        feat/migration_nf-schema-3.0.0
        fix-nxfversion
        manually-merge-3_0_2
-     > master (default)
+       master (default)
        nf-core-template-merge-2.13.2.dev0
        nf-core-template-merge-2.14.0
        nf-core-template-merge-2.14.1
@@ -158,7 +158,7 @@ nextflow info nf-core/demo
        1.0.1 [t]
        1.0.2 [t]
        1.1.0 [t]
-       1.2.0 [t]
+     > 1.2.0 [t]
     ```
 
 The full path may differ on your system if you're not using our training environment.
@@ -340,7 +340,7 @@ Here we'll use Docker for the container system and `demo-results`, respectively.
 With that, we can run the test command:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results
 ```
 
 ??? success "Command output"
@@ -349,7 +349,7 @@ nextflow run nf-core/demo -profile test,docker --outdir demo-results
      N E X T F L O W   ~  version 26.10.7
 
     Downloading plugin nf-schema@2.7.2
-    Launching `https://github.com/nf-core/demo` [zen_roentgen] revision: 671a0726cb [master]
+    Launching `https://github.com/nf-core/demo` [zen_roentgen] revision: 32893afef8 [1.2.0]
 
 
     ------------------------------------------------------
@@ -378,10 +378,10 @@ nextflow run nf-core/demo -profile test,docker --outdir demo-results
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-use
       workDir                   : /workspaces/training/nfcore-use/work
-      projectDir                : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/671a0726cb489b22636d90b7c7352baed473790d
+      projectDir                : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/32893afef8076a03a2767a020b3f0cab2e0b40b2
       userName                  : root
       profile                   : test,docker
-      configFiles               : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/671a0726cb489b22636d90b7c7352baed473790d/nextflow.config
+      configFiles               : /workspaces/.nextflow/assets/.repos/nf-core/demo/clones/32893afef8076a03a2767a020b3f0cab2e0b40b2/nextflow.config
 
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
@@ -420,20 +420,14 @@ Your output will show different timestamps, execution names, revision hashes, an
 Notice the line near the top of the output:
 
 ```console
-Launching `https://github.com/nf-core/demo` [zen_roentgen] revision: 671a0726cb [master]
+Launching `https://github.com/nf-core/demo` [zen_roentgen] revision: 32893afef8 [1.2.0]
 ```
 
-This tells you which revision of the pipeline was used.
-Because we did not specify a version, Nextflow used the latest commit on `master`.
-For reproducible runs, you should pin a specific release using the `-r` flag:
-
-```bash
-nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results
-```
-
-This ensures that the same pipeline code is used every time, regardless of new commits or releases.
-For `nf-core/demo` we omit `-r` for simplicity, but in production you should always specify it.
-From Part 3 onward, we pin `nf-core/rnaseq` to a specific release.
+This tells you which revision of the pipeline was used: release 1.2.0, which we requested with `-r 1.2.0`.
+Without `-r`, Nextflow uses the latest commit on the pipeline's default branch, which changes whenever the developers push new code.
+Pinning a release ensures that the same pipeline code is used every time, regardless of new commits or releases.
+Always specify it for real analyses.
+In this course, we pin every pipeline to the release the materials were tested with, so that what you see in your terminal matches these pages.
 
 Moving on to the execution output, let's have a look at the lines that tell us what processes were run:
 
