@@ -15,18 +15,18 @@ Specifically, we are going to demonstrate how to use [**modules**](https://nextf
 
 In Nextflow, a **module** is a standalone code file, often encapsulating a single process definition.
 To use a module in a workflow, you just add a single-line `include` statement to your workflow code file; then you can integrate the process into the workflow the same way you normally would.
-That makes it possible to reuse process definitions in multiple workflows without producing multiple copies of the code.
+That makes it possible to reuse the same process definitions in multiple workflows without maintaining multiple copies of the code.
+
+In this part, we're going to use that mechanism to reorganize the code of the pipeline you built in Parts 1 to 4, without changing what it does.
 
 When we started developing our workflow, we wrote everything in one single code file.
 Now we're going to give the project the standard layout of a Nextflow pipeline: the workflow file becomes `main.nf`, the processes go into individual modules, and the parameter values go into the configuration file.
 
-This will make our code more shareable, flexible and maintainable.
-
-This part reorganizes the code of the pipeline you built in Parts 1 to 4, without changing what it does:
-
-<figure class="excalidraw">
---8<-- "docs/en/docs/hello_nextflow/img/hello-course-code.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/hello_nextflow/img/hello-modules-intro.drawio.svg"
 </figure>
+
+This will make our code more shareable, flexible and maintainable.
 
 ??? info "How to begin from this section"
 
@@ -262,8 +262,8 @@ You see we've filled in the process name, `sayHello`, and the path to the file c
 
 Once all four processes are in modules, the workflow file will include each module file this way:
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/hello_nextflow/img/modules.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/hello_nextflow/img/modules.drawio.svg"
 </figure>
 
 #### 1.3.4. Run the workflow
@@ -880,6 +880,12 @@ The `cowpy` task runs again because its software environment changed.
 The other processes don't declare any software, so their tasks are retrieved from the cache.
 
 When you run the workflow without the `conda` profile, it uses Docker again.
+
+To recap, this is where each part of the original script ended up:
+
+<figure class="drawio">
+--8<-- "docs/en/docs/hello_nextflow/img/hello-modules-recap.drawio.svg"
+</figure>
 
 ### Takeaway
 
