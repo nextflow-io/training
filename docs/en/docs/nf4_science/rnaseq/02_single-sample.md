@@ -15,8 +15,8 @@ In this part of the course, we're going to develop a workflow that does the foll
 2. Trim adapters and run post-trimming QC (Trim Galore)
 3. Align trimmed reads to a reference genome (HISAT2)
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nf4_science/rnaseq/img/rnaseq-wf-02.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nf4_science/rnaseq/img/rnaseq-wf-02.drawio.svg"
 </figure>
 
 This automates the steps from the first section of [Part 1: Method overview](./01_method.md#1-single-sample-processing), where you ran these commands manually in their containers.
@@ -205,7 +205,7 @@ There are multiple options for providing a default value; here we use a test pro
 #### 1.1.2. Create a test profile with a default value in `nextflow.config`
 
 A test profile provides convenient default values for trying out a workflow without specifying inputs on the command line.
-This is a common convention in the Nextflow ecosystem (see [Hello Config](../../hello_nextflow/06_hello_config.md) for more detail).
+This is a common convention in the Nextflow ecosystem (see [Use profiles to switch configurations](../../config_exec/03_profiles.md) in Configure Execution for more detail).
 
 Add a `profiles` block to `nextflow.config` with a `test` profile that sets the `reads` parameter to one of the test FASTQ files.
 

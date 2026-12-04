@@ -25,44 +25,62 @@ Switch `docker.enabled` to `false` and add a directive enabling Conda.
 
 === "After"
 
-    ```groovy title="nextflow.config" linenums="1" hl_lines="1-2"
+    ```groovy title="nextflow.config" linenums="4" hl_lines="1-2"
     docker.enabled = false
     conda.enabled = true
     ```
 
 === "Before"
 
-    ```groovy title="nextflow.config" linenums="1"
+    ```groovy title="nextflow.config" linenums="4"
     docker.enabled = true
     ```
 
 This lets Nextflow create and use Conda environments for any process that has a Conda package specified.
-The `cowpy` process doesn't have one yet, so let's add one, entirely from config.
+In this pipeline, that's `cowpy`: its module declares a Conda package alongside its container.
 
-### 1.2. Add a Conda package via config
+```groovy title="modules/cowpy.nf" linenums="8"
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+    conda 'conda-forge::cowpy==1.1.5'
+```
 
-A `conda` directive can be set in the process definition itself, the same way `container` already is in `modules/cowpy.nf`, but it doesn't have to be: `withName` lets you set it from config instead, scoped to just the `cowpy` process.
+### 1.2. Set a Conda package via config
+
+A module doesn't have to declare its own Conda package: `withName` lets you set the `conda` directive from config instead, scoped to just the `cowpy` process.
+That's how you would add a Conda package to a module that doesn't declare one, or swap in a different one, without touching the pipeline code.
+
+The `process` block in `nextflow.config` already contains a commented-out `withName: 'cowpy'` block.
+Uncomment its first line, its `conda` line, and its closing brace.
+Leave the `memory` and `cpus` lines commented out; you'll use them in [Part 2](./02_resources_and_retries.md).
 
 === "After"
 
-    ```groovy title="nextflow.config" linenums="6" hl_lines="3-5"
+    ```groovy title="nextflow.config" linenums="10" hl_lines="3 4 7"
     process {
         memory = 1.GB
         withName: 'cowpy' {
             conda = 'conda-forge::cowpy==1.1.5'
+            // memory = 2.GB
+            // cpus = 2
         }
     }
     ```
 
 === "Before"
 
-    ```groovy title="nextflow.config" linenums="6"
+    ```groovy title="nextflow.config" linenums="10"
     process {
         memory = 1.GB
+        // withName: 'cowpy' {
+        //     conda = 'conda-forge::cowpy==1.1.5'
+        //     memory = 2.GB
+        //     cpus = 2
+        // }
     }
     ```
 
-This doesn't replace the `container` directive already in the pipeline code, it adds an alternative alongside it, without touching that code at all.
+A setting in config takes precedence over the same directive in the process definition.
+Here both name the same package, so the result is the same either way.
 
 !!! tip
 
@@ -70,8 +88,10 @@ This doesn't replace the `container` directive already in the pipeline code, it 
 
 ### 1.3. Run the workflow to verify that it can use Conda
 
+As in [Nextflow Run](../nextflow_run/index.md), the pipeline has no default input, so you provide it with `--input`.
+
 ```bash
-nextflow run main.nf --batch conda
+nextflow run main.nf --input data/names.csv --batch conda
 ```
 
 ??? success "Command output"
@@ -79,34 +99,34 @@ nextflow run main.nf --batch conda
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [desperate_bartik] revision: c3c85dec78
+    Launching `main.nf` [pensive_pike] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [22/14dc55] sayHello (3)       | 3 of 3 ✔
-    [d7/df6549] convertToUpper (3) | 3 of 3 ✔
-    [04/c1a765] collectGreetings   | 1 of 1 ✔
+    [ad/e3a0cc] sayHello (Raphael)                 | 3 of 3 ✔
+    [58/dbb697] translateGreeting (es-Raphael.txt) | 3 of 3 ✔
+    [42/084392] collectGreetings (conda)           | 1 of 1 ✔
+    [bc/0089dd] cowpy (turkey)                     | 1 of 1 ✔
     Creating env using conda: conda-forge::cowpy==1.1.5 [cache /workspaces/training/config-exec/work/conda/env-898314d566668b6587ad714ae06b8520]
-    [57/7b616e] cowpy              | 1 of 1 ✔
 
     Outputs:
 
       /workspaces/training/config-exec/results
 
-      first_output:
-        - full_pipeline/intermediates/Hello-output.txt
-        - full_pipeline/intermediates/Bonjour-output.txt
-        - full_pipeline/intermediates/Hola-output.txt
+      greetings:
+        - conda/intermediates/Mateo.txt
+        - conda/intermediates/Celine.txt
+        - conda/intermediates/Raphael.txt
 
-      uppercased:
-        - full_pipeline/intermediates/UPPER-Hello-output.txt
-        - full_pipeline/intermediates/UPPER-Bonjour-output.txt
-        - full_pipeline/intermediates/UPPER-Hola-output.txt
+      translated:
+        - conda/intermediates/es-Mateo.txt
+        - conda/intermediates/es-Celine.txt
+        - conda/intermediates/es-Raphael.txt
 
-      collected: full_pipeline/intermediates/COLLECTED-conda-output.txt
+      collected: conda/intermediates/conda-es-greetings.txt
 
-      batch_report: full_pipeline/conda-report.txt
+      batch_report: conda/conda-es-report.txt
 
-      cowpy_art: full_pipeline/cowpy-COLLECTED-conda-output.txt
+      cowpy_art: conda/cowpy-conda-es-greetings.txt
     ```
 
 This produces the same output as running with Docker, even though the mechanics are different behind the scenes: Nextflow retrieves the Conda package and builds an environment from it, instead of pulling a container image.
@@ -115,16 +135,16 @@ This produces the same output as running with Docker, even though the mechanics 
 
     Building a new Conda environment can take a bit longer than pulling a container the first time around, but the package used here is small so it should be quick.
 
-Now switch back to Docker for the rest of this course.
+Now switch back to Docker for the rest of this course: set `docker.enabled` back to `true`, and remove the `conda.enabled` line.
 
-```groovy title="nextflow.config" linenums="1"
+```groovy title="nextflow.config" linenums="4"
 docker.enabled = true
 ```
 
 ??? tip "Mixing and matching Docker and Conda"
 
     Because these settings are scoped per process, you can mix and match: some processes use Docker, others use Conda, depending on what's available for each tool.
-    If both a `container` directive (in the pipeline code) and a `conda` directive (here, from config) are set for the same process and both packaging systems are enabled, Nextflow prioritizes containers.
+    If a process has both a `container` and a `conda` directive and both packaging systems are enabled, Nextflow prioritizes containers.
 
 ### Takeaway
 
@@ -209,7 +229,7 @@ In [Nextflow Run, section 1.3](../nextflow_run/01_run_nextflow.md#13-explore-the
 That same directory also contains a file you didn't look at yet: `.command.run`.
 
 ```bash
-cat work/d7/df6549*/.command.run
+cat work/ad/e3a0cc*/.command.run
 ```
 
 ??? success "Command output (excerpt)"
@@ -217,15 +237,15 @@ cat work/d7/df6549*/.command.run
     ```console
     #!/bin/bash
     ### ---
-    ### name: "convertToUpper (3)"
+    ### name: "sayHello (Raphael)"
     ### outputs:
-    ### - "UPPER-Hola-output.txt"
+    ### - "Raphael.txt"
     ### ...
     set -e
     set -u
     ...
     nxf_launch() {
-        /bin/bash -ue /workspaces/training/config-exec/work/d7/df654907db6412fb770a0268013908/.command.sh
+        /bin/bash -ue /workspaces/training/config-exec/work/ad/e3a0ccb4b694badf4941488e90e170/.command.sh
     }
     ...
     ```
@@ -254,6 +274,6 @@ Head on to [Part 2](./02_resources_and_retries.md), where you'll learn how to pr
 In this part you learned to:
 
 - Switch software packaging technology between Docker and Conda
-- Add a `conda` directive to a process definition
+- Set a `conda` directive for a specific process from config
 - Change the execution platform with the `executor` directive
 - Inspect what Nextflow actually generates and runs for a task, and how that changes across executors

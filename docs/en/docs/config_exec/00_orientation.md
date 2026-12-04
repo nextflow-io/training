@@ -64,17 +64,17 @@ tree . -L 2
     ```console
     .
     ├── data
-    │   └── greetings.csv
+    │   └── names.csv
     ├── main.nf
     ├── modules
     │   ├── collectGreetings.nf
-    │   ├── convertToUpper.nf
     │   ├── cowpy.nf
-    │   └── sayHello.nf
+    │   ├── sayHello.nf
+    │   └── translateGreeting.nf
     └── nextflow.config
     ```
 
-The **`main.nf`** and **`modules/`** files are the same multi-step pipeline from [Nextflow Run](../nextflow_run/index.md), and the **`nextflow.config`** file is the same configuration you already saw there.
+The **`main.nf`** and **`modules/`** files are the same multi-step pipeline from [Nextflow Run](../nextflow_run/index.md), and the **`nextflow.config`** file starts from the configuration you already saw there, with a commented-out block that you'll fill in during this course.
 You'll extend both over the course of these exercises.
 
 The **`data/`** directory contains the CSV input file the pipeline reads from.

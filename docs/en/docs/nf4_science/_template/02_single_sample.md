@@ -10,8 +10,8 @@ In this part of the course, we're going to develop a workflow that does the foll
 1. {PROCESS_1_DESCRIPTION}
 2. {PROCESS_2_DESCRIPTION}
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nf4_science/{DOMAIN_DIR}/img/{DIAGRAM_1}.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nf4_science/{DOMAIN_DIR}/img/{DIAGRAM_1}.drawio.svg"
 </figure>
 
 This replicates the steps from Part 1, where you ran these commands manually in their containers.
@@ -91,7 +91,7 @@ There are multiple options for providing a default value; here we use a test pro
 #### 1.1.2. Create a test profile with a default value in `nextflow.config`
 
 A test profile provides convenient default values for trying out a workflow without specifying inputs on the command line.
-This is a common convention in the Nextflow ecosystem (see [Hello Config](../../hello_nextflow/06_hello_config.md) for more detail).
+This is a common convention in the Nextflow ecosystem (see [Use profiles to switch configurations](../../config_exec/03_profiles.md) in Configure Execution for more detail).
 
 Add a `profiles` block to `nextflow.config` with a `test` profile that sets the `{PRIMARY_PARAM_NAME}` parameter to one of the test {PRIMARY_INPUT_TYPE}s.
 

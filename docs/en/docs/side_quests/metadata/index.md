@@ -306,7 +306,7 @@ To access the `character` column, add the `map` operation before the `.view()` o
             .view()
     ```
 
-This way of accessing a specific field is explained in more detail in [this section](../../hello_nextflow/02_hello_channels.md#43-use-the-map-operator-to-extract-the-greetings) of Hello Nextflow, if you need a reminder of how that works.
+This way of accessing a specific field is explained in more detail in [this section](../../hello_nextflow/02_hello_channels.md#43-use-the-map-operator-to-extract-the-names) of Hello Nextflow, if you need a reminder of how that works.
 
 #### 1.2.2. Run the workflow
 
@@ -1349,10 +1349,10 @@ Make the following changes to the workflow:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="14" hl_lines="7-19 21"
+    ```groovy title="main.nf" linenums="14" hl_lines="3 7-18 20"
         // Run langid to identify the language of each greeting
         IDENTIFY_LANGUAGE(ch_datasheet)
-        IDENTIFY_LANGUAGE.out
+        ch_languages = IDENTIFY_LANGUAGE.out
             .map { meta, file, lang_id ->
                 [meta + [lang: lang_id], file]
             }
@@ -1368,7 +1368,6 @@ Make the following changes to the workflow:
 
                 [meta + [lang_group: lang_group], file]
             }
-            .set { ch_languages }
 
         ch_languages.view()
     ```
@@ -1389,7 +1388,7 @@ Key points:
 
 - `def lang_group = "unknown"` initializes the variable with a safe default.
 - The `if / else if` structure handles the two language families; anything else stays `'unknown'`.
-- `#!groovy .set { ch_languages }` gives the resulting channel a name for use in the next step.
+- `#!groovy ch_languages = IDENTIFY_LANGUAGE.out ...` assigns the resulting channel to a name for use in the next step.
 
 <!-- TODO (future) Add note/links to relevant docs in additional resources section -->
 
@@ -1478,8 +1477,8 @@ Replace `COWPY(ch_datasheet)` with `COWPY(ch_languages)`:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="32" hl_lines="3"
-        .set { ch_languages }
+    ```groovy title="main.nf" linenums="31" hl_lines="3"
+        }
 
         COWPY(ch_languages)
 
@@ -1490,8 +1489,8 @@ Replace `COWPY(ch_datasheet)` with `COWPY(ch_languages)`:
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="32" hl_lines="3 5"
-        .set { ch_languages }
+    ```groovy title="main.nf" linenums="31" hl_lines="3 5"
+        }
 
         ch_languages.view()
 
@@ -1510,7 +1509,7 @@ Add a `path` closure to the `output {}` block that uses the [`>>` operator](http
 
 === "After"
 
-    ```groovy title="main.nf" linenums="40" hl_lines="3-5"
+    ```groovy title="main.nf" linenums="39" hl_lines="3-5"
     output {
         cowpy_art {
             path { meta, file ->
@@ -1522,7 +1521,7 @@ Add a `path` closure to the `output {}` block that uses the [`>>` operator](http
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="40" hl_lines="2 3"
+    ```groovy title="main.nf" linenums="39" hl_lines="2 3"
     output {
         cowpy_art {
         }

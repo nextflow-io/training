@@ -45,7 +45,6 @@ It is based on the common patterns found in the Genomics and RNAseq courses.
     - nf4_science/{your_domain}/01_method.md
     - nf4_science/{your_domain}/02_single_sample.md
     - nf4_science/{your_domain}/03_multi_sample.md
-    - nf4_science/{your_domain}/survey.md
     - nf4_science/{your_domain}/next_steps.md
 ```
 
@@ -119,7 +118,7 @@ docs/en/docs/nf4_science/{domain}/
 ├── 03_multi_sample.md          # Multi-sample aggregation
 ├── survey.md                   # Typeform feedback survey
 ├── next_steps.md               # Course summary and suggestions
-└── img/                        # Diagrams (.excalidraw.svg, .png)
+└── img/                        # Diagrams (.drawio.svg, see _scripts/diagrams/README.md; .png)
 
 nf4-science/{domain}/
 ├── {domain}.nf                 # Skeleton workflow file

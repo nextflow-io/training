@@ -1,21 +1,23 @@
 /*
- * Collect uppercase greetings into a single output file
+ * Collect translated greetings into a single output file
  */
 process collectGreetings {
 
-    publishDir 'results', mode: 'copy'
+    tag "${batch_name}"
 
     input:
     path input_files
     val batch_name
+    val language
 
     output:
-    path "COLLECTED-${batch_name}-output.txt" , emit: outfile
-    val count_greetings , emit: count
+    path "${batch_name}-${language}-greetings.txt", emit: outfile
+    path "${batch_name}-${language}-report.txt", emit: report
 
     script:
     count_greetings = input_files.size()
     """
-    cat ${input_files} > 'COLLECTED-${batch_name}-output.txt'
+    cat ${input_files} > '${batch_name}-${language}-greetings.txt'
+    echo 'Number of greetings processed: ${count_greetings}' > '${batch_name}-${language}-report.txt'
     """
 }

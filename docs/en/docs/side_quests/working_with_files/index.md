@@ -1720,16 +1720,16 @@ To run it on our example data, we'll need to do two things:
 We previously applied the mapping manipulations directly to the input channel.
 In order to feed the remapped contents to the `ANALYZE_READS` process (and do so in a way that is clear and easy to read) we want to create a new channel named `ch_samples`.
 
-We can do that using the [`set`](https://www.nextflow.io/docs/latest/reference/operator.html#set) operator.
+We can do that by assigning the result of the `map` operation to a new variable, the same way `ch_files` is assigned.
 
-In the main workflow, replace the `.view()` operator with `#!groovy .set { ch_samples }`, and add a line testing that we can refer to the channel by name.
+In the main workflow, change `ch_files.map {}` to `ch_samples = ch_files.map {}`, remove the `.view()` operator, and add a line testing that we can refer to the channel by name.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="14 16-17"
+    ```groovy title="main.nf" linenums="7" hl_lines="3 15-16"
         // Load files with channel.fromFilePairs
         ch_files = channel.fromFilePairs('data/patientA_rep1_normal_R{1,2}_001.fastq.gz')
-        ch_files.map { id,  files ->
+        ch_samples = ch_files.map { id,  files ->
            def (patient, replicate, type) = id.tokenize('_')
            [
                [
@@ -1740,7 +1740,6 @@ In the main workflow, replace the `.view()` operator with `#!groovy .set { ch_sa
                files
            ]
         }
-            .set { ch_samples }
 
         // Temporary: peek into ch_samples
         ch_samples.view()
@@ -1748,7 +1747,7 @@ In the main workflow, replace the `.view()` operator with `#!groovy .set { ch_sa
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="14"
+    ```groovy title="main.nf" linenums="7" hl_lines="3 14"
         // Load files with channel.fromFilePairs
         ch_files = channel.fromFilePairs('data/patientA_rep1_normal_R{1,2}_001.fastq.gz')
         ch_files.map { id,  files ->
@@ -1795,14 +1794,14 @@ Now let's actually call the `ANALYZE_READS` process on the `ch_samples` channel.
 
 In the main workflow, make the following code changes:
 
-1. Refactor the channel setup: change `ch_files.map {}` to `ch_samples = ch_files.map {}` (direct assignment, removing the `.set` operator) and use `tuple()` instead of `[]`
+1. Use `tuple()` instead of `[]` in the `map` operation
 2. Replace the `.view()` call with a call to `ANALYZE_READS(ch_samples)`
 3. Replace `channel.empty()` with `ANALYZE_READS.out` in the `publish:` section
 4. Add a `path` closure to the `output {}` block
 
 === "After"
 
-    ```groovy title="main.nf" linenums="5" hl_lines="5 7 14 17 18 21 26"
+    ```groovy title="main.nf" linenums="5" hl_lines="7 14 17 18 21 26"
     workflow {
         main:
         // Load files with channel.fromFilePairs
@@ -1840,7 +1839,7 @@ In the main workflow, make the following code changes:
         main:
         // Load files with channel.fromFilePairs
         ch_files = channel.fromFilePairs('data/patientA_rep1_normal_R{1,2}_001.fastq.gz')
-        ch_files.map { id,  files ->
+        ch_samples = ch_files.map { id,  files ->
            def (patient, replicate, type) = id.tokenize('_')
            [
                [
@@ -1851,7 +1850,6 @@ In the main workflow, make the following code changes:
                files
            ]
         }
-            .set { ch_samples }
 
         // Temporary: peek into ch_samples
         ch_samples.view()

@@ -75,9 +75,10 @@ tree . -L 2
 
     ```console
     .
-    ├── greetings.csv
+    ├── data
+    │   └── names.csv
     ├── original-hello
-    │   ├── hello.nf
+    │   ├── main.nf
     │   ├── modules
     │   └── nextflow.config
     └── solutions
@@ -92,9 +93,9 @@ tree . -L 2
 Click on the colored box to expand the section and view its contents.
 We use collapsible sections like this to include expected command output in a concise way.
 
-- **The `greetings.csv` file** is a CSV containing some minimal columnar data we use for testing purposes.
+- **The `data` directory** contains `names.csv`, a CSV of names (plus a language code and a character on each line) that we use as test input.
 
-- **The `original-hello` directory** contains a copy of the source code produced by working through the complete Hello Nextflow training series (with Docker enabled).
+- **The `original-hello` directory** contains a copy of the pipeline produced by working through the Hello Nextflow training series: the `main.nf` workflow, its process modules in `modules/`, and its `nextflow.config` file (with Docker enabled).
 
 - **The `solutions` directory** contains the completed workflow scripts that result from each step of the course.
   They are intended to be used as a reference to check your work and troubleshoot any issues.
@@ -102,10 +103,10 @@ We use collapsible sections like this to include expected command output in a co
 ### Set up the pipeline reference
 
 Part 1 of this course refers to the `nf-core/demo` pipeline's source code for reference.
-Clone it into a local directory so you can browse it easily:
+Clone release 1.2.0, the version this course was tested with, into a local directory so you can browse it easily:
 
 ```bash
-nextflow clone nf-core/demo pipelines/nf-core/demo
+nextflow clone -r 1.2.0 nf-core/demo pipelines/nf-core/demo
 ```
 
 ## Readiness checklist

@@ -86,7 +86,7 @@ workflow PIPELINE_INITIALISATION {
     //
 
     ch_samplesheet = channel.fromList(samplesheetToList(params.input, "${projectDir}/assets/schema_input.json"))
-        .map { line -> line[0] }
+        .map { row -> row[0] }
 
     emit:
     samplesheet = ch_samplesheet
