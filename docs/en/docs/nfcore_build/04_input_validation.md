@@ -273,8 +273,7 @@ Following the advice above, we declared `batch`, `language` and `character` in t
 
 So all that's left is to add them to the schema.
 
-While the schema is a JSON file that can be edited manually, **manual editing is error-prone and not recommended**.
-Instead, nf-core provides an interactive GUI tool that handles the JSON Schema syntax for you and validates your changes:
+The `nf-core pipelines schema build` command adds the missing parameters for you, with their type and default value:
 
 ```bash
 nf-core pipelines schema build
@@ -312,98 +311,172 @@ INFO     Writing schema with 20 params: 'nextflow_schema.json'
 ```
 
 The tool has added the three parameters with the type `string` and their default values from `nextflow.config`, but without descriptions, and outside any parameter group.
-Type `y` and press Enter to launch the interactive web interface to complete them.
 
-Your browser will open showing the Parameter schema builder:
+Type `n` and press Enter.
+The web builder is a graphical editor on the nf-core website for the remaining changes, but it doesn't work with nf-core tools 4.1.0, so we make them directly in the JSON file.
 
-![Schema builder interface](./img/schema_build.png)
+#### 1.3.1. Add the parameters to the "Input/output options" group
 
-To complete the `batch` parameter:
+Open `core-hello/nextflow_schema.json`.
+Add the three parameters to the `properties` of the `input_output_options` group, below `input`, each with a description and an icon:
 
-1. Use the drag handle (⋮⋮) to move `batch` into the "Input/output options" group, below the `input` parameter
-2. Fill in the parameter details:
-   - **Description**: `Name for this batch of greetings`
-   - **Type**: `string` (already set)
-   - Optionally, select an icon from the icon picker (e.g., `fas fa-layer-group`)
+=== "After"
 
-![Adding the batch parameter](./img/schema_add.png)
+    ```json title="core-hello/nextflow_schema.json" linenums="8" hl_lines="19-36"
+            "input_output_options": {
+              "title": "Input/output options",
+              "type": "object",
+              "fa_icon": "fas fa-terminal",
+              "description": "Define where the pipeline should find input data and save output data.",
+              "required": ["input", "outdir"],
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "format": "file-path",
+                  "exists": true,
+                  "schema": "assets/schema_input.json",
+                  "mimetype": "text/csv",
+                  "pattern": "^\\S+\\.csv$",
+                  "description": "Path to comma-separated file containing information about the samples in the experiment.",
+                  "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                  "fa_icon": "fas fa-file-csv"
+                },
+                "batch": {
+                  "type": "string",
+                  "default": "batch",
+                  "description": "Name for this batch of greetings",
+                  "fa_icon": "fas fa-layer-group"
+                },
+                "language": {
+                  "type": "string",
+                  "default": "es",
+                  "description": "Code of the language to translate the greetings into",
+                  "fa_icon": "fas fa-language"
+                },
+                "character": {
+                  "type": "string",
+                  "default": "turkey",
+                  "description": "Character that cowpy uses to say the greetings",
+                  "fa_icon": "fas fa-comment"
+                },
+                "outdir": {
+                  "type": "string",
+                  "format": "directory-path",
+                  "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
+                  "fa_icon": "fas fa-folder-open"
+                }
+              }
+            },
+    ```
 
-Leave the **Required** checkbox unticked.
-The parameter has a default value, so users don't have to provide it.
+=== "Before"
 
-Complete `language` and `character` the same way, moving each into the "Input/output options" group below `batch`:
+    ```json title="core-hello/nextflow_schema.json" linenums="8"
+            "input_output_options": {
+              "title": "Input/output options",
+              "type": "object",
+              "fa_icon": "fas fa-terminal",
+              "description": "Define where the pipeline should find input data and save output data.",
+              "required": ["input", "outdir"],
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "format": "file-path",
+                  "exists": true,
+                  "schema": "assets/schema_input.json",
+                  "mimetype": "text/csv",
+                  "pattern": "^\\S+\\.csv$",
+                  "description": "Path to comma-separated file containing information about the samples in the experiment.",
+                  "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                  "fa_icon": "fas fa-file-csv"
+                },
+                "outdir": {
+                  "type": "string",
+                  "format": "directory-path",
+                  "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
+                  "fa_icon": "fas fa-folder-open"
+                }
+              }
+            },
+    ```
 
-- `language`: description `Code of the language to translate the greetings into`, icon `fas fa-language`
-- `character`: description `Character that cowpy uses to say the greetings`, icon `fas fa-comment`
+Don't add them to the group's `required` list: they have default values, so users don't have to provide them.
 
-When you're done, click the **"Finished"** button at the top right.
+#### 1.3.2. Remove the ungrouped copies
 
-Back in your terminal, you'll see:
+The tool added the three parameters in a `properties` block at the end of the file, outside any group.
+Delete that block, along with the comma after the closing bracket of `allOf`, which is now the last entry in the file:
 
-```console
-INFO     Writing schema with 20 params: 'nextflow_schema.json'
-⣾ Use ctrl+c to stop waiting and force exit.
-```
+=== "After"
 
-Press `Ctrl+C` to exit the schema builder.
+    ```json title="core-hello/nextflow_schema.json" linenums="170" hl_lines="11"
+          "allOf": [
+            {
+              "$ref": "#/$defs/input_output_options"
+            },
+            {
+              "$ref": "#/$defs/institutional_config_options"
+            },
+            {
+              "$ref": "#/$defs/generic_options"
+            }
+          ]
+        }
+    ```
 
-The tool has now updated your `nextflow_schema.json` file with the three new parameters, handling all the JSON Schema syntax correctly.
+=== "Before"
+
+    ```json title="core-hello/nextflow_schema.json" linenums="170" hl_lines="11-26"
+          "allOf": [
+            {
+              "$ref": "#/$defs/input_output_options"
+            },
+            {
+              "$ref": "#/$defs/institutional_config_options"
+            },
+            {
+              "$ref": "#/$defs/generic_options"
+            }
+          ],
+          "properties": {
+            "language": {
+              "type": "string",
+              "default": "es"
+            },
+            "batch": {
+              "type": "string",
+              "default": "batch"
+            },
+            "character": {
+              "type": "string",
+              "default": "turkey"
+            }
+          }
+        }
+    ```
 
 ### 1.4. Verify the changes
 
+Check that the schema is still valid and that its defaults match `nextflow.config`:
+
 ```bash
-grep -A 43 '"input_output_options"' nextflow_schema.json
+nf-core pipelines schema lint
 ```
 
-```json title="core-hello/nextflow_schema.json (excerpt)" linenums="8" hl_lines="19-36"
-    "input_output_options": {
-      "title": "Input/output options",
-      "type": "object",
-      "fa_icon": "fas fa-terminal",
-      "description": "Define where the pipeline should find input data and save output data.",
-      "required": ["input", "outdir"],
-      "properties": {
-        "input": {
-          "type": "string",
-          "format": "file-path",
-          "exists": true,
-          "schema": "assets/schema_input.json",
-          "mimetype": "text/csv",
-          "pattern": "^\\S+\\.csv$",
-          "description": "Path to comma-separated file containing information about the samples in the experiment.",
-          "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
-          "fa_icon": "fas fa-file-csv"
-        },
-        "batch": {
-          "type": "string",
-          "default": "batch",
-          "description": "Name for this batch of greetings",
-          "fa_icon": "fas fa-layer-group"
-        },
-        "language": {
-          "type": "string",
-          "default": "es",
-          "description": "Code of the language to translate the greetings into",
-          "fa_icon": "fas fa-language"
-        },
-        "character": {
-          "type": "string",
-          "default": "turkey",
-          "description": "Character that cowpy uses to say the greetings",
-          "fa_icon": "fas fa-comment"
-        },
-        "outdir": {
-          "type": "string",
-          "format": "directory-path",
-          "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
-          "fa_icon": "fas fa-folder-open"
-        }
-      }
-    },
+```console
+                                          ,--./,-.
+          ___     __   __   __   ___     /,-._.--~\
+    |\ | |__  __ /  ` /  \ |__) |__         }  {
+    | \| |       \__, \__/ |  \ |___     \`-._,-`-,
+                                          `._,._,'
+
+    nf-core/tools version 4.1.0 - https://nf-co.re
+
+INFO     [✓] Default parameters match schema validation
+INFO     [✓] Pipeline schema looks valid (found 20 params)
 ```
 
-The `batch`, `language` and `character` parameters are now in the "Input/output options" group, each with its default value and a description.
-The `required` field still shows `["input", "outdir"]`: the three new parameters have defaults, so they are optional.
+The schema now holds 20 parameters, and `batch`, `language` and `character` sit in the "Input/output options" group, each with its default value and a description.
 
 ### 1.5. Test parameter validation
 
@@ -495,8 +568,8 @@ The pipeline runs successfully, and the `batch`, `language` and `character` para
 
 ### Takeaway
 
-You've learned how to use the interactive `nf-core pipelines schema build` tool to add parameters to `nextflow_schema.json` and seen parameter validation in action.
-The web interface handles all the JSON Schema syntax for you, making it easy to manage complex parameter schemas without error-prone manual JSON editing.
+You've learned how to use `nf-core pipelines schema build` to add parameters to `nextflow_schema.json`, how to group and describe them in the schema, and how to check the result with `nf-core pipelines schema lint`.
+You've also seen parameter validation in action.
 
 ### What's next?
 
@@ -894,7 +967,7 @@ You've implemented and tested both parameter validation and input data validatio
 
 !!! tip "Further reading"
 
-    To learn more about advanced validation features and patterns, check out the [nf-schema documentation](https://nextflow-io.github.io/nf-schema/latest/). The `nf-core pipelines schema build` command provides an interactive GUI for managing complex schemas.
+    To learn more about advanced validation features and patterns, check out the [nf-schema documentation](https://nextflow-io.github.io/nf-schema/latest/).
 
 ### What's next?
 
