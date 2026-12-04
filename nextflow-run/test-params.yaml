@@ -1,3 +1,4 @@
-input: "data/greetings.csv"
+input: "data/names.csv"
 batch: "yaml"
+language: "fr"
 character: "stegosaurus"

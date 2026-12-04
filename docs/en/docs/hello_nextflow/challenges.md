@@ -766,20 +766,18 @@ Keep `cowpy` on the greetings in the first language.
     }
     ```
 
-    Add the three new outputs to the `output` block, in the same directories as their first-language counterparts:
+    Add the three new outputs to the `output` block, with the same directories and publish settings as their first-language counterparts:
 
-    ```groovy title="hello-challenge.nf" linenums="70" hl_lines="5-16"
+    ```groovy title="hello-challenge.nf" linenums="67" hl_lines="5-14"
         cowpy_art {
             path "${params.batch}"
             mode 'copy'
         }
         translated_second {
             path "${params.batch}/intermediates"
-            mode 'copy'
         }
         collected_second {
             path "${params.batch}/intermediates"
-            mode 'copy'
         }
         batch_report_second {
             path "${params.batch}"

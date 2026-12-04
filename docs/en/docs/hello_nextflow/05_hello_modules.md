@@ -516,6 +516,7 @@ Move the parameter values out of the workflow script.
 ## 2. Organize the configuration
 
 With the code in modules, the next step is to organize the configuration: move the default parameter values into `nextflow.config`, put the test values in a `test` profile, and add a profile for running with Conda.
+Finally, with the whole pipeline in place, we'll decide which publishing choices to fix in the pipeline and which to leave to the people who run it.
 
 ### 2.1. Move the default values to the configuration
 
@@ -881,6 +882,136 @@ The other processes don't declare any software, so their tasks are retrieved fro
 
 When you run the workflow without the `conda` profile, it uses Docker again.
 
+### 2.4. Decide how the outputs are published
+
+Now that the pipeline is complete, it's a good time to decide which choices you fix as the pipeline's author, and which you leave to the people who run it.
+
+So far, every output is copied to the results directory (`mode 'copy'`).
+That's what you want for the final outputs, the report and the ASCII art: they are what people keep after the run, so they should be real files.
+The intermediate files are different.
+They're useful for checking the pipeline, but someone running it on a lot of data may not want copies of all of them.
+
+If you remove the mode from the intermediate outputs, Nextflow publishes them as symbolic links to the files in `work/`, which is the default.
+Whoever runs the pipeline can still get copies by setting `workflow.output.mode = 'copy'` in their configuration, as [Part 2 of Nextflow Run](../nextflow_run/02_configure_pipeline.md) shows; that setting applies only to outputs that don't set a mode themselves.
+
+#### 2.4.1. Remove the publish mode from the intermediate outputs
+
+In the `output` block of `main.nf`, remove `mode 'copy'` from the three intermediate outputs:
+
+=== "After"
+
+    ```groovy title="main.nf" linenums="43"
+    output {
+        greetings {
+            path "${params.batch}/intermediates"
+        }
+        translated {
+            path "${params.batch}/intermediates"
+        }
+        collected {
+            path "${params.batch}/intermediates"
+        }
+        batch_report {
+            path "${params.batch}"
+            mode 'copy'
+        }
+        cowpy_art {
+            path "${params.batch}"
+            mode 'copy'
+        }
+    }
+    ```
+
+=== "Before"
+
+    ```groovy title="main.nf" linenums="43" hl_lines="4 8 12"
+    output {
+        greetings {
+            path "${params.batch}/intermediates"
+            mode 'copy'
+        }
+        translated {
+            path "${params.batch}/intermediates"
+            mode 'copy'
+        }
+        collected {
+            path "${params.batch}/intermediates"
+            mode 'copy'
+        }
+        batch_report {
+            path "${params.batch}"
+            mode 'copy'
+        }
+        cowpy_art {
+            path "${params.batch}"
+            mode 'copy'
+        }
+    }
+    ```
+
+The final outputs, `batch_report` and `cowpy_art`, keep their mode.
+
+#### 2.4.2. Run the workflow
+
+Run the workflow with the `test` profile:
+
+```bash
+nextflow run main.nf -profile test -resume
+```
+
+??? success "Command output"
+
+    ```console
+     N E X T F L O W   ~  version 26.10.7
+
+    Launching `main.nf` [exotic_khorana] revision: 36a8bb9ecf
+
+    [3f/6de6cd] sayHello (Raphael)                 | 3 of 3, cached: 3 ✔
+    [51/dd641a] translateGreeting (es-Raphael.txt) | 3 of 3, cached: 3 ✔
+    [3e/1d0427] collectGreetings (test)            | 1 of 1, cached: 1 ✔
+    [20/4eea19] cowpy (tux)                        | 1 of 1, cached: 1 ✔
+
+    Outputs:
+
+      /workspaces/training/hello-nextflow/results
+
+      greetings:
+        - test/intermediates/Celine.txt
+        - test/intermediates/Mateo.txt
+        - test/intermediates/Raphael.txt
+
+      translated:
+        - test/intermediates/es-Raphael.txt
+        - test/intermediates/es-Mateo.txt
+        - test/intermediates/es-Celine.txt
+
+      collected: test/intermediates/test-es-greetings.txt
+
+      batch_report: test/test-es-report.txt
+
+      cowpy_art: test/cowpy-test-es-greetings.txt
+    ```
+
+All the tasks are retrieved from the cache, since the publish mode doesn't affect what the tasks compute.
+Nextflow publishes the outputs again with the new settings.
+The final outputs are still real files, while the intermediate files are now symbolic links into `work/`:
+
+```bash
+ls -l results/test/intermediates/
+```
+
+??? abstract "Directory contents"
+
+    ```console
+    Celine.txt -> /workspaces/training/hello-nextflow/work/22/7b8afb6884d6abc1c3313691a0bbab/Celine.txt
+    Mateo.txt -> /workspaces/training/hello-nextflow/work/59/fc947c32afa939414e1045c3de56dc/Mateo.txt
+    Raphael.txt -> /workspaces/training/hello-nextflow/work/3f/6de6cdc81f03d7e042e3c1367667c3/Raphael.txt
+    es-Celine.txt -> /workspaces/training/hello-nextflow/work/98/a60261109b2178c666a89e813e1fcf/es-Celine.txt
+    es-Mateo.txt -> /workspaces/training/hello-nextflow/work/b0/c84f18fd0bbf70483f357b853b9b9f/es-Mateo.txt
+    es-Raphael.txt -> /workspaces/training/hello-nextflow/work/51/dd641a9894368c83561538b7d72c65/es-Raphael.txt
+    test-es-greetings.txt -> /workspaces/training/hello-nextflow/work/3e/1d0427b2e17c6f9b6e2ed5d6cdf963/test-es-greetings.txt
+    ```
+
 To recap, this is where each part of the original script ended up:
 
 <figure class="drawio">
@@ -891,7 +1022,7 @@ To recap, this is where each part of the original script ended up:
 
 You know how to separate the parameter declarations in the workflow script from their values in the configuration.
 True default values go in the `params` section of `nextflow.config`, and the test input, along with any values that should differ for test runs, goes in a `test` profile.
-You also know how to add a profile that switches the pipeline from Docker to Conda.
+You also know how to add a profile that switches the pipeline from Docker to Conda, and how to decide which publishing choices to fix in the pipeline and which to leave to the people who run it.
 
 Your project now has the standard layout of a Nextflow pipeline, the same as the finished Hello pipeline in [Nextflow Run](../nextflow_run/index.md): `main.nf` holds the entry workflow, `modules/` holds one module file per process, and `nextflow.config` holds the default parameter values and the `test` and `conda` profiles.
 Anyone who knows how a Nextflow pipeline is organized can find their way around it.

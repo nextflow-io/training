@@ -6,7 +6,7 @@
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { sayHello               } from '../modules/local/sayHello.nf'
-include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+include { translateGreeting      } from '../modules/local/translateGreeting.nf'
 include { FIND_CONCATENATE       } from '../modules/nf-core/find/concatenate/main'
 include { cowpy                  } from '../modules/local/cowpy.nf'
 
@@ -26,26 +26,26 @@ workflow HELLO {
 
     def ch_versions = channel.empty()
 
-    // emit a greeting (updated to use the nf-core convention for samplesheets)
-    sayHello(ch_samplesheet)
+    // emit a greeting
+    greetings_ch = sayHello(ch_samplesheet)
 
-    // convert the greeting to uppercase
-    convertToUpper(sayHello.out)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
 
-    // create metadata map with batch name as the ID
-    def cat_meta = [ id: params.batch ]
+    // create metadata map with the batch name and language as the ID
+    def cat_meta = [ id: "${params.batch}-${params.language}" ]
 
     // create a channel with metadata and files in tuple format
-    ch_for_cat = convertToUpper.out.collect().map { files -> tuple(cat_meta, files) }
+    ch_for_cat = translated_ch.collect().map { files -> tuple(cat_meta, files) }
 
     // concatenate the greetings
     FIND_CONCATENATE(ch_for_cat)
 
     // extract the file from the tuple since cowpy doesn't use metadata yet
-    ch_for_cowpy = FIND_CONCATENATE.out.file_out.map{ meta, file -> file }
+    ch_for_cowpy = FIND_CONCATENATE.out.file_out.map { meta, file -> file }
 
     // generate ASCII art of the greetings with cowpy
-    cowpy(ch_for_cowpy, params.character)
+    cowpy_ch = cowpy(ch_for_cowpy, params.character)
 
     //
     // Collate and save software versions
@@ -76,7 +76,7 @@ workflow HELLO {
             newLine: true
         )
     emit:
-    cowpy_hellos   = cowpy.out
+    cowpy_hellos   = cowpy_ch
     versions       = ch_versions                 // channel: [ path(versions.yml) ]
 
 }

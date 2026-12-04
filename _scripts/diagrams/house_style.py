@@ -22,6 +22,7 @@ CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
 ROLES.update({
     "codefile": (CODE_FILL, CODE_STROKE, INK),  # page with a folded corner
     "codedir": ("#f1f3f5", CODE_STROKE, INK),  # folder with a tab
+    "codesubdir": ("#e9ecef", CODE_STROKE, INK),  # a folder inside a folder: one step darker (files inside stay white)
     "codecard": ("#ffffff", CODE_STROKE, INK),  # a file shown as a small editor window (body)
     "codebar": (CODE_BAR, CODE_STROKE, INK),  # ...and its title bar
     # colour by what the code is (as a coloured edge on neutral boxes), so a file's parts can be traced
