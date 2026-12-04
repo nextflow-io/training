@@ -303,17 +303,18 @@ The tool then asks the same question about `batch` and `character`:
 ✨ Found 'params.character' in the pipeline config, but not in the schema. Add to pipeline schema? [y/n]:
 ```
 
-Answer `y` to both:
+Answer `y` to both.
+The tool adds the three parameters to `nextflow_schema.json` with the type `string` and their default values from `nextflow.config`, but without descriptions, and outside any parameter group.
+It then offers to open a web interface for the remaining changes:
 
 ```console
 INFO     Writing schema with 20 params: 'nextflow_schema.json'
 🚀  Launch web builder for customisation and editing? [y/n]:
 ```
 
-The tool has added the three parameters with the type `string` and their default values from `nextflow.config`, but without descriptions, and outside any parameter group.
-
 Type `n` and press Enter.
-The web builder is a graphical editor on the nf-core website for the remaining changes, but it doesn't work with nf-core tools 4.1.0, so we make them directly in the JSON file.
+We'll make the remaining changes directly in the JSON file, so you can see how the schema is structured.
+If you answer `y` instead, the tool opens a graphical schema builder on the nf-core website, where you can make the same changes and save them back to the file.
 
 #### 1.3.1. Add the parameters to the "Input/output options" group
 
