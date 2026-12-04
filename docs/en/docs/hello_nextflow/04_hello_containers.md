@@ -1035,7 +1035,7 @@ nxf_launch() {
 ```
 
 As you can see, Nextflow is using the `docker run` command to launch the process call.
-It also mounts the corresponding work subdirectory into the container, sets the working directory inside the container accordingly, and runs our templated bash script in the `.command.sh` file.
+It also mounts the work directory into the container, sets the working directory inside the container to the task's subdirectory, and runs our templated bash script in the `.command.sh` file.
 
 All the hard work we had to do manually in the first section? Nextflow does it for us behind the scenes!
 
@@ -1234,17 +1234,17 @@ Pick another character that `cowpy` offers, and run the workflow so that it draw
 
 <quiz>
 What is a container?
-- [x] A lightweight, standalone executable unit that includes everything needed to run an application
-- [ ] A file compression format
-- [ ] A type of virtual machine
-- [ ] A network protocol
+- [x] An isolated unit of software that packages an application with everything it needs to run
+- [ ] A compressed archive of a pipeline's output files
+- [ ] A virtual machine that runs its own operating system kernel
+- [ ] A network protocol for transferring data between hosts
 </quiz>
 
 <quiz>
 What is the difference between a container image and a container instance?
 - [ ] An instance is a template; an image is a running container
-- [ ] Images are for Docker; instances are for Singularity
-- [ ] They are the same thing
+- [ ] Images are used by Docker; instances are used by Apptainer
+- [ ] They are two names for the same thing
 - [x] An image is a template; an instance is a running container created from that image
 
 Learn more: [1.1. Pull the container image](#11-pull-the-container-image)
@@ -1252,26 +1252,26 @@ Learn more: [1.1. Pull the container image](#11-pull-the-container-image)
 
 <quiz>
 What does the `-v` flag do in a `docker run` command?
-- [ ] Specifies the version of the container
-- [ ] Validates the container
-- [x] Mounts a volume from the host system into the container
-- [ ] Enables verbose output
+- [ ] Selects the version of the image to run
+- [ ] Validates the image before running it
+- [x] Mounts a directory from the host system into the container
+- [ ] Prints verbose output
 
 Learn more: [1.3.4. Mount data into the container](#134-mount-data-into-the-container)
 </quiz>
 
 <quiz>
-Why do you need to mount volumes when using containers?
-- [ ] To save disk space
-- [ ] To improve container performance
-- [ ] To enable networking
-- [x] Because containers are isolated from the host filesystem by default
+Why do you need to mount a volume to give a container access to your data?
+- [ ] Mounting compresses the data to save disk space
+- [ ] Mounting makes the container run faster
+- [ ] Mounting gives the container access to the network
+- [x] The container is isolated from the host filesystem by default
 
 Learn more: [1.3.4. Mount data into the container](#134-mount-data-into-the-container)
 </quiz>
 
 <quiz>
-How do you specify a container for a Nextflow process?
+Which process directive specifies the container to run a process in?
 - [ ] `use 'container-uri'`
 - [ ] `image 'container-uri'`
 - [x] `container 'container-uri'`

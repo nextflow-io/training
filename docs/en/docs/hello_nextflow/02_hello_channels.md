@@ -1683,9 +1683,9 @@ Copy it to `hello-bug.nf`, run it to see the problem, then find the cause and fi
 <quiz>
 What is a channel in Nextflow?
 - [ ] A configuration setting
-- [x] A queue-like structure for passing data between processes
-- [ ] A process definition
-- [ ] A file path specification
+- [x] A queue that passes data from one step of the workflow to the next
+- [ ] A directive that controls how a process runs its tasks
+- [ ] A variable that stores the path to an input file
 
 Learn more: [1.1. Create an input channel](#11-create-an-input-channel)
 </quiz>
@@ -1698,70 +1698,70 @@ channel.of('Mateo', 'Raphael', 'Celine')
     .view()
 ```
 
-- [ ] An error (invalid syntax)
-- [ ] Nothing (channels don't print by default)
-- [x] Each element on a separate line: `Mateo`, `Raphael`, `Celine`
-- [ ] `['Mateo', 'Raphael', 'Celine']` (a single list)
+- [ ] An error, because `view()` requires a closure
+- [ ] Nothing, because the channel is not passed to a process
+- [x] `Mateo`, `Raphael` and `Celine`, each on its own line
+- [ ] `[Mateo, Raphael, Celine]`, printed as a single list
 
 Learn more: [2.1.2. Run the command and look at the log output](#212-run-the-command-and-look-at-the-log-output)
 </quiz>
 
 <quiz>
-When a channel contains multiple values, how does Nextflow handle process execution?
-- [x] The process runs once for each value in the channel
-- [ ] The process runs only with the first value
-- [ ] The process runs only with the last value
-- [ ] The process runs once with all values
+A process is called on a channel containing three values. How many tasks does Nextflow launch for that process?
+- [x] Three tasks, one per value, which can run in parallel
+- [ ] One task that receives only the first value
+- [ ] Three tasks that always run one after another
+- [ ] One task that receives all three values
 
 Learn more: [2. Modify the workflow to run on multiple input values](#2-modify-the-workflow-to-run-on-multiple-input-values)
 </quiz>
 
 <quiz>
 What does the `flatten()` operator do?
-- [ ] Combines multiple channels into one
-- [ ] Sorts channel elements
-- [x] Unpacks arrays into individual elements
-- [ ] Removes duplicate elements
+- [ ] Merges several channels into a single channel
+- [ ] Removes duplicate elements from a channel
+- [x] Emits each item of an array as a separate channel element
+- [ ] Gathers all channel elements into a single list
 
 Learn more: [3.2.1. Add the `flatten()` operator](#321-add-the-flatten-operator)
 </quiz>
 
 <quiz>
-What is the purpose of the `view()` operator?
-- [ ] To save channel contents to a file
-- [ ] To transform channel elements
-- [ ] To filter channel contents
-- [x] To inspect and debug channel contents
+What is the `view()` operator mainly used for?
+- [ ] Writing channel contents to a file in the results directory
+- [ ] Replacing each channel element with a new value
+- [ ] Removing channel elements that do not match a condition
+- [x] Printing channel contents to the console to inspect them
 
 Learn more: [1.4. Use `view()` to inspect the channel contents](#14-use-view-to-inspect-the-channel-contents)
 </quiz>
 
 <quiz>
-What does `splitCsv()` do?
-- [x] Parses a CSV file into arrays representing each row
-- [ ] Merges multiple CSV files
-- [ ] Creates a CSV file from channel contents
-- [ ] Splits a string by commas
+What does the `splitCsv()` operator do with a CSV file?
+- [x] Emits each row of the file as a list of column values
+- [ ] Splits the file into several smaller CSV files
+- [ ] Writes the channel contents to a new CSV file
+- [ ] Emits the whole file content as a single string
 
 Learn more: [4.2. Use the `splitCsv()` operator to parse the file](#42-use-the-splitcsv-operator-to-parse-the-file)
 </quiz>
 
 <quiz>
-What is the purpose of the `map()` operator?
-- [ ] To filter elements from a channel
-- [ ] To combine multiple channels
-- [ ] To count elements in a channel
-- [x] To transform each element in a channel
+What does the `map()` operator do?
+- [ ] Removes elements that do not match a condition
+- [ ] Combines the elements of two channels
+- [ ] Counts the number of elements in a channel
+- [x] Applies a closure to each element and emits the result
 
 Learn more: [4.3. Use the `map()` operator to extract the names](#43-use-the-map-operator-to-extract-the-names)
 </quiz>
 
 <quiz>
-Why is it important to use dynamic output filenames when processing multiple inputs?
-- [ ] To enable resume functionality
-- [x] To prevent output files from overwriting each other
-- [ ] To reduce disk space
-- [ ] To improve performance
+A process runs once per input, and all its outputs are published to the same results directory. Why should each output file name be derived from its input?
+- [ ] So that `-resume` can identify cached tasks
+- [x] So that published files do not overwrite each other
+- [ ] So that the tasks can run in parallel
+- [ ] So that each task gets its own task directory
 
 Learn more: [2.2. Ensure the output file names will be unique](#22-ensure-the-output-file-names-will-be-unique)
 </quiz>

@@ -236,6 +236,10 @@ In the workflow block, make the following code change:
 
 For a simple case like this (one output to one input), that's all we need to do to connect two processes!
 
+You don't tell Nextflow which process to run first.
+The order comes from the data: `translateGreeting` takes the channel that `sayHello` produces, so each translation task starts as soon as the greeting it needs is ready, without waiting for the other `sayHello` tasks to finish.
+This is how Nextflow decides when to run every step in a workflow: a task runs as soon as its inputs are available.
+
 #### 1.2.2. Publish the outputs
 
 Finally, update the workflow outputs to publish the results from the second process too.
@@ -1671,6 +1675,16 @@ Learn more: [1.2.1. Connect the process calls](#121-connect-the-process-calls)
 </quiz>
 
 <quiz>
+What determines the order in which processes run in a Nextflow workflow?
+- [ ] The order in which the processes are defined in the script
+- [ ] The order in which the processes are called in the workflow block
+- [x] The data dependencies: a task runs as soon as its inputs are available
+- [ ] Alphabetical order of the process names
+
+Learn more: [1.2.1. Connect the process calls](#121-connect-the-process-calls)
+</quiz>
+
+<quiz>
 Why does the task directory of a `translateGreeting` call also contain the greeting file produced by `sayHello`?
 - [ ] The `output` block copied it there to publish it
 - [ ] The `translateGreeting` process ran `sayHello` again to recreate it
@@ -1701,17 +1715,17 @@ Learn more: [1.3.3. Pass the language to the process](#133-pass-the-language-to-
 </quiz>
 
 <quiz>
-When providing multiple inputs to a process, what must be true?
-- [ ] Only two inputs can be provided at a time
-- [ ] All inputs must be of the same type
-- [ ] Inputs must be provided in alphabetical order
-- [x] The order of inputs must match the order defined in the input block
+A process declares two inputs. How does Nextflow match the arguments of the process call to those inputs?
+- [ ] By matching each argument name to an input name
+- [ ] By type: values go to `val` inputs and files to `path` inputs
+- [ ] By the alphabetical order of the input names
+- [x] By position: the first argument goes to the first input, and so on
 
 Learn more: [1.3.3. Pass the language to the process](#133-pass-the-language-to-the-process)
 </quiz>
 
 <quiz>
-Which operator should replace `???` to gather all outputs into a single list for the downstream process?
+Which operator should replace `???` so that `gatherAll` receives all the greetings in a single task?
 
 ```groovy hl_lines="4"
 workflow {
@@ -1730,11 +1744,11 @@ Learn more: [2.3. Collect the greetings into a single input](#23-collect-the-gre
 </quiz>
 
 <quiz>
-When should you use the `collect()` operator?
-- [ ] When you need to filter channel contents
-- [x] When a downstream process needs all items from an upstream process
-- [ ] When you want to split data across multiple processes
-- [ ] When you want to process items in parallel
+When do you need the `collect()` operator?
+- [ ] When some items should be removed from a channel
+- [x] When a single task must receive every item from a channel
+- [ ] When items should be split across several processes
+- [ ] When each item should be processed in its own task
 
 Learn more: [2.3. Collect the greetings into a single input](#23-collect-the-greetings-into-a-single-input)
 </quiz>
@@ -1750,11 +1764,11 @@ Learn more: [3.2. Publish the report](#32-publish-the-report)
 </quiz>
 
 <quiz>
-What is the correct syntax for naming an output in a process?
-- [ ] `name: outputName`
-- [x] `emit: outputName`
-- [ ] `label: outputName`
-- [ ] `output: outputName`
+Which keyword gives a name to a process output?
+- [ ] `name:`
+- [x] `emit:`
+- [ ] `label:`
+- [ ] `output:`
 
 Learn more: [3.1.2. Emit the report file and name outputs](#312-emit-the-report-file-and-name-outputs)
 </quiz>

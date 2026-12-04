@@ -861,17 +861,17 @@ Learn more: [1.1.1. The `process` definition](#111-the-process-definition)
 </quiz>
 
 <quiz>
-What is the purpose of the `output` definition in a process?
-- [ ] To save files to the work directory
-- [x] To declare expected outputs from the process
-- [ ] To define environment variables
-- [ ] To print results to the console
+What does the `output` definition of a process do?
+- [ ] Creates the output files when the task runs
+- [x] Declares the outputs Nextflow should look for when the task completes
+- [ ] Copies the output files to the results directory
+- [ ] Prints the task results to the console
 
 Learn more: [1.1.1. The `process` definition](#111-the-process-definition)
 </quiz>
 
 <quiz>
-Which file in a task directory contains the command that Nextflow ran?
+Which file in a task directory contains the command from the process `script` block, as Nextflow ran it?
 - [x] `.command.sh`
 - [ ] `.command.run`
 - [ ] `.command.log`
@@ -891,31 +891,31 @@ Learn more: [2.1.2. Add an `output` block to the script](#212-add-an-output-bloc
 </quiz>
 
 <quiz>
-What is the default mode for publishing workflow outputs?
-- [ ] Move files to the output directory
-- [ ] Copy files to the output directory
-- [x] Create symbolic links in the output directory
-- [ ] Compress files in the output directory
+By default, how are workflow outputs published to the output directory?
+- [ ] As copies of the files in the task directory
+- [ ] As files moved out of the task directory
+- [x] As symbolic links to the files in the task directory
+- [ ] As compressed archives of the task directory
 
 Learn more: [2.1.3. Run the workflow](#213-run-the-workflow)
 </quiz>
 
 <quiz>
-How do you pass a parameter value to a Nextflow workflow from the command line?
-- [x] `--parameter value`
-- [ ] `-p parameter=value`
-- [ ] `-parameter value`
-- [ ] `--parameter:value`
+How do you set the value of a pipeline parameter named `who` on the command line?
+- [x] `--who value`
+- [ ] `-p who=value`
+- [ ] `-who value`
+- [ ] `--who:value`
 
 Learn more: [3.2. Set up a command-line parameter to capture user input](#32-set-up-a-command-line-parameter-to-capture-user-input)
 </quiz>
 
 <quiz>
-How do you reference a variable inside a Nextflow script block?
-- [ ] Use `[variable]` syntax
-- [ ] Use `%variable%` syntax
-- [x] Use `#!groovy ${variable}` syntax
-- [ ] Use `{{variable}}` syntax
+How do you insert the value of the input variable `name` into the process `script` block?
+- [ ] `[name]`
+- [ ] `%name%`
+- [x] `#!groovy ${name}`
+- [ ] `{{name}}`
 
 Learn more: [3.1.2. Edit the process command to use the input variable](#312-edit-the-process-command-to-use-the-input-variable)
 </quiz>

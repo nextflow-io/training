@@ -1229,16 +1229,16 @@ Learn more: [1.1. Rename the workflow file to `main.nf`](#11-rename-the-workflow
 
 <quiz>
 What is a module in Nextflow?
-- [ ] A workflow definition
-- [ ] A configuration file
-- [ ] A channel operator
-- [x] A standalone file that can contain process definitions
+- [ ] A configuration file that sets process directives
+- [ ] A channel operator that transforms data
+- [ ] A directory that holds the pipeline's input data
+- [x] A standalone `.nf` file, often holding a single process definition, that a workflow can include
 
 Learn more: [1.3. Create a module for `sayHello()`](#13-create-a-module-for-sayhello)
 </quiz>
 
 <quiz>
-What convention is typically used for storing module files?
+Where are module files conventionally stored?
 - [x] In a `modules/` directory
 - [ ] In a `bin/` directory
 - [ ] In the same directory as the workflow
@@ -1248,7 +1248,7 @@ Learn more: [1.2. Create a directory to store modules](#12-create-a-directory-to
 </quiz>
 
 <quiz>
-What is the correct syntax to use a module?
+Which declaration makes the `sayHello` process from a module file available in the workflow script?
 
 - [ ] `#!groovy require { sayHello } from './modules/sayHello.nf'`
 - [ ] `#!groovy import { sayHello } from './modules/sayHello.nf'`
@@ -1269,21 +1269,21 @@ Learn more: [1.4.1. Move the process code into module files](#141-move-the-proce
 </quiz>
 
 <quiz>
-What happens to the `-resume` functionality when using modules?
-- [ ] It only works for local modules
-- [ ] It no longer works
-- [ ] It requires additional configuration
-- [x] It works the same as before
+You move a process into a module without changing its code, then run the workflow with `-resume`. What happens?
+- [ ] All its tasks run again, because the process moved to a new file
+- [ ] Nextflow reports an error until the cache is cleared
+- [ ] Only the tasks of processes still in the workflow script are cached
+- [x] Its tasks are retrieved from the cache, because their code and inputs are unchanged
 
 Learn more: [1.3.4. Run the workflow](#134-run-the-workflow)
 </quiz>
 
 <quiz>
 What are the benefits of using modules? (Select all that apply)
-- [ ] Faster execution speed
-- [x] Better organization of workflow code
-- [x] Code reusability across workflows
-- [x] Easier maintenance
+- [ ] Faster execution of each task
+- [x] Better organized workflow code
+- [x] Reuse of the same process in several workflows
+- [x] Easier maintenance of process code
 </quiz>
 
 <quiz>
@@ -1304,4 +1304,14 @@ What does the `conda` profile in `nextflow.config` do when you activate it?
 - [ ] It installs Conda in your environment
 
 Learn more: [2.3. Add a `conda` profile](#23-add-a-conda-profile)
+</quiz>
+
+<quiz>
+How do you activate both the `test` and `conda` profiles in a single run?
+- [x] `-profile test,conda`
+- [ ] `-profile test -profile conda`
+- [ ] `-profiles test,conda`
+- [ ] `--profile test,conda`
+
+Learn more: [2.3.2. Run the workflow with the `conda` profile](#232-run-the-workflow-with-the-conda-profile)
 </quiz>
