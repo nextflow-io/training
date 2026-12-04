@@ -488,8 +488,8 @@ When we swap in the new module, the pipeline will no longer produce the report.
 
 This may seem like a lot to keep track of just looking at the code, so here's a diagram to help you visualize how everything fits together.
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_build/img/module_comparison.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nfcore_build/img/module_comparison.drawio.svg"
 </figure>
 
 You can see that the two modules have similar input requirements in terms of content (a set of input files plus some metadata) but very different expectations for how that content is packaged.
