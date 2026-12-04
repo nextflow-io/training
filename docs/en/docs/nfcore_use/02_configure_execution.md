@@ -6,14 +6,15 @@ Now we look at how to configure pipeline execution: setting parameters, understa
 As explained in [Nextflow Run](../nextflow_run/02_configure_pipeline.md), we want to be able to change what data our pipeline will run on and how it will run without changing the pipeline code itself.
 To that end, Nextflow supports multiple ways of controlling pipeline configuration, which can be a bit overwhelming.
 
-The nf-core project specifies conventions for organizing configuration elements, distinguishing two kinds of configuration at the top level: **pipeline parameters** and **configuration** in the strict sense.
+The nf-core project specifies conventions for organizing configuration elements, distinguishing two kinds of configuration at the top level: **pipeline parameters**, set through the `params` system, and **configuration** in the strict sense, the logistics of how the pipeline gets run:
 
-- **Pipeline parameters** (set through the `params` system) typically include things like input files, tool behavior flags and analysis parameters.
-- **Configuration** in the strict sense refers to the logistics of how the pipeline gets run, i.e. the executor, compute resource allocations and so on.
-
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_use/img/params_vs_config.excalidraw.svg"
-</figure>
+|                                                      | Pipeline parameters                                 | Configuration                                            |
+| ---------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------- |
+| **Controls**                                         | What to process: inputs, outputs, reference, steps  | How to run: compute resources, tool arguments, executor  |
+| **Examples**                                         | `--input`, `--outdir`, `--genome`, `--skip_trim`    | `process.cpus`, `process.memory`, `ext.args`, `executor` |
+| **Set directly with**                                | `--param_name value`, or `-params-file params.yaml` | `-c custom.config`                                       |
+| **Also set by a profile (`-profile name`)**          | e.g. `input` in the `test` profile                  | e.g. `resourceLimits` in the `test` profile              |
+| **Listed in `--help`, validated against the schema** | Yes                                                 | No                                                       |
 
 Let's start by tackling pipeline parameters, then we'll look at configuration in the strict sense.
 
@@ -195,8 +196,8 @@ The `SEQTK_TRIM` process no longer appears in the output.
 
     **Using custom configuration files**
 
-    Although it is technically possible to set pipeline parameters in a custom configuration file passed with `-c`, this may not override defaults already set in the pipeline's own `nextflow.config`, depending on Nextflow's configuration precedence rules.
-    Using `--param_name` on the command line or `-params-file` is more reliable, as these always take precedence.
+    nf-core pipelines expect parameters on the command line, in a params file, or from a profile, and reserve config files passed with `-c` for everything else.
+    Keeping them apart means one params file records the analysis choices for a run, while config files describe the infrastructure, so each can be reused independently.
 
     As a rule of thumb: If it appears in the `--help` output, set it via a params file (or on the command line for string and path values, and for switching a boolean on) rather than a config file.
 
@@ -383,8 +384,8 @@ test.config
 test_full.config
 ```
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_use/img/nfcore_config_files.excalidraw.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nfcore_use/img/nfcore_config_files.drawio.svg"
 </figure>
 
 The most important configuration files are:
