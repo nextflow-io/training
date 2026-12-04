@@ -1126,17 +1126,17 @@ Then run the workflow with both the `test` and `french` profiles, and check that
     ├── cowpy-test-es-greetings.txt
     ├── cowpy-test-fr-greetings.txt
     ├── intermediates
-    │   ├── Celine.txt
-    │   ├── es-Celine.txt
-    │   ├── es-Mateo.txt
-    │   ├── es-Raphael.txt
-    │   ├── fr-Celine.txt
-    │   ├── fr-Mateo.txt
-    │   ├── fr-Raphael.txt
-    │   ├── Mateo.txt
-    │   ├── Raphael.txt
-    │   ├── test-es-greetings.txt
-    │   └── test-fr-greetings.txt
+    │   ├── Celine.txt -> /workspaces/training/hello-nextflow/work/.../Celine.txt
+    │   ├── es-Celine.txt -> /workspaces/training/hello-nextflow/work/.../es-Celine.txt
+    │   ├── es-Mateo.txt -> /workspaces/training/hello-nextflow/work/.../es-Mateo.txt
+    │   ├── es-Raphael.txt -> /workspaces/training/hello-nextflow/work/.../es-Raphael.txt
+    │   ├── fr-Celine.txt -> /workspaces/training/hello-nextflow/work/.../fr-Celine.txt
+    │   ├── fr-Mateo.txt -> /workspaces/training/hello-nextflow/work/.../fr-Mateo.txt
+    │   ├── fr-Raphael.txt -> /workspaces/training/hello-nextflow/work/.../fr-Raphael.txt
+    │   ├── Mateo.txt -> /workspaces/training/hello-nextflow/work/.../Mateo.txt
+    │   ├── Raphael.txt -> /workspaces/training/hello-nextflow/work/.../Raphael.txt
+    │   ├── test-es-greetings.txt -> /workspaces/training/hello-nextflow/work/.../test-es-greetings.txt
+    │   └── test-fr-greetings.txt -> /workspaces/training/hello-nextflow/work/.../test-fr-greetings.txt
     ├── test-es-report.txt
     └── test-fr-report.txt
     ```

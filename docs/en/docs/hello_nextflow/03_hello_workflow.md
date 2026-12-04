@@ -340,8 +340,8 @@ It's also worth taking a look inside the work directory of one of the calls to t
 
     ```console
     work/04/ed1af8616b521098c5d7755d1d18bd/
-    ├── Mateo.txt -> /workspaces/training/hello-nextflow/work/c8/1d9afcca03e41f83ffb571fca25f01/Mateo.txt
-    └── es-Mateo.txt
+    ├── es-Mateo.txt
+    └── Mateo.txt -> /workspaces/training/hello-nextflow/work/c8/1d9afcca03e41f83ffb571fca25f01/Mateo.txt
     ```
 
 Notice there are two output files: the output of the first process as well as the output of the second.
@@ -1049,7 +1049,7 @@ Before you move on to the next section, we recommend you delete the `view()` sta
         translated_ch.collect().view { filepaths -> "After collect: $filepaths" }
     ```
 
-This is basically the reverse operation from point 2.4.2.
+This is basically the reverse operation from point 2.3.2.
 
 ### 2.4. Organize the outputs by batch
 
