@@ -1049,7 +1049,7 @@ Before you move on to the next section, we recommend you delete the `view()` sta
         translated_ch.collect().view { filepaths -> "After collect: $filepaths" }
     ```
 
-This is basically the reverse operation from point 2.4.2.
+This is basically the reverse operation from point 2.3.2.
 
 ### 2.4. Organize the outputs by batch
 
