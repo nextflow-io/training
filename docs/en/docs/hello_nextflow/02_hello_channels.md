@@ -646,8 +646,8 @@ Have a look at the `results` directory to see if all the greetings are there.
     ├── hello
     │   ├── Celine.txt
     │   ├── Mateo.txt
-    │   ├── Raphael.txt
-    │   └── output.txt
+    │   ├── output.txt
+    │   └── Raphael.txt
     └── output.txt -> /workspaces/training/hello-nextflow/work/.../output.txt
     ```
 

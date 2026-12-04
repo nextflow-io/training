@@ -332,13 +332,12 @@ ls /my_project
 ??? success "Command output"
 
     ```console
-    Mateo.txt      es-Raphael.txt       hello-modules.nf   results
-    data           greetings.txt        hello-workflow.nf  solutions
-    es-Celine.txt  hello-channels.nf    hello-world.nf     work
-    es-Mateo.txt   hello-containers.nf  nextflow.config
+    data                 hello-modules.nf   nextflow.config  work
+    hello-channels.nf    hello-workflow.nf  results
+    hello-containers.nf  hello-world.nf     solutions
     ```
 
-You can now see the contents of the working directory from inside the container, including the files you created in Part 3 and the `names.csv` file under `data/`.
+You can now see the contents of the working directory from inside the container, including the `results/` directory with the outputs of the previous parts and the `names.csv` file under `data/`.
 
 This effectively established a tunnel through the container wall that you can use to access that part of your filesystem.
 
