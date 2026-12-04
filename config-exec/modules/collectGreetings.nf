@@ -6,7 +6,10 @@ process collectGreetings {
     tag "${batch_name}"
 
     input:
-    path input_files
+    // Differs from Hello Nextflow: `arity: '1..*'` keeps `input_files` a list even when there's only
+    // one file (Nextflow Run's first run uses a single name), so that `input_files.size()` below
+    // counts files rather than returning the size of a single file in bytes.
+    path input_files, arity: '1..*'
     val batch_name
     val language
 
