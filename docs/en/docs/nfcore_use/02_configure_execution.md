@@ -13,7 +13,7 @@ The nf-core project specifies conventions for organizing configuration elements,
 | **Controls**                                         | What to process: inputs, outputs, reference, steps  | How to run: compute resources, tool arguments, executor  |
 | **Examples**                                         | `--input`, `--outdir`, `--genome`, `--skip_trim`    | `process.cpus`, `process.memory`, `ext.args`, `executor` |
 | **Set directly with**                                | `--param_name value`, or `-params-file params.yaml` | `-c custom.config`                                       |
-| **Also set by a profile (`-profile name`)**          | e.g. `input` in the `test` profile                  | e.g. `resourceLimits` in the `test` profile              |
+| **Can also be set by a profile (`-profile name`)**   | e.g. `input` in the `test` profile                  | e.g. `resourceLimits` in the `test` profile              |
 | **Listed in `--help`, validated against the schema** | Yes                                                 | No                                                       |
 
 Let's start by tackling pipeline parameters, then we'll look at configuration in the strict sense.
