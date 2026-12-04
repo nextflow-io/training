@@ -88,8 +88,8 @@ tree . -L 2
     ```console
     .
     ├── data
-    │   ├── names-extended.csv
-    │   └── names.csv
+    │   ├── names.csv
+    │   └── names-extended.csv
     ├── hello-channels.nf
     ├── hello-containers.nf
     ├── hello-modules.nf
