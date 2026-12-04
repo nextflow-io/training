@@ -220,8 +220,9 @@ class Diagram:
                     tw, th = float(st.get("tabWidth", 60)), float(st.get("tabHeight", 14))
                     pts = [(x, y + h), (x, y), (x + tw, y), (x + tw + th, y + th), (x + w, y + th), (x + w, y + h)]
                     fold = ""
+                dash = f' stroke-dasharray="{st.get("dashPattern", "3 3")}"' if st.get("dashed") == "1" else ""
                 o.append('<path d="M' + " L".join(f"{num(a)} {num(b)}" for a, b in pts) + f' Z" fill="{fill}" '
-                         f'stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"/>' + fold)
+                         f'stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"{dash}/>' + fold)
             elif st.get("shape") == "singleArrow":
                 aw, asz = float(st.get("arrowWidth", 0.3)), float(st.get("arrowSize", 0.2))
                 cy, half, hx = y + h / 2, aw * h / 2, x + w - asz * w
