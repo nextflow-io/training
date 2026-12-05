@@ -1234,6 +1234,105 @@ Use the interval to stand in for the per-interval result.
     Dropping `interval` from the key is what brings a patient's items back together: `groupTuple` collects every item that shares the remaining key, `[id:patientA]`.
     In a real pipeline, the per-interval result of the calling step (a VCF file, for example) would take the place of the interval, and the gathered list would go to a merging step.
 
-To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.md), which extend this workflow with a Nextflow feature this side quest doesn't cover.
+---
+
+## Summary
+
+In this side quest, you've learned how to split and group data using channels.
+
+By modifying the data as it flows through the pipeline, you can construct a scalable pipeline without using loops or while statements, offering several advantages over more traditional approaches:
+
+- We can scale to as many or as few inputs as we want with no additional code
+- We focus on handling the flow of data through the pipeline, instead of iteration
+- We can be as complex or simple as required
+- The pipeline becomes more declarative, focusing on what should happen rather than how it should happen
+- Nextflow will optimize execution for us by running independent operations in parallel
+
+Mastering these channel operations will enable you to build flexible, scalable pipelines that handle complex data relationships without resorting to loops or iterative programming, allowing Nextflow to optimize execution and parallelize independent operations automatically.
+
+### Key patterns
+
+1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, file]` tuples read from a CSV file (the pattern from [Metadata in workflows](../metadata/index.md))
+
+    ```groovy
+    ch_samples = channel.fromPath("./data/samplesheet.csv")
+        .splitCsv(header: true)
+        .map{ row ->
+          [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+        }
+    ```
+
+2.  **Splitting data into separate channels:** We used `filter` to divide data into independent streams based on the `type` field
+
+    ```groovy
+    channel.filter { meta, file -> meta.type == 'tumor' }
+    ```
+
+3.  **Joining matched samples:** We used `join` to recombine related samples based on `id` and `repeat` fields
+
+    - Join two channels by key (first element of tuple)
+
+    ```groovy
+    ch_normal_samples.join(ch_tumor_samples)
+    ```
+
+    - Extract joining key and join by this value
+
+    ```groovy
+    ch_normal_samples.map { meta, file -> [meta.id, meta, file] }
+        .join(
+          ch_tumor_samples.map { meta, file -> [meta.id, meta, file] }
+        )
+    ```
+
+    - Join on multiple fields using `subMap`
+
+    ```groovy
+    ch_normal_samples.map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
+        .join(
+          ch_tumor_samples.map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
+        )
+    ```
+
+4.  **Distributing across intervals:** We used `combine` to create Cartesian products of samples with genomic intervals for parallel processing.
+
+    ```groovy
+    ch_joined_samples.combine(ch_intervals)
+    ```
+
+5.  **Aggregating by grouping keys:** We used `groupTuple` to group by the first element in each tuple, thereby collecting samples sharing `id` and `interval` fields and merging technical replicates.
+
+    ```groovy
+    channel.groupTuple()
+    ```
+
+6.  **Optimizing the data structure:** We used `subMap` to extract specific fields and created a named closure for making transformations reusable.
+
+    - Extract specific fields from a map
+
+    ```groovy
+    meta.subMap(['id', 'repeat'])
+    ```
+
+    - Use named closure for reusable transformations
+
+    ```groovy
+    getSampleIdAndReplicate = { meta, file -> [meta.subMap(['id', 'repeat']), file] }
+    channel.map(getSampleIdAndReplicate)
+    ```
+
+### Additional resources
+
+- [filter](https://www.nextflow.io/docs/latest/operator.html#filter)
+- [map](https://www.nextflow.io/docs/latest/operator.html#map)
+- [join](https://www.nextflow.io/docs/latest/operator.html#join)
+- [groupTuple](https://www.nextflow.io/docs/latest/operator.html#grouptuple)
+- [combine](https://www.nextflow.io/docs/latest/operator.html#combine)
+
+---
+
+## What's next?
+
+To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.md), which extend this workflow with Nextflow features this side quest doesn't cover.
 
 Return to the [menu of Side Quests](../index.md) or click the button in the bottom right of the page to move on to the next topic in the list.
