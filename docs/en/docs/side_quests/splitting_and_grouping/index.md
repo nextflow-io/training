@@ -27,10 +27,8 @@ These skills will help you build workflows that can handle multiple input files 
 Before taking on this side quest, you should:
 
 - Have completed the [Hello Nextflow](../../hello_nextflow/index.md) tutorial or equivalent beginner's course.
-- Be comfortable using basic Nextflow concepts and mechanisms (processes, channels, operators, working with files, meta data)
-
-**Optional:** We recommend completing the [Metadata in workflows](../metadata/index.md) side quest first.
-That covers the fundamentals of reading CSV files with `splitCsv` and creating meta maps, which we'll use heavily here.
+- Have completed the [Metadata in workflows](../metadata/index.md) side quest, or be comfortable with what it teaches: reading a CSV file with `splitCsv`, building meta maps, accessing their fields (`meta.type`), and closures that unpack each channel item into named parameters (`{ meta, file -> ... }`).
+  This side quest uses all of these from the first section on.
 
 ---
 
