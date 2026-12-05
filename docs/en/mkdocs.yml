@@ -64,7 +64,7 @@ nav:
       - side_quests/metadata/index.md
       - Splitting and Grouping:
           - side_quests/splitting_and_grouping/index.md
-          - side_quests/splitting_and_grouping/splitting_and_grouping_challenges.md
+          - Challenges: side_quests/splitting_and_grouping/splitting_and_grouping_challenges.md
       - side_quests/workflows_of_workflows/index.md
       - side_quests/nf_test/index.md
       - Plugin Development:

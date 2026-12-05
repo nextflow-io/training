@@ -8,13 +8,14 @@ From the `side-quests/splitting_and_grouping` directory, copy the solution file 
 Your own `main.nf` stays as it is.
 
 The hint for each challenge introduces the new feature and links to the Nextflow documentation.
-Each solution ends with a pointer to the training material that covers the feature in depth.
+Each solution ends with a pointer to where the feature is covered in more depth.
 
-| Challenge                                                                                | New feature             | Covered in depth in                                                                             |
-| ---------------------------------------------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------- |
-| [1. Split the samples in a single pass](#challenge-1-split-the-samples-in-a-single-pass) | The `branch()` operator | [Essential Scripting Patterns](../essential_scripting_patterns/index.md#51-routing-with-branch) |
+| Challenge                                                                                | New feature                | Covered in depth in                                                                                  |
+| ---------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [1. Split the samples in a single pass](#challenge-1-split-the-samples-in-a-single-pass) | The `branch()` operator    | [Essential Scripting Patterns](../essential_scripting_patterns/index.md#51-routing-with-branch)      |
+| [2. Pair the replicates again](#challenge-2-pair-the-replicates-again)                   | The `transpose()` operator | [Nextflow operator reference](https://www.nextflow.io/docs/latest/reference/operator.html#transpose) |
 
-The solution files are in `solutions/splitting_and_grouping/`, one directory per challenge.
+The solution files are in `../solutions/splitting_and_grouping/`, one directory per challenge.
 To run a solution directly, launch it from the `side-quests/splitting_and_grouping` directory:
 
 ```bash
@@ -35,11 +36,17 @@ The workflow goes through the samples twice to separate them: one `filter` keeps
 Change `splitting-challenge.nf` so that a single operator splits the samples into normal and tumor channels in one pass, and reshapes them as it does.
 The rest of the workflow, and its output, should stay the same.
 
-??? tip "Hint"
+In section 3.4, you removed the duplicated `map` code with a named closure.
+This challenge removes the duplicated `filter` as well, which makes the closure unnecessary.
+
+??? tip "Hint 1"
 
     The [`branch()`](https://www.nextflow.io/docs/latest/reference/operator.html#branch) operator sends each item of a channel to one of several named outputs, based on conditions you define.
     You can then use each output as a channel with a dot, as in `ch_split_samples.normal`.
-    A condition can also be followed by a `return` statement that sets the value sent to that output, so you can reshape the items as you route them.
+
+??? tip "Hint 2"
+
+    A condition can be followed by a `return` statement that sets the value sent to that output, so you can reshape the items as you route them.
 
 ??? solution
 
@@ -47,7 +54,7 @@ The rest of the workflow, and its output, should stay the same.
 
     === "After"
 
-        ```groovy title="splitting-challenge.nf" linenums="8" hl_lines="2-8"
+        ```groovy title="splitting-challenge.nf" linenums="8" hl_lines="1-8"
             ch_split_samples = ch_samples
                 .branch { meta, file ->
                     normal: meta.type == 'normal'
@@ -100,3 +107,83 @@ The rest of the workflow, and its output, should stay the same.
     ```
 
     To learn more about `branch()`, including how to route samples to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.md#51-routing-with-branch) in the Essential Scripting Patterns side quest.
+
+---
+
+## Challenge 2: Pair the replicates again
+
+Start from the workflow as it stands at the end of the side quest:
+
+```bash
+cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
+```
+
+At the end of the side quest, each item of `ch_grouped_samples` holds, for one patient and interval, a list of normal files and a list of tumor files: one of each per technical replicate.
+That suits a step that works on all the replicates together.
+Other steps work on one replicate at a time, for example to check how consistent the replicates are.
+
+Change `splitting-challenge.nf` to add a channel `ch_pairs` that turns each grouped item back into one item per replicate, holding that replicate's normal and tumor files, with the same grouping key.
+
+??? tip "Hint 1"
+
+    The [`transpose()`](https://www.nextflow.io/docs/latest/reference/operator.html#transpose) operator does the reverse of `groupTuple()`: it turns an item that contains lists into one item per position in those lists.
+
+??? tip "Hint 2"
+
+    `transpose()` handles all the lists in an item at once, pairing their elements by position: the first normal file with the first tumor file, and so on.
+    The pairs come out right only if the two lists are in matching order; consider whether they are.
+
+??? solution
+
+    Stop viewing `ch_grouped_samples`, and add a channel that transposes it:
+
+    === "After"
+
+        ```groovy title="splitting-challenge.nf" linenums="37" hl_lines="3-5"
+                .groupTuple()
+
+            ch_pairs = ch_grouped_samples
+                .transpose()
+                .view()
+        }
+        ```
+
+    === "Before"
+
+        ```groovy title="splitting-challenge.nf" linenums="37"
+                .groupTuple()
+                .view()
+        }
+        ```
+
+    Run the workflow:
+
+    ```bash
+    nextflow run splitting-challenge.nf
+    ```
+
+    The output has one item per replicate again, with the same keys as before:
+
+    ```console
+     N E X T F L O W   ~  version 26.10.7
+
+    Launching `splitting-challenge.nf` [loving_leakey] revision: b1eb3cae17
+
+    [[id:patientA, interval:chr1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
+    [[id:patientA, interval:chr1], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
+    [[id:patientA, interval:chr2], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
+    [[id:patientA, interval:chr2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
+    [[id:patientA, interval:chr3], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
+    [[id:patientA, interval:chr3], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
+    [[id:patientB, interval:chr1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
+    [[id:patientB, interval:chr2], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
+    [[id:patientB, interval:chr3], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
+    [[id:patientC, interval:chr1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
+    [[id:patientC, interval:chr2], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
+    [[id:patientC, interval:chr3], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
+    ```
+
+    Each normal file is paired with the tumor file from the same replicate.
+    That's guaranteed, not luck: `groupTuple` built both lists from the same items, each of which already held a normal file and its matching tumor file, so position `n` in one list always matches position `n` in the other.
+
+    To learn more about `transpose()`, including how it handles lists of different lengths, see the [operator reference](https://www.nextflow.io/docs/latest/reference/operator.html#transpose) in the Nextflow documentation.

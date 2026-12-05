@@ -1153,11 +1153,7 @@ nextflow run main.nf
 
 Note our data has changed structure and within each channel element the files now contained in tuples like `[patientA_rep1_normal.bam, patientA_rep2_normal.bam]`. This is because when we use `groupTuple`, Nextflow combines the single files for each sample of a group. This is important to remember when trying to handle the data downstream.
 
-!!! note
-
-    [`transpose`](https://www.nextflow.io/docs/latest/reference/operator.html#transpose) is the opposite of groupTuple. It unpacks the items in a channel and flattens them. Try and add `transpose` and undo the grouping we performed above!
-
-Both directions of the operation — grouping and ungrouping — are now in your toolkit.
+To go the other way and turn grouped items back into one item per replicate, see [Challenge 2](splitting_and_grouping_challenges.md#challenge-2-pair-the-replicates-again) on the challenges page.
 
 ### Takeaway
 
@@ -1168,64 +1164,53 @@ In this section, you've learned:
 - **Handling grouped data structures**: How to work with the nested structure created by `groupTuple`
 - **Technical replicate handling**: How to group samples that share the same experimental conditions
 
+---
+
 ## Bonus exercise
 
 This optional exercise lets you practice what you learned in this side quest.
 It can be solved with what the side quest covered; open the hint if you get stuck.
-The solution is also in `solutions/splitting_and_grouping/bonus/`.
+The solution is also in `../solutions/splitting_and_grouping/bonus/`.
 
-### Exercise: Build the grouping key in one step
+### Exercise: Gather the intervals back per patient
 
-In sections 4.2 and 5, you built the grouping key in two `map` steps: the first adds the interval to the key, and the second keeps only the `id` and `interval` fields.
-Starting from `main.nf` as you left it at the end of section 5, replace these two steps with a single `map` that produces the same output.
+In section 4, you spread each patient's samples over intervals, the "scatter" half of a common pattern called scatter-gather.
+In a real pipeline, each item of `ch_grouped_samples` would now go through a step that runs once per patient and interval, such as variant calling.
+Afterwards, you would gather each patient's per-interval results back together, for example to merge them into one file per patient.
+
+Starting from `main.nf` as you left it at the end of section 5, add a channel `ch_gathered` that performs that gathering step: one item per patient, holding all of that patient's intervals.
+Use the interval to stand in for the per-interval result.
 
 ??? tip "Hint"
 
-    Inside one `map`, you can take the `subMap` of the key first, and then add the interval to it with map addition (`+`), as you did in section 4.2.
+    Gathering is grouping again, with a different key.
+    Which fields should the key keep so that all of a patient's intervals end up in the same group?
+    Build that key with `subMap`, keep the interval as the value, and group with `groupTuple`.
 
 ??? solution
 
-    Build the key with a single `map` straight after `combine`:
+    Stop viewing `ch_grouped_samples`, and add a step that builds a key with the patient ID only, keeps the interval as the value, and groups by that key:
 
     === "After"
 
-        ```groovy title="main.nf" linenums="20" hl_lines="1 5"
-            ch_grouped_samples = ch_joined_samples
-                .combine(ch_intervals)
-                .map { grouping_key, normal, tumor, interval ->
-                    [
-                        grouping_key.subMap('id') + [interval: interval],
-                        normal,
-                        tumor
-                    ]
+        ```groovy title="main.nf" linenums="37" hl_lines="3-8"
+                .groupTuple()
+
+            ch_gathered = ch_grouped_samples
+                .map { grouping_key, normals, tumors ->
+                    [grouping_key.subMap('id'), grouping_key.interval]
                 }
                 .groupTuple()
                 .view()
+        }
         ```
 
     === "Before"
 
-        ```groovy title="main.nf" linenums="20"
-            ch_combined_samples = ch_joined_samples
-                .combine(ch_intervals)
-                .map { grouping_key, normal, tumor, interval ->
-                    [
-                        grouping_key + [interval: interval],
-                        normal,
-                        tumor
-                    ]
-                }
-
-            ch_grouped_samples = ch_combined_samples
-                .map { grouping_key, normal, tumor ->
-                    [
-                        grouping_key.subMap('id', 'interval'),
-                        normal,
-                        tumor
-                    ]
-                  }
-                  .groupTuple()
-                  .view()
+        ```groovy title="main.nf" linenums="37"
+                .groupTuple()
+                .view()
+        }
         ```
 
     Run the workflow:
@@ -1234,122 +1219,20 @@ Starting from `main.nf` as you left it at the end of section 5, replace these tw
     nextflow run main.nf
     ```
 
-    The output is the same as at the end of section 5:
+    The output has one item per patient, with all three intervals:
 
     ```console
      N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [silly_wozniak] revision: dc41533b0d
+    Launching `main.nf` [reverent_panini] revision: 95639c1673
 
-    [[id:patientA, interval:chr1], [patientA_rep1_normal.bam, patientA_rep2_normal.bam], [patientA_rep1_tumor.bam, patientA_rep2_tumor.bam]]
-    [[id:patientA, interval:chr2], [patientA_rep1_normal.bam, patientA_rep2_normal.bam], [patientA_rep1_tumor.bam, patientA_rep2_tumor.bam]]
-    [[id:patientA, interval:chr3], [patientA_rep1_normal.bam, patientA_rep2_normal.bam], [patientA_rep1_tumor.bam, patientA_rep2_tumor.bam]]
-    [[id:patientB, interval:chr1], [patientB_rep1_normal.bam], [patientB_rep1_tumor.bam]]
-    [[id:patientB, interval:chr2], [patientB_rep1_normal.bam], [patientB_rep1_tumor.bam]]
-    [[id:patientB, interval:chr3], [patientB_rep1_normal.bam], [patientB_rep1_tumor.bam]]
-    [[id:patientC, interval:chr1], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
-    [[id:patientC, interval:chr2], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
-    [[id:patientC, interval:chr3], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
+    [[id:patientA], [chr1, chr2, chr3]]
+    [[id:patientB], [chr1, chr2, chr3]]
+    [[id:patientC], [chr1, chr2, chr3]]
     ```
 
----
-
-## Summary
-
-In this side quest, you've learned how to split and group data using channels.
-
-By modifying the data as it flows through the pipeline, you can construct a scalable pipeline without using loops or while statements, offering several advantages over more traditional approaches:
-
-- We can scale to as many or as few inputs as we want with no additional code
-- We focus on handling the flow of data through the pipeline, instead of iteration
-- We can be as complex or simple as required
-- The pipeline becomes more declarative, focusing on what should happen rather than how it should happen
-- Nextflow will optimize execution for us by running independent operations in parallel
-
-Mastering these channel operations will enable you to build flexible, scalable pipelines that handle complex data relationships without resorting to loops or iterative programming, allowing Nextflow to optimize execution and parallelize independent operations automatically.
-
-### Key patterns
-
-1.  **Creating structured input data:** Starting from a CSV file with meta maps (building on patterns from [Metadata in workflows](../metadata/index.md))
-
-    ```groovy
-    ch_samples = channel.fromPath("./data/samplesheet.csv")
-        .splitCsv(header: true)
-        .map{ row ->
-          [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
-        }
-    ```
-
-2.  **Splitting data into separate channels:** We used `filter` to divide data into independent streams based on the `type` field
-
-    ```groovy
-    channel.filter { meta, file -> meta.type == 'tumor' }
-    ```
-
-3.  **Joining matched samples:** We used `join` to recombine related samples based on `id` and `repeat` fields
-
-    - Join two channels by key (first element of tuple)
-
-    ```groovy
-    ch_normal_samples.join(ch_tumor_samples)
-    ```
-
-    - Extract joining key and join by this value
-
-    ```groovy
-    ch_normal_samples.map { meta, file -> [meta.id, meta, file] }
-        .join(
-          ch_tumor_samples.map { meta, file -> [meta.id, meta, file] }
-        )
-    ```
-
-    - Join on multiple fields using `subMap`
-
-    ```groovy
-    ch_normal_samples.map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
-        .join(
-          ch_tumor_samples.map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
-        )
-    ```
-
-4.  **Distributing across intervals:** We used `combine` to create Cartesian products of samples with genomic intervals for parallel processing.
-
-    ```groovy
-    ch_joined_samples.combine(ch_intervals)
-    ```
-
-5.  **Aggregating by grouping keys:** We used `groupTuple` to group by the first element in each tuple, thereby collecting samples sharing `id` and `interval` fields and merging technical replicates.
-
-    ```groovy
-    channel.groupTuple()
-    ```
-
-6.  **Optimizing the data structure:** We used `subMap` to extract specific fields and created a named closure for making transformations reusable.
-
-    - Extract specific fields from a map
-
-    ```groovy
-    meta.subMap(['id', 'repeat'])
-    ```
-
-    - Use named closure for reusable transformations
-
-    ```groovy
-    getSampleIdAndReplicate = { meta, file -> [meta.subMap(['id', 'repeat']), file] }
-    channel.map(getSampleIdAndReplicate)
-    ```
-
-### Additional resources
-
-- [filter](https://www.nextflow.io/docs/latest/operator.html#filter)
-- [map](https://www.nextflow.io/docs/latest/operator.html#map)
-- [join](https://www.nextflow.io/docs/latest/operator.html#join)
-- [groupTuple](https://www.nextflow.io/docs/latest/operator.html#grouptuple)
-- [combine](https://www.nextflow.io/docs/latest/operator.html#combine)
-
----
-
-## What's next?
+    Dropping `interval` from the key is what brings a patient's items back together: `groupTuple` collects every item that shares the remaining key, `[id:patientA]`.
+    In a real pipeline, the per-interval result of the calling step (a VCF file, for example) would take the place of the interval, and the gathered list would go to a merging step.
 
 To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.md), which extend this workflow with a Nextflow feature this side quest doesn't cover.
 
