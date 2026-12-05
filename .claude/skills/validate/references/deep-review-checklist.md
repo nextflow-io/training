@@ -57,8 +57,8 @@ Use this checklist when reviewing a specific lesson file.
 
 See CLAUDE.md for full guidelines.
 
-- [ ] No LLM-style interjections ("Remember when...?", "Don't worry") — "Let's" is acceptable in tutorial prose
-- [ ] No exclamation-based emphasis ("Much faster!", "So powerful!")
+- [ ] No quiz-style callbacks ("Remember when...?"). A conversational, encouraging tone ("Let's", "Success!", "Don't worry") is wanted; don't flag it
+- [ ] No walls of text that run several unrelated ideas together (multi-sentence paragraphs on one idea are fine)
 - [ ] Em-dash elaborations replaced with periods or semicolons
 - [ ] List explanations use colons, not hyphens
 - [ ] Single clear explanation per concept (not multiple phrasings)

@@ -48,7 +48,7 @@ Verify location before running commands. Use paths relative to repository root.
 ### Markdown Files (.md)
 
 - Heading numbering: `## 1.`, `### 1.1.` with trailing periods
-- One sentence per line
+- One sentence per line in the Markdown source (paragraphs can still have several sentences)
 - Code blocks with titles, linenums, and hl_lines where appropriate
 - Admonitions indented 4 spaces
 
