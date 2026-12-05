@@ -29,7 +29,7 @@ workflow {
     ch_grouped_samples = ch_combined_samples
         .map { grouping_key, normal, tumor ->
             [
-                grouping_key.subMap('id', 'interval'),
+                grouping_key.subMap(['id', 'interval']),
                 normal,
                 tumor,
             ]

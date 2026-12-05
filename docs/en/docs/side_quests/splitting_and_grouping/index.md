@@ -516,7 +516,15 @@ Next, we'll consider the situation where you want to join on multiple fields.
 
 ### 2.2. Join on multiple fields
 
-We have 2 replicates for patientA, but only 1 for patientB and patientC. In this case we were able to join them effectively by using the `id` field, but what would happen if they were out of sync? We could mix up the normal and tumor samples from different replicates!
+Look at the two patientA rows in the output above.
+We have 2 replicates for patientA, so the key `patientA` appears twice in each channel and doesn't identify a single sample.
+When a key appears more than once, `join` pairs the items in the order they arrive.
+Here, replicate 1 happened to arrive before replicate 2 in both channels, so the pairs came out right.
+If the tumor samples arrived in the other order, the replicate 1 normal would be paired with the replicate 2 tumor, and nothing would warn you.
+
+!!! tip
+
+    Add `failOnDuplicate: true` to `join` to make the run fail with an error when a key appears more than once, instead of pairing the items silently.
 
 To avoid this, we can join on multiple fields. There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both the sample `id` and `repeat` number.
 
@@ -612,7 +620,7 @@ nextflow run main.nf
     [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
     ```
 
-Now we have a new joining key that not only includes the `id` and `repeat` fields but also retains the field names so we can access them later by name, e.g. `meta.id` and `meta.repeat`.
+Now we have a new joining key that not only includes the `id` and `repeat` fields but also retains the field names so we can access them later by name, such as `id` and `repeat`.
 
 ### 2.4. Use a named closure in map
 
@@ -675,7 +683,7 @@ Let's implement the closure in our workflow:
 
 !!! note
 
-    The `map` operator has switched from using `{ }` to using `( )`. With `{ }`, you write an anonymous closure directly after the operator. To pass a closure that is stored in a variable, put the variable name in `( )`.
+    The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getSampleIdAndReplicate)`.
 
 Run the workflow once more to check everything is still working:
 
@@ -696,19 +704,19 @@ nextflow run main.nf
     [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
     ```
 
-    The output is the same as before.
+The output is the same as before.
 
 Using a named closure allows us to reuse the same transformation in multiple places, reducing the risk of errors and making the code more readable and maintainable.
 
 ### 2.5. Reduce duplication of data
 
-We have a lot of duplicated data in our workflow. Each item in the joined samples repeats the `id` and `repeat` fields. Since this information is already available in the grouping key, we can avoid this redundancy. As a reminder, each item currently looks like this:
+We have a lot of duplicated data in our workflow. Each item in the joined samples repeats the `id` and `repeat` fields. Since this information is already available in the joining key, we can avoid this redundancy. As a reminder, each item currently looks like this:
 
 ```console
 [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
 ```
 
-Since the `id` and `repeat` fields are available in the grouping key, let's remove them from the rest of each channel item to avoid duplication. We can do this by using the `subMap` method to create a new map with only the `type` field. This approach allows us to maintain all necessary information while eliminating redundancy in our data structure.
+Since the `id` and `repeat` fields are available in the joining key, let's remove them from the rest of each channel item to avoid duplication. We can do this by using the `subMap` method to create a new map with only the `type` field. This approach allows us to maintain all necessary information while eliminating redundancy in our data structure.
 
 === "After"
 
@@ -722,7 +730,7 @@ Since the `id` and `repeat` fields are available in the grouping key, let's remo
         getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta, file ] }
     ```
 
-Now the closure returns a tuple where the first element contains the `id` and `repeat` fields, and the second element contains only the `type` field. This eliminates redundancy by storing the `id` and `repeat` information once in the grouping key, while maintaining all necessary information.
+Now the closure returns a tuple where the first element contains the `id` and `repeat` fields, and the second element contains only the `type` field. This eliminates redundancy by storing the `id` and `repeat` information once in the joining key, while maintaining all necessary information.
 
 Run the workflow to see what this looks like:
 
@@ -743,13 +751,13 @@ nextflow run main.nf
     [[id:patientC, repeat:1], [type:normal], patientC_rep1_normal.bam, [type:tumor], patientC_rep1_tumor.bam]
     ```
 
-We can see we only state the `id` and `repeat` fields once in the grouping key and we have the `type` field in the sample data. We haven't lost any information but we managed to make our channel contents more succinct.
+We can see we only state the `id` and `repeat` fields once in the joining key and we have the `type` field in the sample data. We haven't lost any information but we managed to make our channel contents more succinct.
 
 ### 2.6. Remove redundant information
 
 We removed duplicated information above, but we still have some other redundant information in our channels.
 
-In the beginning, we separated the normal and tumor samples using `filter`, then joined them based on `id` and `repeat` keys. The `join` operator preserves the order in which tuples are merged, so in our case, with normal samples on the left side and tumor samples on the right, the resulting channel maintains this structure: `id, <normal elements>, <tumor elements>`.
+In the beginning, we separated the normal and tumor samples using `filter`, then joined them based on `id` and `repeat` keys. The `join` operator puts the elements from the left channel before those from the right channel, so with normal samples on the left and tumor samples on the right, each item has this structure: `id, <normal elements>, <tumor elements>`.
 
 Since we know the position of each element in our channel, we can simplify the structure further by dropping the `[type:normal]` and `[type:tumor]` metadata.
 
@@ -784,7 +792,7 @@ nextflow run main.nf
     [[id:patientC, repeat:1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
     ```
 
-Each tuple now contains just the grouping key and the two file paths, with no repeated fields.
+Each tuple now contains just the joining key and the two file paths, with no repeated fields.
 
 ### Takeaway
 
@@ -881,7 +889,8 @@ It's a little hard to read though, so in the next section we will tidy it up.
 
 ### 3.2. Organize the channel
 
-We can use the `map` operator to tidy and refactor our sample data so it's easier to understand. Let's move the intervals string to the joining map at the first element.
+We can use the `map` operator to tidy and refactor our sample data so it's easier to understand. Let's move the intervals string into the joining key at the first element.
+From here on, the key decides what gets grouped together, so the closure calls it `grouping_key`.
 
 === "After"
 
@@ -967,7 +976,7 @@ In this section, you've learned:
 
 - **Spreading samples over intervals**: How to use `combine` to pair every sample with every interval (a Cartesian product)
 - **Adding fields to a meta map**: How to add a field to a map with `+`
-- **Organizing channel structure**: How to use `map` with named closure parameters to restructure each item
+- **Organizing channel structure**: How to name each element of an item in the closure's parameters, and use `map` to restructure it
 
 ### What's next?
 
@@ -1011,7 +1020,7 @@ We can reuse the `subMap` method from before to isolate our `id` and `interval` 
         ch_grouped_samples = ch_combined_samples
             .map { grouping_key, normal, tumor ->
                 [
-                    grouping_key.subMap('id', 'interval'),
+                    grouping_key.subMap(['id', 'interval']),
                     normal,
                     tumor
                 ]
@@ -1065,7 +1074,7 @@ We can see that we have successfully isolated the `id` and `interval` fields, bu
 
 !!! note
 
-    We are discarding the `repeat` field here. This is because we don't need it for further downstream processing. After completing this tutorial, see if you can include it without affecting the later grouping!
+    We are discarding the `repeat` field here, because the next step groups the replicates together. If it stayed in the key, each replicate would form its own group.
 
 ### 4.2. Group the samples with `groupTuple`
 
@@ -1077,7 +1086,7 @@ Let's now group the samples by this new grouping element, using the [`groupTuple
         ch_grouped_samples = ch_combined_samples
             .map { grouping_key, normal, tumor ->
                 [
-                    grouping_key.subMap('id', 'interval'),
+                    grouping_key.subMap(['id', 'interval']),
                     normal,
                     tumor
                 ]
@@ -1092,7 +1101,7 @@ Let's now group the samples by this new grouping element, using the [`groupTuple
         ch_grouped_samples = ch_combined_samples
             .map { grouping_key, normal, tumor ->
                 [
-                    grouping_key.subMap('id', 'interval'),
+                    grouping_key.subMap(['id', 'interval']),
                     normal,
                     tumor
                 ]
@@ -1124,7 +1133,14 @@ nextflow run main.nf
     [[id:patientC, interval:chr3], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
     ```
 
-Note our data has changed structure and within each channel element the files now contained in tuples like `[patientA_rep1_normal.bam, patientA_rep2_normal.bam]`. This is because when we use `groupTuple`, Nextflow combines the single files for each sample of a group. This is important to remember when trying to handle the data downstream.
+Note our data has changed structure: within each channel element, the files are now in lists like `[patientA_rep1_normal.bam, patientA_rep2_normal.bam]`.
+`groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
+This is important to remember when trying to handle the data downstream.
+
+!!! note
+
+    `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
+    If you know how many items each group should have, the `size` option lets it emit each group as soon as it is full.
 
 To go the other way and turn grouped items back into one item per replicate, see [Challenge 2](splitting_and_grouping_challenges.md#challenge-2-pair-the-replicates-again) on the challenges page.
 
@@ -1175,7 +1191,7 @@ Use the interval to stand in for the per-interval result.
 
             ch_gathered = ch_grouped_samples
                 .map { grouping_key, normals, tumors ->
-                    [grouping_key.subMap('id'), grouping_key.interval]
+                    [grouping_key.subMap(['id']), grouping_key.interval]
                 }
                 .groupTuple()
                 .view()

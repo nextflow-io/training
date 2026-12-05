@@ -36,8 +36,8 @@ The workflow goes through the samples twice to separate them: one `filter` keeps
 Change `splitting-challenge.nf` so that a single operator splits the samples into normal and tumor channels in one pass, and reshapes them as it does.
 The rest of the workflow, and its output, should stay the same.
 
-In section 2.4, you removed the duplicated `map` code with a named closure.
-This challenge removes the duplicated `filter` as well, which makes the closure unnecessary.
+In section 2.4, you used a named closure so that the two `map` steps share one definition.
+With a single operator, the reshaping is short enough to write once per output, so the closure is no longer needed.
 
 ??? tip "Hint 1"
 
@@ -121,7 +121,8 @@ cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
 At the end of the side quest, each item of `ch_grouped_samples` holds, for one patient and interval, a list of normal files and a list of tumor files: one of each per technical replicate.
 That suits a step that works on all the replicates together.
 Other steps take one normal/tumor pair at a time, for example a tool that compares a tumor sample to its matched normal.
-Section 4 dropped the `repeat` field from the key, so the pairs this produces share a key; what keeps each normal file with its matching tumor file is their position in the lists.
+Once you split a grouped item back up, both replicates of a patient and interval have the same key, `[id, interval]`, because section 4 dropped the `repeat` field.
+Only their position in the lists tells you which normal file goes with which tumor file.
 
 Change `splitting-challenge.nf` to add a channel `ch_pairs` that turns each grouped item back into one item per replicate, holding that replicate's normal and tumor files, with the same grouping key.
 
