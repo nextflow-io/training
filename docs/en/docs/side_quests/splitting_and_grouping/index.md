@@ -174,7 +174,7 @@ If you can check all the boxes, you're good to go.
 
 ---
 
-## 1. Filter and transform data
+## 1. Filter data into separate channels
 
 ### 1.1. Filter data with `filter`
 
@@ -346,7 +346,9 @@ In this section, you've learned:
 - **Splitting data**: How to split data into different channels based on a condition
 - **Viewing data**: How to use `view` to print the data and label output from different channels
 
-We've now separated out the normal and tumor samples into two different channels. Next, we'll join the normal and tumor samples on the `id` field.
+### What's next?
+
+The normal and tumor samples are now in separate channels; next, you'll join them back together, matching each tumor sample to its normal sample.
 
 ---
 
@@ -809,16 +811,21 @@ In this section, you've learned:
 
 - **Manipulating Tuples**: How to use `map` to isolate a field in a tuple
 - **Joining Tuples**: How to use `join` to combine tuples based on the first field
+- **Multiple Field Joining**: How to join on multiple fields for more precise matching
 - **Creating Joining Keys**: How to use `subMap` to create a new joining key
 - **Named Closures**: How to use a named closure in map
-- **Multiple Field Joining**: How to join on multiple fields for more precise matching
 - **Data Structure Optimization**: How to streamline channel structure by removing redundant information
 
-You now have a workflow that can split a samplesheet, filter the normal and tumor samples, join them together by sample ID and replicate number, then print the results.
+Your workflow now separates the normal and tumor samples, then joins them back together by patient ID and replicate number.
+This is a common pattern in bioinformatics workflows, where samples or other data processed independently need to be matched up again.
 
-This is a common pattern in bioinformatics workflows where you need to match up samples or other types of data after processing independently, so it is a useful skill. Next, we will look at repeating a sample multiple times.
+### What's next?
 
-## 3. Spread samples intervals
+Next, you'll spread each matched pair over several genomic intervals, so that each interval can be processed in parallel.
+
+---
+
+## 3. Spread samples over intervals
 
 A key pattern in bioinformatics workflows is distributing analysis across genomic regions. For instance, variant calling can be parallelized by dividing the genome into intervals (like chromosomes or smaller regions). This parallelization strategy significantly improves pipeline efficiency by distributing computational load across multiple cores or nodes, reducing overall execution time.
 
@@ -971,16 +978,21 @@ nextflow run main.nf
 
 Using `map` to coerce your data into the correct structure can be tricky, but it's crucial for effective data manipulation.
 
-We now have every sample repeated across all genomic intervals, creating multiple independent analysis units that can be processed in parallel. But what if we want to bring related samples back together? In the next section, we'll learn how to group samples that share common attributes.
+We now have every sample repeated across all genomic intervals, creating multiple independent analysis units that can be processed in parallel.
 
 ### Takeaway
 
 In this section, you've learned:
 
-- **Spreading samples over intervals**: How to use `combine` to repeat samples over intervals
-- **Creating Cartesian products**: How to generate all combinations of samples and intervals
-- **Organizing channel structure**: How to use `map` to restructure data for better readability
-- **Parallel processing preparation**: How to set up data for distributed analysis
+- **Spreading samples over intervals**: How to use `combine` to pair every sample with every interval (a Cartesian product)
+- **Adding fields to a meta map**: How to add a field to a map with `+`
+- **Organizing channel structure**: How to use `map` with named closure parameters to restructure each item
+
+### What's next?
+
+Next, you'll bring related samples back together, grouping the samples that share common attributes.
+
+---
 
 ## 4. Aggregating samples using `groupTuple`
 
@@ -1143,10 +1155,14 @@ To go the other way and turn grouped items back into one item per replicate, see
 
 In this section, you've learned:
 
-- **Grouping related samples**: How to use `groupTuple` to aggregate samples by common attributes
 - **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
+- **Grouping related samples**: How to use `groupTuple` to aggregate samples by common attributes
 - **Handling grouped data structures**: How to work with the nested structure created by `groupTuple`
 - **Technical replicate handling**: How to group samples that share the same experimental conditions
+
+### What's next?
+
+Practice what you've learned with the bonus exercise below, or go straight to the summary.
 
 ---
 
