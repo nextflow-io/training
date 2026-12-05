@@ -1,0 +1,9 @@
+id,version,type,introduction
+Mateo,1,original,data/Mateo_v1_en.txt
+Mateo,2,original,data/Mateo_v2_en.txt
+Raphael,1,original,data/Raphael_v1_en.txt
+Celine,1,original,data/Celine_v1_en.txt
+Mateo,2,translation,data/Mateo_v2_es.txt
+Mateo,1,translation,data/Mateo_v1_es.txt
+Raphael,1,translation,data/Raphael_v1_it.txt
+Celine,1,translation,data/Celine_v1_fr.txt

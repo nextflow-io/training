@@ -1,42 +1,48 @@
+#!/usr/bin/env nextflow
+
+include { MEASURE } from './modules/measure.nf'
+
 workflow {
-    ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, repeat: row.repeat, type: row.type], row.bam]
+            [[id: row.id, version: row.version, type: row.type], row.introduction]
         }
 
-    getSampleIdAndReplicate = { meta, file -> [meta.subMap(['id', 'repeat']), file] }
-
-    ch_normal_samples = ch_samples
-        .filter { meta, file -> meta.type == 'normal' }
-        .map(getSampleIdAndReplicate)
-    ch_tumor_samples = ch_samples
-        .filter { meta, file -> meta.type == 'tumor' }
-        .map(getSampleIdAndReplicate)
-    ch_joined_samples = ch_normal_samples.join(ch_tumor_samples)
-    ch_intervals = channel.of('chr1', 'chr2', 'chr3')
-
-    ch_combined_samples = ch_joined_samples
-        .combine(ch_intervals)
-        .map { grouping_key, normal, tumor, interval ->
-            [
-                grouping_key + [interval: interval],
-                normal,
-                tumor,
-            ]
+    ch_split_intros = ch_intros
+        .branch { meta, intro ->
+            original: meta.type == 'original'
+                return [meta.subMap(['id', 'version']), intro]
+            translation: meta.type == 'translation'
+                return [meta.subMap(['id', 'version']), intro]
         }
 
-    ch_grouped_samples = ch_combined_samples
-        .map { grouping_key, normal, tumor ->
-            [
-                grouping_key.subMap(['id', 'interval']),
-                normal,
-                tumor,
-            ]
+    ch_pairs = ch_split_intros.original
+        .join(ch_split_intros.translation)
+    ch_metrics = channel.of('words', 'characters', 'sentences')
+
+    ch_measurements = ch_pairs
+        .combine(ch_metrics)
+        .map { key, original, translation, metric ->
+            [key + [metric: metric], original, translation]
+        }
+
+    ch_values = MEASURE(
+        ch_measurements.map { key, original, translation ->
+            [key, file(original), file(translation)]
+        }
+    )
+
+    ch_grouped = ch_values
+        .map { key, original_value, translation_value ->
+            [key.subMap(['id', 'metric']), original_value, translation_value]
         }
         .groupTuple()
 
-    ch_pairs = ch_grouped_samples
-        .transpose()
+    ch_reports = ch_grouped
+        .map { key, original_values, translation_values ->
+            [key.subMap(['id']), [key.metric, original_values, translation_values]]
+        }
+        .groupTuple()
         .view()
 }

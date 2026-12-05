@@ -1,24 +1,23 @@
 # Splitting and Grouping
 
-Nextflow provides powerful tools for working with data flexibly. A key capability is splitting data into different streams and then grouping related items back together. This is especially valuable in bioinformatics workflows where you need to process different types of samples separately before combining results for analysis.
+Nextflow provides powerful tools for working with data flexibly. A key capability is splitting data into different streams and then grouping related items back together. This is especially valuable in workflows where you need to process different types of data separately before combining results for analysis.
 
-Think of it like sorting mail: you separate letters by destination, process each pile differently, then recombine items going to the same person. Nextflow uses special operators to accomplish this with scientific data. This approach is also commonly known as the **scatter/gather** pattern in distributed computing and bioinformatics workflows.
+Think of it like sorting mail: you separate letters by destination, process each pile differently, then recombine items going to the same person. Nextflow uses special operators to accomplish this with data. This approach is also commonly known as the **scatter/gather** pattern in distributed computing.
 
-Nextflow's channel system is at the heart of this flexibility. Channels connect different parts of your workflow, allowing data to flow through your analysis. You can create multiple channels from a single data source, process each channel differently, and then merge channels back together when needed. This approach lets you design workflows that naturally mirror the branching and converging paths of complex bioinformatics analyses.
+Nextflow's channel system is at the heart of this flexibility. Channels connect different parts of your workflow, allowing data to flow through your analysis. You can create multiple channels from a single data source, process each channel differently, and then merge channels back together when needed. This approach lets you design workflows that naturally mirror the branching and converging paths of complex analyses.
 
 ### Learning goals
 
 In this side quest, you'll learn to split and group data using Nextflow's channel operators.
-We'll start from a channel of samples read from a CSV file, then manipulate and reorganize this data.
+We'll start from a channel of files read from a CSV file, then manipulate and reorganize this data.
 
 By the end of this side quest, you'll be able to separate and combine data streams effectively, using the following techniques:
 
-- Filter and transform data with `filter` and `map`
-- Combine related data using `join` and `groupTuple`
-- Create data combinations with `combine` for parallel processing
-- Optimize data structure using `subMap` and deduplication strategies
-- Join on several fields at once with a composite key
-- Reuse a transformation with a named closure
+- Separate items into channels with `filter`
+- Pair related items with `join`, on one field or on several fields at once
+- Reshape channel items with `map`, `subMap` and named closures
+- Make every combination of two channels with `combine`, so the combinations can be processed in parallel
+- Bring results back together with `groupTuple`, first by one key and then by another
 
 These skills will help you build workflows that can handle multiple input files and different types of data efficiently, while maintaining clean, maintainable code structure.
 
@@ -27,7 +26,7 @@ These skills will help you build workflows that can handle multiple input files 
 Before taking on this side quest, you should:
 
 - Have completed the [Hello Nextflow](../../hello_nextflow/index.md) tutorial or equivalent beginner's course.
-- Have completed the [Metadata in workflows](../metadata/index.md) side quest, or be comfortable with what it teaches: reading a CSV file with `splitCsv`, building meta maps, accessing their fields (`meta.type`), and closures that unpack each channel item into named parameters (`{ meta, file -> ... }`).
+- Have completed the [Metadata in workflows](../metadata/index.md) side quest, or be comfortable with what it teaches: reading a CSV file with `splitCsv`, building meta maps, accessing their fields (`meta.type`), and closures that unpack each channel item into named parameters (`{ meta, intro -> ... }`).
   This side quest uses all of these from the first section on.
 
 ---
@@ -58,58 +57,74 @@ The editor opens with the project directory in focus.
 
 #### Review the materials
 
-You'll find a main workflow file and a `data` directory containing a samplesheet named `samplesheet.csv`.
+You'll find a main workflow file, a `modules` directory containing a process you'll use in section 3, and a `data` directory.
 
 ```console title="Directory contents"
 .
 ├── data
-│   └── samplesheet.csv
-└── main.nf
+│   ├── Celine_v1_en.txt
+│   ├── Celine_v1_fr.txt
+│   ├── introductions.csv
+│   ├── Mateo_v1_en.txt
+│   ├── Mateo_v1_es.txt
+│   ├── Mateo_v2_en.txt
+│   ├── Mateo_v2_es.txt
+│   ├── Raphael_v1_en.txt
+│   ├── Raphael_v1_it.txt
+│   └── tumor_normal.csv
+├── main.nf
+└── modules
+    └── measure.nf
 ```
 
-The samplesheet contains information about samples from different patients, including the patient ID, sample repeat number, type (normal or tumor), and paths to hypothetical data files (which don't actually exist, but we will pretend they do).
+The `data` directory holds short self-introductions, in the style of the greetings from Hello Nextflow: each person says who they are and what kind of character they are.
+The datasheet `introductions.csv` lists them:
 
-```console title="samplesheet.csv"
-id,repeat,type,bam
-patientA,1,normal,patientA_rep1_normal.bam
-patientA,1,tumor,patientA_rep1_tumor.bam
-patientA,2,normal,patientA_rep2_normal.bam
-patientA,2,tumor,patientA_rep2_tumor.bam
-patientB,1,normal,patientB_rep1_normal.bam
-patientB,1,tumor,patientB_rep1_tumor.bam
-patientC,1,normal,patientC_rep1_normal.bam
-patientC,1,tumor,patientC_rep1_tumor.bam
+```console title="introductions.csv"
+id,version,type,introduction
+Mateo,1,original,data/Mateo_v1_en.txt
+Mateo,2,original,data/Mateo_v2_en.txt
+Raphael,1,original,data/Raphael_v1_en.txt
+Celine,1,original,data/Celine_v1_en.txt
+Mateo,2,translation,data/Mateo_v2_es.txt
+Mateo,1,translation,data/Mateo_v1_es.txt
+Raphael,1,translation,data/Raphael_v1_it.txt
+Celine,1,translation,data/Celine_v1_fr.txt
 ```
 
-This samplesheet lists eight samples from three patients (A, B, C).
+For each person, there is an `original` introduction in English and a `translation` into the person's language: Spanish for Mateo, Italian for Raphael and French for Celine.
+Mateo has two versions of his introduction, a short one and a long one, and each version has its own translation.
+For example:
 
-For each patient, we have samples that are of type `tumor` (typically originating from tumor biopsies) or `normal` (taken from healthy tissue or blood).
-If you're not familiar with cancer analysis, just know that this corresponds to an experimental model that uses paired tumor/normal samples to perform contrastive analyses.
+```console title="data/Mateo_v2_en.txt"
+Hello there! My name is Mateo, and I am a squirrel.
+```
 
-For patient A specifically, we have two sets of technical replicates (repeats).
+```console title="data/Mateo_v2_es.txt"
+¡Hola! Me llamo Mateo y soy una ardilla.
+```
 
-!!! note
-
-    Don't worry if you're not familiar with this experimental design, it's not critical for understanding this tutorial.
-
-With the data contents understood, we can look at what the workflow needs to accomplish.
+Our goal is a contrastive analysis: comparing each introduction with its own translation, to see how the translation differs.
+The `tumor_normal.csv` file is used in the challenges at the end; you won't need it until then.
 
 #### Review the starting workflow
 
-The `main.nf` file already reads the samplesheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, file]` tuple: a meta map of the sample's metadata, and the path to its data file.
+The `main.nf` file already reads the datasheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
 
 ```groovy title="main.nf" linenums="1"
+#!/usr/bin/env nextflow
+
 workflow {
-    ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
-        .map{ row ->
-            [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+        .map { row ->
+            [[id: row.id, version: row.version, type: row.type], row.introduction]
         }
         .view()
 }
 ```
 
-If you completed the [Metadata in workflows](../metadata/index.md) side quest, you'll recognize this pattern; it explains how `splitCsv` and meta maps work.
+If you completed the [Metadata in workflows](../metadata/index.md) side quest, you'll recognize this pattern.
 Run the workflow to see what the channel contains:
 
 ```bash
@@ -121,20 +136,20 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [pensive_cantor] revision: 9211c186b2
+    Launching `main.nf` [extravagant_wozniak] revision: d1f0a2da92
 
-    [[id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam]
-    [[id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam]
-    [[id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam]
-    [[id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
-    [[id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    [[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
+    [[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
+    [[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
+    [[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
+    [[id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    [[id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    [[id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    [[id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
-Each item is a `[meta, file]` tuple, with the metadata separated from the file path.
-This structure is what lets you split and group the samples based on their metadata fields.
+Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
+This structure is what lets you split and group the items based on their metadata fields.
 
 !!! note
 
@@ -151,14 +166,15 @@ This structure is what lets you split and group the samples based on their metad
 
 #### Review the assignment
 
-Starting from that channel of samples, your challenge is to write a Nextflow workflow that will:
+Starting from that channel of introductions, your challenge is to write a Nextflow workflow that will:
 
-1. **Separate** samples into different channels based on type (normal vs tumor)
-2. **Join** matched tumor/normal pairs by patient ID and replicate number
-3. **Distribute** samples across genomic intervals for parallel processing
-4. **Group** related samples back together for downstream analysis
+1. **Separate** the originals from the translations
+2. **Pair** each original with its own translation
+3. **Measure** each pair on several metrics, in parallel
+4. **Group** the measurements back together into one report per person
 
-This represents a common bioinformatics pattern where you need to split data for independent processing, then recombine related items for comparative analysis.
+This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
+In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
 
 #### Readiness checklist
 
@@ -175,29 +191,32 @@ If you can check all the boxes, you're good to go.
 
 ## 1. Filter data into separate channels
 
+Each item in the channel holds a single file, either an original or a translation.
+To compare an original with its translation, we'll need both in the same item, and the first step toward that is to separate the two types.
+
 ### 1.1. Filter data with `filter`
 
-We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition. Let's say we only want to process normal samples. We can do this by filtering the data based on the `type` field. Let's insert this before the `view` operator.
+We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition. Let's say we only want the originals. We can do this by filtering the data based on the `type` field. Let's insert this before the `view` operator.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="2" hl_lines="6"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ```groovy title="main.nf" linenums="4" hl_lines="6"
+        ch_intros = channel.fromPath('./data/introductions.csv')
             .splitCsv(header: true)
-            .map{ row ->
-                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+            .map { row ->
+                [[id: row.id, version: row.version, type: row.type], row.introduction]
             }
-            .filter { meta, file -> meta.type == 'normal' }
+            .filter { meta, intro -> meta.type == 'original' }
             .view()
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="2"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ```groovy title="main.nf" linenums="4"
+        ch_intros = channel.fromPath('./data/introductions.csv')
             .splitCsv(header: true)
-            .map{ row ->
-                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+            .map { row ->
+                [[id: row.id, version: row.version, type: row.type], row.introduction]
             }
             .view()
     ```
@@ -213,55 +232,50 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [festering_sanger] revision: bc0db74ccc
+    Launching `main.nf` [pensive_ritchie] revision: 9d8ba3d91e
 
-    [[id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam]
-    [[id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam]
-    [[id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam]
-    [[id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
+    [[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
+    [[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
+    [[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
+    [[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
     ```
 
-We have successfully filtered the data to only include normal samples. Let's recap how this works.
+We have successfully filtered the data to only include the originals. Let's recap how this works.
 
 The `filter` operator takes a closure that is applied to each element in the channel. If the closure returns `true`, the element is included; if it returns `false`, the element is excluded.
 
-In our case, we want to keep only samples where `meta.type == 'normal'`. The closure uses the tuple `meta,file` to refer to each sample, accesses the sample type with `meta.type`, and checks if it equals `'normal'`.
-
-This is accomplished with the single closure we introduced above:
-
-```groovy title="main.nf" linenums="7"
-    .filter { meta, file -> meta.type == 'normal' }
-```
+In our case, we want to keep only items where `meta.type == 'original'`. The closure's two parameters, `meta` and `intro`, receive the two elements of each item; the closure accesses the type with `meta.type` and checks if it equals `'original'`.
 
 This filter is chained directly in the channel operation.
 
 ### 1.2. Create separate filtered channels
 
-Currently we're applying the filter to the channel created directly from the CSV, but we want to filter this in more ways than one, so let's re-write the logic to create a separate filtered channel for normal samples:
+Currently we're applying the filter to the channel created directly from the CSV, but we want to filter this in more ways than one, so let's re-write the logic to create a separate filtered channel for the originals:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="2" hl_lines="6 8"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ```groovy title="main.nf" linenums="4" hl_lines="7 9"
+        ch_intros = channel.fromPath('./data/introductions.csv')
             .splitCsv(header: true)
-            .map{ row ->
-                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+            .map { row ->
+                [[id: row.id, version: row.version, type: row.type], row.introduction]
             }
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-        ch_normal_samples
+
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+        ch_originals
             .view()
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="2"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ```groovy title="main.nf" linenums="4"
+        ch_intros = channel.fromPath('./data/introductions.csv')
             .splitCsv(header: true)
-            .map{ row ->
-                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+            .map { row ->
+                [[id: row.id, version: row.version, type: row.type], row.introduction]
             }
-            .filter { meta, file -> meta.type == 'normal' }
+            .filter { meta, intro -> meta.type == 'original' }
             .view()
     ```
 
@@ -276,37 +290,39 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [magical_jang] revision: 83aa47f3ad
+    Launching `main.nf` [magical_wegener] revision: f130c028f6
 
-    [[id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam]
-    [[id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam]
-    [[id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam]
-    [[id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
+    [[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
+    [[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
+    [[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
+    [[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
     ```
 
-We've successfully filtered the data and created a separate channel for normal samples.
+We've successfully filtered the data and created a separate channel for the originals.
 
-Let's create a filtered channel for the tumor samples as well:
+### 1.3. Add a channel for the translations
+
+Let's create a filtered channel for the translations as well:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3-8"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-        ch_normal_samples
-            .view { sample -> 'Normal sample: ' + sample }
-        ch_tumor_samples
-            .view { sample -> 'Tumor sample: ' + sample }
+    ```groovy title="main.nf" linenums="10" hl_lines="3-4 6-8"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+        ch_originals
+            .view { item -> 'Original: ' + item }
+        ch_translations
+            .view { item -> 'Translation: ' + item }
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3 4"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-        ch_normal_samples
+    ```groovy title="main.nf" linenums="10" hl_lines="4"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+        ch_originals
             .view()
     ```
 
@@ -319,23 +335,23 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [kickass_hodgkin] revision: b36ad08dc1
+    Launching `main.nf` [nice_miescher] revision: 21d4d3ec78
 
-    Normal sample: [[id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam]
-    Tumor sample: [[id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    Normal sample: [[id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam]
-    Tumor sample: [[id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    Normal sample: [[id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam]
-    Tumor sample: [[id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    Normal sample: [[id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
-    Tumor sample: [[id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    Original: [[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
+    Translation: [[id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    Original: [[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
+    Translation: [[id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    Original: [[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
+    Translation: [[id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    Original: [[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
+    Translation: [[id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
-We've separated out the normal and tumor samples into two different channels, and used a closure supplied to `view()` to label them differently in the output: `#!groovy ch_tumor_samples.view { sample -> 'Tumor sample: ' + sample }`.
+We've separated out the originals and the translations into two different channels, and used a closure supplied to `view()` to label them differently in the output: `#!groovy ch_translations.view { item -> 'Translation: ' + item }`.
 
 !!! note
 
-    The relative order of `Normal sample:` and `Tumor sample:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently. The order of samples _within_ each label is always preserved.
+    The relative order of `Original:` and `Translation:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently. The order of items _within_ each label is always preserved.
 
 ### Takeaway
 
@@ -347,48 +363,27 @@ In this section, you've learned:
 
 ### What's next?
 
-The normal and tumor samples are now in separate channels; next, you'll join them back together, matching each tumor sample to its normal sample.
+The originals and translations are now in separate channels; next, you'll join them back together, matching each original to its translation.
 
 ---
 
-## 2. Joining channels by identifiers
+## 2. Join the originals with their translations
 
-In the previous section, we separated out the normal and tumor samples into two different channels. These could be processed independently using specific processes or workflows based on their type. But what happens when we want to compare the normal and tumor samples from the same patient? At this point, we need to join them back together making sure to match the samples based on their `id` field.
+The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
+To do that, we need to join the two channels back together, making sure to match each original with the right translation.
 
 Nextflow includes many methods for combining channels, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like the `JOIN` operation, where we specify the key to join on and the type of join to perform.
 
-### 2.1. Use `map` and `join` to combine based on patient ID
+### 2.1. Use `map` and `join` to combine based on the person's ID
 
 If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first item in each tuple.
 
 #### 2.1.1. Check the data structure
 
-If you don't have the console output still available, let's run the pipeline to check our data structure and see how we need to modify it to join on the `id` field.
-
-```bash
-nextflow run main.nf
-```
-
-??? success "Command output"
-
-    ```console
-    N E X T F L O W   ~  version 26.10.7
-
-    Launching `main.nf` [angry_goldberg] revision: b36ad08dc1
-
-    Tumor sample: [[id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    Normal sample: [[id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam]
-    Tumor sample: [[id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    Normal sample: [[id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam]
-    Tumor sample: [[id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    Normal sample: [[id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam]
-    Tumor sample: [[id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
-    Normal sample: [[id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
-    ```
-
+Look back at the output from section 1.3.
 The first element of each tuple is the whole meta map, and `join` matches on that first element.
-The normal and tumor meta maps for the same patient differ in their `type` field, so they would never match.
-For `join` to work, we should put the `id` field on its own as the first element of each tuple. After that, we can simply use the `join` operator to combine the two channels.
+An original and its translation have different meta maps, since their `type` fields differ, so they would never match.
+For `join` to work, we should put the `id` field on its own as the first element of each tuple.
 
 #### 2.1.2. Isolate the `id` field
 
@@ -396,30 +391,30 @@ To isolate the `id` field, we can use the [`map` operator](https://www.nextflow.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_normal_samples
-            .view { sample -> 'Normal sample: ' + sample }
-        ch_tumor_samples
-            .view { sample -> 'Tumor sample: ' + sample }
+    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+        ch_originals
+            .view { item -> 'Original: ' + item }
+        ch_translations
+            .view { item -> 'Translation: ' + item }
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="7"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-        ch_normal_samples
-            .view { sample -> 'Normal sample: ' + sample }
-        ch_tumor_samples
-            .view { sample -> 'Tumor sample: ' + sample }
+    ```groovy title="main.nf" linenums="10"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+        ch_originals
+            .view { item -> 'Original: ' + item }
+        ch_translations
+            .view { item -> 'Translation: ' + item }
     ```
 
 ```bash
@@ -431,19 +426,19 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [determined_cantor] revision: 752df62831
+    Launching `main.nf` [admiring_jang] revision: e06170c424
 
-    Tumor sample: [patientA, [id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    Normal sample: [patientA, [id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam]
-    Tumor sample: [patientA, [id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    Normal sample: [patientA, [id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam]
-    Tumor sample: [patientB, [id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    Normal sample: [patientB, [id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam]
-    Normal sample: [patientC, [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
-    Tumor sample: [patientC, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    Original: [Mateo, [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
+    Original: [Mateo, [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
+    Original: [Raphael, [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
+    Original: [Celine, [id:Celine, version:1, type:original], data/Celine_v1_en.txt]
+    Translation: [Mateo, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    Translation: [Mateo, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    Translation: [Raphael, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    Translation: [Celine, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
-It might be subtle, but you should be able to see the first element in each tuple is the `id` field.
+It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
 
 #### 2.1.3. Combine the two channels
 
@@ -453,31 +448,32 @@ Once again, we will use `view` to print the joined outputs.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="7-9"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_joined_samples = ch_normal_samples
-            .join(ch_tumor_samples)
-        ch_joined_samples.view()
+    ```groovy title="main.nf" linenums="10" hl_lines="8-10"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+
+        ch_pairs = ch_originals
+            .join(ch_translations)
+        ch_pairs.view()
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="7-10"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_normal_samples
-            .view { sample -> 'Normal sample: ' + sample }
-        ch_tumor_samples
-            .view { sample -> 'Tumor sample: ' + sample }
+    ```groovy title="main.nf" linenums="10" hl_lines="7-10"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+        ch_originals
+            .view { item -> 'Original: ' + item }
+        ch_translations
+            .view { item -> 'Translation: ' + item }
     ```
 
 ```bash
@@ -489,70 +485,77 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [fabulous_brown] revision: 099da5eb1d
+    Launching `main.nf` [dreamy_pike] revision: 78c6a6d7f7
 
-    [patientA, [id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam, [id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    [patientA, [id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam, [id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    [patientB, [id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam, [id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    [patientC, [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    [Mateo, [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    [Mateo, [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    [Raphael, [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    [Celine, [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
-It's a little hard to tell because it's so wide, but you should be able to see the samples have been joined by the `id` field. Each tuple now has the format:
+It's a little hard to tell because it's so wide, but each tuple now has the format:
 
-- `id`: The patient ID, which `join` matched on
-- `normal_meta_map`: The normal sample's meta map, including its `type` and `repeat` fields
-- `normal_sample_file`: The normal sample's BAM file
-- `tumor_meta_map`: The tumor sample's meta map, including its `type` and `repeat` fields
-- `tumor_sample_file`: The tumor sample's BAM file
+- `id`: The person's ID, which `join` matched on
+- `original_meta_map`: The original's meta map
+- `original_intro`: The original introduction's file
+- `translation_meta_map`: The translation's meta map
+- `translation_intro`: The translation's file
 
-!!! warning
+Raphael and Celine look fine, but look at Mateo's two rows.
+His short original (`Mateo_v1_en.txt`) has been paired with the translation of his long one (`Mateo_v2_es.txt`), and the other way around.
 
-    The `join` operator will discard any un-matched tuples. In this example, we made sure all samples were matched for tumor and normal but if this is not true you must use the parameter `remainder: true` to keep the unmatched tuples. Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
-
-So now you know how to use `map` to isolate a field in a tuple, and how to use `join` to combine tuples based on the first field.
-With this knowledge, we can successfully combine channels based on a shared field.
-
-Next, we'll consider the situation where you want to join on multiple fields.
-
-### 2.2. Join on multiple fields
-
-Look at the two patientA rows in the output above.
-We have 2 replicates for patientA, so the key `patientA` appears twice in each channel and doesn't identify a single sample.
+The key `Mateo` appears twice in each channel, once per version, so it doesn't identify a single introduction.
 When a key appears more than once, `join` pairs the items in the order they arrive.
-Here, replicate 1 happened to arrive before replicate 2 in both channels, so the pairs came out right.
-If the tumor samples arrived in the other order, the replicate 1 normal would be paired with the replicate 2 tumor, and nothing would warn you.
+In the datasheet, Mateo's translations are listed in the opposite order from his originals, so the pairs came out crossed, and nothing warned us.
 
 !!! tip
 
     Add `failOnDuplicate: true` to `join` to make the run fail with an error when a key appears more than once, instead of pairing the items silently.
 
-To avoid this, we can join on multiple fields. There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both the sample `id` and `repeat` number.
+!!! warning
 
-Let's start by creating a new joining key. We can do this in the same way as before by using the [`map` operator](https://www.nextflow.io/docs/latest/operator.html#map) to create a new tuple with the `id` and `repeat` fields as the first element.
+    The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true you must use the parameter `remainder: true` to keep the unmatched tuples. Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
+
+So now you know how to use `map` to isolate a field in a tuple, and how to use `join` to combine tuples based on the first field.
+You've also seen that the joining key must identify each item uniquely.
+Next, we'll fix the crossed pairs by joining on more than one field.
+
+### 2.2. Join on multiple fields
+
+To match each version of an introduction with the translation of that same version, we need to join on both the `id` and the `version` fields.
+There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both of them.
+
+Let's start by creating a new joining key. We can do this in the same way as before by using the [`map` operator](https://www.nextflow.io/docs/latest/operator.html#map) to create a new tuple with the `id` and `version` fields as the first element.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [[meta.id, meta.repeat], meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [[meta.id, meta.repeat], meta, file] }
+    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
+
+        ch_pairs = ch_originals
+            .join(ch_translations)
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [meta.id, meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [meta.id, meta, file] }
+    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [meta.id, meta, intro] }
+
+        ch_pairs = ch_originals
+            .join(ch_translations)
     ```
 
-Now we should see the join is occurring but using both the `id` and `repeat` fields. Run the workflow:
+Now the join uses both the `id` and `version` fields. Run the workflow:
 
 ```bash
 nextflow run main.nf
@@ -563,44 +566,51 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [cheeky_keller] revision: 9cbe502dbb
+    Launching `main.nf` [tender_curran] revision: 3d2107ab72
 
-    [[patientA, 1], [id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam, [id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    [[patientA, 2], [id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam, [id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    [[patientB, 1], [id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam, [id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    [[patientC, 1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    [[Mateo, 1], [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    [[Mateo, 2], [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    [[Raphael, 1], [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    [[Celine, 1], [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
-Note how we have a tuple of two elements (`id` and `repeat` fields) as the first element of each joined result. This demonstrates how complex items can be used as a joining key, enabling fairly intricate matching between samples from the same conditions.
+Each version of Mateo's introduction is now paired with its own translation.
+Note how we have a tuple of two elements (`id` and `version` fields) as the first element of each joined result. This demonstrates how complex items can be used as a joining key, enabling fairly intricate matching between items.
 
 If you want to explore more ways to join on different keys, check out the [join operator documentation](https://www.nextflow.io/docs/latest/operator.html#join) for additional options and examples.
 
 ### 2.3. Use `subMap` to create a new joining key
 
-The previous approach loses the field names from our joining key - the `id` and `repeat` fields become just a list of values. To retain the field names for later access, we can use the [`subMap` method](<https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)>).
+The previous approach loses the field names from our joining key: the `id` and `version` fields become just a list of values. To retain the field names for later access, we can use the [`subMap` method](<https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)>).
 
-The `subMap` method extracts only the specified key-value pairs from a map. Here we'll extract just the `id` and `repeat` fields to create our joining key.
+The `subMap` method extracts only the specified key-value pairs from a map. Here we'll extract just the `id` and `version` fields to create our joining key.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
+    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+
+        ch_pairs = ch_originals
+            .join(ch_translations)
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="7" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [[meta.id, meta.repeat], meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [[meta.id, meta.repeat], meta, file] }
+    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
+
+        ch_pairs = ch_originals
+            .join(ch_translations)
     ```
 
 ```bash
@@ -612,78 +622,67 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [elated_jepsen] revision: 036f6b9b99
+    Launching `main.nf` [crazy_tesla] revision: c968cceafa
 
-    [[id:patientA, repeat:1], [id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam, [id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2], [id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam, [id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1], [id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam, [id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    [[id:Mateo, version:2], [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    [[id:Mateo, version:1], [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    [[id:Raphael, version:1], [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    [[id:Celine, version:1], [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
-Now we have a new joining key that not only includes the `id` and `repeat` fields but also retains the field names so we can access them later by name, such as `id` and `repeat`.
+Now we have a new joining key that not only includes the `id` and `version` fields but also retains the field names so we can access them later by name, such as `id` and `version`.
 
 ### 2.4. Use a named closure in map
 
-To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
+The same `map` code now appears twice. To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
 
-To do so, first we define the closure as a new variable:
+To do so, we define the closure as a new variable, then pass it to `map` in place of the code it replaces:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="2" hl_lines="7"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ```groovy title="main.nf" linenums="4" hl_lines="7 11 14"
+        ch_intros = channel.fromPath('./data/introductions.csv')
             .splitCsv(header: true)
-            .map{ row ->
-                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+            .map { row ->
+                [[id: row.id, version: row.version, type: row.type], row.introduction]
             }
 
-        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta, file ] }
+        getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
 
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map(getIdAndVersion)
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map(getIdAndVersion)
+
+        ch_pairs = ch_originals
+            .join(ch_translations)
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="2"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ```groovy title="main.nf" linenums="4" hl_lines="9 12"
+        ch_intros = channel.fromPath('./data/introductions.csv')
             .splitCsv(header: true)
-            .map{ row ->
-                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+            .map { row ->
+                [[id: row.id, version: row.version, type: row.type], row.introduction]
             }
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-    ```
 
-We've defined the map transformation as a named variable that we can reuse.
+        ch_originals = ch_intros
+            .filter { meta, intro -> meta.type == 'original' }
+            .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+        ch_translations = ch_intros
+            .filter { meta, intro -> meta.type == 'translation' }
+            .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
 
-Let's implement the closure in our workflow:
-
-=== "After"
-
-    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map(getSampleIdAndReplicate)
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map(getSampleIdAndReplicate)
-    ```
-
-=== "Before"
-
-    ```groovy title="main.nf" linenums="10" hl_lines="3 6"
-        ch_normal_samples = ch_samples
-            .filter { meta, file -> meta.type == 'normal' }
-            .map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
-        ch_tumor_samples = ch_samples
-            .filter { meta, file -> meta.type == 'tumor' }
-            .map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
+        ch_pairs = ch_originals
+            .join(ch_translations)
     ```
 
 !!! note
 
-    The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getSampleIdAndReplicate)`.
+    The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getIdAndVersion)`.
 
 Run the workflow once more to check everything is still working:
 
@@ -696,81 +695,35 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [cranky_bernard] revision: de9a8ebb32
+    Launching `main.nf` [disturbed_sammet] revision: 6f44d2f8f5
 
-    [[id:patientA, repeat:1], [id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam, [id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2], [id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam, [id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1], [id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam, [id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
+    [[id:Mateo, version:2], [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
+    [[id:Mateo, version:1], [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
+    [[id:Raphael, version:1], [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
+    [[id:Celine, version:1], [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
     ```
 
 The output is the same as before.
-
 Using a named closure allows us to reuse the same transformation in multiple places, reducing the risk of errors and making the code more readable and maintainable.
 
-### 2.5. Reduce duplication of data
+### 2.5. Remove repeated information
 
-We have a lot of duplicated data in our workflow. Each item in the joined samples repeats the `id` and `repeat` fields. Since this information is already available in the joining key, we can avoid this redundancy. As a reminder, each item currently looks like this:
+Each item still repeats information.
+The `id` and `version` fields appear three times: once in the joining key, and again in each of the two meta maps.
+The only other field in the meta maps is `type`, and we don't need it either: the `join` operator puts the elements from the left channel before those from the right channel, so with the originals on the left and the translations on the right, each item has this structure: `key, <original elements>, <translation elements>`.
 
-```console
-[[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
-```
-
-Since the `id` and `repeat` fields are available in the joining key, let's remove them from the rest of each channel item to avoid duplication. We can do this by using the `subMap` method to create a new map with only the `type` field. This approach allows us to maintain all necessary information while eliminating redundancy in our data structure.
+Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="8" hl_lines="1"
-        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta.subMap(['type']), file ] }
+    ```groovy title="main.nf" linenums="10" hl_lines="1"
+        getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="8" hl_lines="1"
-        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta, file ] }
-    ```
-
-Now the closure returns a tuple where the first element contains the `id` and `repeat` fields, and the second element contains only the `type` field. This eliminates redundancy by storing the `id` and `repeat` information once in the joining key, while maintaining all necessary information.
-
-Run the workflow to see what this looks like:
-
-```bash
-nextflow run main.nf
-```
-
-??? success "Command output"
-
-    ```console
-    N E X T F L O W   ~  version 26.10.7
-
-    Launching `main.nf` [exotic_brazil] revision: cea213c4aa
-
-    [[id:patientA, repeat:1], [type:normal], patientA_rep1_normal.bam, [type:tumor], patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2], [type:normal], patientA_rep2_normal.bam, [type:tumor], patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1], [type:normal], patientB_rep1_normal.bam, [type:tumor], patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1], [type:normal], patientC_rep1_normal.bam, [type:tumor], patientC_rep1_tumor.bam]
-    ```
-
-We can see we only state the `id` and `repeat` fields once in the joining key and we have the `type` field in the sample data. We haven't lost any information but we managed to make our channel contents more succinct.
-
-### 2.6. Remove redundant information
-
-We removed duplicated information above, but we still have some other redundant information in our channels.
-
-In the beginning, we separated the normal and tumor samples using `filter`, then joined them based on `id` and `repeat` keys. The `join` operator puts the elements from the left channel before those from the right channel, so with normal samples on the left and tumor samples on the right, each item has this structure: `id, <normal elements>, <tumor elements>`.
-
-Since we know the position of each element in our channel, we can simplify the structure further by dropping the `[type:normal]` and `[type:tumor]` metadata.
-
-=== "After"
-
-    ```groovy title="main.nf" linenums="8" hl_lines="1"
-        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), file ] }
-    ```
-
-=== "Before"
-
-    ```groovy title="main.nf" linenums="8" hl_lines="1"
-        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta.subMap(['type']), file ] }
+    ```groovy title="main.nf" linenums="10" hl_lines="1"
+        getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
     ```
 
 Run again to see the result:
@@ -784,12 +737,12 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [nasty_babbage] revision: 0ed747b492
+    Launching `main.nf` [loquacious_brattain] revision: d289bf46f1
 
-    [[id:patientA, repeat:1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
+    [[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+    [[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+    [[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+    [[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
     ```
 
 Each tuple now contains just the joining key and the two file paths, with no repeated fields.
@@ -800,60 +753,54 @@ In this section, you've learned:
 
 - **Manipulating Tuples**: How to use `map` to isolate a field in a tuple
 - **Joining Tuples**: How to use `join` to combine tuples based on the first field
+- **Unique joining keys**: Why the joining key must identify each item uniquely
 - **Multiple Field Joining**: How to join on multiple fields for more precise matching
 - **Creating Joining Keys**: How to use `subMap` to create a new joining key
 - **Named Closures**: How to use a named closure in map
 - **Data Structure Optimization**: How to streamline channel structure by removing redundant information
 
-Your workflow now separates the normal and tumor samples, then joins them back together by patient ID and replicate number.
-This is a common pattern in bioinformatics workflows, where samples or other data processed independently need to be matched up again.
+Your workflow now separates the originals and translations, then joins them back together by person and version.
+This is a common pattern, where items processed independently need to be matched up again.
 
 ### What's next?
 
-Next, you'll spread each matched pair over several genomic intervals, so that each interval can be processed in parallel.
+Next, you'll measure each pair on several metrics, running every measurement in parallel.
 
 ---
 
-## 3. Spread samples over intervals
+## 3. Measure every pair on every metric
 
-A key pattern in bioinformatics workflows is distributing analysis across genomic regions. For instance, variant calling can be parallelized by dividing the genome into intervals (like chromosomes or smaller regions). This parallelization strategy significantly improves pipeline efficiency by distributing computational load across multiple cores or nodes, reducing overall execution time.
+A contrastive analysis looks at several properties of each pair: here, we'll count the words, the characters and the sentences of each original and its translation.
+Each measurement is independent of the others, so they can all run at the same time, as separate tasks.
+To do that, we need one channel item per pair and per metric.
 
-In the following section, we'll demonstrate how to distribute our sample data across multiple genomic intervals. We'll pair each sample with every interval, allowing parallel processing of different genomic regions. This will multiply our dataset size by the number of intervals, creating multiple independent analysis units that can be brought back together later.
+This is the scatter half of the scatter/gather pattern: spreading the work out over many independent tasks.
+In section 4, you'll gather the results back together.
 
-### 3.1. Spread samples over intervals using `combine`
+### 3.1. Make every pair and metric combination using `combine`
 
-Let's start by creating a channel of intervals. To keep life simple, we will just use 3 intervals we will manually define. In a real workflow, you could read these in from a file input or even create a channel with lots of interval files.
+Let's start by creating a channel of metrics. We will just use the 3 metrics we define here; in a real workflow, they could come from a parameter or a file.
 
-=== "After"
-
-    ```groovy title="main.nf" linenums="17" hl_lines="2"
-            .join(ch_tumor_samples)
-        ch_intervals = channel.of('chr1', 'chr2', 'chr3')
-    ```
-
-=== "Before"
-
-    ```groovy title="main.nf" linenums="17" hl_lines="2"
-            .join(ch_tumor_samples)
-        ch_joined_samples.view()
-    ```
-
-Now remember, we want to repeat each sample for each interval. This is sometimes referred to as the Cartesian product of the samples and intervals. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). This will take every item from channel 1 and repeat it for each item in channel 2. Let's add a combine operator to our workflow:
+Then, to make one item per pair and per metric, we need the Cartesian product of the pairs and the metrics: every pair repeated once for each metric. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="18" hl_lines="3-5"
-        ch_intervals = channel.of('chr1', 'chr2', 'chr3')
+    ```groovy title="main.nf" linenums="19" hl_lines="3 5-7"
+        ch_pairs = ch_originals
+            .join(ch_translations)
+        ch_metrics = channel.of('words', 'characters', 'sentences')
 
-        ch_combined_samples = ch_joined_samples
-            .combine(ch_intervals)
+        ch_measurements = ch_pairs
+            .combine(ch_metrics)
             .view()
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="18"
-        ch_intervals = channel.of('chr1', 'chr2', 'chr3')
+    ```groovy title="main.nf" linenums="19" hl_lines="3"
+        ch_pairs = ch_originals
+            .join(ch_translations)
+        ch_pairs.view()
     ```
 
 Now let's run it and see what happens:
@@ -867,76 +814,60 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [astonishing_shirley] revision: 66696c6ae7
+    Launching `main.nf` [marvelous_torvalds] revision: ccd92561cf
 
-    [[id:patientA, repeat:1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam, chr1]
-    [[id:patientA, repeat:1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam, chr2]
-    [[id:patientA, repeat:1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam, chr3]
-    [[id:patientA, repeat:2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam, chr1]
-    [[id:patientA, repeat:2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam, chr2]
-    [[id:patientA, repeat:2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam, chr3]
-    [[id:patientB, repeat:1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam, chr1]
-    [[id:patientB, repeat:1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam, chr2]
-    [[id:patientB, repeat:1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam, chr3]
-    [[id:patientC, repeat:1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam, chr1]
-    [[id:patientC, repeat:1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam, chr2]
-    [[id:patientC, repeat:1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam, chr3]
+    [[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, words]
+    [[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, characters]
+    [[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, sentences]
+    [[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, words]
+    [[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, characters]
+    [[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, sentences]
+    [[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, words]
+    [[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, characters]
+    [[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, sentences]
+    [[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, words]
+    [[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, characters]
+    [[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, sentences]
     ```
 
-Success! We have repeated every sample for every single interval in our 3 interval list. We've effectively tripled the number of items in our channel.
+Success! We have repeated every pair for each of the 3 metrics: 4 pairs times 3 metrics gives 12 items.
 
-It's a little hard to read though, so in the next section we will tidy it up.
+### 3.2. Move the metric into the key
 
-### 3.2. Organize the channel
-
-We can use the `map` operator to tidy and refactor our sample data so it's easier to understand. Let's move the intervals string into the joining key at the first element.
-From here on, the key decides what gets grouped together, so the closure calls it `grouping_key`.
+The metric is now the last element of each item. It belongs with the key instead: together with the `id` and `version` fields, it identifies each measurement.
+We can use the `map` operator to move it into the key, with the map `+` operator that adds a field to a copy of the map:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="20" hl_lines="3-9"
-        ch_combined_samples = ch_joined_samples
-            .combine(ch_intervals)
-            .map { grouping_key, normal, tumor, interval ->
-                [
-                    grouping_key + [interval: interval],
-                    normal,
-                    tumor
-                ]
+    ```groovy title="main.nf" linenums="23" hl_lines="3-5"
+        ch_measurements = ch_pairs
+            .combine(ch_metrics)
+            .map { key, original, translation, metric ->
+                [key + [metric: metric], original, translation]
             }
             .view()
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="20"
-        ch_combined_samples = ch_joined_samples
-            .combine(ch_intervals)
+    ```groovy title="main.nf" linenums="23"
+        ch_measurements = ch_pairs
+            .combine(ch_metrics)
             .view()
     ```
 
-Let's break down what this map operation does step by step.
+Let's break down what this `map` operation does step by step.
 
-First, we use named parameters to make the code more readable. By using the names `grouping_key`, `normal`, `tumor` and `interval`, we can refer to the elements in the tuple by name instead of by index:
+First, we name each element of the item in the closure's parameters: the key, the original, the translation and the metric.
 
 ```groovy
-        .map { grouping_key, normal, tumor, interval ->
+.map { key, original, translation, metric ->
 ```
 
-Next, we combine the `grouping_key` with the `interval` field. The `grouping_key` is a map containing `id` and `repeat` fields. We create a new map with the `interval` and merge them using Groovy's map addition (`+`):
+Second, we build a new tuple, with the metric added to the key using `+`:
 
 ```groovy
-                grouping_key + [interval: interval],
-```
-
-Finally, we return this as a tuple with three elements: the combined metadata map, the normal sample file, and the tumor sample file:
-
-```groovy
-            [
-                grouping_key + [interval: interval],
-                normal,
-                tumor
-            ]
+[key + [metric: metric], original, translation]
 ```
 
 Let's run it again and check the channel contents:
@@ -950,97 +881,202 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [happy_kilby] revision: 8dc201a27e
+    Launching `main.nf` [ecstatic_wescoff] revision: de1d1440d5
 
-    [[id:patientA, repeat:1, interval:chr1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:1, interval:chr2], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:1, interval:chr3], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2, interval:chr1], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientA, repeat:2, interval:chr2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientA, repeat:2, interval:chr3], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1, interval:chr1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientB, repeat:1, interval:chr2], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientB, repeat:1, interval:chr3], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1, interval:chr1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
-    [[id:patientC, repeat:1, interval:chr2], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
-    [[id:patientC, repeat:1, interval:chr3], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
+    [[id:Mateo, version:1, metric:words], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+    [[id:Mateo, version:1, metric:characters], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+    [[id:Mateo, version:1, metric:sentences], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+    [[id:Mateo, version:2, metric:words], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+    [[id:Mateo, version:2, metric:characters], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+    [[id:Mateo, version:2, metric:sentences], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+    [[id:Raphael, version:1, metric:words], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+    [[id:Raphael, version:1, metric:characters], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+    [[id:Raphael, version:1, metric:sentences], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+    [[id:Celine, version:1, metric:words], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+    [[id:Celine, version:1, metric:characters], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+    [[id:Celine, version:1, metric:sentences], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
     ```
 
-Using `map` to coerce your data into the correct structure can be tricky, but it's crucial for effective data manipulation.
+Each item now has a key that identifies one measurement: which person, which version and which metric.
 
-We now have every sample repeated across all genomic intervals, creating multiple independent analysis units that can be processed in parallel.
+### 3.3. Measure each pair with a process
+
+The `modules/measure.nf` file contains a process that takes one item and measures its metric on the original and on the translation:
+
+```groovy title="modules/measure.nf" linenums="1"
+/*
+ * Measure one metric on an introduction and on its translation
+ */
+process MEASURE {
+
+    input:
+    tuple val(key), path(original), path(translation)
+
+    output:
+    tuple val(key), eval('cat original.count'), eval('cat translation.count')
+
+    script:
+    def count = [
+        words: 'wc -w',
+        characters: "tr -d '\\n' | LC_ALL=C.UTF-8 wc -m",
+        sentences: "grep -o '[.!?]' | wc -l",
+    ][key.metric]
+    """
+    cat ${original} | ${count} > original.count
+    cat ${translation} | ${count} > translation.count
+    """
+}
+```
+
+The process looks up the command that counts the item's metric, runs it on each of the two files, and outputs the key with the two counts.
+The `eval` outputs capture the result of a command as a value, so the counts come out as values rather than files.
+
+The `introduction` column of the datasheet gives the files' paths as strings.
+A process `path` input needs a file object, so we convert the paths with `file()` as we pass the items to the process.
+
+Include the process at the top of `main.nf`:
+
+=== "After"
+
+    ```groovy title="main.nf" linenums="1" hl_lines="3"
+    #!/usr/bin/env nextflow
+
+    include { MEASURE } from './modules/measure.nf'
+
+    workflow {
+    ```
+
+=== "Before"
+
+    ```groovy title="main.nf" linenums="1"
+    #!/usr/bin/env nextflow
+
+    workflow {
+    ```
+
+Then call it on the measurements channel:
+
+=== "After"
+
+    ```groovy title="main.nf" linenums="25" hl_lines="7-12"
+        ch_measurements = ch_pairs
+            .combine(ch_metrics)
+            .map { key, original, translation, metric ->
+                [key + [metric: metric], original, translation]
+            }
+
+        ch_values = MEASURE(
+            ch_measurements.map { key, original, translation ->
+                [key, file(original), file(translation)]
+            }
+        )
+        ch_values.view()
+    ```
+
+=== "Before"
+
+    ```groovy title="main.nf" linenums="23" hl_lines="6"
+        ch_measurements = ch_pairs
+            .combine(ch_metrics)
+            .map { key, original, translation, metric ->
+                [key + [metric: metric], original, translation]
+            }
+            .view()
+    ```
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+```
+
+??? success "Command output"
+
+    ```console
+    N E X T F L O W   ~  version 26.10.7
+
+    Launching `main.nf` [special_curry] revision: bc4996be4e
+
+    executor >  local (12)
+    [77/7c8fa6] MEASURE (12) | 12 of 12 ✔
+
+    [[id:Mateo, version:1, metric:sentences], 1, 1]
+    [[id:Raphael, version:1, metric:sentences], 1, 1]
+    [[id:Celine, version:1, metric:words], 6, 5]
+    [[id:Mateo, version:2, metric:sentences], 2, 2]
+    [[id:Mateo, version:1, metric:words], 6, 5]
+    [[id:Mateo, version:2, metric:characters], 51, 40]
+    [[id:Mateo, version:1, metric:characters], 28, 27]
+    [[id:Mateo, version:2, metric:words], 11, 8]
+    [[id:Raphael, version:1, metric:words], 6, 5]
+    [[id:Raphael, version:1, metric:characters], 28, 32]
+    [[id:Celine, version:1, metric:characters], 26, 29]
+    [[id:Celine, version:1, metric:sentences], 1, 1]
+    ```
+
+The process ran 12 tasks, one per item, and each item now holds the key and the two counts.
+For example, the long version of Mateo's introduction has 11 words in English, and 8 in its Spanish translation.
+
+!!! note
+
+    The tasks run in parallel and finish in any order, so the order of the items varies from one run to the next.
 
 ### Takeaway
 
 In this section, you've learned:
 
-- **Spreading samples over intervals**: How to use `combine` to pair every sample with every interval (a Cartesian product)
-- **Adding fields to a meta map**: How to add a field to a map with `+`
+- **Making combinations**: How to use `combine` to repeat every item of one channel for each item of another
 - **Organizing channel structure**: How to name each element of an item in the closure's parameters, and use `map` to restructure it
+- **Processing the combinations**: How to pass the combined items to a process so each one runs as its own task
 
 ### What's next?
 
-Next, you'll bring related samples back together, grouping the samples that share common attributes.
+Next, you'll gather the measurements back together, into one report per person.
 
 ---
 
-## 4. Aggregating samples using `groupTuple`
+## 4. Group the measurements back together
 
-In the previous sections, we learned how to split data from an input file and filter by specific fields (in our case normal and tumor samples). But this only covers a single type of joining. What if we want to group samples by a specific attribute? For example, instead of joining matched normal-tumor pairs, we might want to process all samples from "patientA" together regardless of their type. This pattern is common in bioinformatics workflows where you may want to process related samples separately for efficiency reasons before comparing or combining the results at the end.
+Each measurement is now a separate item.
+To report on each person, we need to bring their measurements back together, and we'll do it in two steps:
 
-Nextflow includes built in methods to do this, the main one we will look at is `groupTuple`.
+1. Group the versions of each measurement: a person with two versions gets both values side by side, ready for a step that summarizes them (such as an average).
+2. Gather all the metrics of each person into a single report.
 
-Let's start by grouping all of our samples that have the same `id` and `interval` fields, this would be typical of an analysis where we wanted to group technical replicates but keep meaningfully different samples separated.
+Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 ### 4.1. Isolate the grouping key
 
-To do this, we should separate out our grouping variables so we can use them in isolation.
+`groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
+To group the versions of each measurement, the key must keep the `id` and `metric` fields and drop the `version` field.
 
-The first step is similar to what we did in section 2. We must isolate our grouping variable as the first element of the tuple. Remember, our first element is currently a map of `id`, `repeat` and `interval` fields:
-
-```console
-[id:patientA, repeat:1, interval:chr1]
-```
-
-We can reuse the `subMap` method from before to isolate our `id` and `interval` fields from the map. Like before, we will use `map` operator to apply the `subMap` method to the first element of the tuple for each sample.
+We can reuse the `subMap` method from before to isolate our `id` and `metric` fields, using the `map` operator to apply it to the first element of each item:
 
 === "After"
 
-    ```groovy title="main.nf" linenums="20" hl_lines="11-19"
-        ch_combined_samples = ch_joined_samples
-            .combine(ch_intervals)
-            .map { grouping_key, normal, tumor, interval ->
-                [
-                    grouping_key + [interval: interval],
-                    normal,
-                    tumor
-                ]
+    ```groovy title="main.nf" linenums="31" hl_lines="7-11"
+        ch_values = MEASURE(
+            ch_measurements.map { key, original, translation ->
+                [key, file(original), file(translation)]
             }
+        )
 
-        ch_grouped_samples = ch_combined_samples
-            .map { grouping_key, normal, tumor ->
-                [
-                    grouping_key.subMap(['id', 'interval']),
-                    normal,
-                    tumor
-                ]
+        ch_grouped = ch_values
+            .map { key, original_value, translation_value ->
+                [key.subMap(['id', 'metric']), original_value, translation_value]
             }
             .view()
     ```
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="20" hl_lines="10"
-        ch_combined_samples = ch_joined_samples
-            .combine(ch_intervals)
-            .map { grouping_key, normal, tumor, interval ->
-                [
-                    grouping_key + [interval: interval],
-                    normal,
-                    tumor
-                ]
+    ```groovy title="main.nf" linenums="31" hl_lines="6"
+        ch_values = MEASURE(
+            ch_measurements.map { key, original, translation ->
+                [key, file(original), file(translation)]
             }
-            .view()
+        )
+        ch_values.view()
     ```
 
 Let's run it again and check the channel contents:
@@ -1054,42 +1090,41 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [stoic_murdock] revision: 1af1c00c91
+    Launching `main.nf` [nice_meucci] revision: 248b806df9
 
-    [[id:patientA, interval:chr1], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, interval:chr2], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, interval:chr3], patientA_rep1_normal.bam, patientA_rep1_tumor.bam]
-    [[id:patientA, interval:chr1], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientA, interval:chr2], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientA, interval:chr3], patientA_rep2_normal.bam, patientA_rep2_tumor.bam]
-    [[id:patientB, interval:chr1], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientB, interval:chr2], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientB, interval:chr3], patientB_rep1_normal.bam, patientB_rep1_tumor.bam]
-    [[id:patientC, interval:chr1], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
-    [[id:patientC, interval:chr2], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
-    [[id:patientC, interval:chr3], patientC_rep1_normal.bam, patientC_rep1_tumor.bam]
+    executor >  local (12)
+    [cc/6f3f84] MEASURE (11) | 12 of 12 ✔
+
+    [[id:Mateo, metric:characters], 28, 27]
+    [[id:Celine, metric:words], 6, 5]
+    [[id:Raphael, metric:characters], 28, 32]
+    [[id:Celine, metric:sentences], 1, 1]
+    [[id:Mateo, metric:sentences], 1, 1]
+    [[id:Mateo, metric:sentences], 2, 2]
+    [[id:Raphael, metric:words], 6, 5]
+    [[id:Mateo, metric:words], 6, 5]
+    [[id:Raphael, metric:sentences], 1, 1]
+    [[id:Mateo, metric:words], 11, 8]
+    [[id:Mateo, metric:characters], 51, 40]
+    [[id:Celine, metric:characters], 26, 29]
     ```
 
-We can see that we have successfully isolated the `id` and `interval` fields, but not grouped the samples yet.
+We can see that we have successfully isolated the `id` and `metric` fields, but not grouped the items yet.
 
 !!! note
 
-    We are discarding the `repeat` field here, because the next step groups the replicates together. If it stayed in the key, each replicate would form its own group.
+    We are discarding the `version` field here, because the next step groups the versions together. If it stayed in the key, each version would form its own group.
 
-### 4.2. Group the samples with `groupTuple`
+### 4.2. Group the versions with `groupTuple`
 
-Let's now group the samples by this new grouping element, using the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
+Let's now group the items by this new key, using the `groupTuple` operator.
 
 === "After"
 
-    ```groovy title="main.nf" linenums="30" hl_lines="9"
-        ch_grouped_samples = ch_combined_samples
-            .map { grouping_key, normal, tumor ->
-                [
-                    grouping_key.subMap(['id', 'interval']),
-                    normal,
-                    tumor
-                ]
+    ```groovy title="main.nf" linenums="37" hl_lines="5"
+        ch_grouped = ch_values
+            .map { key, original_value, translation_value ->
+                [key.subMap(['id', 'metric']), original_value, translation_value]
             }
             .groupTuple()
             .view()
@@ -1097,14 +1132,10 @@ Let's now group the samples by this new grouping element, using the [`groupTuple
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="30"
-        ch_grouped_samples = ch_combined_samples
-            .map { grouping_key, normal, tumor ->
-                [
-                    grouping_key.subMap(['id', 'interval']),
-                    normal,
-                    tumor
-                ]
+    ```groovy title="main.nf" linenums="37"
+        ch_grouped = ch_values
+            .map { key, original_value, translation_value ->
+                [key.subMap(['id', 'metric']), original_value, translation_value]
             }
             .view()
     ```
@@ -1120,112 +1151,107 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [silly_nightingale] revision: fdcc03bf0e
+    Launching `main.nf` [grave_bhaskara] revision: 99f0b959e3
 
-    [[id:patientA, interval:chr1], [patientA_rep1_normal.bam, patientA_rep2_normal.bam], [patientA_rep1_tumor.bam, patientA_rep2_tumor.bam]]
-    [[id:patientA, interval:chr2], [patientA_rep1_normal.bam, patientA_rep2_normal.bam], [patientA_rep1_tumor.bam, patientA_rep2_tumor.bam]]
-    [[id:patientA, interval:chr3], [patientA_rep1_normal.bam, patientA_rep2_normal.bam], [patientA_rep1_tumor.bam, patientA_rep2_tumor.bam]]
-    [[id:patientB, interval:chr1], [patientB_rep1_normal.bam], [patientB_rep1_tumor.bam]]
-    [[id:patientB, interval:chr2], [patientB_rep1_normal.bam], [patientB_rep1_tumor.bam]]
-    [[id:patientB, interval:chr3], [patientB_rep1_normal.bam], [patientB_rep1_tumor.bam]]
-    [[id:patientC, interval:chr1], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
-    [[id:patientC, interval:chr2], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
-    [[id:patientC, interval:chr3], [patientC_rep1_normal.bam], [patientC_rep1_tumor.bam]]
+    executor >  local (12)
+    [60/8c5d7f] MEASURE (12) | 12 of 12 ✔
+
+    [[id:Raphael, metric:characters], [28], [32]]
+    [[id:Celine, metric:words], [6], [5]]
+    [[id:Mateo, metric:sentences], [1, 2], [1, 2]]
+    [[id:Mateo, metric:words], [11, 6], [8, 5]]
+    [[id:Mateo, metric:characters], [51, 28], [40, 27]]
+    [[id:Raphael, metric:sentences], [1], [1]]
+    [[id:Raphael, metric:words], [6], [5]]
+    [[id:Celine, metric:characters], [26], [29]]
+    [[id:Celine, metric:sentences], [1], [1]]
     ```
 
-Note our data has changed structure: within each channel element, the files are now in lists like `[patientA_rep1_normal.bam, patientA_rep2_normal.bam]`.
+Note our data has changed structure: within each channel element, the values are now in lists.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
+Mateo's items each hold two values per list, one per version; Raphael and Celine, with a single version, have one-value lists.
 This is important to remember when trying to handle the data downstream.
+
+The two lists stay aligned: the first original value and the first translation value come from the same item, and so on.
 
 !!! note
 
     `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
     If you know how many items each group should have, the `size` option lets it emit each group as soon as it is full.
 
-To go the other way and turn grouped items back into one item per replicate, see [Challenge 2](splitting_and_grouping_challenges.md#challenge-2-pair-the-replicates-again) on the challenges page.
+To go the other way and turn grouped items back into one item per version, see [Challenge 3](splitting_and_grouping_challenges.md#challenge-3-pair-the-versions-again) on the challenges page.
+
+### 4.3. Gather the metrics into one report per person
+
+Gathering is grouping again, with a different key: to collect all the metrics of each person, the key must keep only the `id` field.
+
+The metric then moves out of the key, but we still need to know which values belong to which metric.
+So for each item, we pack the metric and its two lists of values into a single element, which keeps them together through the grouping:
+
+=== "After"
+
+    ```groovy title="main.nf" linenums="37" hl_lines="7-11"
+        ch_grouped = ch_values
+            .map { key, original_value, translation_value ->
+                [key.subMap(['id', 'metric']), original_value, translation_value]
+            }
+            .groupTuple()
+
+        ch_reports = ch_grouped
+            .map { key, original_values, translation_values ->
+                [key.subMap(['id']), [key.metric, original_values, translation_values]]
+            }
+            .groupTuple()
+            .view()
+    ```
+
+=== "Before"
+
+    ```groovy title="main.nf" linenums="37"
+        ch_grouped = ch_values
+            .map { key, original_value, translation_value ->
+                [key.subMap(['id', 'metric']), original_value, translation_value]
+            }
+            .groupTuple()
+            .view()
+    ```
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+```
+
+??? success "Command output"
+
+    ```console
+    N E X T F L O W   ~  version 26.10.7
+
+    Launching `main.nf` [kickass_bose] revision: 7ffd1ad971
+
+    executor >  local (12)
+    [1d/11cbb0] MEASURE (12) | 12 of 12 ✔
+
+    [[id:Raphael], [[characters, [28], [32]], [words, [6], [5]], [sentences, [1], [1]]]]
+    [[id:Mateo], [[sentences, [1, 2], [1, 2]], [characters, [51, 28], [40, 27]], [words, [11, 6], [8, 5]]]]
+    [[id:Celine], [[words, [6], [5]], [characters, [26], [29]], [sentences, [1], [1]]]]
+    ```
+
+Each person now has a single item: their ID, and a list with one entry per metric, holding the metric's name, the values for the original, and the values for the translation.
+This is the gather half of the scatter/gather pattern: the measurements that were spread out over separate tasks are back together, one report per person.
 
 ### Takeaway
 
 In this section, you've learned:
 
 - **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
-- **Grouping related samples**: How to use `groupTuple` to aggregate samples by common attributes
-- **Handling grouped data structures**: Understanding the nested structure created by `groupTuple`
-- **Technical replicate handling**: How to group samples that share the same experimental conditions
+- **Grouping related items**: How to use `groupTuple` to aggregate items by common attributes
+- **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list
+- **Gathering results**: How to group again with a smaller key to bring everything back together
 
 ### What's next?
 
-Practice what you've learned with the bonus exercise below, or go straight to the summary.
-
----
-
-## Bonus exercise
-
-This optional exercise lets you practice what you learned in this side quest.
-It can be solved with what the side quest covered; open the hint if you get stuck.
-The solution is also in `../solutions/splitting_and_grouping/bonus/`.
-
-### Exercise: Gather the intervals back per patient
-
-In section 3, you spread each patient's samples over intervals, the "scatter" half of a common pattern called scatter-gather.
-In a real pipeline, each item of `ch_grouped_samples` would now go through a step that runs once per patient and interval, such as variant calling.
-Afterwards, you would gather each patient's per-interval results back together, for example to merge them into one file per patient.
-
-Starting from `main.nf` as you left it at the end of section 4, add a channel `ch_gathered` that performs that gathering step: one item per patient, holding all of that patient's intervals.
-Use the interval to stand in for the per-interval result.
-
-??? tip "Hint"
-
-    Gathering is grouping again, with a different key.
-    Which fields should the key keep so that all of a patient's intervals end up in the same group?
-    Build that key with `subMap`, keep the interval as the value, and group with `groupTuple`.
-
-??? solution
-
-    Stop viewing `ch_grouped_samples`, and add a step that builds a key with the patient ID only, keeps the interval as the value, and groups by that key:
-
-    === "After"
-
-        ```groovy title="main.nf" linenums="38" hl_lines="3-8"
-                .groupTuple()
-
-            ch_gathered = ch_grouped_samples
-                .map { grouping_key, normals, tumors ->
-                    [grouping_key.subMap(['id']), grouping_key.interval]
-                }
-                .groupTuple()
-                .view()
-        }
-        ```
-
-    === "Before"
-
-        ```groovy title="main.nf" linenums="38"
-                .groupTuple()
-                .view()
-        }
-        ```
-
-    Run the workflow:
-
-    ```bash
-    nextflow run main.nf
-    ```
-
-    The output has one item per patient, with all three intervals:
-
-    ```console
-     N E X T F L O W   ~  version 26.10.7
-
-    Launching `main.nf` [reverent_panini] revision: 95639c1673
-
-    [[id:patientA], [chr1, chr2, chr3]]
-    [[id:patientB], [chr1, chr2, chr3]]
-    [[id:patientC], [chr1, chr2, chr3]]
-    ```
-
-    Dropping `interval` from the key is what brings a patient's items back together: `groupTuple` collects every item that shares the remaining key, `[id:patientA]`.
-    In a real pipeline, the per-interval result of the calling step (a VCF file, for example) would take the place of the interval, and the gathered list would go to a merging step.
+Review what you've learned in the summary, then put it to use in the challenges.
 
 ---
 
@@ -1245,58 +1271,52 @@ Mastering these channel operations will enable you to build flexible, scalable p
 
 ### Key patterns
 
-1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, file]` tuples read from a CSV file (the pattern from [Metadata in workflows](../metadata/index.md))
+1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, intro]` tuples read from a CSV file (the pattern from [Metadata in workflows](../metadata/index.md))
 
     ```groovy
-    ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
-        .map{ row ->
-          [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+        .map { row ->
+            [[id: row.id, version: row.version, type: row.type], row.introduction]
         }
     ```
 
 2.  **Splitting data into separate channels:** We used `filter` to divide data into independent streams based on the `type` field
 
     ```groovy
-    ch_samples.filter { meta, file -> meta.type == 'tumor' }
+    ch_intros.filter { meta, intro -> meta.type == 'original' }
     ```
 
-3.  **Joining matched samples:** We used `join` to recombine related samples based on `id` and `repeat` fields
+3.  **Joining matched items:** We used `join` to recombine related items, using a joining key that identifies each item uniquely
 
     - Join two channels by key (first element of tuple)
 
     ```groovy
-    ch_normal_samples.join(ch_tumor_samples)
-    ```
-
-    - Extract joining key and join by this value
-
-    ```groovy
-    ch_normal_samples.map { meta, file -> [meta.id, meta, file] }
-        .join(
-          ch_tumor_samples.map { meta, file -> [meta.id, meta, file] }
-        )
+    ch_originals.join(ch_translations)
     ```
 
     - Join on multiple fields using `subMap`
 
     ```groovy
-    ch_normal_samples.map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
+    ch_originals.map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
         .join(
-          ch_tumor_samples.map { meta, file -> [meta.subMap(['id', 'repeat']), meta, file] }
+          ch_translations.map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
         )
     ```
 
-4.  **Distributing across intervals:** We used `combine` to create Cartesian products of samples with genomic intervals for parallel processing.
+4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each metric, so each combination can be processed as its own task.
 
     ```groovy
-    ch_joined_samples.combine(ch_intervals)
+    ch_pairs.combine(ch_metrics)
     ```
 
-5.  **Aggregating by grouping keys:** We used `groupTuple` to group by the first element in each tuple, thereby collecting samples sharing `id` and `interval` fields and grouping technical replicates.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, first collecting the versions of each measurement, then gathering all the measurements of each person.
 
     ```groovy
-    ch_grouped_samples.groupTuple()
+    ch_values.map { key, original_value, translation_value ->
+            [key.subMap(['id', 'metric']), original_value, translation_value]
+        }
+        .groupTuple()
     ```
 
 6.  **Optimizing the data structure:** We used `subMap` to extract specific fields and created a named closure for making transformations reusable.
@@ -1304,14 +1324,14 @@ Mastering these channel operations will enable you to build flexible, scalable p
     - Extract specific fields from a map
 
     ```groovy
-    meta.subMap(['id', 'repeat'])
+    meta.subMap(['id', 'version'])
     ```
 
     - Use named closure for reusable transformations
 
     ```groovy
-    getSampleIdAndReplicate = { meta, file -> [meta.subMap(['id', 'repeat']), file] }
-    ch_samples.map(getSampleIdAndReplicate)
+    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+    ch_originals.map(getIdAndVersion)
     ```
 
 ### Additional resources
@@ -1326,6 +1346,7 @@ Mastering these channel operations will enable you to build flexible, scalable p
 
 ## What's next?
 
-To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.md), which extend this workflow with Nextflow features this side quest doesn't cover.
+To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.md).
+The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients; the others extend this workflow with Nextflow features this side quest doesn't cover.
 
 Return to the [menu of Side Quests](../index.md) or click the button in the bottom right of the page to move on to the next topic in the list.
