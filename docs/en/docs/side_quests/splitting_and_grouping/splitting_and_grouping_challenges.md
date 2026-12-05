@@ -36,7 +36,7 @@ The workflow goes through the samples twice to separate them: one `filter` keeps
 Change `splitting-challenge.nf` so that a single operator splits the samples into normal and tumor channels in one pass, and reshapes them as it does.
 The rest of the workflow, and its output, should stay the same.
 
-In section 3.4, you removed the duplicated `map` code with a named closure.
+In section 2.4, you removed the duplicated `map` code with a named closure.
 This challenge removes the duplicated `filter` as well, which makes the closure unnecessary.
 
 ??? tip "Hint 1"

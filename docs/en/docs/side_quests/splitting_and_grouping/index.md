@@ -9,11 +9,10 @@ Nextflow's channel system is at the heart of this flexibility. Channels connect 
 ### Learning goals
 
 In this side quest, you'll learn to split and group data using Nextflow's channel operators.
-We'll start with a CSV file containing sample information and associated data files, then manipulate and reorganize this data.
+We'll start from a channel of samples read from a CSV file, then manipulate and reorganize this data.
 
 By the end of this side quest, you'll be able to separate and combine data streams effectively, using the following techniques:
 
-- Read data from files using `splitCsv`
 - Filter and transform data with `filter` and `map`
 - Combine related data using `join` and `groupTuple`
 - Create data combinations with `combine` for parallel processing
@@ -96,78 +95,23 @@ For patient A specifically, we have two sets of technical replicates (repeats).
 
 With the data contents understood, we can look at what the workflow needs to accomplish.
 
-#### Review the assignment
+#### Review the starting workflow
 
-Your challenge is to write a Nextflow workflow that will:
+The `main.nf` file already reads the samplesheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, file]` tuple: a meta map of the sample's metadata, and the path to its data file.
 
-1. **Read** sample data from a CSV file and structure it with meta maps
-2. **Separate** samples into different channels based on type (normal vs tumor)
-3. **Join** matched tumor/normal pairs by patient ID and replicate number
-4. **Distribute** samples across genomic intervals for parallel processing
-5. **Group** related samples back together for downstream analysis
-
-This represents a common bioinformatics pattern where you need to split data for independent processing, then recombine related items for comparative analysis.
-
-#### Readiness checklist
-
-Think you're ready to dive in?
-
-- [ ] I understand the goal of this course and its prerequisites
-- [ ] My codespace is up and running
-- [ ] I've set my working directory appropriately
-- [ ] I understand the assignment
-
-If you can check all the boxes, you're good to go.
-
----
-
-## 1. Read in sample data
-
-### 1.1. Read in sample data with `splitCsv` and create meta maps
-
-Let's start by reading in the sample data with `splitCsv` and organizing it into the meta map pattern. In the `main.nf`, you'll see that we've already started the workflow.
-
-```groovy title="main.nf" linenums="1" hl_lines="2"
+```groovy title="main.nf" linenums="1"
 workflow {
-    ch_samplesheet = channel.fromPath("./data/samplesheet.csv")
+    ch_samples = channel.fromPath("./data/samplesheet.csv")
+        .splitCsv(header: true)
+        .map{ row ->
+            [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+        }
+        .view()
 }
 ```
 
-!!! note
-
-    Throughout this tutorial, we'll use the `ch_` prefix for all channel variables to clearly indicate they are Nextflow channels.
-
-If you completed the [Metadata in workflows](../metadata/index.md) side quest, you'll recognize this pattern. We'll use `splitCsv` to read the CSV and immediately structure the data with a meta map to separate metadata from file paths.
-
-!!! info
-
-    We'll encounter two different concepts called `map` in this training:
-
-    - **Data structure**: The Groovy map (equivalent to dictionaries/hashes in other languages) that stores key-value pairs
-    - **Channel operator**: The `.map()` operator that transforms items in a channel
-
-    We'll clarify which one we mean in context, but this distinction is important to understand when working with Nextflow.
-
-Apply these changes to `main.nf`:
-
-=== "After"
-
-    ```groovy title="main.nf" linenums="2" hl_lines="1-6"
-        ch_samples = channel.fromPath("./data/samplesheet.csv")
-            .splitCsv(header: true)
-            .map{ row ->
-              [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
-            }
-            .view()
-    ```
-
-=== "Before"
-
-    ```groovy title="main.nf" linenums="2" hl_lines="1"
-        ch_samplesheet = channel.fromPath("./data/samplesheet.csv")
-    ```
-
-This combines the `splitCsv` operation (reading the CSV with headers) and the `map` operation (structuring data as `[meta, file]` tuples) in one step. Apply that change and run the pipeline:
+If you completed the [Metadata in workflows](../metadata/index.md) side quest, you'll recognize this pattern; it explains how `splitCsv` and meta maps work.
+Run the workflow to see what the channel contains:
 
 ```bash
 nextflow run main.nf
@@ -190,13 +134,49 @@ nextflow run main.nf
     [[id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
     ```
 
-We now have a channel where each item is a `[meta, file]` tuple - metadata separated from file paths. This structure allows us to split and group our workload based on metadata fields.
+Each item is a `[meta, file]` tuple, with the metadata separated from the file path.
+This structure is what lets you split and group the samples based on their metadata fields.
+
+!!! note
+
+    Throughout this tutorial, we'll use the `ch_` prefix for all channel variables to clearly indicate they are Nextflow channels.
+
+!!! info
+
+    We'll encounter two different concepts called `map` in this training:
+
+    - **Data structure**: The Groovy map (equivalent to dictionaries/hashes in other languages) that stores key-value pairs
+    - **Channel operator**: The `.map()` operator that transforms items in a channel
+
+    We'll clarify which one we mean in context, but this distinction is important to understand when working with Nextflow.
+
+#### Review the assignment
+
+Starting from that channel of samples, your challenge is to write a Nextflow workflow that will:
+
+1. **Separate** samples into different channels based on type (normal vs tumor)
+2. **Join** matched tumor/normal pairs by patient ID and replicate number
+3. **Distribute** samples across genomic intervals for parallel processing
+4. **Group** related samples back together for downstream analysis
+
+This represents a common bioinformatics pattern where you need to split data for independent processing, then recombine related items for comparative analysis.
+
+#### Readiness checklist
+
+Think you're ready to dive in?
+
+- [ ] I understand the goal of this course and its prerequisites
+- [ ] My codespace is up and running
+- [ ] I've set my working directory appropriately
+- [ ] I understand the assignment
+
+If you can check all the boxes, you're good to go.
 
 ---
 
-## 2. Filter and transform data
+## 1. Filter and transform data
 
-### 2.1. Filter data with `filter`
+### 1.1. Filter data with `filter`
 
 We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition. Let's say we only want to process normal samples. We can do this by filtering the data based on the `type` field. Let's insert this before the `view` operator.
 
@@ -206,7 +186,7 @@ We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.
         ch_samples = channel.fromPath("./data/samplesheet.csv")
             .splitCsv(header: true)
             .map{ row ->
-              [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
             }
             .filter { meta, file -> meta.type == 'normal' }
             .view()
@@ -218,7 +198,7 @@ We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.
         ch_samples = channel.fromPath("./data/samplesheet.csv")
             .splitCsv(header: true)
             .map{ row ->
-              [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
             }
             .view()
     ```
@@ -256,7 +236,7 @@ This is accomplished with the single closure we introduced above:
 
 This filter is chained directly in the channel operation.
 
-### 2.2. Create separate filtered channels
+### 1.2. Create separate filtered channels
 
 Currently we're applying the filter to the channel created directly from the CSV, but we want to filter this in more ways than one, so let's re-write the logic to create a separate filtered channel for normal samples:
 
@@ -280,7 +260,7 @@ Currently we're applying the filter to the channel created directly from the CSV
         ch_samples = channel.fromPath("./data/samplesheet.csv")
             .splitCsv(header: true)
             .map{ row ->
-              [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
+                [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
             }
             .filter { meta, file -> meta.type == 'normal' }
             .view()
@@ -370,17 +350,17 @@ We've now separated out the normal and tumor samples into two different channels
 
 ---
 
-## 3. Joining channels by identifiers
+## 2. Joining channels by identifiers
 
 In the previous section, we separated out the normal and tumor samples into two different channels. These could be processed independently using specific processes or workflows based on their type. But what happens when we want to compare the normal and tumor samples from the same patient? At this point, we need to join them back together making sure to match the samples based on their `id` field.
 
 Nextflow includes many methods for combining channels, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like the `JOIN` operation, where we specify the key to join on and the type of join to perform.
 
-### 3.1. Use `map` and `join` to combine based on patient ID
+### 2.1. Use `map` and `join` to combine based on patient ID
 
 If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first item in each tuple.
 
-#### 3.1.1. Check the data structure
+#### 2.1.1. Check the data structure
 
 If you don't have the console output still available, let's run the pipeline to check our data structure and see how we need to modify it to join on the `id` field.
 
@@ -407,7 +387,7 @@ nextflow run main.nf
 
 We can see that the `id` field is the first element in each meta map. For `join` to work, we should isolate the `id` field in each tuple. After that, we can simply use the `join` operator to combine the two channels.
 
-#### 3.1.2. Isolate the `id` field
+#### 2.1.2. Isolate the `id` field
 
 To isolate the `id` field, we can use the [`map` operator](https://www.nextflow.io/docs/latest/operator.html#map) to create a new tuple with the `id` field as the first element.
 
@@ -462,7 +442,7 @@ nextflow run main.nf
 
 It might be subtle, but you should be able to see the first element in each tuple is the `id` field.
 
-#### 3.1.3. Combine the two channels
+#### 2.1.3. Combine the two channels
 
 Now we can use the `join` operator to combine the two channels based on the `id` field.
 
@@ -531,7 +511,7 @@ With this knowledge, we can successfully combine channels based on a shared fiel
 
 Next, we'll consider the situation where you want to join on multiple fields.
 
-### 3.2. Join on multiple fields
+### 2.2. Join on multiple fields
 
 We have 2 replicates for patientA, but only 1 for patientB and patientC. In this case we were able to join them effectively by using the `id` field, but what would happen if they were out of sync? We could mix up the normal and tumor samples from different replicates!
 
@@ -584,7 +564,7 @@ Note how we have a tuple of two elements (`id` and `repeat` fields) as the first
 
 If you want to explore more ways to join on different keys, check out the [join operator documentation](https://www.nextflow.io/docs/latest/operator.html#join) for additional options and examples.
 
-### 3.3. Use `subMap` to create a new joining key
+### 2.3. Use `subMap` to create a new joining key
 
 The previous approach loses the field names from our joining key - the `id` and `repeat` fields become just a list of values. To retain the field names for later access, we can use the [`subMap` method](<https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)>).
 
@@ -631,7 +611,7 @@ nextflow run main.nf
 
 Now we have a new joining key that not only includes the `id` and `repeat` fields but also retains the field names so we can access them later by name, e.g. `meta.id` and `meta.repeat`.
 
-### 3.4. Use a named closure in map
+### 2.4. Use a named closure in map
 
 To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
 
@@ -720,7 +700,7 @@ nextflow run main.nf
 
 Using a named closure allows us to reuse the same transformation in multiple places, reducing the risk of errors and making the code more readable and maintainable.
 
-### 3.5. Reduce duplication of data
+### 2.5. Reduce duplication of data
 
 We have a lot of duplicated data in our workflow. Each item in the joined samples repeats the `id` and `repeat` fields. Since this information is already available in the grouping key, we can avoid this redundancy. As a reminder, our current data structure looks like this:
 
@@ -782,7 +762,7 @@ nextflow run main.nf
 
 We can see we only state the `id` and `repeat` fields once in the grouping key and we have the `type` field in the sample data. We haven't lost any information but we managed to make our channel contents more succinct.
 
-### 3.6. Remove redundant information
+### 2.6. Remove redundant information
 
 We removed duplicated information above, but we still have some other redundant information in our channels.
 
@@ -838,13 +818,13 @@ You now have a workflow that can split a samplesheet, filter the normal and tumo
 
 This is a common pattern in bioinformatics workflows where you need to match up samples or other types of data after processing independently, so it is a useful skill. Next, we will look at repeating a sample multiple times.
 
-## 4. Spread samples intervals
+## 3. Spread samples intervals
 
 A key pattern in bioinformatics workflows is distributing analysis across genomic regions. For instance, variant calling can be parallelized by dividing the genome into intervals (like chromosomes or smaller regions). This parallelization strategy significantly improves pipeline efficiency by distributing computational load across multiple cores or nodes, reducing overall execution time.
 
 In the following section, we'll demonstrate how to distribute our sample data across multiple genomic intervals. We'll pair each sample with every interval, allowing parallel processing of different genomic regions. This will multiply our dataset size by the number of intervals, creating multiple independent analysis units that can be brought back together later.
 
-### 4.1. Spread samples over intervals using `combine`
+### 3.1. Spread samples over intervals using `combine`
 
 Let's start by creating a channel of intervals. To keep life simple, we will just use 3 intervals we will manually define. In a real workflow, you could read these in from a file input or even create a channel with lots of interval files.
 
@@ -911,7 +891,7 @@ Success! We have repeated every sample for every single interval in our 3 interv
 
 It's a little hard to read though, so in the next section we will tidy it up.
 
-### 4.2. Organize the channel
+### 3.2. Organize the channel
 
 We can use the `map` operator to tidy and refactor our sample data so it's easier to understand. Let's move the intervals string to the joining map at the first element.
 
@@ -1002,13 +982,15 @@ In this section, you've learned:
 - **Organizing channel structure**: How to use `map` to restructure data for better readability
 - **Parallel processing preparation**: How to set up data for distributed analysis
 
-## 5. Aggregating samples using `groupTuple`
+## 4. Aggregating samples using `groupTuple`
 
 In the previous sections, we learned how to split data from an input file and filter by specific fields (in our case normal and tumor samples). But this only covers a single type of joining. What if we want to group samples by a specific attribute? For example, instead of joining matched normal-tumor pairs, we might want to process all samples from "patientA" together regardless of their type. This pattern is common in bioinformatics workflows where you may want to process related samples separately for efficiency reasons before comparing or combining the results at the end.
 
 Nextflow includes built in methods to do this, the main one we will look at is `groupTuple`.
 
 Let's start by grouping all of our samples that have the same `id` and `interval` fields, this would be typical of an analysis where we wanted to group technical replicates but keep meaningfully different samples separated.
+
+### 4.1. Isolate the grouping key
 
 To do this, we should separate out our grouping variables so we can use them in isolation.
 
@@ -1096,6 +1078,8 @@ We can see that we have successfully isolated the `id` and `interval` fields, bu
 
     We are discarding the `replicate` field here. This is because we don't need it for further downstream processing. After completing this tutorial, see if you can include it without affecting the later grouping!
 
+### 4.2. Group the samples with `groupTuple`
+
 Let's now group the samples by this new grouping element, using the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 === "After"
@@ -1174,11 +1158,11 @@ The solution is also in `../solutions/splitting_and_grouping/bonus/`.
 
 ### Exercise: Gather the intervals back per patient
 
-In section 4, you spread each patient's samples over intervals, the "scatter" half of a common pattern called scatter-gather.
+In section 3, you spread each patient's samples over intervals, the "scatter" half of a common pattern called scatter-gather.
 In a real pipeline, each item of `ch_grouped_samples` would now go through a step that runs once per patient and interval, such as variant calling.
 Afterwards, you would gather each patient's per-interval results back together, for example to merge them into one file per patient.
 
-Starting from `main.nf` as you left it at the end of section 5, add a channel `ch_gathered` that performs that gathering step: one item per patient, holding all of that patient's intervals.
+Starting from `main.nf` as you left it at the end of section 4, add a channel `ch_gathered` that performs that gathering step: one item per patient, holding all of that patient's intervals.
 Use the interval to stand in for the per-interval result.
 
 ??? tip "Hint"

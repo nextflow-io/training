@@ -102,7 +102,7 @@ The workflow should still greet the same three names.
     nextflow run solutions/challenges/challenge-1/hello-challenge.nf --input solutions/challenges/challenge-1/names-header.csv
     ```
 
-    To learn more about reading CSV files with a header row, see the [Splitting and Grouping](../side_quests/splitting_and_grouping/index.md#11-read-in-sample-data-with-splitcsv-and-create-meta-maps) side quest.
+    To learn more about reading CSV files with a header row, see the [Metadata in workflows](../side_quests/metadata/index.md#1-basic-options-for-loading-and-using-metadata) side quest.
 
 ---
 
@@ -153,7 +153,7 @@ Only one greeting file should be produced.
 
     All three rows are read, but only Celine's row passes the filter, so `sayHello` runs once and writes `Hello, Celine!`.
 
-    To learn more about filtering channel contents, see the [Splitting and Grouping](../side_quests/splitting_and_grouping/index.md#21-filter-data-with-filter) side quest.
+    To learn more about filtering channel contents, see the [Splitting and Grouping](../side_quests/splitting_and_grouping/index.md#11-filter-data-with-filter) side quest.
 
 ---
 
