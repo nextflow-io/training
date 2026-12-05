@@ -93,11 +93,9 @@ Perform the following checks **only on files within the determined scope**:
 8. **Check Writing Style**
    - Search for LLM-style patterns that should be avoided:
      - `Remember when` or `Remember that` callbacks
-     - `Don't worry` reassurances
-     - Exclamation marks used for emphasis (not in code/output)
    - Check for em-dash elaborations (space-hyphen-space followed by lowercase) that could be periods
    - Flag any issues found for manual review
-   - **Do NOT flag**: `Let's` / `let's`, `worth mentioning`, or `important to note` — these are acceptable in tutorial prose
+   - **Do NOT flag**: `Let's` / `let's`, exclamations (`Success!`, `That's all there is to it!`), `Don't worry`, `worth mentioning`, `important to note`, or paragraphs with several sentences on one idea. A conversational, encouraging tone is wanted in tutorial prose
 
 9. **Deep Lesson Review** (when reviewing a specific lesson file)
 
