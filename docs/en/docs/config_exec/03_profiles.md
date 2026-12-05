@@ -18,10 +18,10 @@ Add two profiles to `nextflow.config`: one for running on a regular laptop with 
 
 === "After"
 
-    ```groovy title="nextflow.config" linenums="35" hl_lines="10-19"
+    ```groovy title="nextflow.config" linenums="31" hl_lines="11-23"
     profiles {
         test {
-            params.input = 'data/greetings.csv'
+            params.input = 'data/names.csv'
             params.batch = 'test'
             params.character = 'tux'
         }
@@ -47,10 +47,10 @@ Add two profiles to `nextflow.config`: one for running on a regular laptop with 
 
 === "Before"
 
-    ```groovy title="nextflow.config" linenums="35"
+    ```groovy title="nextflow.config" linenums="31"
     profiles {
         test {
-            params.input = 'data/greetings.csv'
+            params.input = 'data/names.csv'
             params.batch = 'test'
             params.character = 'tux'
         }
@@ -68,42 +68,45 @@ The `univ_hpc` profile also sets resource limits, since that's typically require
 Select a profile at runtime with `-profile`.
 
 ```bash
-nextflow run main.nf -profile my_laptop
+nextflow run main.nf --input data/names.csv -profile my_laptop
 ```
 
 ??? success "Command output"
 
     ```console
-    N E X T F L O W   ~  version 26.04.4
+    N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [nice_kimura] revision: c3c85dec78
+    Launching `main.nf` [extravagant_neumann] revision: 36a8bb9ecf
 
-    executor >  local (8)
-    [df/b86b2f] sayHello (2)       | 3 of 3 ✔
-    [b2/e2cb9c] convertToUpper (3) | 3 of 3 ✔
-    [af/2ecff7] collectGreetings   | 1 of 1 ✔
-    [c6/713c96] cowpy              | 1 of 1 ✔
+    executor >  local (9)
+    [0d/8386a9] sayHello (Raphael)               | 3 of 3 ✔
+    [e7/098fc8] translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [35/28f14a] collectGreetings (batch)         | 1 of 1 ✔
+    [48/5ef7e1] cowpy (turkey)                   | 1 of 1, retries: 1 ✔
+    [0c/2fc434] NOTE: Process `cowpy (turkey)` terminated with an error exit status (137) -- Execution is retried (1)
 
     Outputs:
 
       /workspaces/training/config-exec/results
 
-      first_output:
-        - full_pipeline/intermediates/Bonjour-output.txt
-        - full_pipeline/intermediates/Hello-output.txt
-        - full_pipeline/intermediates/Hola-output.txt
+      greetings:
+        - batch/intermediates/Raphael.txt
+        - batch/intermediates/Celine.txt
+        - batch/intermediates/Mateo.txt
 
-      uppercased:
-        - full_pipeline/intermediates/UPPER-Bonjour-output.txt
-        - full_pipeline/intermediates/UPPER-Hello-output.txt
-        - full_pipeline/intermediates/UPPER-Hola-output.txt
+      translated:
+        - batch/intermediates/es-Raphael.txt
+        - batch/intermediates/es-Celine.txt
+        - batch/intermediates/es-Mateo.txt
 
-      collected: full_pipeline/intermediates/COLLECTED-batch-output.txt
+      collected: batch/intermediates/batch-es-greetings.txt
 
-      batch_report: full_pipeline/batch-report.txt
+      batch_report: batch/batch-es-report.txt
 
-      cowpy_art: full_pipeline/cowpy-COLLECTED-batch-output.txt
+      cowpy_art: batch/cowpy-batch-es-greetings.txt
     ```
+
+The `cowpy` task still fails once and succeeds on retry, since the retry settings from [Part 2](./02_resources_and_retries.md) are still in place.
 
 !!! warning
 
@@ -119,44 +122,45 @@ You can activate several at once with `-profile <profile1>,<profile2>`.
 Combine `my_laptop` with the `test` profile you already know from Nextflow Run.
 
 ```bash
-nextflow run main.nf -profile my_laptop,test
+nextflow run main.nf --input data/names.csv -profile my_laptop,test
 ```
 
 ??? success "Command output"
 
     ```console
-    N E X T F L O W   ~  version 26.04.4
+    N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [romantic_volhard] revision: c3c85dec78
+    Launching `main.nf` [condescending_goldstine] revision: 36a8bb9ecf
 
-    executor >  local (8)
-    [22/81de4f] sayHello (3)       | 3 of 3 ✔
-    [93/e16b04] convertToUpper (1) | 3 of 3 ✔
-    [ca/3e6a91] collectGreetings   | 1 of 1 ✔
-    [16/0cc7e3] cowpy              | 1 of 1 ✔
+    executor >  local (9)
+    [4c/4c532e] sayHello (Mateo)                   | 3 of 3 ✔
+    [4e/752cfc] translateGreeting (es-Raphael.txt) | 3 of 3 ✔
+    [85/d2ec6a] collectGreetings (test)            | 1 of 1 ✔
+    [e3/0b1467] cowpy (tux)                        | 1 of 1, retries: 1 ✔
+    [d6/51b321] NOTE: Process `cowpy (tux)` terminated with an error exit status (137) -- Execution is retried (1)
 
     Outputs:
 
       /workspaces/training/config-exec/results
 
-      first_output:
-        - full_pipeline/intermediates/Hola-output.txt
-        - full_pipeline/intermediates/Hello-output.txt
-        - full_pipeline/intermediates/Bonjour-output.txt
+      greetings:
+        - test/intermediates/Raphael.txt
+        - test/intermediates/Celine.txt
+        - test/intermediates/Mateo.txt
 
-      uppercased:
-        - full_pipeline/intermediates/UPPER-Hello-output.txt
-        - full_pipeline/intermediates/UPPER-Bonjour-output.txt
-        - full_pipeline/intermediates/UPPER-Hola-output.txt
+      translated:
+        - test/intermediates/es-Celine.txt
+        - test/intermediates/es-Mateo.txt
+        - test/intermediates/es-Raphael.txt
 
-      collected: full_pipeline/intermediates/COLLECTED-test-output.txt
+      collected: test/intermediates/test-es-greetings.txt
 
-      batch_report: full_pipeline/test-report.txt
+      batch_report: test/test-es-report.txt
 
-      cowpy_art: full_pipeline/cowpy-COLLECTED-test-output.txt
+      cowpy_art: test/cowpy-test-es-greetings.txt
     ```
 
-The individual file names correctly pick up `batch = 'test'` from the `test` profile (`COLLECTED-test-output.txt`, and so on).
+The outputs pick up `batch = 'test'` from the `test` profile: they're published under `results/test/` with `test` in their file names (`test-es-greetings.txt`, and so on), and the `cowpy` task runs with the `tux` character.
 
 If you combine profiles that set the same option, Nextflow resolves the conflict using whichever value it reads last, that is, whichever comes later in the file.
 If the conflicting settings come from different configuration sources entirely, the standard [order of precedence](https://www.nextflow.io/docs/latest/config.html) applies.
@@ -173,7 +177,7 @@ Learn how to inspect the fully resolved configuration before you run anything.
 
 ## 2. Inspect the resolved configuration
 
-You already used `nextflow config -profile test` in [Nextflow Run](../nextflow_run/02_configure_pipeline.md) to check what a single profile resolves to.
+[Nextflow Run](../nextflow_run/02_configure_pipeline.md#14-profiles) mentioned `nextflow config -profile <name>` as a way to check what a profile resolves to.
 That command becomes especially useful once you're combining multiple profiles: as you just saw, when two profiles set the same option, it can be tricky to work out by hand which value actually wins.
 The `nextflow config` command resolves all of that for you, without running the pipeline.
 
@@ -187,7 +191,7 @@ nextflow config
 
     ```groovy
     params {
-       input = 'data/greetings.csv'
+       language = 'es'
        batch = 'batch'
        character = 'turkey'
     }
@@ -200,13 +204,15 @@ nextflow config
        memory = '1 GB'
        withName:cowpy {
           conda = 'conda-forge::cowpy==1.1.5'
-          memory = '2 GB'
-          cpus = 2
+          memory = { 8.MB * task.attempt }
+          errorStrategy = 'retry'
+          maxRetries = 3
        }
     }
     ```
 
 This is exactly what would apply if you ran the pipeline with no extra flags.
+There is no `input` under `params`, since the pipeline has no default input; you provide it on the command line.
 
 ### 2.2. Resolve the configuration with profiles activated
 
@@ -220,9 +226,10 @@ nextflow config -profile my_laptop,test
 
     ```groovy
     params {
-       input = 'data/greetings.csv'
+       language = 'es'
        batch = 'test'
        character = 'tux'
+       input = 'data/names.csv'
     }
 
     docker {
@@ -233,14 +240,15 @@ nextflow config -profile my_laptop,test
        memory = '1 GB'
        withName:cowpy {
           conda = 'conda-forge::cowpy==1.1.5'
-          memory = '2 GB'
-          cpus = 2
+          memory = { 8.MB * task.attempt }
+          errorStrategy = 'retry'
+          maxRetries = 3
        }
        executor = 'local'
     }
     ```
 
-Comparing the two confirms what changed: `params.batch`, `params.character`, and `process.executor` all reflect the `my_laptop,test` profiles.
+Comparing the two confirms what changed: `params.input`, `params.batch`, `params.character`, and `process.executor` all reflect the `my_laptop,test` profiles.
 This gets especially valuable for pipelines with many layers of configuration, where working out the resolved settings by hand would be tedious and error-prone.
 
 ### Takeaway

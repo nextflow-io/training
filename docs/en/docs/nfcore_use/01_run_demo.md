@@ -74,14 +74,14 @@ Fortunately Nextflow makes it easy to retrieve pipelines from correctly-formatte
 Let's return to the terminal and run the following:
 
 ```bash
-nextflow pull nf-core/demo
+nextflow pull nf-core/demo -r 1.2.0
 ```
 
 ??? success "Command output"
 
     ```console
-    Checking nf-core/demo ...
-     downloaded from https://github.com/nf-core/demo.git - revision: 32893afef8 [master]
+    Checking nf-core/demo:1.2.0 ...
+     downloaded from https://github.com/nf-core/demo.git - revision: 32893afef8 [1.2.0]
     ```
 
 Nextflow does a `pull` of the pipeline code, meaning it downloads the full repository to your local drive.
@@ -128,9 +128,11 @@ nextflow info nf-core/demo
        TEMPLATE
        bumper
        dev
+       feat/aws-full-snapshot
+       feat/migration_nf-schema-3.0.0
        fix-nxfversion
        manually-merge-3_0_2
-     > master (default)
+       master (default)
        nf-core-template-merge-2.13.2.dev0
        nf-core-template-merge-2.14.0
        nf-core-template-merge-2.14.1
@@ -147,7 +149,11 @@ nextflow info nf-core/demo
        nf-core-template-merge-4.0.3
        nf-core-template-merge-4.1.0
        nf-core-template-merge-4.1.0-2
-       patch
+       nf-core-template-merge-4.2.0
+       nf-core-template-merge-4.2.1
+       nf-core-template-merge-4.2.2
+       nf-core-template-merge-4.2.2-2
+       nf-migrate-template-4.0.3
        1.0.0 [t]
        1.0.1 [t]
        1.0.2 [t]
@@ -334,16 +340,16 @@ Here we'll use Docker for the container system and `demo-results`, respectively.
 With that, we can run the test command:
 
 ```bash
-nextflow run nf-core/demo -profile test,docker --outdir demo-results
+nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results
 ```
 
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
     Downloading plugin nf-schema@2.7.2
-    Launching `https://github.com/nf-core/demo` [cranky_curry] revision: 32893afef8 [master]
+    Launching `https://github.com/nf-core/demo` [zen_roentgen] revision: 32893afef8 [1.2.0]
 
 
     ------------------------------------------------------
@@ -364,11 +370,11 @@ nextflow run nf-core/demo -profile test,docker --outdir demo-results
       config_profile_description: Minimal test dataset to check pipeline function
 
     Generic options
-      trace_report_suffix       : 2026-07-03_21-31-35
+      trace_report_suffix       : 2026-11-23_23-34-41
 
     Core Nextflow options
       revision                  : master
-      runName                   : cranky_curry
+      runName                   : zen_roentgen
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-use
       workDir                   : /workspaces/training/nfcore-use/work
@@ -390,10 +396,10 @@ nextflow run nf-core/demo -profile test,docker --outdir demo-results
         https://github.com/nf-core/demo/blob/master/CITATIONS.md
 
     executor >  local (8)
-    [ca/5b0f3e] NFCORE_DEMO:DEMO:FASTQC (SAMPLE3_SE)     | 3 of 3 ✔
-    [b7/cb6812] NFCORE_DEMO:DEMO:SEQTK_TRIM (SAMPLE3_SE) | 3 of 3 ✔
-    [ff/6ebd98] NFCORE_DEMO:DEMO:COWPY                   | 1 of 1 ✔
-    [09/bbd1b4] NFCORE_DEMO:DEMO:MULTIQC (demo)          | 1 of 1 ✔
+    [5e/f15164] NFCORE_DEMO:DEMO:FASTQC (SAMPLE1_PE)     | 3 of 3 ✔
+    [e6/8524bf] NFCORE_DEMO:DEMO:SEQTK_TRIM (SAMPLE3_SE) | 3 of 3 ✔
+    [3a/136223] NFCORE_DEMO:DEMO:COWPY                   | 1 of 1 ✔
+    [07/515375] NFCORE_DEMO:DEMO:MULTIQC (demo)          | 1 of 1 ✔
     -[nf-core/demo] Pipeline completed successfully-
     ```
 
@@ -403,7 +409,7 @@ If your output matches that, congratulations! You've just run your first nf-core
 
     If the run failed with `Validation of pipeline parameters failed!` and complaints about missing `sample` and `fastq_1` fields, check which directory you launched it from.
     Nextflow loads any `nextflow.config` file present in the launch directory and gives it priority over the pipeline's own configuration.
-    Other course directories, such as `nextflow-run/`, contain a `nextflow.config` that sets its own `input` parameter and `test` profile, which replace the pipeline's test samplesheet.
+    Other course directories, such as `nextflow-run/`, contain a `nextflow.config` with its own `test` profile, whose `input` parameter replaces the pipeline's test samplesheet.
     Change to the `nfcore-use/` directory and run the command again.
 
 You'll notice that there is a lot more console output than when you run a basic Nextflow pipeline.
@@ -414,29 +420,23 @@ Your output will show different timestamps, execution names, revision hashes, an
 Notice the line near the top of the output:
 
 ```console
-Launching `https://github.com/nf-core/demo` [cranky_curry] revision: 32893afef8 [master]
+Launching `https://github.com/nf-core/demo` [zen_roentgen] revision: 32893afef8 [1.2.0]
 ```
 
-This tells you which revision of the pipeline was used.
-Because we did not specify a version, Nextflow used the latest commit on `master`.
-For reproducible runs, you should pin a specific release using the `-r` flag:
-
-```bash
-nextflow run nf-core/demo -r 1.2.0 -profile test,docker --outdir demo-results
-```
-
-This ensures that the same pipeline code is used every time, regardless of new commits or releases.
-For `nf-core/demo` we omit `-r` for simplicity, but in production you should always specify it.
-From Part 3 onward, we pin `nf-core/rnaseq` to a specific release.
+This tells you which revision of the pipeline was used: release 1.2.0, which we requested with `-r 1.2.0`.
+Without `-r`, Nextflow uses the latest commit on the pipeline's default branch, which changes whenever the developers push new code.
+Pinning a release ensures that the same pipeline code is used every time, regardless of new commits or releases.
+Always specify it for real analyses.
+In this course, we pin every pipeline to the release the materials were tested with, so that what you see in your terminal matches these pages.
 
 Moving on to the execution output, let's have a look at the lines that tell us what processes were run:
 
 ```console
 executor >  local (8)
-[ca/5b0f3e] NFCORE_DEMO:DEMO:FASTQC (SAMPLE3_SE)     | 3 of 3 ✔
-[b7/cb6812] NFCORE_DEMO:DEMO:SEQTK_TRIM (SAMPLE3_SE) | 3 of 3 ✔
-[ff/6ebd98] NFCORE_DEMO:DEMO:COWPY                   | 1 of 1 ✔
-[09/bbd1b4] NFCORE_DEMO:DEMO:MULTIQC (demo)          | 1 of 1 ✔
+[5e/f15164] NFCORE_DEMO:DEMO:FASTQC (SAMPLE1_PE)     | 3 of 3 ✔
+[e6/8524bf] NFCORE_DEMO:DEMO:SEQTK_TRIM (SAMPLE3_SE) | 3 of 3 ✔
+[3a/136223] NFCORE_DEMO:DEMO:COWPY                   | 1 of 1 ✔
+[07/515375] NFCORE_DEMO:DEMO:MULTIQC (demo)          | 1 of 1 ✔
 -[nf-core/demo] Pipeline completed successfully-
 ```
 
@@ -472,12 +472,12 @@ tree -L 2 demo-results
     │   ├── multiqc_data
     │   └── multiqc_report.html
     └── pipeline_info
-        ├── execution_report_2026-07-03_21-31-35.html
-        ├── execution_timeline_2026-07-03_21-31-35.html
-        ├── execution_trace_2026-07-03_21-31-35.txt
+        ├── execution_report_2026-11-23_23-34-41.html
+        ├── execution_timeline_2026-11-23_23-34-41.html
+        ├── execution_trace_2026-11-23_23-34-41.txt
         ├── nf_core_demo_software_mqc_versions.yml
-        ├── params_2026-07-03_21-31-43.json
-        └── pipeline_dag_2026-07-03_21-31-35.html
+        ├── params_2026-11-23_23-34-44.json
+        └── pipeline_dag_2026-11-23_23-34-41.html
 
     12 directories, 8 files
     ```
@@ -492,7 +492,7 @@ For example, the `execution_timeline_*` file shows you what processes were run, 
 ![execution timeline report](./img/execution_timeline.png)
 
 Here the tasks were not run in parallel because we are running on a minimalist machine in GitHub Codespaces.
-Part 2 shows how to override resource settings without editing the pipeline's own configuration files, and Part 6 shows how to run on a machine with more CPUs.
+Part 2 shows how to override resource settings without editing the pipeline's own configuration files, and Part 3 shows how to run on a machine with more CPUs.
 
 These reports are generated automatically for all nf-core pipelines.
 

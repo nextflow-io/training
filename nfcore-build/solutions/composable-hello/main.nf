@@ -3,18 +3,50 @@
 // import the workflow code from the hello.nf file
 include { HELLO } from './hello.nf'
 
-// declare input parameter
-params.greeting = 'greetings.csv'
+/*
+ * Pipeline parameters
+ */
+params {
+    input: Path
+    language: String
+    batch: String
+    character: String
+}
 
 workflow {
+
+    main:
     // create a channel for inputs from a CSV file
-    greeting_ch = channel.fromPath(params.greeting)
+    name_ch = channel.fromPath(params.input)
                         .splitCsv()
-                        .map { line -> line[0] }
+                        .map { row -> row[0] }
+    // call the imported workflow on the channel of names
+    HELLO(name_ch)
 
-    // call the imported workflow on the channel of greetings
-    HELLO(greeting_ch)
+    publish:
+    greetings = HELLO.out.greetings
+    translated = HELLO.out.translated
+    collected = HELLO.out.collected
+    batch_report = HELLO.out.batch_report
+    cowpy_art = HELLO.out.cowpy_art
+}
 
-    // view the outputs emitted by the workflow
-    HELLO.out.view { output -> "Output: $output" }
+output {
+    greetings {
+        path "${params.batch}/intermediates"
+    }
+    translated {
+        path "${params.batch}/intermediates"
+    }
+    collected {
+        path "${params.batch}/intermediates"
+    }
+    batch_report {
+        path "${params.batch}"
+        mode 'copy'
+    }
+    cowpy_art {
+        path "${params.batch}"
+        mode 'copy'
+    }
 }

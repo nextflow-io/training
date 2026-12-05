@@ -34,24 +34,26 @@ In this section, we'll apply nf-core conventions to the local `cowpy` module in 
 This is the current code for the `cowpy` process module:
 
 ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1"
-// Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+/*
+ * Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+ */
 process cowpy {
 
-    publishDir 'results', mode: 'copy'
+    tag "${character}"
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
     conda 'conda-forge::cowpy==1.1.5'
 
     input:
-        path input_file
-        val character
+    path input_file
+    val character
 
     output:
-        path "cowpy-${input_file}"
+    path "cowpy-${input_file}"
 
     script:
     """
-    cat $input_file | cowpy -c "$character" > cowpy-${input_file}
+    cat ${input_file} | cowpy -c "${character}" > cowpy-${input_file}
     """
 }
 ```
@@ -62,9 +64,10 @@ We'll apply the following nf-core conventions incrementally:
 2. **Update `COWPY` to use metadata tuples** to propagate sample metadata through the workflow.
 3. **Centralize tool argument configuration with `ext.args`** to increase module versatility while keeping the interface minimal.
 4. **Standardize output naming with `ext.prefix`** to promote consistency.
-5. **Centralize the publishing configuration** to promote consistency.
+5. **Rely on the centralized publishing configuration** to promote consistency.
+6. **Report the tool version** through a topic channel to support reproducibility.
 
-After each step, we'll run the pipeline to test that everything works as expected.
+After each step that changes the code, we'll run the pipeline to test that everything works as expected.
 
 !!! warning "Working directory"
 
@@ -82,7 +85,7 @@ We need to make three sets of changes:
 
 1. Update the process name in the module
 2. Update the module import statement in the workflow header
-3. Update the process call and emit declaration in the workflow body
+3. Update the process call in the workflow body
 
 Let's get started!
 
@@ -92,15 +95,19 @@ Open the `cowpy.nf` module file (under `core-hello/modules/local/`) and modify t
 
 === "After"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="2"
-    // Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="4"
+    /*
+     * Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+     */
     process COWPY {
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="2"
-    // Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="4"
+    /*
+     * Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+     */
     process cowpy {
     ```
 
@@ -123,7 +130,7 @@ Process names are case-sensitive, so now that we've changed the process name, we
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { FIND_CONCATENATE       } from '../modules/nf-core/find/concatenate/main'
     include { COWPY                  } from '../modules/local/cowpy.nf'
     ```
@@ -139,102 +146,38 @@ Process names are case-sensitive, so now that we've changed the process name, we
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { FIND_CONCATENATE       } from '../modules/nf-core/find/concatenate/main'
     include { cowpy                  } from '../modules/local/cowpy.nf'
     ```
 
 We could use an alias in the import statement to avoid having to update calls to the process, but that would somewhat defeat the point of adopting the uppercasing convention.
 
-#### 1.1.3. Update the process call and emit declaration
+#### 1.1.3. Update the process call
 
-So now let's update the two references to the process in the workflow block of `hello.nf`:
+Now update the call to the process in the workflow block of `hello.nf`:
 
 === "After"
 
-    ```groovy title="core-hello/workflows/hello.nf" linenums="44" hl_lines="5 36"
-    // extract the file from the tuple since cowpy doesn't use metadata yet
-    ch_for_cowpy = FIND_CONCATENATE.out.file_out.map{ meta, file -> file }
+    ```groovy title="core-hello/workflows/hello.nf" linenums="44" hl_lines="5"
+        // extract the file from the tuple since cowpy doesn't use metadata yet
+        ch_for_cowpy = FIND_CONCATENATE.out.file_out.map { meta, file -> file }
 
-    // generate ASCII art of the greetings with cowpy
-    COWPY(ch_for_cowpy, params.character)
-
-    //
-    // Collate and save software versions
-    //
-    def topic_versions = channel.topic("versions")
-        .distinct()
-        .branch { entry ->
-            versions_file: entry instanceof Path
-            versions_tuple: true
-        }
-
-    def topic_versions_string = topic_versions.versions_tuple
-        .map { process, tool, version ->
-            [ process[process.lastIndexOf(':')+1..-1], "  ${tool}: ${version}" ]
-        }
-        .groupTuple(by:0)
-        .map { process, tool_versions ->
-            tool_versions.unique().sort()
-            "${process}:\n${tool_versions.join('\n')}"
-        }
-
-    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
-        .mix(topic_versions_string)
-        .collectFile(
-            storeDir: "${outdir}/pipeline_info",
-            name:  'hello_software_'  + 'versions.yml',
-            sort: true,
-            newLine: true
-        )
-    emit:
-    cowpy_hellos   = COWPY.out
-    versions       = ch_versions                 // channel: [ path(versions.yml) ]
+        // generate ASCII art of the greetings with cowpy
+        cowpy_ch = COWPY(ch_for_cowpy, params.character)
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/workflows/hello.nf" linenums="44" hl_lines="5 36"
-    // extract the file from the tuple since cowpy doesn't use metadata yet
-    ch_for_cowpy = FIND_CONCATENATE.out.file_out.map{ meta, file -> file }
+    ```groovy title="core-hello/workflows/hello.nf" linenums="44" hl_lines="5"
+        // extract the file from the tuple since cowpy doesn't use metadata yet
+        ch_for_cowpy = FIND_CONCATENATE.out.file_out.map { meta, file -> file }
 
-    // generate ASCII art of the greetings with cowpy
-    cowpy(ch_for_cowpy, params.character)
-
-    //
-    // Collate and save software versions
-    //
-    def topic_versions = channel.topic("versions")
-        .distinct()
-        .branch { entry ->
-            versions_file: entry instanceof Path
-            versions_tuple: true
-        }
-
-    def topic_versions_string = topic_versions.versions_tuple
-        .map { process, tool, version ->
-            [ process[process.lastIndexOf(':')+1..-1], "  ${tool}: ${version}" ]
-        }
-        .groupTuple(by:0)
-        .map { process, tool_versions ->
-            tool_versions.unique().sort()
-            "${process}:\n${tool_versions.join('\n')}"
-        }
-
-    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
-        .mix(topic_versions_string)
-        .collectFile(
-            storeDir: "${outdir}/pipeline_info",
-            name:  'hello_software_'  + 'versions.yml',
-            sort: true,
-            newLine: true
-        )
-    emit:
-    cowpy_hellos   = cowpy.out
-    versions       = ch_versions                 // channel: [ path(versions.yml) ]
+        // generate ASCII art of the greetings with cowpy
+        cowpy_ch = cowpy(ch_for_cowpy, params.character)
     ```
 
-Be sure to make **both** changes, otherwise you will get an error when you run this.
+Be sure to make this change too, otherwise you will get an error when you run this.
 
 #### 1.1.4. Run the pipeline to test it
 
@@ -247,12 +190,12 @@ nextflow run . --outdir core-hello-results -profile test,docker
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [elegant_plateau] revision: d6bbba9521
+    Launching `./main.nf` [sleepy_euler] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -261,10 +204,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2026-01-06_04-51-29
+      trace_report_suffix       : 2026-12-03_16-45-18
 
     Core Nextflow options
-      runName                   : elegant_plateau
+      runName                   : sleepy_euler
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build/core-hello
       workDir                   : /workspaces/training/nfcore-build/core-hello/work
@@ -276,10 +219,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [7b/66ceb5] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [8e/1bafb9] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [bb/203575] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [39/715489] CORE_HELLO:HELLO:COWPY              | 1 of 1 ✔
+    [5e/b84ded] CORE_HELLO:HELLO:sayHello (Raphael)                | 3 of 3 ✔
+    [af/6d5492] CORE_HELLO:HELLO:translateGreeting (es-Celine.txt) | 3 of 3 ✔
+    [ae/4ab5a8] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)        | 1 of 1 ✔
+    [2a/99d8b2] CORE_HELLO:HELLO:COWPY (tux)                       | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
@@ -289,8 +232,8 @@ Alright, this works! Now let's move on to making more substantial changes.
 
 In the current version of the `core-hello` pipeline, we're extracting the file from `FIND_CONCATENATE`'s output tuple to pass to `COWPY`, as shown in the top half of the diagram below.
 
-<figure class="excalidraw">
-    --8<-- "docs/en/docs/nfcore_build/img/cowpy-inputs.svg"
+<figure class="drawio">
+    --8<-- "docs/en/docs/nfcore_build/img/cowpy-inputs.drawio.svg"
 </figure>
 
 It would be better to have `COWPY` accept metadata tuples directly, allowing metadata to flow on through the workflow, as shown in the bottom half of the diagram.
@@ -309,24 +252,24 @@ Return to the `cowpy.nf` module file and modify it to accept metadata tuples as 
 
 === "After"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="9" hl_lines="2 6"
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="11" hl_lines="2 6"
         input:
-            tuple val(meta), path(input_file)
-            val character
+        tuple val(meta), path(input_file)
+        val character
 
         output:
-            tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
+        tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="9" hl_lines="2 6"
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="11" hl_lines="2 6"
         input:
-            path input_file
-            val character
+        path input_file
+        val character
 
         output:
-            path "cowpy-${input_file}"
+        path "cowpy-${input_file}"
     ```
 
 As you can see, we changed both the **main input** and the **output** to a tuple that follows the `tuple val(meta), path(input_file)` pattern introduced in Part 2 of this training.
@@ -352,19 +295,21 @@ Open the `hello.nf` workflow file (under `core-hello/workflows/`) and update the
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="44" hl_lines="1-2 5"
         // extract the file from the tuple since cowpy doesn't use metadata yet
-        ch_for_cowpy = FIND_CONCATENATE.out.file_out.map{ meta, file -> file }
+        ch_for_cowpy = FIND_CONCATENATE.out.file_out.map { meta, file -> file }
 
         // generate ASCII art of the greetings with cowpy
-        COWPY(ch_for_cowpy, params.character)
+        cowpy_ch = COWPY(ch_for_cowpy, params.character)
     ```
 
 We now call `COWPY` on `FIND_CONCATENATE.out.file_out` directly.
 
 As a result, we no longer need to construct the `ch_for_cowpy` channel, so that line (and its comment line) can be deleted entirely.
 
+We also dropped the `cowpy_ch =` assignment, because the next step refers to the process output by name instead.
+
 #### 1.2.3. Update the emit block in the workflow
 
-Since `COWPY` now emits a named output, `cowpy_output`, we can update the `hello.nf` workflow's `emit:` block to use that.
+Since `COWPY` now emits a named output, `cowpy_output`, and `cowpy_ch` no longer exists, we update the `hello.nf` workflow's `emit:` block to use the named output.
 
 === "After"
 
@@ -378,11 +323,11 @@ Since `COWPY` now emits a named output, `cowpy_output`, we can update the `hello
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="75" hl_lines="2"
         emit:
-        cowpy_hellos   = COWPY.out
+        cowpy_hellos   = cowpy_ch
         versions       = ch_versions                 // channel: [ path(versions.yml) ]
     ```
 
-This is technically not required, but it's good practice to refer to named outputs whenever possible.
+Referring to named outputs is good practice whenever possible.
 
 #### 1.2.4. Run the pipeline to test it
 
@@ -395,12 +340,12 @@ nextflow run . --outdir core-hello-results -profile test,docker
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [modest_saha] revision: d6bbba9521
+    Launching `./main.nf` [fabulous_kimura] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -409,10 +354,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2025-12-27_06-16-55
+      trace_report_suffix       : 2026-12-03_16-45-34
 
     Core Nextflow options
-      runName                   : modest_saha
+      runName                   : fabulous_kimura
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build/core-hello
       workDir                   : /workspaces/training/nfcore-build/core-hello/work
@@ -424,10 +369,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [a8/447993] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [00/1fc59c] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [57/ac800d] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [b7/092f2b] CORE_HELLO:HELLO:COWPY              | 1 of 1 ✔
+    [ab/c3a2f7] CORE_HELLO:HELLO:sayHello (Raphael)                 | 3 of 3 ✔
+    [6c/c88dcb] CORE_HELLO:HELLO:translateGreeting (es-Celine.txt)  | 3 of 3 ✔
+    [fa/8410f3] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)         | 1 of 1 ✔
+    [68/c21f2a] CORE_HELLO:HELLO:COWPY (tux)                        | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
@@ -464,64 +409,71 @@ Open the `cowpy.nf` module file (under `core-hello/modules/local/`) and modify i
 
 === "After"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="16 18"
-    // Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="6 18 20"
+    /*
+     * Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+     */
     process COWPY {
 
-        publishDir 'results', mode: 'copy'
+        tag "${meta.id}"
 
         container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
         conda 'conda-forge::cowpy==1.1.5'
 
         input:
-            tuple val(meta), path(input_file)
+        tuple val(meta), path(input_file)
 
         output:
-            tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
+        tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
 
         script:
         def args = task.ext.args ?: ''
         """
-        cat $input_file | cowpy $args > cowpy-${input_file}
+        cat ${input_file} | cowpy ${args} > cowpy-${input_file}
         """
     }
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="11 18"
-    // Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="1" hl_lines="6 13 20"
+    /*
+     * Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+     */
     process COWPY {
 
-        publishDir 'results', mode: 'copy'
+        tag "${character}"
 
         container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
         conda 'conda-forge::cowpy==1.1.5'
 
         input:
-            tuple val(meta), path(input_file)
-            val character
+        tuple val(meta), path(input_file)
+        val character
 
         output:
-            tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
+        tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
 
         script:
         """
-        cat $input_file | cowpy -c "$character" > cowpy-${input_file}
+        cat ${input_file} | cowpy -c "${character}" > cowpy-${input_file}
         """
     }
     ```
 
-You can see we made three changes.
+You can see we made four changes.
 
 1. **In the `input:` block, we removed the `val character` input.**
    Going forward, we'll supply that argument via the `ext.args` configuration as described further below.
 
-2. **In the `script:` block, we added the line `def args = task.ext.args ?: ''`.**
+2. **In the `tag` directive, we replaced `${character}` with `${meta.id}`.**
+   The tag referenced the `character` input, which no longer exists, so we label each task with the identifier from the metamap instead.
+
+3. **In the `script:` block, we added the line `def args = task.ext.args ?: ''`.**
    That line uses the `?:` operator to determine the value of the `args` variable: the content of `task.ext.args` if it is not empty, or an empty string if it is.
    Note that while we generally refer to `ext.args`, this code must reference `task.ext.args` to pull out the module-level `ext.args` configuration.
 
-3. **In the command line, we replaced `-c "$character"` with `$args`.**
+4. **In the command line, we replaced `-c "${character}"` with `${args}`.**
    This is where Nextflow will inject any tool arguments set in `ext.args` in the `modules.config` file.
 
 As a result, the module interface is now simpler: it only expects the essential metadata and file inputs.
@@ -551,8 +503,9 @@ Open `conf/modules.config` and add the configuration code inside the `process {}
 
 === "After"
 
-    ```groovy title="core-hello/conf/modules.config" linenums="13" hl_lines="8-10"
+    ```groovy title="core-hello/conf/modules.config" linenums="13" hl_lines="9-11"
     process {
+
         publishDir = [
             path: { "${params.outdir}/${task.process.tokenize(':')[-1].tokenize('_')[0].toLowerCase()}" },
             mode: params.publish_dir_mode,
@@ -569,11 +522,13 @@ Open `conf/modules.config` and add the configuration code inside the `process {}
 
     ```groovy title="core-hello/conf/modules.config" linenums="13"
     process {
+
         publishDir = [
             path: { "${params.outdir}/${task.process.tokenize(':')[-1].tokenize('_')[0].toLowerCase()}" },
             mode: params.publish_dir_mode,
             saveAs: { filename -> filename.equals('versions.yml') ? null : filename }
         ]
+
     }
     ```
 
@@ -622,12 +577,12 @@ nextflow run . --outdir core-hello-results -profile test,docker --character kosh
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [exotic_planck] revision: d6bbba9521
+    Launching `./main.nf` [suspicious_hodgkin] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -636,10 +591,10 @@ nextflow run . --outdir core-hello-results -profile test,docker --character kosh
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2025-12-27_06-23-13
+      trace_report_suffix       : 2026-12-03_16-45-54
 
     Core Nextflow options
-      runName                   : exotic_planck
+      runName                   : suspicious_hodgkin
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build/core-hello
       workDir                   : /workspaces/training/nfcore-build/core-hello/work
@@ -651,30 +606,31 @@ nextflow run . --outdir core-hello-results -profile test,docker --character kosh
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [13/9e3c0e] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [e2/5b0ee5] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [b6/4fb569] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [38/eb29ea] CORE_HELLO:HELLO:COWPY              | 1 of 1 ✔
+    [da/a19c02] CORE_HELLO:HELLO:sayHello (Celine)                  | 3 of 3 ✔
+    [71/178623] CORE_HELLO:HELLO:translateGreeting (es-Celine.txt)  | 3 of 3 ✔
+    [a3/a8a673] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)         | 1 of 1 ✔
+    [52/67caec] CORE_HELLO:HELLO:COWPY (test-es)                    | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
 This should run successfully as previously.
+The `COWPY` task is now labeled with `test-es`, the value of `meta.id`, instead of the character name.
 
 Let's verify that the `ext.args` configuration worked by checking the output.
-Find the output in the file browser or use the task hash (the `38/eb29ea` part in the example above) to look at the output file:
+Find the output in the file browser or use the task hash (the `52/67caec` part in the example above) to look at the output file:
 
 ```bash
-cat work/38/eb29ea*/cowpy-test.txt
+cat work/52/67caec*/cowpy-test-es.txt
 ```
 
 ??? success "Command output"
 
     ```console
-     _________
-    / BONJOUR \
-    | HELLO   |
-    \ HOLA    /
-     ---------
+     ________________
+    / Hola, Celine!  \
+    | Hola, Mateo!   |
+    \ Hola, Raphael! /
+     ----------------
         \
          \
           \
@@ -698,15 +654,14 @@ You should see the ASCII art displayed with the `kosh` character, confirming tha
     If you want to see exactly how the configuration was applied, you can inspect the `.command.sh` file:
 
     ```bash
-    cat work/38/eb29ea*/.command.sh
+    cat work/52/67caec*/.command.sh
     ```
 
     You'll see the `cowpy` command with the `-c kosh` argument:
 
     ```console
-    #!/usr/bin/env bash
-    ...
-    cat test.txt | cowpy -c kosh > cowpy-test.txt
+    #!/usr/bin/env bash -C -e -u -o pipefail
+    cat test-es.txt | cowpy -c kosh > cowpy-test-es.txt
     ```
 
     This shows that the `.command.sh` file was generated correctly based on the `ext.args` configuration.
@@ -752,29 +707,29 @@ Open the `cowpy.nf` module file (under `core-hello/modules/local/`) and modify i
 
 === "After"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="12" hl_lines="2 6 8"
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="14" hl_lines="2 6 8"
         output:
-            tuple val(meta), path("${prefix}.txt"), emit: cowpy_output
+        tuple val(meta), path("${prefix}.txt"), emit: cowpy_output
 
         script:
         def args = task.ext.args ?: ''
         prefix = task.ext.prefix ?: "${meta.id}"
         """
-        cat $input_file | cowpy $args > ${prefix}.txt
+        cat ${input_file} | cowpy ${args} > ${prefix}.txt
         """
     }
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="12" hl_lines="2 7"
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="14" hl_lines="2 7"
         output:
-            tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
+        tuple val(meta), path("cowpy-${input_file}"), emit: cowpy_output
 
         script:
         def args = task.ext.args ?: ''
         """
-        cat $input_file | cowpy $args > cowpy-${input_file}
+        cat ${input_file} | cowpy ${args} > cowpy-${input_file}
         """
     }
     ```
@@ -840,12 +795,12 @@ nextflow run . --outdir core-hello-results -profile test,docker
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [admiring_turing] revision: d6bbba9521
+    Launching `./main.nf` [distracted_allen] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -854,10 +809,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2025-12-27_06-29-02
+      trace_report_suffix       : 2026-12-03_16-46-15
 
     Core Nextflow options
-      runName                   : admiring_turing
+      runName                   : distracted_allen
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build/core-hello
       workDir                   : /workspaces/training/nfcore-build/core-hello/work
@@ -869,27 +824,23 @@ nextflow run . --outdir core-hello-results -profile test,docker
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [b2/e08524] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [13/88939f] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [23/4554e1] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [a3/c6cbe9] CORE_HELLO:HELLO:COWPY              | 1 of 1 ✔
+    [fe/0be60d] CORE_HELLO:HELLO:sayHello (Celine)                | 3 of 3 ✔
+    [05/e7bac1] CORE_HELLO:HELLO:translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [84/34ad46] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)       | 1 of 1 ✔
+    [ac/62454e] CORE_HELLO:HELLO:COWPY (test-es)                  | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
-Take a look at the output in the results directory.
-You should see the cowpy output file with the same naming as before: `cowpy-test.txt`, based on the default batch name.
+Take a look at the output in the `core-hello-results/cowpy/` directory.
+You should see the cowpy output file with the same name as before, `cowpy-test-es.txt`, now built from `meta.id` (the batch name and language set in the test profile).
 
 ??? abstract "Directory contents"
 
-    ```console hl_lines="3"
-    results
-    ├── Bonjour-output.txt
-    ├── cowpy-test.txt
-    ├── Hello-output.txt
-    ├── Hola-output.txt
-    ├── UPPER-Bonjour-output.txt
-    ├── UPPER-Hello-output.txt
-    └── UPPER-Hola-output.txt
+    ```console
+    core-hello-results/cowpy
+    └── cowpy-test-es.txt
+
+    0 directories, 1 file
     ```
 
 Feel free to change the `ext.prefix` configuration in `conf/modules.config` to satisfy yourself that you can change the naming pattern without having to make any changes to the module or workflow code.
@@ -906,149 +857,76 @@ To summarize the benefits of this approach:
 - **Predictable**: Easy to know what output files will be called
 
 Pretty good, right?
-Well, there's one more important change we need to make to improve our module to fit the nf-core guidelines.
+Before we move on to version reporting, let's take a closer look at how the module's outputs get published.
 
-### 1.5. Centralize the publishing configuration
+### 1.5. Rely on the centralized publishing configuration
 
-You may have noticed that we've been publishing outputs to two different directories:
+You may have noticed that the `COWPY` module doesn't have a `publishDir` directive, and neither do the other local modules.
+Yet every process in the pipeline has been publishing its outputs to the `--outdir` directory, `core-hello-results`, since Part 1.
 
-- **`results`** — The original output directory we've been using from the beginning for our local modules, set individually using per-module `publishDir` directives;
-- **`core-hello-results`** — The output directory set with `--outdir` on the command line, which has been receiving the nf-core logs and the results published by `FIND_CONCATENATE`.
+That is the nf-core convention: publishing is controlled at the level of the workflow configuration, not in individual modules.
+Having individual modules make publishing decisions is not the way to go, especially in a world where the same module might be used in a lot of different pipelines, by people who have different needs or preferences.
 
-This is messy and suboptimal; it would be better to have one location for everything.
-Of course, we could go into each of our local modules and update the `publishDir` directive manually to use the `core-hello-results` directory, but what about next time we decide to change the output directory?
+In this section, we'll look at the results directory, examine the code for the default configuration to understand how it works, and demonstrate how to override the default behavior if desired.
 
-Having individual modules make publishing decisions is clearly not the way to go, especially in a world where the same module might be used in a lot of different pipelines, by people who have different needs or preferences.
-We want to be able to control where outputs get published at the level of the workflow configuration.
+#### 1.5.1. Look at the results directory
 
-"Hey," you might say, "`FIND_CONCATENATE` is sending its outputs to the `--outdir`. Maybe we should copy its `publishDir` directive?"
-
-Yes, that's a great idea.
-
-Except it doesn't have a `publishDir` directive. (Go ahead, look at the module code.)
-
-That's because nf-core pipelines centralize control at the workflow level by configuring `publishDir` in `conf/modules.config` rather than in individual modules.
-Specifically, the nf-core template declares a default `publishDir` directive (with a predefined directory structure) that applies to all modules unless an overriding directive is provided.
-
-Doesn't that sound awesome? Could it be that to take advantage of this default directive, all we need to do is remove the current `publishDir` directive from our local modules?
-
-Let's try that out on `COWPY` to see what happens, then we'll look at the code for the default configuration to understand how it works.
-
-Finally, we'll demonstrate how to override the default behavior if desired.
-
-#### 1.5.1. Remove the `publishDir` directive from `COWPY`
-
-Let's do this.
-Open the `cowpy.nf` module file (under `core-hello/modules/local/`) and remove the `publishDir` directive as shown below.
-
-=== "After"
-
-    ```groovy title="core-hello/modules/local/cowpy.nf (excerpt)" linenums="1"
-    // Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
-    process COWPY {
-
-        container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
-        conda 'conda-forge::cowpy==1.1.5'
-    ```
-
-=== "Before"
-
-    ```groovy title="core-hello/modules/local/cowpy.nf (excerpt)" linenums="1" hl_lines="4"
-    // Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
-    process COWPY {
-
-        publishDir 'results', mode: 'copy'
-
-        container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
-        conda 'conda-forge::cowpy==1.1.5'
-
-    ```
-
-That's it!
-
-#### 1.5.2. Run the pipeline to test it
-
-Let's have a look at what happens if we run the pipeline now.
+Have a look at the contents of the `core-hello-results` directory.
 
 ```bash
-nextflow run . --outdir core-hello-results -profile test,docker
+tree core-hello-results
 ```
-
-??? success "Command output"
-
-    ```console
-     N E X T F L O W   ~  version 26.04.4
-
-    Launching `./main.nf` [silly_caravaggio] revision: d6bbba9521
-
-    Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
-      outdir                    : core-hello-results
-
-    Institutional config options
-      config_profile_name       : Test profile
-      config_profile_description: Minimal test dataset to check pipeline function
-
-    Generic options
-      validate_params           : false
-      trace_report_suffix       : 2025-12-27_06-35-56
-
-    Core Nextflow options
-      runName                   : silly_caravaggio
-      containerEngine           : docker
-      launchDir                 : /workspaces/training/nfcore-build/core-hello
-      workDir                   : /workspaces/training/nfcore-build/core-hello/work
-      projectDir                : /workspaces/training/nfcore-build/core-hello
-      userName                  : root
-      profile                   : test,docker
-      configFiles               : /workspaces/training/nfcore-build/core-hello/nextflow.config
-
-    !! Only displaying parameters that differ from the pipeline defaults !!
-    ------------------------------------------------------
-    executor >  local (8)
-    [db/39978e] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [b5/bf6a8d] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [b7/c61842] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [46/5839d6] CORE_HELLO:HELLO:COWPY              | 1 of 1 ✔
-    -[core/hello] Pipeline completed successfully-
-    ```
-
-Have a look at your current working directory.
-Now the `core-hello-results` also contains the outputs of the `COWPY` module.
 
 ??? abstract "Directory contents"
 
-    ```console hl_lines="4-5"
-    core-hello-results/
-    ├── find
-    │   └── test.txt
+    ```console
+    core-hello-results
     ├── cowpy
-    │   └── cowpy-test.txt
-    └── pipeline_info
-        ├── execution_report_2025-12-27_06-16-55.html
-        ├── execution_report_2025-12-27_06-23-13.html
-        ├── execution_report_2025-12-27_06-29-02.html
-        ├── execution_report_2025-12-27_06-35-56.html
-        ├── execution_timeline_2025-12-27_06-16-55.html
-        ├── execution_timeline_2025-12-27_06-23-13.html
-        ├── execution_timeline_2025-12-27_06-29-02.html
-        ├── execution_timeline_2025-12-27_06-35-56.html
-        ├── execution_trace_2025-12-27_06-16-55.txt
-        ├── execution_trace_2025-12-27_06-23-13.txt
-        ├── execution_trace_2025-12-27_06-29-02.txt
-        ├── execution_trace_2025-12-27_06-35-56.txt
-        ├── hello_software_versions.yml
-        ├── params_2025-12-27_06-17-00.json
-        ├── params_2025-12-27_06-23-17.json
-        ├── params_2025-12-27_06-29-07.json
-        ├── params_2025-12-27_06-36-01.json
-        ├── pipeline_dag_2025-12-27_06-16-55.html
-        ├── pipeline_dag_2025-12-27_06-23-13.html
-        ├── pipeline_dag_2025-12-27_06-29-02.html
-        └── pipeline_dag_2025-12-27_06-35-56.html
+    │   └── cowpy-test-es.txt
+    ├── find
+    │   └── test-es.txt
+    ├── pipeline_info
+    │   ├── execution_report_2026-12-03_16-44-39.html
+    │   ├── execution_report_2026-12-03_16-45-18.html
+    │   ├── execution_report_2026-12-03_16-45-34.html
+    │   ├── execution_report_2026-12-03_16-45-54.html
+    │   ├── execution_report_2026-12-03_16-46-15.html
+    │   ├── execution_timeline_2026-12-03_16-44-39.html
+    │   ├── execution_timeline_2026-12-03_16-45-18.html
+    │   ├── execution_timeline_2026-12-03_16-45-34.html
+    │   ├── execution_timeline_2026-12-03_16-45-54.html
+    │   ├── execution_timeline_2026-12-03_16-46-15.html
+    │   ├── execution_trace_2026-12-03_16-44-39.txt
+    │   ├── execution_trace_2026-12-03_16-45-18.txt
+    │   ├── execution_trace_2026-12-03_16-45-34.txt
+    │   ├── execution_trace_2026-12-03_16-45-54.txt
+    │   ├── execution_trace_2026-12-03_16-46-15.txt
+    │   ├── hello_software_versions.yml
+    │   ├── params_2026-12-03_16-44-41.json
+    │   ├── params_2026-12-03_16-45-19.json
+    │   ├── params_2026-12-03_16-45-36.json
+    │   ├── params_2026-12-03_16-45-56.json
+    │   ├── params_2026-12-03_16-46-17.json
+    │   ├── pipeline_dag_2026-12-03_16-44-39.html
+    │   ├── pipeline_dag_2026-12-03_16-45-18.html
+    │   ├── pipeline_dag_2026-12-03_16-45-34.html
+    │   ├── pipeline_dag_2026-12-03_16-45-54.html
+    │   └── pipeline_dag_2026-12-03_16-46-15.html
+    ├── sayhello
+    │   ├── Celine.txt
+    │   ├── Mateo.txt
+    │   └── Raphael.txt
+    └── translategreeting
+        ├── es-Celine.txt
+        ├── es-Mateo.txt
+        └── es-Raphael.txt
+
+    5 directories, 34 files
     ```
 
-You can see that Nextflow created this hierarchy of directories based on the names of the workflow and of the module.
+If you started from a solution directory and ran its test command, you may also see a `collectgreetings` directory and more `pipeline_info` files from that run.
+
+Each process publishes to its own subdirectory, named after the process.
 
 !!! info
 
@@ -1056,17 +934,19 @@ You can see that Nextflow created this hierarchy of directories based on the nam
     It currently only contains version information from `FIND_CONCATENATE`, because `COWPY` doesn't report its version yet.
     Section 1.6 covers how to add that.
 
-The code responsible lives in the `conf/modules.config` file.
-This is the default `publishDir` configuration that is part of the nf-core template and applies to all processes:
+#### 1.5.2. Examine the default publishing configuration
 
-```groovy
+The code responsible lives in the `conf/modules.config` file.
+The nf-core template declares a default `publishDir` directive (with a predefined directory structure) that applies to all processes unless an overriding directive is provided:
+
+```groovy title="core-hello/conf/modules.config (excerpt)" linenums="13"
 process {
+
     publishDir = [
         path: { "${params.outdir}/${task.process.tokenize(':')[-1].tokenize('_')[0].toLowerCase()}" },
         mode: params.publish_dir_mode,
         saveAs: { filename -> filename.equals('versions.yml') ? null : filename }
     ]
-}
 ```
 
 This may look complicated, so let's look at each of the three components:
@@ -1081,11 +961,9 @@ This may look complicated, so let's look at each of the three components:
   This example excludes `versions.yml` files by returning `null` for them, preventing them from being published.
 
 This provides a consistent logic for organizing outputs.
+The default applies to every module, including local modules like `sayHello` and `translateGreeting` that we haven't converted to nf-core conventions.
 
-The output looks even better when all the modules in a pipeline adopt this convention, so feel free to go delete the `publishDir` directives from the other modules in your pipeline.
-This default will be applied even to modules that we didn't explicitly modify to follow nf-core guidelines.
-
-That being said, you may decide you want to organize your inputs differently, and the good news is that it's easy to do so.
+That being said, you may decide you want to organize your outputs differently, and the good news is that it's easy to do so.
 
 #### 1.5.3. Override the default
 
@@ -1093,8 +971,9 @@ To override the default `publishDir` directive, you can simply add your own dire
 
 For example, you could override the default for a single process using the `withName:` selector, as in this example where we add a custom `publishDir` directive for the `COWPY` process.
 
-```groovy title="core-hello/conf/modules.config" linenums="13" hl_lines="10-12"
+```groovy title="core-hello/conf/modules.config" linenums="13" hl_lines="12-14"
 process {
+
     publishDir = [
         path: { "${params.outdir}/${task.process.tokenize(':')[-1].tokenize('_')[0].toLowerCase()}" },
         mode: params.publish_dir_mode,
@@ -1103,6 +982,7 @@ process {
 
     withName: 'COWPY' {
         ext.args = { "-c ${params.character}" }
+        ext.prefix = { "cowpy-${meta.id}" }
         publishDir = [
             path: 'my_custom_results'
         ]
@@ -1136,20 +1016,21 @@ Open the `cowpy.nf` module file and add a version output line as shown below.
 
 === "After"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="10" hl_lines="3"
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="14" hl_lines="2-3"
         output:
-            tuple val(meta), path("${prefix}.txt"), emit: cowpy_output
-            tuple val("${task.process}"), val('cowpy'), val("1.1.5"), topic: versions, emit: versions_cowpy
+        tuple val(meta), path("${prefix}.txt")                                    , emit: cowpy_output
+        tuple val("${task.process}"), val('cowpy'), val("1.1.5"), topic: versions , emit: versions_cowpy
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="10"
+    ```groovy title="core-hello/modules/local/cowpy.nf" linenums="14"
         output:
-            tuple val(meta), path("${prefix}.txt"), emit: cowpy_output
+        tuple val(meta), path("${prefix}.txt"), emit: cowpy_output
     ```
 
 The new line publishes a `[process_name, tool_name, version]` tuple to the `"versions"` topic channel.
+We also aligned the two `emit:` declarations, which is the usual layout in nf-core modules.
 No changes to the script block are needed — the version is declared statically in the output block.
 
 #### 1.6.2. Run the pipeline and inspect the versions report
@@ -1161,22 +1042,23 @@ nextflow run . --outdir core-hello-results -profile test,docker
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [silly_fermat] revision: d6bbba9521
+    Launching `./main.nf` [cheesy_goldwasser] revision: d6bbba9521
 
     ...
 
     executor >  local (8)
-    [8d/f3a091] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [2e/b5c742] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [6a/d9e183] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [3c/f20b54] CORE_HELLO:HELLO:COWPY              | 1 of 1 ✔
+    [82/898dae] CORE_HELLO:HELLO:sayHello (Raphael)                 | 3 of 3 ✔
+    [87/553999] CORE_HELLO:HELLO:translateGreeting (es-Raphael.txt) | 3 of 3 ✔
+    [7f/496ea8] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)         | 1 of 1 ✔
+    [b9/22926c] CORE_HELLO:HELLO:COWPY (test-es)                    | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
 Open `core-hello-results/pipeline_info/hello_software_versions.yml` and you'll now see both modules:
 
+<!-- prettier-ignore -->
 ```yaml title="core-hello-results/pipeline_info/hello_software_versions.yml"
 COWPY:
   cowpy: 1.1.5
@@ -1185,8 +1067,8 @@ FIND_CONCATENATE:
   find: 4.6.0
   pigz: 2.8
 Workflow:
-  core/hello: v1.0.0dev
-  Nextflow: 26.04.4
+    core/hello: v1.0.0dev
+    Nextflow: 26.10.7
 ```
 
 The workflow-side collection — the `channel.topic("versions")` block you saw in the placeholder workflow in Part 1 — subscribes to the topic and writes this combined report automatically.
@@ -1203,7 +1085,7 @@ You now know how to adapt local modules to follow nf-core conventions:
 - Design your modules to accept and propagate metadata tuples;
 - Use `ext.args` to keep module interfaces minimal and portable;
 - Use `ext.prefix` for configurable, standardized output file naming;
-- Adopt the default centralized `publishDir` directive for a consistent results directory structure;
+- Rely on the default centralized `publishDir` configuration for a consistent results directory structure;
 - Understand how topic channels collect software versions from all modules automatically.
 
 For further reading on module conventions, see the [nf-core modules specifications](https://nf-co.re/docs/guidelines/components/modules).
@@ -1333,7 +1215,8 @@ Some of these work out of the box, while others are placeholders we'll need to f
 
 - **`tag "$meta.id"`**: Adds sample ID to process names in logs for easier tracking
 - **`label 'process_single'`**: Resource label for configuring CPU/memory requirements
-- **`when:` block**: Allows conditional execution via `task.ext.when` configuration
+- **`when:` block**: Allows conditional execution via `task.ext.when` configuration.
+  Nextflow 26.10 deprecates the `when:` section, so `nextflow lint` reports a deprecation warning for it; the module still runs normally.
 - **`topic: versions` output**: Version reporting via topic channel, as covered in section 1.6
 
 These features are already functional and make modules more maintainable.
@@ -1437,23 +1320,23 @@ Update the input and output blocks:
 === "After"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="10" hl_lines="1-2 5-6"
-    input:
-    tuple val(meta), path(input_file)
+        input:
+        tuple val(meta), path(input_file)
 
-    output:
-    tuple val(meta), path("${prefix}.txt")                                       , emit: cowpy_output
-    tuple val("${task.process}"), val('cowpy'), val("1.1.5"), topic: versions    , emit: versions_cowpy
+        output:
+        tuple val(meta), path("${prefix}.txt")                                       , emit: cowpy_output
+        tuple val("${task.process}"), val('cowpy'), val("1.1.5"), topic: versions    , emit: versions_cowpy
     ```
 
 === "Before"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="10" hl_lines="1 4-6"
-    input:tuple val(meta), path(input)
+        input:tuple val(meta), path(input)
 
-    output:
-    tuple val(meta), path("*"), emit: output
+        output:
+        tuple val(meta), path("*"), emit: output
 
-    tuple val("${task.process}"), val('cowpy'), eval("cowpy --version"), topic: versions, emit: versions_cowpy
+        tuple val("${task.process}"), val('cowpy'), eval("cowpy --version"), topic: versions, emit: versions_cowpy
     ```
 
 This specifies:
@@ -1476,26 +1359,26 @@ Based on the module we wrote manually earlier, we should make the following edit
 === "After"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="20" hl_lines="3 6"
-    script:
-    def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
+        script:
+        def args = task.ext.args ?: ''
+        prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
-    cat $input_file | cowpy $args > ${prefix}.txt
+        """
+        cat $input_file | cowpy $args > ${prefix}.txt
 
-    """
+        """
     ```
 
 === "Before"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="20" hl_lines="3"
-    script:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
+        script:
+        def args = task.ext.args ?: ''
+        def prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
+        """
 
-    """
+        """
     ```
 
 Key changes:
@@ -1516,27 +1399,27 @@ Don't worry too much if this seems mysterious; we include this for completeness 
 === "After"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="29" hl_lines="3 6"
-    stub:
-    def args = task.ext.args ?: ''
-    prefix = task.ext.prefix ?: "${meta.id}"
+        stub:
+        def args = task.ext.args ?: ''
+        prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
-    touch ${prefix}.txt
+        """
+        touch ${prefix}.txt
 
-    """
+        """
     ```
 
 === "Before"
 
     ```groovy title="modules/local/cowpy/main.nf" linenums="29" hl_lines="3 6"
-    stub:
-    def args = task.ext.args ?: ''
-    def prefix = task.ext.prefix ?: "${meta.id}"
+        stub:
+        def args = task.ext.args ?: ''
+        def prefix = task.ext.prefix ?: "${meta.id}"
 
-    """
-    echo $args
+        """
+        echo $args
 
-    """
+        """
     ```
 
 Key changes:
@@ -1564,7 +1447,7 @@ All we need to do to try out this new version of the `COWPY` module is to switch
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { FIND_CONCATENATE       } from '../modules/nf-core/find/concatenate/main'
     include { COWPY                  } from '../modules/local/cowpy/main.nf'
     ```
@@ -1580,7 +1463,7 @@ All we need to do to try out this new version of the `COWPY` module is to switch
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { FIND_CONCATENATE       } from '../modules/nf-core/find/concatenate/main'
     include { COWPY                  } from '../modules/local/cowpy.nf'
     ```
@@ -1594,12 +1477,12 @@ nextflow run . --outdir core-hello-results -profile test,docker
 ??? success "Command output"
 
     ```console hl_lines="33"
-      N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `./main.nf` [prickly_neumann] revision: d6bbba9521
+    Launching `./main.nf` [special_venter] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -1608,10 +1491,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2025-12-27_08-23-51
+      trace_report_suffix       : 2026-12-03_16-46-57
 
     Core Nextflow options
-      runName                   : prickly_neumann
+      runName                   : special_venter
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build/core-hello
       workDir                   : /workspaces/training/nfcore-build/core-hello/work
@@ -1623,10 +1506,10 @@ nextflow run . --outdir core-hello-results -profile test,docker
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [e9/008ede] CORE_HELLO:HELLO:sayHello (3)       | 3 of 3 ✔
-    [f0/d70cfe] CORE_HELLO:HELLO:convertToUpper (3) | 3 of 3 ✔
-    [be/0ecc58] CORE_HELLO:HELLO:FIND_CONCATENATE (test)     | 1 of 1 ✔
-    [11/8e082f] CORE_HELLO:HELLO:COWPY (test)       | 1 of 1 ✔
+    [24/2009d8] CORE_HELLO:HELLO:sayHello (Mateo)                 | 3 of 3 ✔
+    [03/5997bf] CORE_HELLO:HELLO:translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [ff/fe5c6d] CORE_HELLO:HELLO:FIND_CONCATENATE (test-es)       | 1 of 1 ✔
+    [b2/97de2a] CORE_HELLO:HELLO:COWPY (test-es)                  | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 

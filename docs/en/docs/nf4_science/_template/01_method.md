@@ -24,7 +24,7 @@ We provide the following data and related resources:
 
 The main tools involved are [{TOOL_A}]({TOOL_A_URL}) and [{TOOL_B}]({TOOL_B_URL}).
 
-These tools are not installed in the GitHub Codespaces environment, so we'll use them via containers (see [Hello Containers](../../hello_nextflow/05_hello_containers.md)).
+These tools are not installed in the GitHub Codespaces environment, so we'll use them via containers (see [Hello Containers](../../hello_nextflow/04_hello_containers.md)).
 
 !!! note
 
@@ -42,8 +42,8 @@ These are the commands we'll wrap into a Nextflow workflow in Part 2 of this cou
 1. {STEP_1_SUMMARY}
 2. {STEP_2_SUMMARY}
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nf4_science/{DOMAIN_DIR}/img/{DIAGRAM_1}.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nf4_science/{DOMAIN_DIR}/img/{DIAGRAM_1}.drawio.svg"
 </figure>
 
 We start by testing the commands on just one sample.
@@ -161,8 +161,8 @@ These are the commands we'll wrap into a Nextflow workflow in Part 3 of this cou
 1. {AGGREGATION_STEP_1_SUMMARY}
 2. {AGGREGATION_STEP_2_SUMMARY}
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nf4_science/{DOMAIN_DIR}/img/{DIAGRAM_2}.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nf4_science/{DOMAIN_DIR}/img/{DIAGRAM_2}.drawio.svg"
 </figure>
 
 ### 2.1. {AGGREGATION_STEP_TITLE}

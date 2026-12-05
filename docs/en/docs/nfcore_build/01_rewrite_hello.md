@@ -60,7 +60,7 @@ For now we are going to focus specifically on the pipeline code components (`mai
 
 ### 1.1. Modular structure of nf-core workflows
 
-The standard nf-core pipeline code organization follows a modular structure that is designed to maximize code reuse, as introduced in [Hello Modules](../hello_nextflow/04_hello_modules.md), Part 4 of the [Hello Nextflow](../hello_nextflow/index.md) course, although in true nf-core fashion, this is implemented with a bit of additional complexity.
+The standard nf-core pipeline code organization follows a modular structure that is designed to maximize code reuse, as introduced in [Hello Modules](../hello_nextflow/05_hello_modules.md), Part 5 of the [Hello Nextflow](../hello_nextflow/index.md) course, although in true nf-core fashion, this is implemented with a bit of additional complexity.
 Specifically, nf-core pipelines make abundant use of subworkflows, i.e. workflow scripts that are imported by a parent workflow.
 
 That may sound a bit abstract, so let's take a look how this is used in practice in the `nf-core/demo` pipeline.
@@ -69,8 +69,8 @@ If you look inside the `main.nf` file, you'll see it imports a workflow called `
 
 Here is what the relationships between the relevant code components look like:
 
-<figure class="excalidraw">
-    --8<-- "docs/en/docs/nfcore_build/img/nf-core_demo_code_organization.svg"
+<figure class="drawio">
+    --8<-- "docs/en/docs/nfcore_build/img/nf-core_demo_code_organization.drawio.svg"
 </figure>
 
 The unnamed workflow in `main.nf` is called an _entrypoint_ script. It acts as a wrapper for two kinds of nested workflows: the `DEMO` workflow containing the actual analysis logic, located in `workflows/demo.nf`, and a set of housekeeping workflows located under `subworkflows/`.
@@ -111,7 +111,7 @@ The `demo.nf` workflow calls on **modules** located under `modules/`, which we'l
 
 ### 1.4. The modules
 
-The modules are where the process code lives, as described in [Part 4 of the Hello Nextflow training course](../hello_nextflow/04_hello_modules.md).
+The modules are where the process code lives, as described in [Part 5 of the Hello Nextflow training course](../hello_nextflow/05_hello_modules.md).
 
 In the nf-core project, modules are organized using a multi-level nested structure that reflect both their origin and their contents.
 At the top level, modules are differentiated as either `nf-core` or `local` (not part of the nf-core project), and then further placed into a directory named after the tool(s) they wrap.
@@ -362,9 +362,9 @@ nextflow run ./core-hello -profile docker,test --outdir core-hello-results
 ??? success "Command output"
 
     ```console
-    N E X T F L O W   ~  version 26.04.4
+    N E X T F L O W   ~  version 26.10.7
 
-    Launching `./core-hello/main.nf` [cheesy_avogadro] revision: d6bbba9521
+    Launching `./core-hello/main.nf` [dreamy_stallman] revision: d6bbba9521
 
     WARN: Unrecognized config option 'validation.defaultIgnoreParams'
     WARN: Unrecognized config option 'validation.monochromeLogs'
@@ -377,10 +377,10 @@ nextflow run ./core-hello -profile docker,test --outdir core-hello-results
       config_profile_description: Minimal test dataset to check pipeline function
 
     Generic options
-      trace_report_suffix       : 2026-06-23_16-56-58
+      trace_report_suffix       : 2026-12-03_16-45-42
 
     Core Nextflow options
-      runName                   : cheesy_avogadro
+      runName                   : dreamy_stallman
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build
       workDir                   : /workspaces/training/nfcore-build/work
@@ -432,12 +432,12 @@ tree core-hello-results
     ```console
     core-hello-results
     └── pipeline_info
-        ├── execution_report_2026-06-23_16-56-58.html
-        ├── execution_timeline_2026-06-23_16-56-58.html
-        ├── execution_trace_2026-06-23_16-56-58.txt
+        ├── execution_report_2026-12-03_16-45-42.html
+        ├── execution_timeline_2026-12-03_16-45-42.html
+        ├── execution_trace_2026-12-03_16-45-42.txt
         ├── hello_software_versions.yml
-        ├── params_2026-06-23_16-57-00.json
-        └── pipeline_dag_2026-06-23_16-56-58.html
+        ├── params_2026-12-03_16-45-43.json
+        └── pipeline_dag_2026-12-03_16-45-42.html
 
     1 directory, 6 files
     ```
@@ -456,8 +456,8 @@ That is the direct equivalent to the `DEMO` workflow, though at the moment it's 
 
 And accordingly, this is what the overall structure of the pipeline scaffold looks like:
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_build/img/core-hello-initial.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nfcore_build/img/core-hello-initial.drawio.svg"
 </figure>
 
 This should remind you of the `nf-core/demo` pipeline structure!
@@ -573,13 +573,14 @@ In order to map clearly what parts of the original workflow should go where in t
 
 This is what we are trying to build right now:
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_build/img/composable-hello.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nfcore_build/img/composable-hello.drawio.svg"
 </figure>
 
 Effectively, we want to mimic the modular structure of the nf-core scaffold, but with less complexity to start with.
 
-We provide you with a clean, fully functional copy of the completed Hello Nextflow workflow in the directory `original-hello` along with its modules and the default CSV file it expects to use as input.
+We provide you with a clean, fully functional copy of the Hello Nextflow workflow, as it stands at the end of [Part 5: Hello Modules](../hello_nextflow/05_hello_modules.md), in the directory `original-hello`, along with its modules and configuration file.
+The test input file, `names.csv`, is in the `data` directory.
 
 ```bash
 tree original-hello/
@@ -589,77 +590,132 @@ tree original-hello/
 
     ```console
     original-hello/
-    ├── hello.nf
+    ├── main.nf
     ├── modules
     │   ├── collectGreetings.nf
-    │   ├── convertToUpper.nf
     │   ├── cowpy.nf
-    │   └── sayHello.nf
+    │   ├── sayHello.nf
+    │   └── translateGreeting.nf
     └── nextflow.config
 
     1 directory, 6 files
     ```
 
-Feel free to run it to satisfy yourself that it works:
+Feel free to run it to satisfy yourself that it works.
+The workflow has no default input, so run it with the `test` profile, which sets `input` to `data/names.csv`:
 
 ```bash
-nextflow run original-hello/hello.nf
+nextflow run original-hello/main.nf -profile test
 ```
 
 ??? success "Command output"
 
     ```console
-    N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `original-hello/hello.nf` [sharp_dijkstra] revision: 319b99ee58
+    Launching `original-hello/main.nf` [thirsty_torvalds] revision: 36a8bb9ecf
 
     executor >  local (8)
-    [23/4eb61e] sayHello (3)       | 3 of 3 ✔
-    [c8/81a076] convertToUpper (1) | 3 of 3 ✔
-    [90/ea197e] collectGreetings   | 1 of 1 ✔
-    [da/3df79a] cowpy              | 1 of 1 ✔
+    [51/318f15] sayHello (Celine)                | 3 of 3 ✔
+    [ca/118d6b] translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [df/d85eab] collectGreetings (test)          | 1 of 1 ✔
+    [42/8aa67f] cowpy (tux)                      | 1 of 1 ✔
+
+    Outputs:
+
+      /workspaces/training/nfcore-build/results
+
+      greetings:
+        - test/intermediates/Raphael.txt
+        - test/intermediates/Mateo.txt
+        - test/intermediates/Celine.txt
+
+      translated:
+        - test/intermediates/es-Celine.txt
+        - test/intermediates/es-Raphael.txt
+        - test/intermediates/es-Mateo.txt
+
+      collected: test/intermediates/test-es-greetings.txt
+
+      batch_report: test/test-es-report.txt
+
+      cowpy_art: test/cowpy-test-es-greetings.txt
     ```
 
 If that works for you, you're ready to start hacking.
 
 ### 3.1. Modify the original Hello workflow
 
-Let's open the `hello.nf` workflow file to inspect the code, which is shown in full below (not counting the processes, which are in modules):
+In an nf-core pipeline, the analysis workflow lives in its own file, separate from the `main.nf` entrypoint.
+To mirror that, rename `main.nf` to `hello.nf`; you'll create a new `main.nf` entrypoint in section 3.2.
+
+```bash
+mv original-hello/main.nf original-hello/hello.nf
+```
+
+Open the `hello.nf` workflow file to inspect the code, which is shown in full below (not counting the processes, which are in modules):
 
 ```groovy title="original-hello/hello.nf" linenums="1"
 #!/usr/bin/env nextflow
 
-/*
-* Pipeline parameters
-*/
-params.greeting = 'greetings.csv'
-params.batch = 'test-batch'
-params.character = 'turkey'
-
 // Include modules
 include { sayHello } from './modules/sayHello.nf'
-include { convertToUpper } from './modules/convertToUpper.nf'
+include { translateGreeting } from './modules/translateGreeting.nf'
 include { collectGreetings } from './modules/collectGreetings.nf'
 include { cowpy } from './modules/cowpy.nf'
 
+/*
+ * Pipeline parameters
+ */
+params {
+    input: Path
+    language: String
+    batch: String
+    character: String
+}
+
 workflow {
 
-  // create a channel for inputs from a CSV file
-  greeting_ch = channel.fromPath(params.greeting)
-                      .splitCsv()
-                      .map { line -> line[0] }
+    main:
+    // create a channel for inputs from a CSV file
+    name_ch = channel.fromPath(params.input)
+                        .splitCsv()
+                        .map { row -> row[0] }
+    // emit a greeting
+    greetings_ch = sayHello(name_ch)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
+    // collect all the greetings into one file
+    collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
+    // generate ASCII art of the greetings with cowpy
+    cowpy_ch = cowpy(collected_out.outfile, params.character)
 
-  // emit a greeting
-  sayHello(greeting_ch)
+    publish:
+    greetings = greetings_ch
+    translated = translated_ch
+    collected = collected_out.outfile
+    batch_report = collected_out.report
+    cowpy_art = cowpy_ch
+}
 
-  // convert the greeting to uppercase
-  convertToUpper(sayHello.out)
-
-  // collect all the greetings into one file
-  collectGreetings(convertToUpper.out.collect(), params.batch)
-
-  // generate ASCII art of the greetings with cowpy
-  cowpy(collectGreetings.out.outfile, params.character)
+output {
+    greetings {
+        path "${params.batch}/intermediates"
+    }
+    translated {
+        path "${params.batch}/intermediates"
+    }
+    collected {
+        path "${params.batch}/intermediates"
+    }
+    batch_report {
+        path "${params.batch}"
+        mode 'copy'
+    }
+    cowpy_art {
+        path "${params.batch}"
+        mode 'copy'
+    }
 }
 ```
 
@@ -668,8 +724,8 @@ To make it composable, we are going to make the following changes:
 
 1. Name the workflow
 2. Replace channel construction with `take:`
-3. Preface workflow operations with `main:`
-4. Add `emit:` statement
+3. Replace `publish:` with `emit:`
+4. Remove the `params` and `output` blocks
 
 Let's walk through the necessary changes one by one.
 
@@ -679,17 +735,30 @@ First, let's give the workflow a name so we can refer to it from a parent workfl
 
 === "After"
 
-    ```groovy title="original-hello/hello.nf" linenums="16"
+    ```groovy title="original-hello/hello.nf" linenums="19"
     workflow HELLO {
     ```
 
 === "Before"
 
-    ```groovy title="original-hello/hello.nf" linenums="16"
+    ```groovy title="original-hello/hello.nf" linenums="19"
     workflow {
     ```
 
 The same conventions apply to workflow names as to module names.
+
+!!! info
+
+    If you have the Nextflow language server extension installed, the syntax checker will now light up your code with red squiggles and report three errors:
+
+    ```console
+    Params block cannot be defined without an entry workflow
+    Named workflow cannot have a publish section
+    Output block cannot be defined without an entry workflow
+    ```
+
+    A named workflow is not an entry workflow, so it cannot declare pipeline parameters or publish outputs.
+    The next steps resolve all three errors.
 
 #### 3.1.2. Replace channel construction with `take`
 
@@ -697,159 +766,168 @@ Now, replace the channel construction with a simple `take` statement declaring e
 
 === "After"
 
-    ```groovy title="original-hello/hello.nf" linenums="18"
+    ```groovy title="original-hello/hello.nf" linenums="19" hl_lines="3-5"
+    workflow HELLO {
+
         take:
-        // channel of greetings
-        greeting_ch
+        // channel of names
+        name_ch
+
+        main:
+        // emit a greeting
+        greetings_ch = sayHello(name_ch)
     ```
 
 === "Before"
 
-    ```groovy title="original-hello/hello.nf" linenums="18"
+    ```groovy title="original-hello/hello.nf" linenums="19" hl_lines="4-7"
+    workflow HELLO {
+
+        main:
         // create a channel for inputs from a CSV file
-        greeting_ch = channel.fromPath(params.greeting)
+        name_ch = channel.fromPath(params.input)
                             .splitCsv()
-                            .map { line -> line[0] }
+                            .map { row -> row[0] }
+        // emit a greeting
+        greetings_ch = sayHello(name_ch)
     ```
 
 This leaves the details of how the inputs are provided up to the parent workflow.
 
-While we're at it, we can also comment out the line `params.greeting = 'greetings.csv'`
+The `main:` statement was already there in the original workflow.
+It says 'this is what this workflow _does_', and now also separates the operations from the input declarations above it.
+The input channel keeps the name `name_ch`, so the call to `sayHello()` does not change.
+
+#### 3.1.3. Replace `publish:` with `emit:`
+
+Next, replace the `publish:` statement with an `emit:` statement, keeping the five outputs it declares.
 
 === "After"
 
-    ```groovy title="original-hello/hello.nf" linenums="3" hl_lines="4"
-        /*
-        * Pipeline parameters
-        */
-        //params.greeting = 'greetings.csv'
-        params.batch = 'test-batch'
-        params.character = 'turkey'
+    ```groovy title="original-hello/hello.nf" linenums="35" hl_lines="1"
+        emit:
+        greetings = greetings_ch
+        translated = translated_ch
+        collected = collected_out.outfile
+        batch_report = collected_out.report
+        cowpy_art = cowpy_ch
+    }
     ```
 
 === "Before"
 
-    ```groovy title="original-hello/hello.nf" linenums="3" hl_lines="4"
-        /*
-        * Pipeline parameters
-        */
-        params.greeting = 'greetings.csv'
-        params.batch = 'test-batch'
-        params.character = 'turkey'
+    ```groovy title="original-hello/hello.nf" linenums="35" hl_lines="1"
+        publish:
+        greetings = greetings_ch
+        translated = translated_ch
+        collected = collected_out.outfile
+        batch_report = collected_out.report
+        cowpy_art = cowpy_ch
+    }
     ```
 
-!!! info
+The `publish:` section sends channels to the `output {}` block to be published, and only the entry workflow can do that.
+The `emit:` section exposes the same channels as outputs of the named workflow, so the workflow that calls it can access them, for example as `HELLO.out.cowpy_art`.
 
-    If you have the Nextflow language server extension installed, the syntax checker will light up your code with red squiggles.
-    That's because if you put in a `take:` statement, you have to also have a `main:`.
+In short: named workflows emit, the entry workflow publishes.
 
-    We'll add that in the next step.
+#### 3.1.4. Remove the `params` and `output` blocks
 
-#### 3.1.3. Preface workflow operations with `main` statement
-
-Next, add a `main` statement before the rest of the operations called in the body of the workflow.
+Finally, delete the `params` block from the top of the file:
 
 === "After"
 
-    ```groovy title="original-hello/hello.nf" linenums="22" hl_lines="1"
-        main:
+    ```groovy title="original-hello/hello.nf" linenums="1"
+    #!/usr/bin/env nextflow
 
-        // emit a greeting
-        sayHello(greeting_ch)
+    // Include modules
+    include { sayHello } from './modules/sayHello.nf'
+    include { translateGreeting } from './modules/translateGreeting.nf'
+    include { collectGreetings } from './modules/collectGreetings.nf'
+    include { cowpy } from './modules/cowpy.nf'
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
-
-        // collect all the greetings into one file
-        collectGreetings(convertToUpper.out.collect(), params.batch)
-
-        // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+    workflow HELLO {
     ```
 
 === "Before"
 
-    ```groovy title="original-hello/hello.nf" linenums="22"
-        // emit a greeting
-        sayHello(greeting_ch)
+    ```groovy title="original-hello/hello.nf" linenums="1" hl_lines="9-17"
+    #!/usr/bin/env nextflow
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+    // Include modules
+    include { sayHello } from './modules/sayHello.nf'
+    include { translateGreeting } from './modules/translateGreeting.nf'
+    include { collectGreetings } from './modules/collectGreetings.nf'
+    include { cowpy } from './modules/cowpy.nf'
 
-        // collect all the greetings into one file
-        collectGreetings(convertToUpper.out.collect(), params.batch)
+    /*
+     * Pipeline parameters
+     */
+    params {
+        input: Path
+        language: String
+        batch: String
+        character: String
+    }
 
-        // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+    workflow HELLO {
     ```
 
-This basically says 'this is what this workflow _does_'.
+Then delete the whole `output {}` block at the end of the file, so that the file ends with the closing brace of the `HELLO` workflow.
 
-#### 3.1.4. Add `emit` statement
+Like the `publish:` section, the typed `params` block and the `output` block can only be defined alongside an entry workflow.
+They move to the new entrypoint workflow in section 3.2.
 
-Finally, add an `emit` statement declaring what are the final outputs of the workflow.
-
-```groovy title="original-hello/hello.nf" linenums="36"
-    emit:
-    cowpy_hellos = cowpy.out
-```
-
-This is a net new addition to the code compared to the original workflow.
+The workflow body still refers to `params.language`, `params.batch` and `params.character`.
+That works: parameters declared in the entry workflow are accessible from any workflow that it calls.
 
 #### 3.1.5. Recap of the completed changes
 
 If you've done all the changes as described, your workflow should now look like this:
 
-```groovy title="original-hello/hello.nf" linenums="1" hl_lines="16 18-20 22 36-37"
+```groovy title="original-hello/hello.nf" linenums="1" hl_lines="9 11-13 25"
 #!/usr/bin/env nextflow
-
-/*
-* Pipeline parameters
-*/
-// params.greeting = 'greetings.csv'
-params.batch = 'test-batch'
-params.character = 'turkey'
 
 // Include modules
 include { sayHello } from './modules/sayHello.nf'
-include { convertToUpper } from './modules/convertToUpper.nf'
+include { translateGreeting } from './modules/translateGreeting.nf'
 include { collectGreetings } from './modules/collectGreetings.nf'
 include { cowpy } from './modules/cowpy.nf'
 
 workflow HELLO {
 
     take:
-    // channel of greetings
-    greeting_ch
+    // channel of names
+    name_ch
 
     main:
-
     // emit a greeting
-    sayHello(greeting_ch)
-
-    // convert the greeting to uppercase
-    convertToUpper(sayHello.out)
-
+    greetings_ch = sayHello(name_ch)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
     // collect all the greetings into one file
-    collectGreetings(convertToUpper.out.collect(), params.batch)
-
+    collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
     // generate ASCII art of the greetings with cowpy
-    cowpy(collectGreetings.out.outfile, params.character)
+    cowpy_ch = cowpy(collected_out.outfile, params.character)
 
     emit:
-    cowpy_hellos = cowpy.out
+    greetings = greetings_ch
+    translated = translated_ch
+    collected = collected_out.outfile
+    batch_report = collected_out.report
+    cowpy_art = cowpy_ch
 }
 ```
 
-This describes everything Nextflow needs EXCEPT what to feed into the input channel.
-That is going to be defined in the parent workflow, also called the **entrypoint** workflow.
+This describes everything Nextflow needs EXCEPT the parameters, what to feed into the input channel, and where to publish the outputs.
+Those are going to be defined in the parent workflow, also called the **entrypoint** workflow.
 
 ### 3.2. Make a dummy entrypoint workflow
 
 Before integrating our composable workflow into the complex nf-core scaffold, let's verify it works correctly.
 We can make a simple dummy entrypoint workflow to test the composable workflow in isolation.
 
-Create a blank file named `main.nf` in the same `original-hello` directory.
+Create a new blank file named `main.nf` in the same `original-hello` directory.
 
 ```bash
 touch original-hello/main.nf
@@ -863,27 +941,60 @@ Copy the following code into the `main.nf` file.
 // import the workflow code from the hello.nf file
 include { HELLO } from './hello.nf'
 
-// declare input parameter
-params.greeting = 'greetings.csv'
+/*
+ * Pipeline parameters
+ */
+params {
+    input: Path
+    language: String
+    batch: String
+    character: String
+}
 
 workflow {
-  // create a channel for inputs from a CSV file
-  greeting_ch = channel.fromPath(params.greeting)
-                      .splitCsv()
-                      .map { line -> line[0] }
 
-  // call the imported workflow on the channel of greetings
-  HELLO(greeting_ch)
+    main:
+    // create a channel for inputs from a CSV file
+    name_ch = channel.fromPath(params.input)
+                        .splitCsv()
+                        .map { row -> row[0] }
+    // call the imported workflow on the channel of names
+    HELLO(name_ch)
 
-  // view the outputs emitted by the workflow
-  HELLO.out.view { output -> "Output: $output" }
+    publish:
+    greetings = HELLO.out.greetings
+    translated = HELLO.out.translated
+    collected = HELLO.out.collected
+    batch_report = HELLO.out.batch_report
+    cowpy_art = HELLO.out.cowpy_art
+}
+
+output {
+    greetings {
+        path "${params.batch}/intermediates"
+    }
+    translated {
+        path "${params.batch}/intermediates"
+    }
+    collected {
+        path "${params.batch}/intermediates"
+    }
+    batch_report {
+        path "${params.batch}"
+        mode 'copy'
+    }
+    cowpy_art {
+        path "${params.batch}"
+        mode 'copy'
+    }
 }
 ```
 
-There are two important observations to make here:
+There are three important observations to make here:
 
 - The syntax for calling the imported workflow is essentially the same as the syntax for calling modules.
-- Everything that is related to pulling the inputs into the workflow (input parameter and channel construction) is now declared in this parent workflow.
+- Everything that is related to pulling the inputs into the workflow (the `params` block and the channel construction) is now declared in this parent workflow.
+- The `publish:` section takes the channels emitted by `HELLO` (`HELLO.out.<name>`), and the `output` block is the same as in the original workflow: the named workflow emits, the entry workflow publishes.
 
 !!! info
 
@@ -898,10 +1009,10 @@ There are two important observations to make here:
 ### 3.3. Test that the workflow runs
 
 We finally have all the pieces we need to verify that the composable workflow works.
-Let's run it!
+Let's run it with the test profile!
 
 ```bash
-nextflow run ./original-hello
+nextflow run ./original-hello -profile test
 ```
 
 Here you see the advantage of using the `main.nf` naming convention.
@@ -912,23 +1023,45 @@ If you made all the changes correctly, this should run to completion.
 ??? success "Command output"
 
     ```console
-    N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
-    Launching `original-hello/main.nf` [irreverent_cajal] revision: 619249b1d7
+    Launching `./original-hello/main.nf` [lonely_ardinghelli] revision: dd15dc0459
 
     executor >  local (8)
-    [50/b02a90] HELLO:sayHello (1)       | 3 of 3 ✔
-    [c0/3c336a] HELLO:convertToUpper (2) | 3 of 3 ✔
-    [5c/47bb4f] HELLO:collectGreetings   | 1 of 1 ✔
-    [07/bfc706] HELLO:cowpy              | 1 of 1 ✔
-    Output: /workspaces/training/nfcore-build/work/07/bfc7061fa521e86f4e1954191ab4c4/cowpy-COLLECTED-test-batch-output.txt
+    [d8/7e95e4] HELLO:sayHello (Mateo)                 | 3 of 3 ✔
+    [2b/68ee49] HELLO:translateGreeting (es-Mateo.txt) | 3 of 3 ✔
+    [ed/b3192b] HELLO:collectGreetings (test)          | 1 of 1 ✔
+    [f1/0f1bb9] HELLO:cowpy (tux)                      | 1 of 1 ✔
+
+    Outputs:
+
+      /workspaces/training/nfcore-build/results
+
+      greetings:
+        - test/intermediates/Mateo.txt
+        - test/intermediates/Celine.txt
+        - test/intermediates/Raphael.txt
+
+      translated:
+        - test/intermediates/es-Celine.txt
+        - test/intermediates/es-Raphael.txt
+        - test/intermediates/es-Mateo.txt
+
+      collected: test/intermediates/test-es-greetings.txt
+
+      batch_report: test/test-es-report.txt
+
+      cowpy_art: test/cowpy-test-es-greetings.txt
     ```
+
+The process names are now prefixed with `HELLO:`, showing that they run inside the `HELLO` workflow.
+The outputs are published to the same place as before, under `results/test/`.
 
 This means we've successfully upgraded our `HELLO` workflow to be composable.
 
 ### Takeaway
 
-You know how to make a workflow composable by giving it a name and adding `take`, `main` and `emit` statements, and how to call it from an entrypoint workflow.
+You know how to make a workflow composable by giving it a name, declaring its inputs with `take` and its outputs with `emit`, and how to call it from an entrypoint workflow that declares the parameters, builds the input channel and publishes the outputs.
 
 ### What's next?
 
@@ -941,8 +1074,8 @@ Learn how to graft a basic composable workflow onto the nf-core scaffold.
 Now that we've verified our composable workflow works correctly, let's return to the nf-core pipeline scaffold we created in section 2.
 We want to integrate the composable workflow we just developed into the nf-core template structure, so the end result should look something like this.
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_build/img/core-hello.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nfcore_build/img/core-hello.drawio.svg"
 </figure>
 
 So how do we make that happen? Let's have a look at the current content of the `HELLO` workflow in `core-hello/workflows/hello.nf` (the nf-core scaffold).
@@ -1053,9 +1186,9 @@ tree core-hello/modules
     core-hello/modules
     └── local
         ├── collectGreetings.nf
-        ├── convertToUpper.nf
         ├── cowpy.nf
-        └── sayHello.nf
+        ├── sayHello.nf
+        └── translateGreeting.nf
 
     1 directory, 4 files
     ```
@@ -1064,10 +1197,10 @@ Now let's set up the module import statements.
 
 These were the import statements in the `original-hello/hello.nf` workflow:
 
-```groovy title="original-hello/hello.nf" linenums="10"
+```groovy title="original-hello/hello.nf" linenums="3"
 // Include modules
 include { sayHello } from './modules/sayHello.nf'
-include { convertToUpper } from './modules/convertToUpper.nf'
+include { translateGreeting } from './modules/translateGreeting.nf'
 include { collectGreetings } from './modules/collectGreetings.nf'
 include { cowpy } from './modules/cowpy.nf'
 ```
@@ -1085,7 +1218,7 @@ Open the `core-hello/workflows/hello.nf` file and transpose those import stateme
     include { paramsSummaryMap       } from 'plugin/nf-schema'
     include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
     include { sayHello               } from '../modules/local/sayHello.nf'
-    include { convertToUpper         } from '../modules/local/convertToUpper.nf'
+    include { translateGreeting      } from '../modules/local/translateGreeting.nf'
     include { collectGreetings       } from '../modules/local/collectGreetings.nf'
     include { cowpy                  } from '../modules/local/cowpy.nf'
     ```
@@ -1110,7 +1243,7 @@ Two more interesting observations here:
 ### 4.2. Leave the `take` declaration as is
 
 The nf-core project has a lot of prebuilt functionality around the concept of the samplesheet, which is typically a CSV file containing columnar data.
-Since that is essentially what our `greetings.csv` file is, we'll keep the current `take` declaration as is, and simply update the name of the input channel in the next step.
+Since that is essentially what our `names.csv` file is, we'll keep the current `take` declaration as is, and simply update the name of the input channel in the next step.
 
 ```groovy title="core-hello/workflows/hello.nf" linenums="21"
     take:
@@ -1124,25 +1257,22 @@ The input handling will be done upstream of this workflow (not in this code file
 
 Now that our modules are available to the workflow, we can plug the workflow logic into the `main` block.
 
-As a reminder, this is the relevant code in the original workflow, which didn't change much when we made it composable (we just added the `main:` line):
+As a reminder, this is the relevant code in the composable workflow, which is the same as in the original workflow:
 
-```groovy title="original-hello/hello.nf" linenums="22"
+```groovy title="original-hello/hello.nf" linenums="15"
     main:
-
     // emit a greeting
-    sayHello(greeting_ch)
-
-    // convert the greeting to uppercase
-    convertToUpper(sayHello.out)
-
+    greetings_ch = sayHello(name_ch)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
     // collect all the greetings into one file
-    collectGreetings(convertToUpper.out.collect(), params.batch)
-
+    collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
     // generate ASCII art of the greetings with cowpy
-    cowpy(collectGreetings.out.outfile, params.character)
+    cowpy_ch = cowpy(collected_out.outfile, params.character)
 ```
 
 We need to copy the code that comes after `main:` into the new version of the workflow.
+We'll also add a blank line between steps, to match the layout of the template.
 
 There is already some code in there that has to do with capturing the versions of the tools that get run by the workflow. We're going to leave that alone for now (we'll deal with the tool versions later).
 We'll keep the `def ch_versions = channel.empty()` initialization at the top, then insert our workflow logic, keeping the version collation code at the end.
@@ -1162,16 +1292,16 @@ This ordering makes sense because in a real pipeline, the processes would emit v
         def ch_versions = channel.empty()
 
         // emit a greeting
-        sayHello(greeting_ch)
+        greetings_ch = sayHello(name_ch)
 
-        // convert the greeting to uppercase
-        convertToUpper(sayHello.out)
+        // translate the greeting
+        translated_ch = translateGreeting(greetings_ch, params.language)
 
         // collect all the greetings into one file
-        collectGreetings(convertToUpper.out.collect(), params.batch)
+        collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
 
         // generate ASCII art of the greetings with cowpy
-        cowpy(collectGreetings.out.outfile, params.character)
+        cowpy_ch = cowpy(collected_out.outfile, params.character)
 
         //
         // Collate and save software versions
@@ -1252,33 +1382,33 @@ This ordering makes sense because in a real pipeline, the processes would emit v
     }
     ```
 
-This looks great, but we still need to update the name of the channel we're passing to the `sayHello()` process from `greeting_ch` to `ch_samplesheet` as shown below, to match what is written under the `take:` keyword.
+This looks great, but we still need to update the name of the channel we're passing to the `sayHello()` process from `name_ch` to `ch_samplesheet` as shown below, to match what is written under the `take:` keyword (following the nf-core convention for samplesheets).
 
 === "After"
 
-    ```groovy title="core-hello/workflows/hello.nf" linenums="29"
-        // emit a greeting (updated to use the nf-core convention for samplesheets)
-        sayHello(ch_samplesheet)
+    ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="2"
+        // emit a greeting
+        greetings_ch = sayHello(ch_samplesheet)
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/workflows/hello.nf" linenums="29"
+    ```groovy title="core-hello/workflows/hello.nf" linenums="29" hl_lines="2"
         // emit a greeting
-        sayHello(greeting_ch)
+        greetings_ch = sayHello(name_ch)
     ```
 
 Now the workflow logic is correctly wired up.
 
 ### 4.4. Update the `emit` block
 
-Finally, we need to update the `emit` block to include the declaration of the workflow's final outputs.
+Finally, we need to update the `emit` block to include the declaration of the workflow's final output, the ASCII art produced by `cowpy`.
 
 === "After"
 
     ```groovy title="core-hello/workflows/hello.nf" linenums="69" hl_lines="2"
         emit:
-        cowpy_hellos   = cowpy.out
+        cowpy_hellos   = cowpy_ch
         versions       = ch_versions                 // channel: [ path(versions.yml) ]
     ```
 
@@ -1305,7 +1435,7 @@ Learn how to adapt how the inputs are handled in the nf-core pipeline scaffold.
 ## 5. Adapt the input handling
 
 Now that we've successfully integrated our workflow logic into the nf-core scaffold, we need to address one more critical piece: ensuring that our input data is processed correctly.
-The nf-core template comes with sophisticated input handling designed for complex genomics datasets, so we need to adapt it to work with our simpler `greetings.csv` file.
+The nf-core template comes with sophisticated input handling designed for complex genomics datasets, so we need to adapt it to work with our simpler `names.csv` file.
 
 ### 5.1. Identify where inputs are handled
 
@@ -1411,8 +1541,8 @@ What matters here is that there are two workflows defined:
 
 Here is a diagram of how they relate to each other:
 
-<figure class="excalidraw">
---8<-- "docs/en/docs/nfcore_build/img/hello-nested-workflows.svg"
+<figure class="drawio">
+--8<-- "docs/en/docs/nfcore_build/img/hello-nested-workflows.drawio.svg"
 </figure>
 
 Importantly, we cannot find any code constructing an input channel at this level, only references to a samplesheet provided via the `--input` parameter.
@@ -1455,7 +1585,8 @@ This is the channel factory that parses the samplesheet and passes it on in a fo
 
 !!! info
 
-    The syntax above is a little different from what we've used previously, but basically this:
+    The template assigns the channel with the `set` operator, which is a little different from what we've used previously.
+    This:
 
     ```groovy
     channel.<...>.set { ch_samplesheet }
@@ -1467,6 +1598,9 @@ This is the channel factory that parses the samplesheet and passes it on in a fo
     ch_samplesheet = channel.<...>
     ```
 
+    Typed workflows do not support the `set` operator, so prefer the standard assignment shown in the second form.
+    The replacement code in the next step uses it.
+
 This code involves some parsing and validation steps that are highly specific to the example samplesheet included with the nf-core pipeline template, which at time of writing is very domain-specific and not suitable for our simple pipeline project.
 
 ### 5.2. Replace the templated input channel code
@@ -1475,14 +1609,15 @@ The good news is that our pipeline's needs are much simpler, so we can replace a
 
 As a reminder, this is what the channel construction looked like (as seen in the solutions directory):
 
-```groovy title="solutions/composable-hello/main.nf" linenums="10" hl_lines="2"
+```groovy title="solutions/composable-hello/main.nf" linenums="19" hl_lines="2"
     // create a channel for inputs from a CSV file
-    greeting_ch = channel.fromPath(params.greeting)
-        .splitCsv()
-        .map { line -> line[0] }
+    name_ch = channel.fromPath(params.input)
+                        .splitCsv()
+                        .map { row -> row[0] }
 ```
 
-So we just need to plug that into the initialisation workflow, with minor changes: we update the channel name from `greeting_ch` to `ch_samplesheet`, and the parameter name from `params.greeting` to `params.input` (see highlighted line).
+So we just need to plug that into the initialisation workflow, with one minor change: we update the channel name from `name_ch` to `ch_samplesheet` (see highlighted line).
+The parameter is already called `params.input`, matching the nf-core convention.
 
 === "After"
 
@@ -1493,7 +1628,7 @@ So we just need to plug that into the initialisation workflow, with minor change
 
         ch_samplesheet = channel.fromPath(params.input)
             .splitCsv()
-            .map { line -> line[0] }
+            .map { row -> row[0] }
 
         emit:
         samplesheet = ch_samplesheet
@@ -1539,22 +1674,22 @@ For now, we're focused on keeping it as simple as possible to get to something w
 
 ### 5.3. Update the test profile
 
-Speaking of test data and parameters, let's update the test profile for this pipeline to use the `greetings.csv` mini-samplesheet instead of the example samplesheet provided in the template.
+Speaking of test data and parameters, let's update the test profile for this pipeline to use the `names.csv` mini-samplesheet instead of the example samplesheet provided in the template.
 
 Under `core-hello/conf`, we find two templated test profiles: `test.config` and `test_full.config`, which are meant to test a small data sample and a full-size one.
 Given the purpose of our pipeline, there's not really a point to setting up a full-size test profile, so feel free to ignore or delete `test_full.config`.
-We're going to focus on setting up `test.config` to run on our `greetings.csv` file with a few default parameters.
+We're going to focus on setting up `test.config` to run on our `names.csv` file with a few test parameters.
 
-#### 5.3.1. Copy over the `greetings.csv` file
+#### 5.3.1. Copy over the `names.csv` file
 
-First we need to copy the `greetings.csv` file to an appropriate place in our pipeline project.
-Typically small test files are stored in the `assets` directory, so let's copy the file over from our working directory.
+First we need to copy the `names.csv` file to an appropriate place in our pipeline project.
+Typically small test files are stored in the `assets` directory, so let's copy the file over from the `data` directory.
 
 ```bash
-cp greetings.csv core-hello/assets/.
+cp data/names.csv core-hello/assets/.
 ```
 
-Now the `greetings.csv` file is ready to be used as test input.
+Now the `names.csv` file is ready to be used as test input.
 
 #### 5.3.2. Update the `test.config` file
 
@@ -1568,7 +1703,7 @@ Now we can update the `test.config` file as follows:
         config_profile_description = 'Minimal test dataset to check pipeline function'
 
         // Input data
-        input  = "${projectDir}/assets/greetings.csv"
+        input  = "${projectDir}/assets/names.csv"
 
         // Other parameters
         batch     = 'test'
@@ -1622,24 +1757,62 @@ And while we're at it, let's tighten the default resource limits to ensure this 
     }
     ```
 
+#### 5.3.3. Add default values for the pipeline options
+
+The test profile sets `batch` and `character` for test runs, but the pipeline also needs default values for these options, as well as for `language`, which the test profile does not set.
+In the original workflow, those defaults were set in the `params` section of `original-hello/nextflow.config`.
+
+Open `core-hello/nextflow.config` and add them to the `params` block, under the `input` parameter:
+
+=== "After"
+
+    ```groovy title="core-hello/nextflow.config" linenums="10" hl_lines="7-10"
+    params {
+
+        // TODO nf-core: Specify your pipeline's command line flags
+        // Input options
+        input                      = null
+
+        // Pipeline options
+        language                   = 'es'
+        batch                      = 'batch'
+        character                  = 'turkey'
+
+        // Boilerplate options
+    ```
+
+=== "Before"
+
+    ```groovy title="core-hello/nextflow.config" linenums="10"
+    params {
+
+        // TODO nf-core: Specify your pipeline's command line flags
+        // Input options
+        input                      = null
+
+        // Boilerplate options
+    ```
+
+Without these defaults, any run that doesn't set `--language`, `--batch` and `--character` on the command line would pass undefined values to the processes.
+
 This completes the code modifications we need to do.
 
 ### 5.4. Disable parameter validation
 
 We replaced the templated samplesheet parsing with our own simple channel construction, but the template still ships a `nextflow_schema.json` and `assets/schema_input.json` describing a fastq-based samplesheet.
-Because we have not yet adapted those schemas to our `greetings.csv` format, we need to switch off parameter validation for now (we'll set it up properly later).
+Because we have not yet adapted those schemas to our `names.csv` format and our new pipeline options, we need to switch off parameter validation for now (we'll set it up properly later).
 
 Open `core-hello/nextflow.config` and set `validate_params` to `false`:
 
 === "After"
 
-    ```groovy title="core-hello/nextflow.config" linenums="37"
+    ```groovy title="core-hello/nextflow.config" linenums="42"
         validate_params            = false
     ```
 
 === "Before"
 
-    ```groovy title="core-hello/nextflow.config" linenums="37"
+    ```groovy title="core-hello/nextflow.config" linenums="42"
         validate_params            = true
     ```
 
@@ -1678,13 +1851,13 @@ If you've done all of the modifications correctly, it should run to completion.
 ??? success "Command output"
 
     ```console
-     N E X T F L O W   ~  version 26.04.4
+     N E X T F L O W   ~  version 26.10.7
 
     Downloading plugin nf-schema@2.7.2
-    Launching `core-hello/main.nf` [voluminous_caravaggio] revision: d6bbba9521
+    Launching `core-hello/main.nf` [mad_swanson] revision: d6bbba9521
 
     Input/output options
-      input                     : /workspaces/training/nfcore-build/core-hello/assets/greetings.csv
+      input                     : /workspaces/training/nfcore-build/core-hello/assets/names.csv
       outdir                    : core-hello-results
 
     Institutional config options
@@ -1693,10 +1866,10 @@ If you've done all of the modifications correctly, it should run to completion.
 
     Generic options
       validate_params           : false
-      trace_report_suffix       : 2026-06-23_16-58-45
+      trace_report_suffix       : 2026-12-03_16-46-41
 
     Core Nextflow options
-      runName                   : voluminous_caravaggio
+      runName                   : mad_swanson
       containerEngine           : docker
       launchDir                 : /workspaces/training/nfcore-build
       workDir                   : /workspaces/training/nfcore-build/work
@@ -1708,10 +1881,10 @@ If you've done all of the modifications correctly, it should run to completion.
     !! Only displaying parameters that differ from the pipeline defaults !!
     ------------------------------------------------------
     executor >  local (8)
-    [30/fc3bdb] CORE_HELLO:HELLO:sayHello (1)       | 3 of 3 ✔
-    [55/58b611] CORE_HELLO:HELLO:convertToUpper (1) | 3 of 3 ✔
-    [12/83c0bc] CORE_HELLO:HELLO:collectGreetings   | 1 of 1 ✔
-    [18/4894fd] CORE_HELLO:HELLO:cowpy              | 1 of 1 ✔
+    [0b/859575] CORE_HELLO:HELLO:sayHello (Mateo)                  | 3 of 3 ✔
+    [b2/adcf36] CORE_HELLO:HELLO:translateGreeting (es-Celine.txt) | 3 of 3 ✔
+    [16/7b573d] CORE_HELLO:HELLO:collectGreetings (test)           | 1 of 1 ✔
+    [26/56a90a] CORE_HELLO:HELLO:cowpy (tux)                       | 1 of 1 ✔
     -[core/hello] Pipeline completed successfully-
     ```
 
@@ -1720,9 +1893,9 @@ As you can see, this produced the typical nf-core summary at the start thanks to
 ### 5.6. Find the pipeline outputs
 
 The question now is: where are the outputs of the pipeline?
-And the answer is quite interesting: there are now two different places to look for the results.
 
-As you may recall from earlier, our first run of the newly created workflow produced a directory called `core-hello-results/` that contained various execution reports and metadata.
+In the original workflow, the `publish:` section and the `output` block published the outputs to the `results/` directory.
+We didn't bring those over into the nf-core scaffold, yet the pipeline still published its outputs, to the `core-hello-results/` directory that we specified with `--outdir`.
 
 ```bash
 tree core-hello-results
@@ -1732,64 +1905,52 @@ tree core-hello-results
 
     ```console
     core-hello-results
-    └── pipeline_info
-        ├── execution_report_2026-06-23_16-56-58.html
-        ├── execution_report_2026-06-23_16-58-45.html
-        ├── execution_timeline_2026-06-23_16-56-58.html
-        ├── execution_timeline_2026-06-23_16-58-45.html
-        ├── execution_trace_2026-06-23_16-56-58.txt
-        ├── execution_trace_2026-06-23_16-58-45.txt
-        ├── hello_software_versions.yml
-        ├── params_2026-06-23_16-57-00.json
-        ├── params_2026-06-23_16-58-47.json
-        ├── pipeline_dag_2026-06-23_16-56-58.html
-        └── pipeline_dag_2026-06-23_16-58-45.html
+    ├── collectgreetings
+    │   ├── test-es-greetings.txt
+    │   └── test-es-report.txt
+    ├── cowpy
+    │   └── cowpy-test-es-greetings.txt
+    ├── pipeline_info
+    │   ├── execution_report_2026-12-03_16-45-42.html
+    │   ├── execution_report_2026-12-03_16-46-41.html
+    │   ├── execution_timeline_2026-12-03_16-45-42.html
+    │   ├── execution_timeline_2026-12-03_16-46-41.html
+    │   ├── execution_trace_2026-12-03_16-45-42.txt
+    │   ├── execution_trace_2026-12-03_16-46-41.txt
+    │   ├── hello_software_versions.yml
+    │   ├── params_2026-12-03_16-45-43.json
+    │   ├── params_2026-12-03_16-46-45.json
+    │   ├── pipeline_dag_2026-12-03_16-45-42.html
+    │   └── pipeline_dag_2026-12-03_16-46-41.html
+    ├── sayhello
+    │   ├── Celine.txt
+    │   ├── Mateo.txt
+    │   └── Raphael.txt
+    └── translategreeting
+        ├── es-Celine.txt
+        ├── es-Mateo.txt
+        └── es-Raphael.txt
 
-    1 directory, 11 files
+    5 directories, 20 files
     ```
 
-You see we got another set of execution reports in addition to the ones we got from the first run, when the workflow was still just a placeholder.
+The `pipeline_info/` directory contains another set of execution reports in addition to the ones we got from the first run, when the workflow was still just a placeholder.
 This time you see all the tasks that were run as expected.
 
 ![execution timeline report for the Hello pipeline](./img/execution_timeline_hello.png)
 
 !!! info
 
-    Once again the tasks were not run in parallel because we are running on a minimalist machine in Github Codespaces.
-    To see these run in parallel, try increasing the CPU allocation of your codespace and the resource limits in the test configuration.
+    How many tasks run in parallel depends on the CPUs available to Nextflow.
+    On a minimalist machine like the default Github Codespaces VM, some tasks may have to wait for others to finish.
+    To see more tasks run in parallel, try increasing the CPU allocation of your codespace and the resource limits in the test configuration.
 
-That's great, but our actual pipeline results are not there!
+The pipeline results are organized in one subdirectory per process, named after the process in lowercase.
+That comes from the nf-core template: `conf/modules.config` sets a default `publishDir` directive that applies to every process in the pipeline.
 
-Here's what happened: we didn't change anything to the modules themselves, so the outputs handled by module-level `publishDir` directives are still going to a `results` directory as specified in the original pipeline.
-
-```bash
-tree results
-```
-
-??? abstract "Directory contents"
-
-    ```console
-    results
-    ├── Bonjour-output.txt
-    ├── COLLECTED-test-batch-output.txt
-    ├── COLLECTED-test-output.txt
-    ├── cowpy-COLLECTED-test-batch-output.txt
-    ├── cowpy-COLLECTED-test-output.txt
-    ├── Hello-output.txt
-    ├── Hola-output.txt
-    ├── UPPER-Bonjour-output.txt
-    ├── UPPER-Hello-output.txt
-    └── UPPER-Hola-output.txt
-
-    0 directories, 10 files
-    ```
-
-Ah, there they are, mixed in with the outputs of earlier runs of the original Hello pipeline.
-
-If we want them to be neatly organized like the outputs of the demo pipeline were, we'll need to change how we set up the outputs to be published.
-We'll show you how to do that later in this training course.
-
-<!-- TODO: Update this once we've updated Hello Nextflow to use workflow-level outputs -->
+nf-core pipelines still publish outputs with `publishDir` directives configured in `conf/modules.config`, rather than with the `publish:` section and `output` block that you used in Hello Nextflow.
+That is why those blocks don't carry over from the original workflow into the template.
+Part 3 of this course explains how this works and how to customise where each output is published.
 
 And there it is! It may seem like a lot of work to accomplish the same result as the original pipeline, but you do get all those lovely reports generated automatically, and you now have a solid foundation for taking advantage of additional features of nf-core, including input validation and some neat metadata handling capabilities that we'll cover in a later section.
 
