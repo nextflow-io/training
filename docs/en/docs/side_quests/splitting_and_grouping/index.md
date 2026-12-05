@@ -17,7 +17,8 @@ By the end of this side quest, you'll be able to separate and combine data strea
 - Combine related data using `join` and `groupTuple`
 - Create data combinations with `combine` for parallel processing
 - Optimize data structure using `subMap` and deduplication strategies
-- Build reusable functions with named closures to help you manipulate channel structures
+- Join on several fields at once with a composite key
+- Reuse a transformation with a named closure
 
 These skills will help you build workflows that can handle multiple input files and different types of data efficiently, while maintaining clean, maintainable code structure.
 
@@ -297,9 +298,9 @@ Let's create a filtered channel for the tumor samples as well:
         ch_tumor_samples = ch_samples
             .filter { meta, file -> meta.type == 'tumor' }
         ch_normal_samples
-            .view{'Normal sample: ' + it}
+            .view { sample -> 'Normal sample: ' + sample }
         ch_tumor_samples
-            .view{'Tumor sample: ' + it}
+            .view { sample -> 'Tumor sample: ' + sample }
     ```
 
 === "Before"
@@ -332,7 +333,7 @@ nextflow run main.nf
     Tumor sample: [[id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
     ```
 
-We've separated out the normal and tumor samples into two different channels, and used a closure supplied to `view()` to label them differently in the output: `#!groovy ch_tumor_samples.view{'Tumor sample: ' + it}`.
+We've separated out the normal and tumor samples into two different channels, and used a closure supplied to `view()` to label them differently in the output: `#!groovy ch_tumor_samples.view { sample -> 'Tumor sample: ' + sample }`.
 
 !!! note
 
@@ -387,7 +388,9 @@ nextflow run main.nf
     Normal sample: [[id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam]
     ```
 
-We can see that the `id` field is the first element in each meta map. For `join` to work, we should isolate the `id` field in each tuple. After that, we can simply use the `join` operator to combine the two channels.
+The first element of each tuple is the whole meta map, and `join` matches on that first element.
+The normal and tumor meta maps for the same patient differ in their `type` field, so they would never match.
+For `join` to work, we should put the `id` field on its own as the first element of each tuple. After that, we can simply use the `join` operator to combine the two channels.
 
 #### 2.1.2. Isolate the `id` field
 
@@ -403,9 +406,9 @@ To isolate the `id` field, we can use the [`map` operator](https://www.nextflow.
             .filter { meta, file -> meta.type == 'tumor' }
             .map { meta, file -> [meta.id, meta, file] }
         ch_normal_samples
-            .view{'Normal sample: ' + it}
+            .view { sample -> 'Normal sample: ' + sample }
         ch_tumor_samples
-            .view{'Tumor sample: ' + it}
+            .view { sample -> 'Tumor sample: ' + sample }
     ```
 
 === "Before"
@@ -416,9 +419,9 @@ To isolate the `id` field, we can use the [`map` operator](https://www.nextflow.
         ch_tumor_samples = ch_samples
             .filter { meta, file -> meta.type == 'tumor' }
         ch_normal_samples
-            .view{'Normal sample: ' + it}
+            .view { sample -> 'Normal sample: ' + sample }
         ch_tumor_samples
-            .view{'Tumor sample: ' + it}
+            .view { sample -> 'Tumor sample: ' + sample }
     ```
 
 ```bash
@@ -474,9 +477,9 @@ Once again, we will use `view` to print the joined outputs.
             .filter { meta, file -> meta.type == 'tumor' }
             .map { meta, file -> [meta.id, meta, file] }
         ch_normal_samples
-            .view{'Normal sample: ' + it}
+            .view { sample -> 'Normal sample: ' + sample }
         ch_tumor_samples
-            .view{'Tumor sample: ' + it}
+            .view { sample -> 'Tumor sample: ' + sample }
     ```
 
 ```bash
@@ -498,11 +501,11 @@ nextflow run main.nf
 
 It's a little hard to tell because it's so wide, but you should be able to see the samples have been joined by the `id` field. Each tuple now has the format:
 
-- `id`: The sample ID
-- `normal_meta_map`: The normal sample meta data including type, replicate and path to bam file
-- `normal_sample_file`: The normal sample file
-- `tumor_meta_map`: The tumor sample meta data including type, replicate and path to bam file
-- `tumor_sample`: The tumor sample including type, replicate and path to bam file
+- `id`: The patient ID, which `join` matched on
+- `normal_meta_map`: The normal sample's meta map, including its `type` and `repeat` fields
+- `normal_sample_file`: The normal sample's BAM file
+- `tumor_meta_map`: The tumor sample's meta map, including its `type` and `repeat` fields
+- `tumor_sample_file`: The tumor sample's BAM file
 
 !!! warning
 
@@ -517,7 +520,7 @@ Next, we'll consider the situation where you want to join on multiple fields.
 
 We have 2 replicates for patientA, but only 1 for patientB and patientC. In this case we were able to join them effectively by using the `id` field, but what would happen if they were out of sync? We could mix up the normal and tumor samples from different replicates!
 
-To avoid this, we can join on multiple fields. There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both the sample `id` and `replicate` number.
+To avoid this, we can join on multiple fields. There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both the sample `id` and `repeat` number.
 
 Let's start by creating a new joining key. We can do this in the same way as before by using the [`map` operator](https://www.nextflow.io/docs/latest/operator.html#map) to create a new tuple with the `id` and `repeat` fields as the first element.
 
@@ -628,7 +631,7 @@ To do so, first we define the closure as a new variable:
                 [[id:row.id, repeat:row.repeat, type:row.type], row.bam]
             }
 
-        getSampleIdAndReplicate = { meta, bam -> [ meta.subMap(['id', 'repeat']), meta, file(bam) ] }
+        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta, file ] }
 
         ch_normal_samples = ch_samples
             .filter { meta, file -> meta.type == 'normal' }
@@ -648,8 +651,6 @@ To do so, first we define the closure as a new variable:
 
 We've defined the map transformation as a named variable that we can reuse.
 
-Note that we also convert the file path to a Path object using `file()` so that any process receiving this channel can handle the file correctly (for more information see [Working with files](../working_with_files/index.md)).
-
 Let's implement the closure in our workflow:
 
 === "After"
@@ -657,11 +658,10 @@ Let's implement the closure in our workflow:
     ```groovy title="main.nf" linenums="10" hl_lines="3 6"
         ch_normal_samples = ch_samples
             .filter { meta, file -> meta.type == 'normal' }
-             .map ( getSampleIdAndReplicate )
+            .map(getSampleIdAndReplicate)
         ch_tumor_samples = ch_samples
             .filter { meta, file -> meta.type == 'tumor' }
-             .map ( getSampleIdAndReplicate )
-
+            .map(getSampleIdAndReplicate)
     ```
 
 === "Before"
@@ -677,7 +677,7 @@ Let's implement the closure in our workflow:
 
 !!! note
 
-    The `map` operator has switched from using `{ }` to using `( )` to pass the closure as an argument. This is because the `map` operator expects a closure as an argument and `{ }` is used to define an anonymous closure. When calling a named closure, use the `( )` syntax.
+    The `map` operator has switched from using `{ }` to using `( )`. With `{ }`, you write an anonymous closure directly after the operator. To pass a closure that is stored in a variable, put the variable name in `( )`.
 
 Run the workflow once more to check everything is still working:
 
@@ -690,41 +690,24 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [cranky_bernard] revision: cb35edb95b
+    Launching `main.nf` [cranky_bernard] revision: de9a8ebb32
 
-    [[id:patientA, repeat:1], [id:patientA, repeat:1, type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep1_normal.bam, [id:patientA, repeat:1, type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2], [id:patientA, repeat:2, type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep2_normal.bam, [id:patientA, repeat:2, type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1], [id:patientB, repeat:1, type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientB_rep1_normal.bam, [id:patientB, repeat:1, type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientC_rep1_tumor.bam]
+    [[id:patientA, repeat:1], [id:patientA, repeat:1, type:normal], patientA_rep1_normal.bam, [id:patientA, repeat:1, type:tumor], patientA_rep1_tumor.bam]
+    [[id:patientA, repeat:2], [id:patientA, repeat:2, type:normal], patientA_rep2_normal.bam, [id:patientA, repeat:2, type:tumor], patientA_rep2_tumor.bam]
+    [[id:patientB, repeat:1], [id:patientB, repeat:1, type:normal], patientB_rep1_normal.bam, [id:patientB, repeat:1, type:tumor], patientB_rep1_tumor.bam]
+    [[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
     ```
 
-    Because the closure now wraps each path with `file()`, the file entries appear as resolved absolute paths rather than the bare filenames from the samplesheet.
+    The output is the same as before.
 
 Using a named closure allows us to reuse the same transformation in multiple places, reducing the risk of errors and making the code more readable and maintainable.
 
 ### 2.5. Reduce duplication of data
 
-We have a lot of duplicated data in our workflow. Each item in the joined samples repeats the `id` and `repeat` fields. Since this information is already available in the grouping key, we can avoid this redundancy. As a reminder, our current data structure looks like this:
+We have a lot of duplicated data in our workflow. Each item in the joined samples repeats the `id` and `repeat` fields. Since this information is already available in the grouping key, we can avoid this redundancy. As a reminder, each item currently looks like this:
 
-```groovy
-[
-  [
-    "id": "patientC",
-    "repeat": "1",
-  ],
-  [
-    "id": "patientC",
-    "repeat": "1",
-    "type": "normal",
-  ],
-  "patientC_rep1_normal.bam",
-  [
-    "id": "patientC",
-    "repeat": "1",
-    "type": "tumor",
-  ],
-  "patientC_rep1_tumor.bam"
-]
+```console
+[[id:patientC, repeat:1], [id:patientC, repeat:1, type:normal], patientC_rep1_normal.bam, [id:patientC, repeat:1, type:tumor], patientC_rep1_tumor.bam]
 ```
 
 Since the `id` and `repeat` fields are available in the grouping key, let's remove them from the rest of each channel item to avoid duplication. We can do this by using the `subMap` method to create a new map with only the `type` field. This approach allows us to maintain all necessary information while eliminating redundancy in our data structure.
@@ -732,13 +715,13 @@ Since the `id` and `repeat` fields are available in the grouping key, let's remo
 === "After"
 
     ```groovy title="main.nf" linenums="8" hl_lines="1"
-        getSampleIdAndReplicate = { meta, bam -> [ meta.subMap(['id', 'repeat']), meta.subMap(['type']), file(bam) ] }
+        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta.subMap(['type']), file ] }
     ```
 
 === "Before"
 
     ```groovy title="main.nf" linenums="8" hl_lines="1"
-        getSampleIdAndReplicate = { meta, bam -> [ meta.subMap(['id', 'repeat']), meta, file(bam) ] }
+        getSampleIdAndReplicate = { meta, file -> [ meta.subMap(['id', 'repeat']), meta, file ] }
     ```
 
 Now the closure returns a tuple where the first element contains the `id` and `repeat` fields, and the second element contains only the `type` field. This eliminates redundancy by storing the `id` and `repeat` information once in the grouping key, while maintaining all necessary information.
@@ -754,12 +737,12 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [exotic_brazil] revision: 359b44869c
+    Launching `main.nf` [exotic_brazil] revision: cea213c4aa
 
-    [[id:patientA, repeat:1], [type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep1_normal.bam, [type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep1_tumor.bam]
-    [[id:patientA, repeat:2], [type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep2_normal.bam, [type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientA_rep2_tumor.bam]
-    [[id:patientB, repeat:1], [type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientB_rep1_normal.bam, [type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientB_rep1_tumor.bam]
-    [[id:patientC, repeat:1], [type:normal], /workspaces/training/side-quests/splitting_and_grouping/patientC_rep1_normal.bam, [type:tumor], /workspaces/training/side-quests/splitting_and_grouping/patientC_rep1_tumor.bam]
+    [[id:patientA, repeat:1], [type:normal], patientA_rep1_normal.bam, [type:tumor], patientA_rep1_tumor.bam]
+    [[id:patientA, repeat:2], [type:normal], patientA_rep2_normal.bam, [type:tumor], patientA_rep2_tumor.bam]
+    [[id:patientB, repeat:1], [type:normal], patientB_rep1_normal.bam, [type:tumor], patientB_rep1_tumor.bam]
+    [[id:patientC, repeat:1], [type:normal], patientC_rep1_normal.bam, [type:tumor], patientC_rep1_tumor.bam]
     ```
 
 We can see we only state the `id` and `repeat` fields once in the grouping key and we have the `type` field in the sample data. We haven't lost any information but we managed to make our channel contents more succinct.
@@ -1006,14 +989,10 @@ Let's start by grouping all of our samples that have the same `id` and `interval
 
 To do this, we should separate out our grouping variables so we can use them in isolation.
 
-The first step is similar to what we did in the previous section. We must isolate our grouping variable as the first element of the tuple. Remember, our first element is currently a map of `id`, `repeat` and `interval` fields:
+The first step is similar to what we did in section 2. We must isolate our grouping variable as the first element of the tuple. Remember, our first element is currently a map of `id`, `repeat` and `interval` fields:
 
-```groovy title="main.nf" linenums="1"
-{
-  "id": "patientA",
-  "repeat": "1",
-  "interval": "chr1"
-}
+```console
+[id:patientA, repeat:1, interval:chr1]
 ```
 
 We can reuse the `subMap` method from before to isolate our `id` and `interval` fields from the map. Like before, we will use `map` operator to apply the `subMap` method to the first element of the tuple for each sample.
@@ -1038,8 +1017,8 @@ We can reuse the `subMap` method from before to isolate our `id` and `interval` 
                     normal,
                     tumor
                 ]
-              }
-              .view()
+            }
+            .view()
     ```
 
 === "Before"
@@ -1088,7 +1067,7 @@ We can see that we have successfully isolated the `id` and `interval` fields, bu
 
 !!! note
 
-    We are discarding the `replicate` field here. This is because we don't need it for further downstream processing. After completing this tutorial, see if you can include it without affecting the later grouping!
+    We are discarding the `repeat` field here. This is because we don't need it for further downstream processing. After completing this tutorial, see if you can include it without affecting the later grouping!
 
 ### 4.2. Group the samples with `groupTuple`
 
@@ -1104,9 +1083,9 @@ Let's now group the samples by this new grouping element, using the [`groupTuple
                     normal,
                     tumor
                 ]
-              }
-              .groupTuple()
-              .view()
+            }
+            .groupTuple()
+            .view()
     ```
 
 === "Before"
@@ -1119,8 +1098,8 @@ Let's now group the samples by this new grouping element, using the [`groupTuple
                     normal,
                     tumor
                 ]
-              }
-              .view()
+            }
+            .view()
     ```
 
 That's all there is to it! We just added a single line of code. Let's see what happens when we run it:
@@ -1157,7 +1136,7 @@ In this section, you've learned:
 
 - **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
 - **Grouping related samples**: How to use `groupTuple` to aggregate samples by common attributes
-- **Handling grouped data structures**: How to work with the nested structure created by `groupTuple`
+- **Handling grouped data structures**: Understanding the nested structure created by `groupTuple`
 - **Technical replicate handling**: How to group samples that share the same experimental conditions
 
 ### What's next?
@@ -1193,7 +1172,7 @@ Use the interval to stand in for the per-interval result.
 
     === "After"
 
-        ```groovy title="main.nf" linenums="37" hl_lines="3-8"
+        ```groovy title="main.nf" linenums="38" hl_lines="3-8"
                 .groupTuple()
 
             ch_gathered = ch_grouped_samples
@@ -1207,7 +1186,7 @@ Use the interval to stand in for the per-interval result.
 
     === "Before"
 
-        ```groovy title="main.nf" linenums="37"
+        ```groovy title="main.nf" linenums="38"
                 .groupTuple()
                 .view()
         }
@@ -1265,7 +1244,7 @@ Mastering these channel operations will enable you to build flexible, scalable p
 2.  **Splitting data into separate channels:** We used `filter` to divide data into independent streams based on the `type` field
 
     ```groovy
-    channel.filter { meta, file -> meta.type == 'tumor' }
+    ch_samples.filter { meta, file -> meta.type == 'tumor' }
     ```
 
 3.  **Joining matched samples:** We used `join` to recombine related samples based on `id` and `repeat` fields
@@ -1300,10 +1279,10 @@ Mastering these channel operations will enable you to build flexible, scalable p
     ch_joined_samples.combine(ch_intervals)
     ```
 
-5.  **Aggregating by grouping keys:** We used `groupTuple` to group by the first element in each tuple, thereby collecting samples sharing `id` and `interval` fields and merging technical replicates.
+5.  **Aggregating by grouping keys:** We used `groupTuple` to group by the first element in each tuple, thereby collecting samples sharing `id` and `interval` fields and grouping technical replicates.
 
     ```groovy
-    channel.groupTuple()
+    ch_grouped_samples.groupTuple()
     ```
 
 6.  **Optimizing the data structure:** We used `subMap` to extract specific fields and created a named closure for making transformations reusable.
@@ -1318,7 +1297,7 @@ Mastering these channel operations will enable you to build flexible, scalable p
 
     ```groovy
     getSampleIdAndReplicate = { meta, file -> [meta.subMap(['id', 'repeat']), file] }
-    channel.map(getSampleIdAndReplicate)
+    ch_samples.map(getSampleIdAndReplicate)
     ```
 
 ### Additional resources

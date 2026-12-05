@@ -120,7 +120,8 @@ cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
 
 At the end of the side quest, each item of `ch_grouped_samples` holds, for one patient and interval, a list of normal files and a list of tumor files: one of each per technical replicate.
 That suits a step that works on all the replicates together.
-Other steps work on one replicate at a time, for example to check how consistent the replicates are.
+Other steps take one normal/tumor pair at a time, for example a tool that compares a tumor sample to its matched normal.
+Section 4 dropped the `repeat` field from the key, so the pairs this produces share a key; what keeps each normal file with its matching tumor file is their position in the lists.
 
 Change `splitting-challenge.nf` to add a channel `ch_pairs` that turns each grouped item back into one item per replicate, holding that replicate's normal and tumor files, with the same grouping key.
 
