@@ -1,6 +1,9 @@
 /*
- * Design tokens. `:root` is dark (Starlight's default) and `[data-theme='light']` overrides it.
- * Custom components use the --nf-* names; Starlight's own components get them through --sl-color-*.
+ * Training's colours. The values come from tokens.css (Seqera primitives and semantic tokens, --sq-*).
+ * This file adds the training site tokens (--tr-*) and maps the site's own names onto them:
+ * custom components use the --nf-* names; Starlight's own components get them through --sl-color-*.
+ * Aliases are declared on every [data-theme] element, not just :root, so a subtree that forces a mode
+ * (data-theme="dark" on the homepage band and footer) resolves them in that mode.
  */
 
 @font-face {
@@ -22,128 +25,151 @@
   font-display: swap;
 }
 
+/* Layer 3: training site tokens (Figma collection Sites/training). Roles no Seqera semantic token covers. */
+
+:root,
+[data-theme='dark'] {
+  --tr-note-surface: color-mix(in srgb, var(--sq-green-500) 14%, var(--sq-neutral-160));
+  --tr-note-border: var(--sq-green-500);
+  --tr-hero-bg: color-mix(in srgb, var(--sq-green-500) 8%, var(--sq-neutral-160));
+  /* TODO(design): no grid colour in Figma; Green/300 at 7%, as before. */
+  --tr-hero-grid: color-mix(in srgb, var(--sq-green-300) 7%, transparent);
+  --tr-footer-bg: var(--sq-neutral-170);
+  --tr-footer-text: var(--sq-white);
+  --tr-icon-tile-bg: color-mix(in srgb, var(--sq-green-600) 20%, transparent);
+  /* Same roles as nav/active-bg and nav/active-text in Sites/nextflow.io. */
+  --tr-tint-bg: color-mix(in srgb, var(--sq-green-600) 20%, transparent);
+  --tr-tint-text: var(--sq-green-300);
+  /* TODO(design): not in Figma. Science cards' tint, as nextflow.io's card/tint. */
+  --tr-card-tint: color-mix(in srgb, var(--sq-green-600) 6%, transparent);
+  /* TODO(design): not in Figma. The homepage's deep green band, the same in both themes. */
+  --tr-band-bg: var(--sq-green-1000);
+  /* Starlight's accent-high: the strongest accent text, on accent-low. No Seqera role. */
+  --tr-accent-strong: var(--sq-green-300);
+  /* Starlight's gray-3: tertiary text, quieter than Text/muted. No Seqera role. */
+  --tr-text-subtle: var(--sq-neutral-70);
+  /* Starlight's gray-4: mid-ramp grey for icons and rules. No Seqera role. */
+  --tr-ramp-mid: var(--sq-neutral-110);
+}
+
+[data-theme='light'] {
+  --tr-note-surface: var(--sq-green-100);
+  --tr-note-border: var(--sq-green-500);
+  --tr-hero-bg: var(--sq-green-100);
+  --tr-hero-grid: color-mix(in srgb, var(--sq-green-1000) 8%, transparent);
+  --tr-footer-bg: var(--sq-neutral-170);
+  --tr-footer-text: var(--sq-white);
+  --tr-icon-tile-bg: color-mix(in srgb, var(--sq-green-600) 20%, transparent);
+  --tr-tint-bg: var(--sq-green-100);
+  --tr-tint-text: var(--sq-green-1000);
+  --tr-card-tint: color-mix(in srgb, var(--sq-green-200) 20%, transparent);
+  --tr-band-bg: var(--sq-green-1000);
+  --tr-accent-strong: var(--sq-green-1000);
+  --tr-text-subtle: var(--sq-neutral-100);
+  --tr-ramp-mid: var(--sq-neutral-80);
+}
+
+/* The redesign's --nf-* names, now aliases. Components keep using them. */
+
+:root,
+[data-theme] {
+  --nf-ink: var(--sq-text-default);
+  --nf-muted: var(--sq-text-muted);
+  --nf-line: var(--sq-border-muted);
+  --nf-line-2: var(--sq-border-default);
+  /* Resting border of controls (secondary buttons). Seqera has no Border/strong; Border/hover is the nearest. */
+  --nf-line-3: var(--sq-border-hover);
+  --nf-card-border: var(--sq-border-default);
+
+  --nf-bg: var(--sq-surface-page);
+  --nf-surface: var(--sq-surface-raised);
+  --nf-soft: var(--sq-surface-subtle);
+  --nf-footer-bg: var(--tr-footer-bg);
+  --nf-tab-idle: color-mix(in srgb, var(--sq-surface-raised) 60%, transparent);
+
+  --nf-mint: var(--sq-action-bg);
+  --nf-mint-hover: var(--sq-action-bg-hover);
+  --nf-green: var(--sq-action-accent);
+  --nf-on-mint: var(--sq-text-on-action);
+  --nf-link: var(--sq-text-link);
+  --nf-deep: var(--sq-text-emphasized);
+  --nf-mint-soft: var(--sq-surface-brand);
+  --nf-icon-tile: var(--tr-icon-tile-bg);
+  --nf-sci-card: var(--tr-card-tint);
+  --nf-band-bg: var(--tr-band-bg);
+
+  --nf-on-bg: var(--tr-tint-bg);
+  --nf-on-ink: var(--tr-tint-text);
+
+  --nf-hero-bg: var(--tr-hero-bg);
+  --nf-hero-grid: var(--tr-hero-grid);
+  --nf-hero-eyebrow: var(--sq-text-emphasized);
+
+  --nf-warn-bg: var(--sq-warning-surface);
+  --nf-warn-border: var(--sq-warning-border);
+  --nf-warn-ink: var(--sq-warning-text);
+
+  /* Starlight. Its ramp runs from --sl-color-white (strongest text) to --sl-color-black (page), and flips
+     between themes; the Seqera roles don't, so each step is mapped by what Starlight uses it for. */
+  --sl-color-accent-low: var(--sq-surface-brand);
+  --sl-color-accent: var(--sq-text-link);
+  --sl-color-accent-high: var(--tr-accent-strong);
+  --sl-color-white: var(--sq-text-default);
+  --sl-color-gray-1: var(--sq-text-default);
+  --sl-color-gray-2: var(--sq-text-muted);
+  --sl-color-gray-3: var(--tr-text-subtle);
+  --sl-color-gray-4: var(--tr-ramp-mid);
+  --sl-color-gray-5: var(--sq-border-default);
+  --sl-color-gray-6: var(--sq-surface-subtle);
+  --sl-color-gray-7: var(--sq-surface-subtle);
+  --sl-color-black: var(--sq-surface-page);
+
+  --sl-color-text: var(--sq-text-default);
+  --sl-color-text-accent: var(--sq-text-link);
+  --sl-color-text-invert: var(--sq-text-inverse);
+  --sl-color-bg: var(--sq-surface-page);
+  /* TODO(design): Figma describes Surface/overlay for nav bars, but its values are unclear; the page colour, as before. */
+  --sl-color-bg-nav: var(--sq-surface-page);
+  --sl-color-bg-sidebar: var(--sq-surface-page);
+  --sl-color-bg-inline-code: var(--sq-surface-subtle);
+  --sl-color-bg-accent: var(--sq-action-bg);
+  --sl-color-hairline-light: var(--sq-border-muted);
+  --sl-color-hairline: var(--sq-border-muted);
+  --sl-color-hairline-shade: var(--sq-border-muted);
+
+  /* Starlight's status hues, used by its asides, badges and banner. Blue and purple have no Seqera ramp. */
+  --sl-color-orange-low: var(--sq-warning-surface);
+  --sl-color-orange: var(--sq-warning-default);
+  --sl-color-orange-high: var(--sq-warning-text);
+  --sl-color-green-low: var(--sq-success-surface);
+  --sl-color-green: var(--sq-success-default);
+  --sl-color-green-high: var(--sq-success-text);
+  --sl-color-red-low: var(--sq-error-surface);
+  --sl-color-red: var(--sq-error-default);
+  --sl-color-red-high: var(--sq-error-text);
+}
+
 :root {
-  --nf-ink: #ecedef;
-  --nf-muted: #a7adb7;
-  --nf-line: #31353d;
-  --nf-line-2: #3b4049;
-  --nf-line-3: #5b616c;
-  --nf-card-border: rgba(255, 255, 255, 0.12);
-
-  --nf-bg: #17191e;
-  --nf-surface: #1e2127;
-  --nf-soft: #1e2127;
-  --nf-footer-bg: #0e1013;
-  --nf-tab-idle: rgba(30, 33, 39, 0.6);
-
-  --nf-mint: #86e0ce;
-  --nf-mint-hover: #a2e8da;
-  --nf-green: #0dc09d;
-  --nf-on-mint: #160f26;
-  --nf-link: #31c9ac;
-  --nf-deep: #86e0ce;
-  --nf-mint-soft: #123029;
-  --nf-icon-tile: rgba(13, 192, 157, 0.16);
-  --nf-sci-card: rgba(13, 192, 157, 0.06);
-  --nf-band-bg: #065647;
-
-  --nf-on-bg: rgba(13, 192, 157, 0.14);
-  --nf-on-ink: #86e0ce;
-
-  --nf-hero-bg: #0f2420;
-  --nf-hero-grid: rgba(134, 224, 206, 0.07);
-  --nf-hero-eyebrow: #86e0ce;
-
-  --nf-warn-bg: rgba(249, 115, 22, 0.12);
-  --nf-warn-border: rgba(249, 115, 22, 0.45);
-  --nf-warn-ink: #fdba74;
-
   --nf-shadow-card: 0 20px 40px rgba(0, 0, 0, 0.35);
   --nf-shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
   --nf-shadow-tile: 0 12px 28px rgba(0, 0, 0, 0.4);
-
   --nf-font-display: Degular, Inter, system-ui, sans-serif;
   --nf-font-body: Inter, system-ui, sans-serif;
   --nf-font-mono: 'Roboto Mono', Menlo, monospace;
-
   --nf-radius-sm: 4px;
   --nf-radius-md: 6px;
   --nf-radius-lg: 8px;
   --nf-radius-pill: 999px;
-
-  /* Starlight */
   --sl-font: Inter;
   --sl-font-mono: 'Roboto Mono';
-  --sl-color-accent-low: #123029;
-  --sl-color-accent: #31c9ac;
-  --sl-color-accent-high: #86e0ce;
-  --sl-color-white: #ecedef;
-  --sl-color-gray-1: #ecedef;
-  --sl-color-gray-2: #c9ccd2;
-  --sl-color-gray-3: #a7adb7;
-  --sl-color-gray-4: #5b616c;
-  --sl-color-gray-5: #3b4049;
-  --sl-color-gray-6: #1e2127;
-  --sl-color-black: #17191e;
-  --sl-color-text: var(--nf-ink);
-  --sl-color-text-accent: var(--nf-link);
-  --sl-color-bg-nav: var(--nf-bg);
-  --sl-color-bg-sidebar: var(--nf-bg);
-  --sl-color-bg-inline-code: var(--nf-soft);
-  --sl-color-hairline-light: var(--nf-line);
-  --sl-color-hairline: var(--nf-line);
-  --sl-color-hairline-shade: var(--nf-line-2);
   --sl-nav-height: 4rem;
   --sl-sidebar-width: 18rem;
 }
 
-:root[data-theme='light'] {
-  --nf-ink: #160f26;
-  --nf-muted: #5c5767;
-  --nf-line: #dddede;
-  --nf-line-2: #cfd0d1;
-  --nf-line-3: #babcbd;
-  --nf-card-border: rgba(69, 63, 81, 0.2);
-
-  --nf-bg: #ffffff;
-  --nf-surface: #ffffff;
-  --nf-soft: #f7f7f7;
-  --nf-footer-bg: #17191e;
-  --nf-tab-idle: rgba(255, 255, 255, 0.6);
-
-  --nf-link: #087f68;
-  --nf-deep: #065647;
-  --nf-mint-soft: #e2f7f3;
-  --nf-icon-tile: rgba(13, 192, 157, 0.2);
-  --nf-sci-card: rgba(182, 236, 226, 0.2);
-
-  --nf-on-bg: #e2f7f3;
-  --nf-on-ink: #065647;
-
-  --nf-hero-bg: #e2f7f3;
-  --nf-hero-grid: rgba(6, 86, 71, 0.08);
-  --nf-hero-eyebrow: #065647;
-
-  --nf-warn-bg: #fff4e6;
-  --nf-warn-border: #f7b57a;
-  --nf-warn-ink: #8a3a0b;
-
+[data-theme='light'] {
   --nf-shadow-card: 0 20px 40px rgba(22, 15, 38, 0.06);
   --nf-shadow-pop: 0 16px 40px rgba(22, 15, 38, 0.16);
   --nf-shadow-tile: 0 12px 28px rgba(6, 86, 71, 0.12);
-
-  --sl-color-accent-low: #e2f7f3;
-  --sl-color-accent: #087f68;
-  --sl-color-accent-high: #065647;
-  --sl-color-white: #160f26;
-  --sl-color-gray-1: #160f26;
-  --sl-color-gray-2: #3a3446;
-  --sl-color-gray-3: #5c5767;
-  --sl-color-gray-4: #8a8693;
-  --sl-color-gray-5: #dddede;
-  --sl-color-gray-6: #f7f7f7;
-  --sl-color-gray-7: #fbfbfb;
-  --sl-color-black: #ffffff;
 }
 
 /* Shared building blocks for custom components */
@@ -427,7 +453,7 @@
   outline: none;
 }
 .nf-menu-item:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--nf-green);
+  box-shadow: inset 0 0 0 2px var(--sq-border-focus);
 }
 .nf-menu-item[aria-current] {
   color: var(--nf-link);
