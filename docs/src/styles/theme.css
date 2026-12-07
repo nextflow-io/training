@@ -37,7 +37,9 @@
   --tr-footer-bg: var(--sq-neutral-170);
   --tr-footer-text: var(--sq-white);
   --tr-icon-tile-bg: color-mix(in srgb, var(--sq-green-600) 20%, transparent);
-  /* Same roles as nav/active-bg and nav/active-text in Sites/nextflow.io. */
+  /* Brand tint for highlights: active rows, takeaways, badges. Same values as nav/active-bg and
+     nav/active-text in Sites/nextflow.io. TODO(design): Surface/brand (Green/1000) is too heavy for these
+     in dark; a shared decision token (e.g. Surface/brand-subtle) would replace both sites' copies. */
   --tr-tint-bg: color-mix(in srgb, var(--sq-green-600) 20%, transparent);
   --tr-tint-text: var(--sq-green-300);
   /* TODO(design): not in Figma. Science cards' tint, as nextflow.io's card/tint. */
@@ -93,7 +95,7 @@
   --nf-on-mint: var(--sq-text-on-action);
   --nf-link: var(--sq-text-link);
   --nf-deep: var(--sq-text-emphasized);
-  --nf-mint-soft: var(--sq-surface-brand);
+  --nf-mint-soft: var(--tr-tint-bg);
   --nf-icon-tile: var(--tr-icon-tile-bg);
   --nf-sci-card: var(--tr-card-tint);
 
@@ -110,7 +112,7 @@
 
   /* Starlight. Its ramp runs from --sl-color-white (strongest text) to --sl-color-black (page), and flips
      between themes; the Seqera roles don't, so each step is mapped by what Starlight uses it for. */
-  --sl-color-accent-low: var(--sq-surface-brand);
+  --sl-color-accent-low: var(--tr-tint-bg);
   --sl-color-accent: var(--sq-text-link);
   --sl-color-accent-high: var(--tr-accent-strong);
   --sl-color-white: var(--sq-text-default);
