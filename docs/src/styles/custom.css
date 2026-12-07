@@ -110,6 +110,7 @@ h1 {
 /* abstract ("File contents") and the other neutral kinds → Kind=File contents. */
 /* Kinds with no Seqera role keep a hue (--h), mixed into the page and text tokens. */
 :where(.nf-admonition, .starlight-aside) {
+  --a-link: var(--sq-text-link);
   --h: #448aff;
   --a-bg: color-mix(in srgb, var(--h) 9%, var(--sq-surface-page));
   --a-border: color-mix(in srgb, var(--h) 35%, var(--sq-surface-page));
@@ -154,6 +155,13 @@ h1 {
   --a-border: var(--sq-warning-border);
   --a-title: var(--sq-warning-text);
 }
+/* TODO(design): Text/link is 3.7:1 on the dark Warning/surface (Yellow/1000). Until that surface is lighter, */
+/* links in dark caution boxes take Warning/text (6.3:1). */
+:where(
+  :root:not([data-theme='light']) :is(.nf-admonition--warning, .nf-admonition--caution, .starlight-aside--caution)
+) {
+  --a-link: var(--sq-warning-text);
+}
 :where(.nf-admonition--danger, .nf-admonition--failure, .nf-admonition--bug, .starlight-aside--danger) {
   --a-bg: var(--sq-error-surface);
   --a-border: var(--sq-error-border);
@@ -171,9 +179,12 @@ h1 {
   --a-title: var(--sq-text-default);
 }
 
+.sl-markdown-content :is(.nf-admonition, .starlight-aside) a:not(:where(.not-content *, .expressive-code *)) {
+  color: var(--a-link);
+}
 .sl-markdown-content :is(.nf-admonition, .starlight-aside) {
   /* Links in Starlight's asides use this; its default is the aside's hue (purple in tips). */
-  --sl-color-asides-text-accent: var(--sq-text-link);
+  --sl-color-asides-text-accent: var(--a-link);
   padding: 14px 18px;
   border: 1px solid var(--a-border);
   border-radius: var(--nf-radius-md);
