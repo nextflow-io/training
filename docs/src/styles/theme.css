@@ -42,8 +42,8 @@
   --tr-tint-text: var(--sq-green-300);
   /* TODO(design): not in Figma. Science cards' tint, as nextflow.io's card/tint. */
   --tr-card-tint: color-mix(in srgb, var(--sq-green-600) 6%, transparent);
-  /* TODO(design): not in Figma. The homepage's deep green band, the same in both themes. */
-  --tr-band-bg: var(--sq-green-1000);
+  /* TODO(design): not in Figma. Border of tinted chips (course badges). */
+  --tr-tint-border: var(--sq-green-1000);
   /* Starlight's accent-high: the strongest accent text, on accent-low. No Seqera role. */
   --tr-accent-strong: var(--sq-green-300);
   /* Starlight's gray-3: tertiary text, quieter than Text/muted. No Seqera role. */
@@ -63,7 +63,7 @@
   --tr-tint-bg: var(--sq-green-100);
   --tr-tint-text: var(--sq-green-1000);
   --tr-card-tint: color-mix(in srgb, var(--sq-green-200) 20%, transparent);
-  --tr-band-bg: var(--sq-green-1000);
+  --tr-tint-border: var(--sq-green-200);
   --tr-accent-strong: var(--sq-green-1000);
   --tr-text-subtle: var(--sq-neutral-100);
   --tr-ramp-mid: var(--sq-neutral-80);
@@ -96,7 +96,6 @@
   --nf-mint-soft: var(--sq-surface-brand);
   --nf-icon-tile: var(--tr-icon-tile-bg);
   --nf-sci-card: var(--tr-card-tint);
-  --nf-band-bg: var(--tr-band-bg);
 
   --nf-on-bg: var(--tr-tint-bg);
   --nf-on-ink: var(--tr-tint-text);

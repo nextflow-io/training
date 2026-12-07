@@ -224,7 +224,8 @@ const allCoursesHref = `${prefix}courses/`;
     </div>
   </section>
 
-  <section class="band">
+  <!-- Always dark, in both themes: the tokens resolve in dark mode inside. -->
+  <section class="band" data-theme="dark">
     <div class="band-inner">
       <div>
         <p class="nf-eyebrow">{t('nf.home.events.eyebrow')}</p>
@@ -289,7 +290,7 @@ const allCoursesHref = `${prefix}courses/`;
     ))}
   </section>
 
-  <footer class="site-foot">
+  <footer class="site-foot" data-theme="dark">
     <div class="foot-inner">
       <div class="foot-brand">
         <img src={nextflowLogo.src} alt="Nextflow" height="22" width="135" />
@@ -982,7 +983,7 @@ const allCoursesHref = `${prefix}courses/`;
     font-weight: 700;
   }
   .order :global(.order-arrow) {
-    color: #0a967b;
+    color: var(--sq-action-accent);
   }
   .order :global(.order-empty) {
     color: var(--nf-muted);
@@ -1211,8 +1212,8 @@ const allCoursesHref = `${prefix}courses/`;
 
   .band {
     padding: 96px 32px;
-    background: var(--nf-band-bg);
-    color: #fff;
+    background: var(--sq-surface-brand);
+    color: var(--sq-text-default);
   }
   .band-inner {
     display: grid;
@@ -1224,11 +1225,12 @@ const allCoursesHref = `${prefix}courses/`;
   }
   .band .nf-eyebrow {
     margin-bottom: 16px;
-    color: #86e0ce;
+    /* Text/emphasized (Green/500) is 4.2:1 on Surface/brand in dark: too low for this size. */
+    color: var(--tr-tint-text);
   }
   .band h2 {
     margin-bottom: 20px;
-    color: #fff;
+    color: var(--sq-text-default);
     font-family: var(--nf-font-display);
     font-size: 68px;
     font-weight: 600;
@@ -1237,7 +1239,8 @@ const allCoursesHref = `${prefix}courses/`;
   .band-lede {
     max-width: 520px;
     margin-bottom: 32px !important;
-    color: #e2f7f3;
+    /* TODO(design): was Green/100. Text/muted (neutral/50) reads grey on green, so Text/default. */
+    color: var(--sq-text-default);
     font-size: 19px;
     line-height: 1.55;
   }
@@ -1247,16 +1250,16 @@ const allCoursesHref = `${prefix}courses/`;
     gap: 10px;
     min-height: 48px;
     padding: 10px 20px;
-    border: 1px solid #0dc09d;
+    border: 1px solid var(--sq-action-border);
     border-radius: var(--nf-radius-sm);
-    background: #86e0ce;
-    color: #160f26;
+    background: var(--sq-action-bg);
+    color: var(--sq-text-on-action);
     font-weight: 500;
     text-decoration: none;
   }
   .home .band-cta:hover {
-    background: #a2e8da;
-    color: #160f26;
+    background: var(--sq-action-bg-hover);
+    color: var(--sq-text-on-action);
   }
   .band-cards {
     display: flex;
@@ -1268,14 +1271,15 @@ const allCoursesHref = `${prefix}courses/`;
     align-items: flex-start;
     gap: 18px;
     padding: 24px;
-    border: 1px solid rgba(182, 236, 226, 0.3);
-    background: rgba(255, 255, 255, 0.06);
-    color: #fff;
+    /* TODO(design): no token for a translucent card on Surface/brand. Primitives, as before. */
+    border: 1px solid color-mix(in srgb, var(--sq-green-200) 30%, transparent);
+    background: color-mix(in srgb, var(--sq-white) 6%, transparent);
+    color: var(--sq-text-default);
     text-decoration: none;
   }
   .home .band-card:hover {
-    border-color: #86e0ce;
-    color: #fff;
+    border-color: var(--sq-action-border);
+    color: var(--sq-text-default);
   }
   .band-icon {
     display: flex;
@@ -1285,15 +1289,16 @@ const allCoursesHref = `${prefix}courses/`;
     width: 52px;
     height: 52px;
     border-radius: var(--nf-radius-lg);
-    background: #86e0ce;
-    color: #065647;
+    /* TODO(design): an inverted brand tile; no token. Primitives, as before. */
+    background: var(--sq-green-300);
+    color: var(--sq-green-1000);
   }
   .band-card > span:last-child {
     flex: 1;
   }
   .band-label {
     display: block;
-    color: #b6ece2;
+    color: var(--tr-tint-text);
     font-family: var(--nf-font-mono);
     font-size: 12px;
     font-weight: 700;
@@ -1309,7 +1314,7 @@ const allCoursesHref = `${prefix}courses/`;
   .band-desc {
     display: block;
     margin-top: 4px;
-    color: #e2f7f3;
+    color: var(--sq-text-default);
   }
 
   .help {
@@ -1344,8 +1349,8 @@ const allCoursesHref = `${prefix}courses/`;
 
   .site-foot {
     padding: 40px 32px 32px;
-    background: var(--nf-footer-bg);
-    color: #fff;
+    background: var(--tr-footer-bg);
+    color: var(--tr-footer-text);
   }
   .foot-inner {
     display: flex;
@@ -1370,7 +1375,7 @@ const allCoursesHref = `${prefix}courses/`;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: #a7adb7;
+    color: var(--sq-text-muted);
     font-size: 13px;
   }
   .foot-brand span img {
@@ -1389,18 +1394,18 @@ const allCoursesHref = `${prefix}courses/`;
     font-size: 14px;
   }
   .home .site-foot nav a {
-    color: #fff;
+    color: var(--tr-footer-text);
     text-decoration: none;
   }
   .home .site-foot nav a:hover {
-    color: #86e0ce;
+    color: var(--sq-text-link);
   }
   .foot-legal {
     max-width: 1180px;
     margin: 24px auto 0 !important;
     padding-top: 20px;
-    border-top: 1px solid #31353d;
-    color: #a7adb7;
+    border-top: 1px solid var(--sq-border-muted);
+    color: var(--sq-text-muted);
     font-size: 13px;
   }
 
