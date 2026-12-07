@@ -113,7 +113,8 @@ h1 {
   --h: #448aff;
   --a-bg: color-mix(in srgb, var(--h) 9%, var(--sq-surface-page));
   --a-border: color-mix(in srgb, var(--h) 35%, var(--sq-surface-page));
-  --a-title: color-mix(in srgb, var(--h) 70%, var(--sq-text-default));
+  /* 55%, not 70%: at 70% the info title was 3.9:1 in light mode. */
+  --a-title: color-mix(in srgb, var(--h) 55%, var(--sq-text-default));
 }
 :where(:root:not([data-theme='light']) :is(.nf-admonition, .starlight-aside)) {
   --a-bg: color-mix(in srgb, var(--h) 12%, var(--sq-surface-page));
