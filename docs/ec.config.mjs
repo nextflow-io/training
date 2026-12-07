@@ -12,6 +12,11 @@ export default defineEcConfig({
     borderRadius: '6px',
     borderColor: 'var(--sq-border-muted)',
     codeFontFamily: "'Roboto Mono', Menlo, monospace",
+    // The themes' gutter greys are below 4.5:1 on Surface/subtle in both modes.
+    lineNumbers: {
+      foreground: 'var(--sq-text-muted)',
+      highlightForeground: 'var(--sq-text-default)',
+    },
     frames: {
       frameBoxShadowCssValue: 'none',
       editorTabBarBackground: 'var(--sq-surface-subtle)',
