@@ -64,7 +64,12 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nextflow-io/training' }],
       editLink: { baseUrl: 'https://github.com/nextflow-io/training/edit/master/docs/' },
       routeMiddleware: './src/routeData.ts',
-      customCss: ['./src/styles/theme.css', './src/styles/custom.css', './src/styles/content.css'],
+      customCss: [
+        './src/styles/tokens.css',
+        './src/styles/theme.css',
+        './src/styles/custom.css',
+        './src/styles/content.css',
+      ],
       components: {
         Head: './src/components/Head.astro',
         Banner: './src/components/Banner.astro',

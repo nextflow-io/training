@@ -1,0 +1,210 @@
+/*
+ * Seqera colour tokens: the layers shared by the Nextflow web properties.
+ * Source of truth: Figma "Seqera design foundations", collections Seqera/Primitives and Seqera/Decision Colors.
+ * This file is framework-agnostic: it names no Starlight or site variable. Each site maps its own
+ * variables onto these in its own stylesheet (for training: theme.css).
+ *
+ * Layer 1, primitives (--sq-<ramp>-<step>): raw values, the same in every theme. Never used by components.
+ * Layer 2, semantic (--sq-<group>-<role>): what a colour is for. Switches with the theme.
+ * Layer 3, site tokens (--<site>-*): roles only one site has. They live in that site's stylesheet.
+ *
+ * Theme switching: a theme is the `data-theme` attribute ('light' or 'dark') on <html>, or on any element
+ * to force a mode on that subtree, as Figma does when a frame is set to a mode. With no attribute the
+ * tokens are dark, like Starlight's own defaults.
+ *
+ * TODO(design) marks a value that is missing or ambiguous in Figma and was chosen for this POC.
+ */
+
+/* Layer 1: primitives */
+
+:root {
+  --sq-white: #ffffff;
+  --sq-dark-brand: #201637;
+
+  --sq-green-100: #e2f7f3;
+  --sq-green-200: #b6ece2;
+  --sq-green-300: #86e0ce;
+  --sq-green-400: #56d3ba;
+  --sq-green-500: #31c9ac;
+  --sq-green-600: #0dc09d;
+  --sq-green-700: #0cae8e;
+  --sq-green-800: #0a967b;
+  --sq-green-900: #087f68;
+  --sq-green-1000: #065647;
+  --sq-green-1100: #04392f;
+
+  --sq-neutral-10: #fafafb;
+  --sq-neutral-20: #f4f4f5;
+  --sq-neutral-30: #e9e8ea;
+  --sq-neutral-40: #dddce0;
+  --sq-neutral-50: #d2d1d5;
+  --sq-neutral-60: #bdbcc0;
+  --sq-neutral-70: #a4a4a9;
+  --sq-neutral-80: #8d8c92;
+  --sq-neutral-90: #7c7b82;
+  --sq-neutral-100: #6c6b73;
+  --sq-neutral-110: #53525b;
+  --sq-neutral-120: #44434c;
+  --sq-neutral-130: #3b3a42;
+  --sq-neutral-140: #2d2c33;
+  --sq-neutral-150: #232229;
+  --sq-neutral-160: #1c1b21;
+  /* TODO(design): proposed in nextflow-io/website PR 517, not a Figma primitive yet. Figma uses this hex
+     unbound in Sites/* footer/bg. */
+  --sq-neutral-170: #141318;
+
+  --sq-red-100: #fbe7e9;
+  --sq-red-200: #f5c2c7;
+  --sq-red-300: #ee9aa2;
+  --sq-red-400: #e7727d;
+  --sq-red-500: #e15361;
+  --sq-red-600: #dc3545;
+  --sq-red-700: #c7303e;
+  --sq-red-800: #ac2936;
+  --sq-red-900: #92232e;
+  --sq-red-1000: #63181f;
+
+  --sq-yellow-100: #fff4e0;
+  --sq-yellow-200: #ffe4b3;
+  --sq-yellow-300: #ffd280;
+  --sq-yellow-400: #ffc04d;
+  --sq-yellow-500: #ffb326;
+  --sq-yellow-600: #ffa500;
+  --sq-yellow-700: #e79500;
+  --sq-yellow-800: #c78100;
+  --sq-yellow-900: #a96d00;
+  --sq-yellow-1000: #734a00;
+
+  --sq-functional-green-100: #e5f5ec;
+  --sq-functional-green-200: #bfe7d0;
+  --sq-functional-green-300: #94d7b0;
+  --sq-functional-green-400: #69c690;
+  --sq-functional-green-500: #48ba79;
+  --sq-functional-green-600: #28ae61;
+  --sq-functional-green-700: #249d58;
+  --sq-functional-green-800: #1f884c;
+  --sq-functional-green-900: #1b7340;
+  --sq-functional-green-1000: #124e2c;
+}
+
+/* Layer 2: semantic tokens, dark (also the default with no data-theme) */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --sq-surface-page: var(--sq-neutral-160);
+  --sq-surface-subtle: var(--sq-neutral-150);
+  --sq-surface-raised: var(--sq-neutral-140);
+  /* TODO(design): equals Surface/page in dark, so an inset area does not read as one (known issue, PR 517). */
+  --sq-surface-inset: var(--sq-neutral-160);
+  /* TODO(design): the Figma spec page names legacy Grey/1100 here; neutral/160 is its counterpart. */
+  --sq-surface-overlay: var(--sq-neutral-160);
+  /* TODO(design): Surface/hover exists in Figma but its value could not be read; one step above subtle. */
+  --sq-surface-hover: var(--sq-neutral-140);
+  --sq-surface-brand: var(--sq-green-1000);
+  --sq-surface-invert: var(--sq-white);
+
+  --sq-text-default: var(--sq-white);
+  --sq-text-muted: var(--sq-neutral-50);
+  --sq-text-inverse: var(--sq-dark-brand);
+  --sq-text-link: var(--sq-green-500);
+  --sq-text-emphasized: var(--sq-green-500);
+  --sq-text-on-action: var(--sq-dark-brand);
+  /* TODO(design): Text/on-emphasis exists in Figma but its value could not be read; text on Action/bg-emphasis. */
+  --sq-text-on-emphasis: var(--sq-white);
+
+  --sq-border-default: var(--sq-neutral-90);
+  --sq-border-muted: var(--sq-neutral-110);
+  --sq-border-focus: var(--sq-green-500);
+  /* TODO(design): Border/hover has no dark value we could read; two steps from Border/default, as in light. */
+  --sq-border-hover: var(--sq-neutral-70);
+
+  --sq-action-bg: var(--sq-green-500);
+  --sq-action-bg-hover: var(--sq-green-400);
+  /* TODO(design): Dark-brand on Surface/page is 1.0:1 in dark (known issue, PR 517). Not used on training. */
+  --sq-action-bg-emphasis: var(--sq-dark-brand);
+  --sq-action-border: var(--sq-green-500);
+  --sq-action-accent: var(--sq-green-400);
+
+  --sq-disabled-text: var(--sq-neutral-70);
+  --sq-disabled-bg: var(--sq-neutral-100);
+
+  --sq-success-surface: var(--sq-functional-green-1000);
+  --sq-success-border: var(--sq-functional-green-700);
+  --sq-success-default: var(--sq-functional-green-400);
+  --sq-success-text: var(--sq-functional-green-200);
+  --sq-warning-surface: var(--sq-yellow-1000);
+  --sq-warning-border: var(--sq-yellow-700);
+  --sq-warning-default: var(--sq-yellow-400);
+  --sq-warning-text: var(--sq-yellow-200);
+  --sq-error-surface: var(--sq-red-1000);
+  --sq-error-border: var(--sq-red-700);
+  --sq-error-default: var(--sq-red-400);
+  --sq-error-text: var(--sq-red-200);
+}
+
+/* Layer 2: semantic tokens, light */
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --sq-surface-page: var(--sq-white);
+  --sq-surface-subtle: var(--sq-neutral-10);
+  --sq-surface-raised: var(--sq-white);
+  --sq-surface-inset: var(--sq-neutral-20);
+  /* TODO(design): the Figma spec page names legacy Grey/200 here; neutral/30 is its counterpart. */
+  --sq-surface-overlay: var(--sq-neutral-30);
+  /* TODO(design): Surface/hover value could not be read from Figma. */
+  --sq-surface-hover: var(--sq-neutral-20);
+  --sq-surface-brand: var(--sq-green-100);
+  --sq-surface-invert: var(--sq-dark-brand);
+
+  --sq-text-default: var(--sq-dark-brand);
+  --sq-text-muted: var(--sq-neutral-110);
+  --sq-text-inverse: var(--sq-white);
+  --sq-text-link: var(--sq-green-1000);
+  --sq-text-emphasized: var(--sq-green-1000);
+  --sq-text-on-action: var(--sq-dark-brand);
+  --sq-text-on-emphasis: var(--sq-white);
+
+  --sq-border-default: var(--sq-neutral-40);
+  --sq-border-muted: var(--sq-neutral-30);
+  --sq-border-focus: var(--sq-green-1000);
+  --sq-border-hover: var(--sq-neutral-60);
+
+  --sq-action-bg: var(--sq-green-500);
+  --sq-action-bg-hover: var(--sq-green-700);
+  --sq-action-bg-emphasis: var(--sq-dark-brand);
+  --sq-action-border: var(--sq-green-500);
+  --sq-action-accent: var(--sq-green-800);
+
+  --sq-disabled-text: var(--sq-neutral-70);
+  --sq-disabled-bg: var(--sq-neutral-10);
+
+  /* Success/text and Warning/text are the bound variable values. The Figma spec page lists
+     Functional-Green/800 and Yellow/900 instead. */
+  --sq-success-surface: var(--sq-functional-green-100);
+  --sq-success-border: var(--sq-functional-green-300);
+  --sq-success-default: var(--sq-functional-green-600);
+  --sq-success-text: var(--sq-functional-green-900);
+  --sq-warning-surface: var(--sq-yellow-100);
+  --sq-warning-border: var(--sq-yellow-300);
+  --sq-warning-default: var(--sq-yellow-600);
+  --sq-warning-text: var(--sq-yellow-1000);
+  --sq-error-surface: var(--sq-red-100);
+  --sq-error-border: var(--sq-red-300);
+  --sq-error-default: var(--sq-red-600);
+  --sq-error-text: var(--sq-red-800);
+}
+
+/*
+ * The dark values nextflow.io ships in PR 517 where they differ from Figma. Off by default; to compare,
+ * set <html data-sq-proposal="pr517">. TODO(design): pick one set in Figma and delete the other.
+ */
+:root[data-sq-proposal='pr517']:not([data-theme='light']),
+:root[data-sq-proposal='pr517'] [data-theme='dark'] {
+  --sq-text-default: var(--sq-neutral-10);
+  --sq-text-muted: var(--sq-neutral-70);
+  --sq-border-default: var(--sq-neutral-130);
+}
