@@ -53,7 +53,7 @@ const allCoursesHref = `${prefix}courses/`;
       <br />
       <Fragment
         set:html={t('nf.home.lede2', {
-          link: `<a href="#events">${t('nf.home.eventsLink')}</a>`,
+          link: `<a href="${href('training_events')}">${t('nf.home.eventsLink')}</a>`,
           interpolation: { escapeValue: false },
         })}
       />
@@ -417,11 +417,7 @@ const allCoursesHref = `${prefix}courses/`;
     line-height: 1.55;
   }
   .intro :global(a) {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--nf-green);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
+    color: var(--sl-color-text-accent);
   }
 
   /* The two doors: users in mint, developers in blue */
@@ -1025,6 +1021,11 @@ const allCoursesHref = `${prefix}courses/`;
 </style>
 
 <style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-has-hero] {
+      scroll-behavior: smooth;
+    }
+  }
   /* The homepage runs edge to edge: drop Starlight's content panel padding and width. */
   html[data-has-hero] .content-panel {
     padding: 0;
