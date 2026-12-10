@@ -11,6 +11,8 @@ export type Course = {
   group: keyof typeof groups;
   icon: string;
   blurb: string;
+  intro?: string;
+  short?: string;
   level?: string;
   buildsOn: string[];
   next: string[];
@@ -48,7 +50,7 @@ type SidebarItem = string | { slug?: string; label?: string; link?: string; item
 const leaf = (s: string) => s.slice(s.lastIndexOf('/') + 1);
 const isPart = (slug: string) => /^\d\d_/.test(leaf(slug)) && !/^00_/.test(leaf(slug));
 const slugOf = (item: SidebarItem) => (typeof item === 'string' ? item : item.slug);
-const flatten = (items: SidebarItem[]): string[] =>
+export const flatten = (items: SidebarItem[]): string[] =>
   items.flatMap((i) => (typeof i === 'string' ? [i] : i.items ? flatten(i.items) : i.slug ? [i.slug] : []));
 
 /** The sidebar group whose items include the overview page `id`. Its label is the course's short title. */

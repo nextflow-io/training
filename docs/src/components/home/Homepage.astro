@@ -4,8 +4,9 @@ import config from 'virtual:starlight/user-config';
 import announcement from '../../announcement.json';
 import seqeraLogo from '../../assets/seqera-logo-light.svg';
 import nextflowLogo from '../../assets/nextflow-logo-white.png';
-import { formatMinutes, getCatalog } from '../../catalog';
-import { goals as presets, groups } from '../../courses.mjs';
+import { flatten, formatMinutes, getCatalog } from '../../catalog';
+import { groups } from '../../courses.mjs';
+import { sidebar } from '../../sidebar.mjs';
 import { icon } from '../../icons.mjs';
 
 const t = Astro.locals.t;
@@ -13,16 +14,28 @@ const { locale } = Astro.locals.starlightRoute;
 const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
 const href = (slug: string) => `${prefix}${slug}/`;
 const { courses, sideQuests } = await getCatalog();
-const byId = new Map(courses.map((c) => [c.id, c]));
-const meta = (c: { parts: unknown[]; minutes: number; partial: boolean }) =>
-  [t('nf.home.parts', { n: c.parts.length }), !c.partial && formatMinutes(c.minutes)].filter(Boolean).join(' · ');
+const order = flatten(sidebar);
+const inGroup = (group: string) =>
+  courses.filter((c) => c.group === group).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 const quests = sideQuests.groups.flatMap((g) => g.quests);
-const science = courses.filter((c) => c.group === 'science');
-const goalTabs = [
-  { id: 'run', icon: 'play' },
-  { id: 'write', icon: 'code' },
-  { id: 'custom', icon: 'sliders' },
-] as const;
+const science = inGroup('science');
+const panels = (['run', 'write'] as const).map((group) => {
+  const list = inGroup(group);
+  const lead = list.find((c) => c.intro)!;
+  return { group, lead, others: list.filter((c) => c !== lead) };
+});
+const picker = [
+  { label: t('nf.home.run.label'), tone: 'run', items: inGroup('run') },
+  { label: t('nf.home.write.label'), tone: 'write', items: inGroup('write') },
+  { label: groups.science, tone: 'other', items: science },
+  { label: sideQuests.title, tone: 'other', items: quests.map((q) => ({ id: q.slug, title: q.title })) },
+];
+const help = [
+  ['env', 'envsetup', 'sun'],
+  ['versions', 'info/nxf_versions', 'tag'],
+  ['pipeline', 'info/hello_pipeline', 'fileCode'],
+  ['help', 'help', 'lifeBuoy'],
+];
 const strings = uiStrings(Astro.locals.t.all(), 'nf.home.');
 // Same rule as the announcement banner. A static build keeps the card, so the inline script below also
 // swaps it once `hide_after` passes.
@@ -32,205 +45,167 @@ const editHref = config.editLink.baseUrl ? `${config.editLink.baseUrl}src/conten
 const allCoursesHref = `${prefix}courses/`;
 ---
 
-{/* Show the learner's last tab before the route card paints, so it doesn't jump. */}
-<script is:inline>
-  try {
-    var g = JSON.parse(localStorage.getItem('nf-training-my-courses') || '{}').goal;
-    if (g === 'write' || g === 'custom') document.documentElement.dataset.nfGoal = g;
-  } catch (e) {}
-</script>
-
 <nf-homepage class="home not-content" data-t={JSON.stringify(strings)} data-prefix={prefix}>
-  <div class="top">
-    <section class="hero">
-      <p class="nf-eyebrow">{t('nf.home.eyebrow')}</p>
-      <h1>{t('nf.home.title')}</h1>
-      <p class="lede">{t('nf.home.lede')}</p>
-      <div class="browse">
-        <span>{t('nf.home.browse')}</span>
-        <a href={allCoursesHref} class="nf-btn-2">
-          <Fragment set:html={icon('clipboard')} />
-          {t('nf.home.allCourses')}
-        </a>
-      </div>
-    </section>
+  <section class="intro">
+    <h1>{t('nf.home.title')}</h1>
+    <p>
+      {t('nf.home.lede')}
+      <br />
+      <Fragment
+        set:html={t('nf.home.lede2', {
+          link: `<a href="#events">${t('nf.home.eventsLink')}</a>`,
+          interpolation: { escapeValue: false },
+        })}
+      />
+    </p>
+  </section>
 
-    <div class="route-wrap">
-      <div class="tabs" role="tablist" aria-label={t('nf.home.goals')} id="goals">
-        {goalTabs.map((g, i) => (
-          <button
-            type="button"
-            role="tab"
-            class="tab"
-            id={`tab-${g.id}`}
-            data-goal={g.id}
-            aria-selected={i === 0 ? 'true' : 'false'}
-            aria-controls="route-panel"
-            tabindex={i === 0 ? 0 : -1}
-          >
-            <span class="tab-icon" aria-hidden="true" set:html={icon(g.icon, 22)} />
-            <span class="tab-text">
-              <span class="tab-title">{t(`nf.home.${g.id}.title`)}</span>
-              <span class="tab-desc">{t(`nf.home.${g.id}.desc`)}</span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
-  </div>
-
-  <section class="route-wrap" aria-label={t('nf.home.routes')}>
-    <div class="card" id="route-panel" role="tabpanel" aria-labelledby="tab-run">
-      <div class="route-head">
-        <div>
-          <h2>
-            <span class="h2-cap" aria-hidden="true" set:html={icon('cap', 26)} />
-            {t('nf.home.myCourses')}
-            <span class="mc-badge" data-ref="badge" hidden></span>
-          </h2>
-          {goalTabs.map((g) => (
-            <p class="note" data-goal-only={g.id}>
-              {t(`nf.home.${g.id}.note`)}
-            </p>
-          ))}
-        </div>
-        <div class="route-actions">
-          <div class="total">
-            <span class="total-label">{t('nf.home.total')}</span>
-            <span class="total-value" data-ref="total">
-              {t('nf.home.nothingYet')}
-            </span>
-            <span class="total-count" data-ref="count">
-              {t('nf.home.pickToAdd')}
-            </span>
-          </div>
-          <a class="nf-btn cta" data-ref="cta" aria-disabled="true">
-            <span data-ref="cta-text">{t('nf.home.selectCourse')}</span>
+  <section class="doors">
+    {panels.map(({ group, lead, others }) => (
+      <div class={`door ${group}`}>
+        <p class="door-label">
+          <Fragment set:html={icon(group === 'run' ? 'play' : 'code', 20)} />
+          {t(`nf.home.${group}.label`)}
+        </p>
+        <h2>{t(`nf.home.${group}.title`)}</h2>
+        <p class="door-desc">{t(`nf.home.${group}.desc`)}</p>
+        <div class="lead">
+          <span class="pill">{t('nf.home.startHere')}</span>
+          <h3>{lead.title}</h3>
+          <p>{lead.intro}</p>
+          <a href={href(lead.id)} class="nf-btn">
+            {t('nf.home.start', { title: lead.title })}
             <Fragment set:html={icon('arrowRight', 18)} />
           </a>
         </div>
+        <h3 class="others">{t(`nf.home.${group}.others`)}</h3>
+        <p class="others-desc">{t('nf.home.othersDesc')}</p>
+        <ul class="rows">
+          {others.map((c) => (
+            <li>
+              <a class="row" href={href(c.id)}>
+                <span class="row-icon" set:html={icon(c.icon, 20)} />
+                <span class="row-text">
+                  <span class="row-title">{c.title}</span>
+                  <span class="row-desc">{c.short ?? c.blurb}</span>
+                </span>
+                <Fragment set:html={icon('chevronRight', 18, 2, 'row-go')} />
+              </a>
+            </li>
+          ))}
+          {group === 'write' && (
+            <li>
+              <a class="row deeper" href="#more">
+                <span class="row-icon" set:html={icon('compass', 20)} />
+                <span class="row-text">
+                  <span class="row-title">{t('nf.home.deeper.title')}</span>
+                  <span class="row-desc">{t('nf.home.deeper.desc')}</span>
+                </span>
+                <Fragment set:html={icon('arrowDown', 18, 2, 'row-go')} />
+              </a>
+            </li>
+          )}
+        </ul>
       </div>
+    ))}
+  </section>
 
-      {(['run', 'write'] as const).map((goal) => (
-        <div data-goal-only={goal}>
-          <ol class="stops">
-            {presets[goal].map((id, i, list) => {
-              const c = byId.get(id)!;
-              return (
-                <li>
-                  <div class="stop" data-stop={id}>
-                    <span class="stop-row" aria-hidden="true">
-                      <span class="num">{i + 1}</span>
-                      {i < list.length - 1 && <span class="line" />}
-                    </span>
-                    <a class="stop-link" href={href(id)}>
-                      <span class="stop-title">{c.title}</span>
-                      <span class="stop-desc">{c.blurb}</span>
-                    </a>
-                    <span class="nf-meta">{meta(c)}</span>
-                    <span class="stop-slot" hidden />
-                    <button type="button" class="toggle" data-id={id} aria-pressed="false">
-                      <Fragment set:html={icon('check', 16, 2.5, 'tick')} />
-                      <Fragment set:html={icon('plus', 16, 2.5, 'plus')} />
-                      <span class="on-label">{t('nf.home.inMyCourses')}</span>
-                      <span class="off-label">{t('nf.home.add')}</span>
-                      <span class="nf-sr-only">: {c.title}</span>
-                    </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <p class="also" hidden />
-        </div>
-      ))}
-
-      <div data-goal-only="custom">
-        <p class="order">
-          <strong>{t('nf.home.yourOrder')}</strong>
-          <span class="order-items">
-            <span class="order-empty">{t('nf.home.orderEmpty')}</span>
-          </span>
+  <section id="more" class="more">
+    <h2>{t('nf.home.more.title')}</h2>
+    <p class="more-lede">{t('nf.home.more.lede')}</p>
+    <div class="more-grid">
+      <div class="box">
+        <p class="box-label">
+          <Fragment set:html={icon('flask', 20)} />
+          {t('nf.home.sci.label')}
         </p>
-        <div class="pick-grid">
-          {courses.map((c) => (
-            <button type="button" class="pick" data-id={c.id} aria-pressed="false">
-              <span class="box" aria-hidden="true" set:html={icon('check', 14, 3)} />
-              <span>
-                <span class="pick-group">{groups[c.group]}</span>
-                <span class="pick-title">{c.title}</span>
-                <span class="nf-meta">{meta(c)}</span>
-                <span class="pick-status" />
-              </span>
-            </button>
+        <h3>{groups.science}</h3>
+        <p class="box-desc">{t('nf.home.sci.desc')}</p>
+        <ul class="rows">
+          {science.map((c) => (
+            <li>
+              <a class="row" href={href(c.id)}>
+                <span class="row-icon" set:html={icon(c.icon, 20)} />
+                <span class="row-text">
+                  <span class="row-title">{c.title}</span>
+                  <span class="row-desc">{c.short ?? c.blurb}</span>
+                </span>
+                <Fragment set:html={icon('chevronRight', 18, 2, 'row-go')} />
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
-
-      <div class="sq">
-        <div class="sq-head">
-          <div class="sq-title">
-            <span class="sq-icon" aria-hidden="true" set:html={icon('compass', 22)} />
-            <div>
-              <h3>{t('nf.home.sq.title')}</h3>
-              <p class="note">{t('nf.home.sq.desc')}</p>
-            </div>
-          </div>
-          <a href={href(sideQuests.id)} class="nf-link-u">
-            {t('nf.home.sq.about')}
-          </a>
-        </div>
-        <div class="chips" role="group" aria-label={sideQuests.title}>
+      <div class="box">
+        <p class="box-label">
+          <Fragment set:html={icon('layers', 20)} />
+          {t('nf.home.sq.label')}
+        </p>
+        <h3>{sideQuests.title}</h3>
+        <p class="box-desc">{t('nf.home.sq.lede')}</p>
+        <ul class="sq-cols" style={`--rows: ${Math.ceil(quests.length / 2)}`}>
           {quests.map((q) => (
-            <button type="button" class="chip" data-id={q.slug} aria-pressed="false">
-              <Fragment set:html={icon('check', 16, 2.5, 'tick')} />
-              <Fragment set:html={icon('plus', 16, 2.5, 'plus')} />
-              {q.title}
-              <span class="t">{q.minutes ? formatMinutes(q.minutes) : ''}</span>
-            </button>
+            <li>
+              <a class="sq" href={href(q.slug)}>
+                <span class="dot" aria-hidden="true" />
+                {q.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="plan" class="plan">
+    <div class="plan-inner">
+      <h2>{t('nf.home.plan.title')}</h2>
+      <p class="plan-lede">{t('nf.home.plan.lede')}</p>
+      <div class="plan-grid">
+        <div class="picker">
+          {picker.map((g) => (
+            <div>
+              <h3>{g.label}</h3>
+              <div class="picks" role="group" aria-label={g.label}>
+                {g.items.map((item) => (
+                  <button type="button" class={`pick ${g.tone}`} data-id={item.id} aria-pressed="false">
+                    <span class="dot" aria-hidden="true" />
+                    {item.title}
+                    <Fragment set:html={icon('plus', 16, 2, 'plus')} />
+                    <Fragment set:html={icon('check', 16, 2, 'tick')} />
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
+        <aside class="yours">
+          <h3 tabindex="-1">{t('nf.home.plan.yours')}</h3>
+          <p class="yours-empty" data-ref="empty">
+            {t('nf.home.plan.empty')}
+          </p>
+          <ol data-ref="list"></ol>
+          <p class="yours-total" data-ref="total" hidden>
+            <span data-ref="count"></span>
+            <span data-ref="time"></span>
+          </p>
+          <p class="yours-saved" data-ref="saved" hidden>
+            <span data-ref="saved-text"></span>
+            <a data-ref="login" hidden>
+              {t('nf.home.login')}
+            </a>
+          </p>
+        </aside>
       </div>
-
-      <p class="saved" data-ref="saved" hidden>
-        <Fragment set:html={icon('check', 16, 2.5)} />
-        <span data-ref="saved-text">{t('nf.home.savedLocal')}</span>
-        <a class="nf-text-btn" data-ref="login" href="/api/auth/login/" hidden>
-          {t('nf.home.login')}
-        </a>
-        <button type="button" class="nf-text-btn" data-ref="reset">
-          {t('nf.home.reset')}
-        </button>
-      </p>
     </div>
   </section>
 
-  <section class="section sci">
-    <p class="nf-eyebrow">{t('nf.home.sci.eyebrow')}</p>
-    <h2>{t('nf.home.sci.title')}</h2>
-    <p class="section-lede">{t('nf.home.sci.lede')}</p>
-    <div class="sci-grid">
-      {science.map((c) => (
-        <a href={href(c.id)} class="sci-card">
-          <span class="sci-icon" aria-hidden="true" set:html={icon(c.icon, 26, 1.75)} />
-          <span class="sci-title">{c.title}</span>
-          <span>{c.blurb}</span>
-          <span class="sci-foot">
-            <span class="nf-meta">{meta(c)}</span>
-            <span class="nf-link-u">{t('nf.home.sci.view')}</span>
-          </span>
-        </a>
-      ))}
-    </div>
-  </section>
-
-  <section class="band">
+  <section id="events" class="band">
     <div class="band-inner">
       <div>
-        <p class="nf-eyebrow">{t('nf.home.events.eyebrow')}</p>
         <h2>{t('nf.home.events.title')}</h2>
         <p class="band-lede">{t('nf.home.events.lede')}</p>
-        <a href={href('training_events')} class="band-cta">
+        <a href={href('training_events')} class="nf-btn">
           {t('nf.home.events.cta')}
           <Fragment set:html={icon('arrowRight', 18)} />
         </a>
@@ -241,7 +216,6 @@ const allCoursesHref = `${prefix}courses/`;
           <a href={announcement.url} class="band-card" id="nf-next-event">
             <span class="band-icon" aria-hidden="true" set:html={icon('calendar', 24)} />
             <span>
-              <span class="band-label">{t('nf.home.events.nextLabel')}</span>
               <span class="band-title">{eventTitle}</span>
               <span class="band-desc">{announcement.text_bold}</span>
             </span>
@@ -250,8 +224,7 @@ const allCoursesHref = `${prefix}courses/`;
         <a href={href('training_events')} class="band-card" id="nf-training-weeks" hidden={showEvent}>
           <span class="band-icon" aria-hidden="true" set:html={icon('calendar', 24)} />
           <span>
-            <span class="band-label">{t('nf.home.events.weeksLabel')}</span>
-            <span class="band-title">{t('nf.home.events.nextTitle')}</span>
+            <span class="band-title">{t('nf.home.events.weeksTitle')}</span>
             <span class="band-desc">{t('nf.home.events.weeksDesc')}</span>
           </span>
         </a>
@@ -264,7 +237,6 @@ const allCoursesHref = `${prefix}courses/`;
         <a href={`${href('training_events')}#information-for-trainers`} class="band-card">
           <span class="band-icon" aria-hidden="true" set:html={icon('users', 24)} />
           <span>
-            <span class="band-label">{t('nf.home.events.trainersLabel')}</span>
             <span class="band-title">{t('nf.home.events.trainersTitle')}</span>
             <span class="band-desc">{t('nf.home.events.trainersDesc')}</span>
           </span>
@@ -273,20 +245,19 @@ const allCoursesHref = `${prefix}courses/`;
     </div>
   </section>
 
-  <section class="section help">
-    {[
-      ['env', 'envsetup'],
-      ['versions', 'info/nxf_versions'],
-      ['help', 'help'],
-    ].map(([key, slug]) => (
-      <a href={href(slug)} class="help-card">
-        <span>
-          <span class="help-title">{t(`nf.home.help.${key}.title`)}</span>
-          <span class="help-desc">{t(`nf.home.help.${key}.desc`)}</span>
-        </span>
-        <Fragment set:html={icon('arrowRight', 18)} />
-      </a>
-    ))}
+  <section class="help">
+    <h2>{t('nf.home.help.title')}</h2>
+    <div class="help-grid">
+      {help.map(([key, slug, ic]) => (
+        <a href={href(slug)} class="help-link">
+          <span class="help-icon" set:html={icon(ic, 20)} />
+          <span>
+            <span class="help-title">{t(`nf.home.help.${key}.title`)}</span>
+            <span class="help-desc">{t(`nf.home.help.${key}.desc`)}</span>
+          </span>
+        </a>
+      ))}
+    </div>
   </section>
 
   <footer class="site-foot">
@@ -313,10 +284,8 @@ const allCoursesHref = `${prefix}courses/`;
 
 <script>
   import { icon } from '../../icons.mjs';
-  import { formatMinutes, loginEnabled, loginHref, myCourses, type Goal } from '../../scripts/my-courses';
-  import { announce, esc, ring, strings } from '../../scripts/ui';
-
-  const GOALS: Goal[] = ['run', 'write', 'custom'];
+  import { formatMinutes, loginEnabled, loginHref, myCourses } from '../../scripts/my-courses';
+  import { announce, esc, strings } from '../../scripts/ui';
 
   class Homepage extends HTMLElement {
     store = myCourses();
@@ -326,198 +295,55 @@ const allCoursesHref = `${prefix}courses/`;
     connectedCallback() {
       this.render();
       this.store.subscribe(() => this.render());
-      this.addEventListener('click', (e) => this.onClick(e));
-      this.querySelector('.tabs')!.addEventListener('keydown', (e) => this.onTabKey(e as KeyboardEvent));
+      this.querySelector('.plan')!.addEventListener('click', (e) => this.onClick(e));
     }
 
     onClick(e: Event) {
-      const el = (e.target as Element).closest<HTMLElement>('[data-goal], [data-id], [data-ref="reset"]');
+      const el = (e.target as Element).closest<HTMLElement>('[data-id]');
       if (!el) return;
       const { store, t } = this;
-      if (el.dataset.goal) {
-        store.setGoal(el.dataset.goal as Goal);
-        announce(t('announceGoal', { goal: t(`${store.state.goal}.title`), total: this.summary().total }));
-      } else if (el.dataset.id) {
-        const id = el.dataset.id;
-        const title = store.get(id)?.title ?? '';
-        const adding = !store.has(id);
-        const hiding = !adding && !!store.user && store.done(id) > 0;
-        store.toggle(id);
-        const total = this.summary().total;
-        announce(t(adding ? 'announceAdded' : hiding ? 'announceHid' : 'announceRemoved', { title, total }));
-      } else {
-        store.reset();
-        announce(t('announceReset', { total: this.summary().total }));
-      }
-    }
-
-    onTabKey(e: KeyboardEvent) {
-      const i = GOALS.indexOf(this.store.state.goal);
-      const n = GOALS.length;
-      const next =
-        e.key === 'ArrowRight'
-          ? GOALS[(i + 1) % n]
-          : e.key === 'ArrowLeft'
-            ? GOALS[(i - 1 + n) % n]
-            : e.key === 'Home'
-              ? GOALS[0]
-              : e.key === 'End'
-                ? GOALS[n - 1]
-                : null;
-      if (!next) return;
-      e.preventDefault();
-      this.store.setGoal(next);
-      document.getElementById(`tab-${next}`)!.focus();
-    }
-
-    /** Total, count and main button cover what is visible on the active tab: its courses plus Side Quests. */
-    summary() {
-      const { store, t } = this;
-      const goal = store.state.goal;
-      const tabIds =
-        goal === 'custom'
-          ? store.items.filter((i) => !i.sq).map((i) => i.id)
-          : [...this.querySelectorAll<HTMLElement>(`[data-goal-only="${goal}"] .stop`)].map((s) => s.dataset.stop!);
-      const visible = [...tabIds, ...store.items.filter((i) => i.sq).map((i) => i.id)];
-      const mine = store.items.map((i) => i.id).filter((id) => visible.includes(id) && store.has(id));
-      let mins = 0;
-      let courses = 0;
-      let quests = 0;
-      const partial: string[] = [];
-      for (const id of mine) {
-        const item = store.get(id)!;
-        mins += item.minutes;
-        if (item.partial) partial.push(item.title);
-        item.sq ? quests++ : courses++;
-      }
-      const count = [
-        courses && (courses === 1 ? t('courseOne') : t('courses', { n: courses })),
-        quests && (quests === 1 ? t('sideQuestOne') : t('sideQuests', { n: quests })),
-      ].filter(Boolean);
-      const next = mine.find((id) => store.fraction(id) < 1);
-      return {
-        total: mine.length ? [formatMinutes(mins), ...partial].join(' + ') : t('nothingYet'),
-        count: mine.length ? count.join(' · ') : t('pickToAdd'),
-        any: mine.length > 0,
-        next,
-      };
-    }
-
-    /** Where "Continue" goes: the first part not done yet. */
-    nextHref(id: string) {
-      const item = this.store.get(id)! as { parts: string[]; href?: string };
-      const part = item.parts.find((p) => !this.store.isPartDone(id, p));
-      return this.store.done(id) && part ? `${this.dataset.prefix}${part}/` : `${this.dataset.prefix}${id}/`;
-    }
-
-    statusPill(id: string, size = 18) {
-      const { store, t } = this;
-      const d = store.done(id);
-      const p = store.get(id)!.parts.length;
-      if (!d) return '';
-      if (d >= p)
-        return `<span class="stop-status"><span class="st-ic">${icon('check', 12, 3.5)}</span>${esc(t('completed'))}</span>`;
-      return `<span class="stop-status">${ring(d / p, size, 3)}${esc(t('partsDone', { d, p }))}</span>`;
+      const id = el.dataset.id!;
+      const title = store.get(id)?.title ?? '';
+      const adding = !store.has(id);
+      const hiding = !adding && !!store.user && store.done(id) > 0;
+      const row = el.closest('li');
+      store.toggle(id);
+      announce(t(adding ? 'announceAdded' : hiding ? 'announceHid' : 'announceRemoved', { title }));
+      // The row that held focus is gone: hand focus to the plan.
+      if (row) this.querySelector<HTMLElement>('.yours h3')!.focus();
     }
 
     render() {
       const { store, t } = this;
-      const goal = store.state.goal;
-      document.documentElement.dataset.nfGoal = goal;
-      this.querySelectorAll<HTMLElement>('[data-goal]').forEach((b) => {
-        const on = b.dataset.goal === goal;
-        b.setAttribute('aria-selected', String(on));
-        b.tabIndex = on ? 0 : -1;
-      });
-      this.querySelector('#route-panel')!.setAttribute('aria-labelledby', `tab-${goal}`);
+      const ids = store.basket();
+      const tone = (id: string) => this.querySelector<HTMLElement>(`.pick[data-id="${CSS.escape(id)}"]`)?.classList[1];
 
-      const s = this.summary();
-      this.ref('total').textContent = s.total;
-      this.ref('count').textContent = s.count;
-      const cta = this.ref('cta') as HTMLAnchorElement;
-      if (s.any) {
-        cta.removeAttribute('aria-disabled');
-        cta.href = s.next ? this.nextHref(s.next) : `${this.dataset.prefix}courses/`;
-        const title = s.next ? store.get(s.next)!.title : '';
-        this.ref('cta-text').textContent = !s.next
-          ? t('browseMore')
-          : t(store.done(s.next) ? 'continue' : 'startWith', { title });
-      } else {
-        cta.removeAttribute('href');
-        cta.setAttribute('aria-disabled', 'true');
-        this.ref('cta-text').textContent = t('selectCourse');
-      }
-      const n = store.basket().length;
-      this.ref('badge').textContent = String(n);
-      this.ref('badge').hidden = !n;
+      this.querySelectorAll<HTMLElement>('.pick').forEach((b) =>
+        b.setAttribute('aria-pressed', String(store.has(b.dataset.id!))),
+      );
 
-      // Stops
-      this.querySelectorAll<HTMLElement>('.stops').forEach((list) => {
-        const stops = [...list.querySelectorAll<HTMLElement>('.stop')];
-        const pill = (id: string) => (store.has(id) && store.fraction(id) >= 1 ? '' : this.statusPill(id));
-        const anyPill = stops.some((s) => pill(s.dataset.stop!));
-        stops.forEach((stop, i) => {
-          const id = stop.dataset.stop!;
-          const on = store.has(id);
-          const done = store.fraction(id) >= 1;
-          stop.classList.toggle('on', on);
-          stop.querySelector('.toggle')!.setAttribute('aria-pressed', String(on));
-          const num = stop.querySelector('.num')!;
-          num.classList.toggle('is-done', done);
-          num.innerHTML = done ? icon('check', 14, 3) : String(i + 1);
-          stop
-            .querySelector('.line')
-            ?.classList.toggle('solid', on && !!stops[i + 1] && store.has(stops[i + 1].dataset.stop!));
-          const slot = stop.querySelector<HTMLElement>('.stop-slot')!;
-          slot.hidden = !anyPill;
-          slot.innerHTML = pill(id);
-          stop.querySelector('.toggle')!.classList.toggle('is-done', done);
-          stop.querySelector('.on-label')!.textContent = t(done ? 'completed' : 'inMyCourses');
-        });
-        const shown = stops.map((s) => s.dataset.stop!);
-        const others = store
-          .basket()
-          .filter((id) => !shown.includes(id) && !store.get(id)!.sq)
-          .map((id) => `<strong>${esc(store.get(id)!.title)}</strong>`);
-        const also = list.parentElement!.querySelector<HTMLElement>('.also')!;
-        also.hidden = !others.length;
-        also.innerHTML = t('also', { titles: others.join(', ') });
-      });
+      this.ref('list').innerHTML = ids
+        .map((id) => {
+          const item = store.get(id)!;
+          return (
+            `<li><span class="dot ${tone(id)}" aria-hidden="true"></span>` +
+            `<span class="yours-title">${esc(item.title)}</span>` +
+            `<span class="yours-time">${item.minutes ? formatMinutes(item.minutes) : ''}</span>` +
+            `<button type="button" class="yours-remove" data-id="${esc(id)}" aria-label="${esc(t('plan.remove', { title: item.title }))}">${icon('x', 16)}</button></li>`
+          );
+        })
+        .join('');
+      const minutes = ids.reduce((n, id) => n + store.get(id)!.minutes, 0);
+      this.ref('empty').hidden = !!ids.length;
+      this.ref('total').hidden = !ids.length;
+      this.ref('count').textContent = ids.length === 1 ? t('courseOne') : t('courses', { n: ids.length });
+      this.ref('time').textContent = formatMinutes(minutes);
 
-      // Build your own
-      const seq = store.basket();
-      this.querySelector('.order-items')!.innerHTML = seq.length
-        ? seq
-            .map(
-              (id, i) =>
-                `<span class="order-item"><span class="order-n">${i + 1}</span>${esc(store.get(id)!.title)}</span>` +
-                (i < seq.length - 1 ? icon('arrowRight', 16, 2, 'order-arrow') : ''),
-            )
-            .join('')
-        : `<span class="order-empty">${esc(t('orderEmpty'))}</span>`;
-      this.querySelectorAll<HTMLElement>('.pick').forEach((pick) => {
-        const id = pick.dataset.id!;
-        pick.setAttribute('aria-pressed', String(store.has(id)));
-        pick.querySelector('.pick-status')!.innerHTML = this.statusPill(id);
-      });
-
-      // Side Quests
-      this.querySelectorAll<HTMLElement>('.chip').forEach((chip) => {
-        const id = chip.dataset.id!;
-        chip.setAttribute('aria-pressed', String(store.has(id)));
-        const time = chip.querySelector<HTMLElement>('.t')!;
-        time.dataset.time ??= time.textContent ?? '';
-        const done = store.fraction(id) >= 1;
-        time.classList.toggle('t-done', done);
-        time.innerHTML = done ? `${icon('check', 12, 3.5)}${esc(t('completed'))}` : esc(time.dataset.time);
-      });
-
-      // Saved line
-      const anyProgress = store.items.some((i) => store.done(i.id) > 0);
-      this.ref('saved').hidden = !(n || anyProgress);
+      this.ref('saved').hidden = !ids.length;
       this.ref('saved-text').textContent = t(store.user ? 'savedAccount' : 'savedLocal');
-      this.ref('login').hidden = !!store.user || !loginEnabled;
-      this.ref('login').setAttribute('href', loginHref());
+      const login = this.ref('login') as HTMLAnchorElement;
+      login.hidden = !!store.user || !loginEnabled;
+      login.href = loginHref();
     }
   }
   customElements.define('nf-homepage', Homepage);
@@ -536,8 +362,12 @@ const allCoursesHref = `${prefix}courses/`;
   .home :global(a:hover) {
     color: var(--nf-link);
   }
-  .home :is(h1, h2, h3, p) {
+  .home :is(h1, h2, h3, p, ul, ol) {
     margin: 0;
+  }
+  .home :is(ul, ol) {
+    padding: 0;
+    list-style: none;
   }
   .home button {
     font: inherit;
@@ -547,670 +377,423 @@ const allCoursesHref = `${prefix}courses/`;
     outline: 2px solid var(--nf-green);
     outline-offset: 2px;
   }
+  .home section {
+    scroll-margin-top: var(--sl-nav-height);
+  }
   [hidden] {
     display: none !important;
   }
-
-  /* Only the active goal's note and body show. */
-  [data-goal-only]:not([data-goal-only='run']) {
-    display: none;
-  }
-  :global(html[data-nf-goal='write']) [data-goal-only='run'],
-  :global(html[data-nf-goal='custom']) [data-goal-only='run'] {
-    display: none;
-  }
-  :global(html[data-nf-goal='write']) [data-goal-only='write'],
-  :global(html[data-nf-goal='custom']) [data-goal-only='custom'] {
-    display: block;
-  }
-
-  /* Hero and tabs, on a mint grid that runs 96px past the tabs so the card overlaps it */
-  .top {
-    padding-bottom: 96px;
-    background-color: var(--nf-hero-bg);
-    background-image:
-      linear-gradient(to right, var(--nf-hero-grid) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--nf-hero-grid) 1px, transparent 1px);
-    background-size: 120px 120px;
-  }
-  .hero {
-    padding: 72px 32px 44px;
-    text-align: center;
-  }
-  .hero .nf-eyebrow {
-    color: var(--nf-hero-eyebrow);
-  }
-  .hero h1 {
-    max-width: 900px;
-    margin: 18px auto;
-    font-family: var(--nf-font-display);
-    font-size: clamp(44px, 7vw, 68px);
-    font-weight: 600;
-    line-height: 1;
+  .home :is(h1, h2, h3) {
     color: var(--nf-ink);
   }
-  .lede {
-    max-width: 640px;
-    margin: 0 auto !important;
+  .home :is(h1, h2) {
+    font-family: var(--nf-font-display);
+  }
+  .home h2 {
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .home .nf-btn {
+    color: var(--nf-on-mint);
+  }
+
+  /* Intro */
+  .intro {
+    padding: 56px 32px 40px;
+    text-align: center;
+  }
+  .intro h1 {
+    margin-bottom: 14px;
+    font-size: 56px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .intro p {
+    max-width: 820px;
+    margin: 0 auto;
+    color: var(--nf-muted);
     font-size: 19px;
     line-height: 1.55;
   }
-  .browse {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px 12px;
-    margin-top: 24px;
-    font-size: 15px;
-  }
-
-  .route-wrap {
-    max-width: 1180px;
-    margin: 0 auto;
-    padding: 0 32px;
-  }
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    align-items: end;
-    scroll-margin-top: calc(var(--sl-nav-height) + 32px);
-  }
-  .tab {
-    position: relative;
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 18px 20px 20px;
-    border: 1px solid var(--nf-card-border);
-    border-bottom: 0;
-    border-radius: 6px 6px 0 0;
-    background: var(--nf-tab-idle);
-    text-align: left;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  .tab:hover {
-    background: var(--nf-surface);
-  }
-  .tab[aria-selected='true'] {
-    z-index: 2;
-    margin-bottom: -1px;
-    padding-top: 16px;
-    padding-bottom: 21px;
-    border-top: 3px solid var(--nf-green);
-    background: var(--nf-surface);
-    cursor: default;
-  }
-  .tab-icon {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--nf-radius-lg);
-    background: var(--nf-icon-tile);
-    color: var(--nf-link);
-  }
-  .tab[aria-selected='true'] .tab-icon {
-    background: var(--nf-mint);
-    color: var(--nf-on-mint);
-  }
-  .tab-text {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-  }
-  .tab-title {
-    font-family: var(--nf-font-display);
-    font-size: 24px;
-    font-weight: 500;
-    line-height: 1.15;
-  }
-  .tab-desc {
-    color: var(--nf-muted);
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
-  .card {
-    position: relative;
-    z-index: 1;
-    margin-top: -96px;
-    padding: 32px 40px 40px;
-    border: 1px solid var(--nf-card-border);
-    border-radius: 0 0 6px 6px;
-    background: var(--nf-surface);
-    box-shadow: var(--nf-shadow-card);
-  }
-  .route-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px 32px;
-  }
-  .route-head > div:first-child {
-    flex: 1 1 420px;
-  }
-  .route-head h2 {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 6px;
-    font-family: var(--nf-font-display);
-    font-size: 32px;
-    font-weight: 500;
-    line-height: 1.1;
-    color: var(--nf-ink);
-  }
-  .h2-cap {
-    display: inline-flex;
-    color: var(--nf-link);
-  }
-  .route-head .mc-badge {
-    min-width: 26px;
-    height: 26px;
-    border-radius: 13px;
-    font-size: 14px;
-  }
-  .note {
-    color: var(--nf-muted);
-    font-size: 15px;
-  }
-  .route-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 12px 24px;
-  }
-  .total {
-    text-align: right;
-  }
-  .total-label {
-    display: block;
-    color: var(--nf-muted);
-    font-family: var(--nf-font-mono);
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-  }
-  .total-value {
-    display: block;
-    font-family: var(--nf-font-display);
-    font-size: 34px;
-    font-weight: 600;
-    line-height: 1.1;
-  }
-  .total-count {
-    display: block;
-    color: var(--nf-muted);
-    font-size: 14px;
-  }
-  .home .cta {
-    color: var(--nf-on-mint);
-  }
-  .home .cta[aria-disabled='true'] {
-    color: var(--nf-muted);
-  }
-
-  .stops {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-    gap: 12px 0;
-    margin: 36px -18px 0;
-    padding: 0;
-    list-style: none;
-  }
-  .stops > li {
-    display: flex;
-    margin: 0;
-  }
-  .stop {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    width: 100%;
-    padding: 14px 16px 18px;
-    border: 2px dotted transparent;
-    border-radius: var(--nf-radius-md);
-    text-align: left;
-    transition: border-color 0.15s;
-  }
-  .stop:hover {
-    border-color: var(--nf-line-3);
-  }
-  .stop.on:hover {
-    border-color: var(--nf-green);
-  }
-  .stop-row {
-    display: flex;
-    align-items: center;
-    align-self: stretch;
-    gap: 12px;
-  }
-  .num {
-    position: relative;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border: 2px dashed var(--nf-line-3);
-    border-radius: 50%;
-    background: var(--nf-surface);
-    color: var(--nf-muted);
-    font-family: var(--nf-font-mono);
-    font-weight: 700;
-    transition: background 0.15s;
-  }
-  .stop.on .num {
-    border: 1px solid var(--nf-green);
-    background: var(--nf-mint);
-    color: var(--nf-on-mint);
-  }
-  .stop .num.is-done {
-    border: 1px solid var(--nf-green);
-    background: var(--nf-green);
-    color: var(--nf-on-mint);
-  }
-  .line {
-    flex: 1;
-    margin-right: -36px;
-    border-top: 2px dashed var(--nf-line-2);
-  }
-  .line:global(.solid) {
-    border-top: 2px solid var(--nf-mint);
-  }
-  .home .stop-link {
-    display: flex;
-    flex: 1 0 auto;
-    flex-direction: column;
+  .intro :global(a) {
     color: inherit;
-    text-decoration: none;
-  }
-  .stop-link:hover .stop-title {
-    color: var(--nf-link);
     text-decoration: underline;
+    text-decoration-color: var(--nf-green);
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;
   }
-  .stop-title {
-    display: block;
-    margin-top: 16px;
-    color: var(--nf-muted);
-    font-family: var(--nf-font-display);
-    font-size: 24px;
-    font-weight: 500;
-    line-height: 1.2;
-  }
-  .stop.on .stop-title {
-    color: var(--nf-ink);
-  }
-  .stop-desc {
-    display: block;
-    flex: 1 0 auto;
-    margin-top: 6px;
-    color: var(--nf-muted);
-    font-size: 15px;
-  }
-  .stop .nf-meta {
-    display: block;
-    margin-top: 8px;
-  }
-  .stop-slot {
-    display: block;
-    height: 36px;
-  }
-  .stop .toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin-top: 14px;
-    padding: 8px 14px;
-    border: 1px solid var(--nf-line-3);
-    border-radius: var(--nf-radius-sm);
-    background: var(--nf-surface);
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .stop:hover .toggle {
-    border-color: var(--nf-link);
-  }
-  .stop.on .toggle {
-    border-color: var(--nf-green);
-    background: var(--nf-on-bg);
-    color: var(--nf-on-ink);
-  }
-  .stop.on .toggle:global(.is-done) {
-    border-color: var(--nf-green);
-    background: var(--nf-green);
-    color: var(--nf-on-mint);
-  }
-  .home :global(.tick) {
-    display: none;
-  }
-  .home [aria-pressed='true'] :global(.tick) {
-    display: block;
-  }
-  .home [aria-pressed='true'] :global(.plus) {
-    display: none;
-  }
-  .on-label {
-    display: none;
-  }
-  [aria-pressed='true'] .on-label {
-    display: inline;
-  }
-  [aria-pressed='true'] .off-label {
-    display: none;
-  }
-  .home :global(.stop-status) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 26px;
-    margin-top: 10px;
-    padding: 0 10px 0 4px;
-    border-radius: 999px;
-    background: var(--nf-on-bg);
-    color: var(--nf-on-ink);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-  .home :global(.st-ic) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--nf-green);
-    color: var(--nf-on-mint);
-  }
-  .also {
-    margin-top: 20px !important;
-    color: var(--nf-muted);
-    font-size: 14px;
-  }
-  .also :global(strong) {
-    color: var(--nf-ink);
-    font-weight: 600;
-  }
 
-  .order {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    margin: 32px 0 20px !important;
-    padding: 10px 16px;
-    border-radius: var(--nf-radius-sm);
-    background: var(--nf-soft);
-    font-size: 15px;
-  }
-  .order strong {
-    margin-right: 4px;
-  }
-  .order-items {
-    display: contents;
-  }
-  .order :global(.order-item) {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .order :global(.order-n) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background: var(--nf-mint);
-    color: var(--nf-on-mint);
-    font-family: var(--nf-font-mono);
-    font-size: 12px;
-    font-weight: 700;
-  }
-  .order :global(.order-arrow) {
-    color: #0a967b;
-  }
-  .order :global(.order-empty) {
-    color: var(--nf-muted);
-  }
-  .pick-grid {
+  /* The two doors: users in mint, developers in blue */
+  .doors {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pick {
+  .door {
+    --tone-bg: var(--nf-mint-soft);
+    --tone-ink: var(--nf-deep);
+    --tone-pale: var(--nf-mint);
+    padding: 56px 56px 64px max(32px, calc(100% - 620px));
+    background: var(--tone-bg);
+  }
+  .door.write {
+    --tone-bg: var(--nf-dev-soft);
+    --tone-ink: var(--nf-dev-deep);
+    --tone-pale: var(--nf-dev-pale);
+    padding: 56px max(32px, calc(100% - 620px)) 64px 56px;
+  }
+  .door-label,
+  .box-label {
     display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    padding: 16px 18px;
-    border: 2px solid var(--nf-line);
-    border-radius: var(--nf-radius-sm);
-    background: var(--nf-surface);
-    text-align: left;
-    cursor: pointer;
-  }
-  .pick:hover {
-    border-color: var(--nf-line-3);
-  }
-  .pick[aria-pressed='true'] {
-    border-color: var(--nf-green);
-  }
-  .box {
-    display: flex;
-    flex: none;
     align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    margin-top: 2px;
-    border: 2px solid var(--nf-line-3);
-    border-radius: var(--nf-radius-sm);
-    color: transparent;
+    gap: 10px;
+    margin-bottom: 8px !important;
+    color: var(--tone-ink);
+    font-weight: 600;
   }
-  .pick[aria-pressed='true'] .box {
-    border-color: var(--nf-green);
-    background: var(--nf-green);
-    color: var(--nf-on-mint);
+  .door h2 {
+    margin-bottom: 6px;
+    line-height: 1.05;
   }
-  .pick-group {
-    display: block;
-    color: var(--nf-link);
-    font-family: var(--nf-font-mono);
+  .door-desc {
+    color: var(--nf-muted);
+    font-size: 17px;
+  }
+  .lead {
+    margin-top: 28px;
+    padding: 32px;
+    border-radius: 12px;
+    background: var(--nf-surface);
+    box-shadow: var(--nf-shadow-raised);
+  }
+  .pill {
+    padding: 2px 10px;
+    border: 1px solid var(--tone-pale);
+    border-radius: var(--nf-radius-pill);
+    background: var(--tone-bg);
+    color: var(--tone-ink);
     font-size: 12px;
     font-weight: 700;
   }
-  .pick-title {
-    display: block;
+  .lead h3 {
+    margin: 12px 0 10px;
+    font-family: var(--nf-font-display);
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .lead p {
+    margin-bottom: 24px;
+    color: var(--nf-muted);
+    font-size: 17px;
+  }
+  .home .write .nf-btn {
+    border-color: var(--nf-dev-accent);
+    background: var(--nf-dev-pale);
+  }
+  .home .write .nf-btn:hover {
+    background: var(--nf-dev-pale-hover);
+  }
+  .others {
+    margin: 32px 0 2px !important;
     font-size: 17px;
     font-weight: 600;
   }
-  .pick .nf-meta,
-  .pick-status {
-    display: block;
+  .others-desc {
+    margin-bottom: 12px !important;
+    color: var(--nf-muted);
+    font-size: 15px;
   }
 
-  .sq {
-    margin-top: 36px;
-    padding-top: 28px;
-    border-top: 1px solid var(--nf-line);
-  }
-  .sq-head {
+  /* Course rows, in the doors and under Nextflow for Science */
+  .rows {
     display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 8px 24px;
+    flex-direction: column;
+    gap: 8px;
   }
-  .sq-title {
+  .rows li {
+    margin: 0;
+  }
+  .home .row {
     display: flex;
     align-items: center;
     gap: 14px;
-  }
-  .sq-icon {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
+    padding: 14px 16px;
     border-radius: var(--nf-radius-lg);
-    background: var(--nf-icon-tile);
-    color: var(--nf-link);
+    background: var(--nf-row-bg);
+    color: var(--nf-ink);
+    text-decoration: none;
   }
-  .sq h3 {
-    font-family: var(--nf-font-display);
-    font-size: 26px;
-    font-weight: 500;
-    line-height: 1.15;
+  .home .row:hover {
+    box-shadow: inset 0 0 0 1px var(--tone-pale, var(--nf-line-3));
     color: var(--nf-ink);
   }
-  .sq .note {
-    margin-top: 2px;
+  .home .row.deeper {
+    border: 1px dashed var(--tone-ink);
+    background: none;
   }
-  .chips {
+  .row-icon {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 20px;
+    color: var(--tone-ink, var(--nf-muted));
   }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 14px;
-    border: 1px solid var(--nf-line-2);
-    border-radius: 999px;
-    background: var(--nf-surface);
-    font-size: 15px;
-    font-weight: 500;
-    cursor: pointer;
+  .row-text {
+    flex: 1;
   }
-  .chip:hover {
-    border-color: var(--nf-green);
-  }
-  .chip .t {
-    color: var(--nf-muted);
-    font-family: var(--nf-font-mono);
-    font-size: 12px;
-  }
-  .chip[aria-pressed='true'] {
-    border-color: var(--nf-green);
-    background: var(--nf-on-bg);
-    color: var(--nf-on-ink);
+  .row-title {
+    display: block;
     font-weight: 600;
   }
-  .chip[aria-pressed='true'] .t {
-    color: var(--nf-on-ink);
-  }
-  .chip .t:global(.t-done) {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    color: var(--nf-on-ink);
-    font-weight: 700;
-  }
-  .home :global(.plus) {
-    color: var(--nf-link);
-  }
-  .saved {
-    display: flex !important;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-    margin: 28px 0 0 !important;
+  .row-desc {
+    display: block;
     color: var(--nf-muted);
     font-size: 14px;
   }
-  .saved[hidden] {
-    display: none !important;
-  }
-  .saved > :global(svg) {
-    color: var(--nf-link);
+  .row :global(.row-go) {
+    flex: none;
+    color: var(--nf-muted);
   }
 
-  /* Sections below the card */
-  .section {
-    max-width: 1180px;
+  /* Build on these foundations */
+  .more {
+    max-width: 1304px;
     margin: 0 auto;
-    padding: 88px 32px 96px;
+    padding: 72px 32px 80px;
   }
-  .sci .nf-eyebrow {
-    margin-bottom: 12px;
+  .more h2,
+  .plan h2 {
+    margin-bottom: 8px;
   }
-  .sci h2 {
-    margin-bottom: 10px;
+  .more-lede {
+    margin-bottom: 32px !important;
+    color: var(--nf-muted);
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    gap: 12px;
+  }
+  .box {
+    --tone-ink: var(--nf-muted);
+    padding: 28px;
+    border-radius: 12px;
+    background: var(--nf-soft);
+  }
+  .box h3 {
+    margin-bottom: 4px;
     font-family: var(--nf-font-display);
-    font-size: 44px;
-    font-weight: 500;
+    font-size: 30px;
+    font-weight: 600;
     line-height: 1.1;
+  }
+  .box-desc {
+    margin-bottom: 20px !important;
+    color: var(--nf-muted);
+  }
+  /* Two columns, filled top to bottom */
+  .sq-cols {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    grid-template-rows: repeat(var(--rows), auto);
+    grid-auto-flow: column;
+    gap: 10px;
+    justify-items: start;
+  }
+  .sq-cols li {
+    margin: 0;
+  }
+  .home .sq {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 16px 8px 12px;
+    border: 1px solid var(--nf-line-3);
+    border-radius: var(--nf-radius-pill);
+    background: var(--nf-surface);
+    color: var(--nf-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .home .sq:hover {
+    border-color: var(--nf-link);
     color: var(--nf-ink);
   }
-  .section-lede {
+  .sq .dot {
+    width: 12px;
+    height: 12px;
+    border-width: 3px;
+  }
+  .home :global(.dot) {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 2.5px solid var(--nf-muted);
+    border-radius: 50%;
+    background: var(--nf-surface);
+  }
+  .home :global(.dot.run) {
+    border-color: var(--nf-green);
+  }
+  .home :global(.dot.write) {
+    border-color: var(--nf-dev-accent);
+  }
+
+  /* Create your own plan */
+  .plan {
+    padding: 80px 32px;
+    border-top: 1px solid var(--nf-line);
+    background: var(--nf-soft);
+  }
+  .plan-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  .plan-lede {
+    max-width: 640px;
     margin-bottom: 32px !important;
     color: var(--nf-muted);
     font-size: 18px;
   }
-  .sci-grid {
+  .plan-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-    gap: 20px;
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    gap: 32px;
+    align-items: start;
   }
-  .sci-card {
+  .picker {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-    padding: 30px;
-    border: 1px solid var(--nf-card-border);
-    background: var(--nf-sci-card);
-    font-size: 15px;
-    text-decoration: none;
+    gap: 24px;
   }
-  .sci-icon {
+  .picker h3 {
+    margin-bottom: 10px;
+    color: var(--nf-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 12px 6px 10px;
+    border: 1px solid var(--nf-line-3);
+    border-radius: var(--nf-radius-pill);
+    background: var(--nf-surface);
+    font-size: 14px !important;
+    cursor: pointer;
+  }
+  .pick:hover {
+    border-color: var(--nf-green);
+  }
+  .pick[aria-pressed='true'] {
+    border-color: var(--nf-green);
+    background: var(--nf-on-bg);
+  }
+  .pick :global(.plus) {
+    color: var(--nf-muted);
+  }
+  .pick :global(.tick) {
+    display: none;
+    color: var(--nf-on-ink);
+  }
+  .pick[aria-pressed='true'] :global(.tick) {
+    display: block;
+  }
+  .pick[aria-pressed='true'] :global(.plus) {
+    display: none;
+  }
+  .pick.run .dot {
+    border-color: var(--nf-green);
+  }
+  .pick.write .dot {
+    border-color: var(--nf-dev-accent);
+  }
+  .yours {
+    padding: 24px;
+    border: 1px solid var(--nf-card-border);
+    border-radius: var(--nf-radius-lg);
+    background: var(--nf-surface);
+  }
+  .yours h3 {
+    margin-bottom: 6px;
+    font-family: var(--nf-font-display);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .yours h3:focus {
+    outline: none;
+  }
+  .yours-empty {
+    padding: 12px 0;
+    border-top: 1px solid var(--nf-line);
+    color: var(--nf-muted);
+    font-size: 14px;
+  }
+  .yours :global(li) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--nf-line);
+  }
+  .yours :global(.yours-title) {
+    flex: 1;
+    font-weight: 500;
+  }
+  .yours :global(.yours-time),
+  .yours-total span:last-child {
+    color: var(--nf-muted);
+    font-family: var(--nf-font-mono);
+    font-size: 12px;
+  }
+  .yours :global(.yours-remove) {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 52px;
-    border-radius: var(--nf-radius-lg);
-    background: var(--nf-icon-tile);
-    color: var(--nf-link);
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--nf-radius-sm);
+    background: transparent;
+    color: var(--nf-muted);
+    cursor: pointer;
   }
-  .sci-title {
-    font-family: var(--nf-font-display);
-    font-size: 28px;
-    font-weight: 500;
-    line-height: 1.2;
+  .yours :global(.yours-remove:hover) {
+    background: var(--nf-soft);
+    color: var(--nf-ink);
   }
-  .sci-foot {
-    display: flex;
-    align-items: center;
+  .yours-total {
+    display: flex !important;
     justify-content: space-between;
-    gap: 12px;
-    width: 100%;
-    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--nf-line);
+    color: var(--nf-muted);
+    font-size: 14px;
   }
-  .sci-foot .nf-link-u {
-    font-size: 16px;
+  .yours-total span:last-child {
+    font-size: inherit;
+  }
+  .yours-saved {
+    margin-top: 18px !important;
+    color: var(--nf-muted);
+    font-size: 13px;
+  }
+  .home .yours-saved a {
+    color: inherit;
   }
 
+  /* Train together */
   .band {
-    padding: 96px 32px;
+    padding: 88px 32px;
     background: var(--nf-band-bg);
     color: #fff;
   }
@@ -1219,18 +802,13 @@ const allCoursesHref = `${prefix}courses/`;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
     gap: 48px;
     align-items: center;
-    max-width: 1180px;
+    max-width: 1240px;
     margin: 0 auto;
   }
-  .band .nf-eyebrow {
-    margin-bottom: 16px;
-    color: #86e0ce;
-  }
-  .band h2 {
+  .home .band h2 {
     margin-bottom: 20px;
     color: #fff;
-    font-family: var(--nf-font-display);
-    font-size: 68px;
+    font-size: 64px;
     font-weight: 600;
     line-height: 0.95;
   }
@@ -1241,22 +819,14 @@ const allCoursesHref = `${prefix}courses/`;
     font-size: 19px;
     line-height: 1.55;
   }
-  .home .band-cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 48px;
-    padding: 10px 20px;
-    border: 1px solid #0dc09d;
-    border-radius: var(--nf-radius-sm);
+  /* The band is dark in both themes, so its button keeps the light-theme mint. */
+  .home .band .nf-btn {
+    border-color: #0dc09d;
     background: #86e0ce;
     color: #160f26;
-    font-weight: 500;
-    text-decoration: none;
   }
-  .home .band-cta:hover {
+  .home .band .nf-btn:hover {
     background: #a2e8da;
-    color: #160f26;
   }
   .band-cards {
     display: flex;
@@ -1291,55 +861,63 @@ const allCoursesHref = `${prefix}courses/`;
   .band-card > span:last-child {
     flex: 1;
   }
-  .band-label {
-    display: block;
-    color: #b6ece2;
-    font-family: var(--nf-font-mono);
-    font-size: 12px;
-    font-weight: 700;
-  }
   .band-title {
     display: block;
-    margin-top: 4px;
     font-family: var(--nf-font-display);
-    font-size: 30px;
+    font-size: 28px;
     font-weight: 500;
     line-height: 1.1;
   }
   .band-desc {
     display: block;
-    margin-top: 4px;
+    margin-top: 6px;
     color: #e2f7f3;
   }
 
+  /* Setup and help */
   .help {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-    gap: 16px;
-    padding-top: 64px;
-    padding-bottom: 88px;
+    max-width: 1304px;
+    margin: 0 auto;
+    padding: 48px 32px 56px;
   }
-  .help-card {
+  .home .help h2 {
+    margin-bottom: 16px;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .help-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  .home .help-link {
     display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 20px 22px;
-    border: 1px solid var(--nf-card-border);
+    align-items: flex-start;
+    gap: 12px;
+    padding: 4px 0;
     text-decoration: none;
   }
-  .help-card > span {
-    flex: 1;
+  .help-icon {
+    display: flex;
+    flex: none;
+    margin-top: 2px;
+    color: var(--nf-link);
   }
   .help-title {
     display: block;
-    font-size: 17px;
     font-weight: 600;
   }
   .help-desc {
     display: block;
-    margin-top: 4px;
     color: var(--nf-muted);
     font-size: 14px;
+  }
+  .help-link:hover .help-title {
+    text-decoration: underline;
+    text-decoration-color: var(--nf-green);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
   }
 
   .site-foot {
@@ -1404,83 +982,44 @@ const allCoursesHref = `${prefix}courses/`;
     font-size: 13px;
   }
 
+  /* Narrow screens: proposed, not yet reviewed. The design was signed off at 1440px. */
+  @media (max-width: 1220px) {
+    .more-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 900px) {
+    .doors,
+    .plan-grid {
+      grid-template-columns: 1fr;
+    }
+    .door,
+    .door.write {
+      padding: 40px 24px 48px;
+    }
+    .help-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .more-lede {
+      white-space: normal;
+    }
+  }
   @media (max-width: 640px) {
-    .hero {
-      padding: 48px 16px 32px;
-    }
-    .route-wrap {
-      padding: 0 16px;
-    }
-    .tabs {
-      gap: 4px;
-    }
-    .tab {
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 6px 14px;
-      text-align: center;
-    }
-    .tab[aria-selected='true'] {
-      padding-top: 10px;
-      padding-bottom: 15px;
-    }
-    .tab-icon {
-      width: 36px;
-      height: 36px;
-    }
-    .tab-title {
-      font-size: 16px;
-    }
-    .tab-desc {
-      display: none;
-    }
-    .card {
-      padding: 24px 20px 28px;
-    }
-    .route-head h2 {
-      font-size: 28px;
-    }
-    .total {
-      text-align: left;
-    }
-    .line {
-      display: none;
-    }
-    /* The number sits in its own column, level with the course title. */
-    .stop {
-      display: grid;
-      grid-template-columns: 40px minmax(0, 1fr);
-      column-gap: 14px;
-      align-items: start;
-    }
-    .stop > * {
-      grid-column: 2;
-      justify-self: start;
-    }
-    .stop > .stop-row {
-      grid-column: 1;
-      grid-row: 1 / span 4;
-      align-self: start;
-    }
-    /* One stop per row, so there is no row of pills to line up with. */
-    .stop-slot:empty {
-      display: none;
-    }
-    .stop-title {
-      margin-top: 6px;
-    }
-    .section {
-      padding: 64px 16px 72px;
-    }
-    .band {
-      padding: 72px 16px;
-    }
-    .band h2 {
-      font-size: 52px;
-    }
     .site-foot {
       padding: 32px 16px 24px;
+    }
+  }
+  @media (max-width: 560px) {
+    .intro h1 {
+      font-size: 40px;
+    }
+    .sq-cols {
+      grid-template-columns: 1fr;
+      grid-template-rows: none;
+      grid-auto-flow: row;
+    }
+    .help-grid {
+      grid-template-columns: 1fr;
     }
   }
 </style>

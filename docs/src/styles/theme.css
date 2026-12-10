@@ -34,7 +34,6 @@
   --nf-surface: #1e2127;
   --nf-soft: #1e2127;
   --nf-footer-bg: #0e1013;
-  --nf-tab-idle: rgba(30, 33, 39, 0.6);
 
   --nf-mint: #86e0ce;
   --nf-mint-hover: #a2e8da;
@@ -44,21 +43,28 @@
   --nf-deep: #86e0ce;
   --nf-mint-soft: #123029;
   --nf-icon-tile: rgba(13, 192, 157, 0.16);
-  --nf-sci-card: rgba(13, 192, 157, 0.06);
   --nf-band-bg: #065647;
+  --nf-row-bg: rgba(255, 255, 255, 0.05);
+
+  /* The developers' blue. Dark values need design review. */
+  --nf-dev-soft: #16213a;
+  --nf-dev-deep: #a5c2f0;
+  --nf-dev-pale: #b9d0f2;
+  --nf-dev-pale-hover: #cddcf6;
+  --nf-dev-accent: #5b95e8;
 
   --nf-on-bg: rgba(13, 192, 157, 0.14);
   --nf-on-ink: #86e0ce;
 
   --nf-hero-bg: #0f2420;
   --nf-hero-grid: rgba(134, 224, 206, 0.07);
-  --nf-hero-eyebrow: #86e0ce;
 
   --nf-warn-bg: rgba(249, 115, 22, 0.12);
   --nf-warn-border: rgba(249, 115, 22, 0.45);
   --nf-warn-ink: #fdba74;
 
   --nf-shadow-card: 0 20px 40px rgba(0, 0, 0, 0.35);
+  --nf-shadow-raised: 0 20px 40px rgba(0, 0, 0, 0.35);
   --nf-shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5);
   --nf-shadow-tile: 0 12px 28px rgba(0, 0, 0, 0.4);
 
@@ -109,26 +115,31 @@
   --nf-surface: #ffffff;
   --nf-soft: #f7f7f7;
   --nf-footer-bg: #17191e;
-  --nf-tab-idle: rgba(255, 255, 255, 0.6);
 
   --nf-link: #087f68;
   --nf-deep: #065647;
   --nf-mint-soft: #e2f7f3;
   --nf-icon-tile: rgba(13, 192, 157, 0.2);
-  --nf-sci-card: rgba(182, 236, 226, 0.2);
 
   --nf-on-bg: #e2f7f3;
   --nf-on-ink: #065647;
+  --nf-row-bg: rgba(255, 255, 255, 0.7);
+
+  --nf-dev-soft: #e8f0fb;
+  --nf-dev-deep: #1f4f99;
+  --nf-dev-pale: #b9d0f2;
+  --nf-dev-pale-hover: #cddcf6;
+  --nf-dev-accent: #3b7ddd;
 
   --nf-hero-bg: #e2f7f3;
   --nf-hero-grid: rgba(6, 86, 71, 0.08);
-  --nf-hero-eyebrow: #065647;
 
   --nf-warn-bg: #fff4e6;
   --nf-warn-border: #f7b57a;
   --nf-warn-ink: #8a3a0b;
 
   --nf-shadow-card: 0 20px 40px rgba(22, 15, 38, 0.06);
+  --nf-shadow-raised: 0 20px 40px rgba(22, 15, 38, 0.08);
   --nf-shadow-pop: 0 16px 40px rgba(22, 15, 38, 0.16);
   --nf-shadow-tile: 0 12px 28px rgba(6, 86, 71, 0.12);
 

@@ -219,9 +219,9 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
             })
             .join('')}</ul>`
         : `<p class="mc-empty">${
-            document.getElementById('goals')
+            document.getElementById('plan')
               ? esc(t('empty'))
-              : t('emptyOther', { link: `<a href="${esc(home)}#goals">${esc(t('homepage'))}</a>` })
+              : t('emptyOther', { link: `<a href="${esc(home)}#plan">${esc(t('homepage'))}</a>` })
           }</p>`;
 
       const hidden = store.hidden().length;
