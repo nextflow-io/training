@@ -43,7 +43,7 @@ workflow {
             [key, changes.sum()]
         }
 
-    ch_per_person = ch_per_replicate
+    ch_per_character = ch_per_replicate
         .map { key, changes ->
             [key.subMap(['id']), [(key.replicate): changes]]
         }
@@ -52,7 +52,7 @@ workflow {
             [key, replicates.sum()]
         }
 
-    ch_cohort = ch_per_person.toList()
+    ch_cohort = ch_per_character.toList()
     ch_report = REPORT_REPLICATES(ch_cohort)
     ch_report.view { report -> report.text }
 }

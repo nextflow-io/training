@@ -74,7 +74,7 @@ Each part of the side quest has a counterpart in this data:
 
 | In the side quest                               | In this challenge                         |
 | ----------------------------------------------- | ----------------------------------------- |
-| `id` (a person)                                 | `id` (a patient)                          |
+| `id` (a character)                                 | `id` (a patient)                          |
 | `replicate`                                     | `repeat`                                  |
 | original                                        | normal sample                             |
 | translation                                     | tumor sample                              |
@@ -165,7 +165,7 @@ The output has one item per patient, with a map from each repeat number to its V
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [magical_feynman] revision: 6c25fedeb1
+Launching `splitting-challenge.nf` [sick_bardeen] revision: 6c25fedeb1
 
 [[id:patientA], [2:[chr1:patientA_rep2_chr1.vcf, chr2:patientA_rep2_chr2.vcf, chr3:patientA_rep2_chr3.vcf], 1:[chr1:patientA_rep1_chr1.vcf, chr2:patientA_rep1_chr2.vcf, chr3:patientA_rep1_chr3.vcf]]]
 [[id:patientB], [1:[chr1:patientB_rep1_chr1.vcf, chr2:patientB_rep1_chr2.vcf, chr3:patientB_rep1_chr3.vcf]]]
@@ -265,11 +265,11 @@ The output is the same as at the end of section 4 (the order of the items can va
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [angry_volhard] revision: 28b0ff2550
+Launching `splitting-challenge.nf` [nauseous_davinci] revision: cc3e999d24
 
 executor >  local (10)
-[8d/4fd87a] COMPARE_WORD_COUNTS (6) | 9 of 9 ✔
-[99/2fc72f] REPORT                  | 1 of 1 ✔
+[05/d2ad96] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
+[07/687ff0] REPORT                  | 1 of 1 ✔
 
 Celine: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
 Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06

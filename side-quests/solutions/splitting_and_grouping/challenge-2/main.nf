@@ -35,7 +35,7 @@ workflow {
     }
     ch_changes = COMPARE_WORD_COUNTS(ch_compare_in)
 
-    ch_per_person = ch_changes
+    ch_per_character = ch_changes
         .map { key, change ->
             [key.subMap(['id']), [(key.seg): change]]
         }
@@ -44,7 +44,7 @@ workflow {
             [key, changes.sum()]
         }
 
-    ch_cohort = ch_per_person.toList()
+    ch_cohort = ch_per_character.toList()
     ch_report = REPORT(ch_cohort)
     ch_report.view { report -> report.text }
 }
