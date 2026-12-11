@@ -24,6 +24,14 @@ const panels = (['run', 'write'] as const).map((group) => {
   const lead = list.find((c) => c.intro)!;
   return { group, lead, others: list.filter((c) => c !== lead) };
 });
+const deeper = [
+  { id: 'science', icon: 'flask', title: groups.science, desc: t('nf.home.sci.desc') },
+  { id: 'side-quests', icon: 'layers', title: sideQuests.title, desc: t('nf.home.sq.lede') },
+];
+// Both doors share row tracks (subgrid) so their rows line up; 6 rows of headings and lead card, then the list.
+const listRows = Math.max(
+  ...panels.map(({ group, others }) => others.length + (group === 'write' ? deeper.length : 0)),
+);
 const picker = [
   { label: t('nf.home.run.label'), tone: 'run', items: inGroup('run') },
   { label: t('nf.home.write.label'), tone: 'write', items: inGroup('write') },
@@ -62,7 +70,7 @@ const allCoursesHref = `${prefix}courses/`;
 
   <section class="doors">
     {panels.map(({ group, lead, others }) => (
-      <div class={`door ${group}`}>
+      <div class={`door ${group}`} style={`--list-rows: ${listRows}`}>
         <p class="door-label">
           <Fragment set:html={icon(group === 'run' ? 'play' : 'code', 20)} />
           {t(`nf.home.${group}.label`)}
@@ -93,18 +101,19 @@ const allCoursesHref = `${prefix}courses/`;
               </a>
             </li>
           ))}
-          {group === 'write' && (
-            <li>
-              <a class="row deeper" href="#more">
-                <span class="row-icon" set:html={icon('compass', 20)} />
-                <span class="row-text">
-                  <span class="row-title">{t('nf.home.deeper.title')}</span>
-                  <span class="row-desc">{t('nf.home.deeper.desc')}</span>
-                </span>
-                <Fragment set:html={icon('arrowDown', 18, 2, 'row-go')} />
-              </a>
-            </li>
-          )}
+          {group === 'write' &&
+            deeper.map((d) => (
+              <li>
+                <a class="row deeper" href={`#${d.id}`}>
+                  <span class="row-icon" set:html={icon(d.icon, 20)} />
+                  <span class="row-text">
+                    <span class="row-title">{d.title}</span>
+                    <span class="row-desc">{d.desc}</span>
+                  </span>
+                  <Fragment set:html={icon('arrowDown', 18, 2, 'row-go')} />
+                </a>
+              </li>
+            ))}
         </ul>
       </div>
     ))}
@@ -114,7 +123,7 @@ const allCoursesHref = `${prefix}courses/`;
     <h2>{t('nf.home.more.title')}</h2>
     <p class="more-lede">{t('nf.home.more.lede')}</p>
     <div class="more-grid">
-      <div class="box">
+      <div class="box" id="science">
         <p class="box-label">
           <Fragment set:html={icon('flask', 20)} />
           {t('nf.home.sci.label')}
@@ -136,7 +145,7 @@ const allCoursesHref = `${prefix}courses/`;
           ))}
         </ul>
       </div>
-      <div class="box">
+      <div class="box" id="side-quests">
         <p class="box-label">
           <Fragment set:html={icon('layers', 20)} />
           {t('nf.home.sq.label')}
@@ -426,6 +435,10 @@ const allCoursesHref = `${prefix}courses/`;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .door {
+    display: grid;
+    grid-row: span calc(6 + var(--list-rows));
+    grid-template-rows: subgrid;
+    row-gap: 0;
     --tone-bg: var(--nf-mint-soft);
     --tone-ink: var(--nf-deep);
     --tone-pale: var(--nf-mint);
@@ -456,6 +469,9 @@ const allCoursesHref = `${prefix}courses/`;
     font-size: 17px;
   }
   .lead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
     margin-top: 28px;
     padding: 32px;
     border-radius: 12px;
@@ -479,6 +495,7 @@ const allCoursesHref = `${prefix}courses/`;
     line-height: 1;
   }
   .lead p {
+    flex: 1;
     margin-bottom: 24px;
     color: var(--nf-muted);
     font-size: 17px;
@@ -509,6 +526,18 @@ const allCoursesHref = `${prefix}courses/`;
   }
   .rows li {
     margin: 0;
+  }
+  .door .rows {
+    display: grid;
+    grid-row: span var(--list-rows);
+    grid-template-rows: subgrid;
+    row-gap: 8px;
+  }
+  .door .rows li {
+    display: flex;
+  }
+  .door .row {
+    flex: 1;
   }
   .home .row {
     display: flex;
@@ -572,6 +601,7 @@ const allCoursesHref = `${prefix}courses/`;
   }
   .box {
     --tone-ink: var(--nf-muted);
+    scroll-margin-top: calc(var(--sl-nav-height) + 24px);
   }
   .home .box .row {
     border: 1px solid var(--nf-line);

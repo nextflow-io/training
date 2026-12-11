@@ -61,8 +61,6 @@
   "nf.home.othersDesc": "Take any of these if they fit what you need.",
   "nf.home.startHere": "Start here",
   "nf.home.start": "Start {{title}}",
-  "nf.home.deeper.title": "Side Quests and Nextflow for Science",
-  "nf.home.deeper.desc": "Topic courses and deep dives, listed below",
   "nf.home.more.title": "Build on these foundations",
   "nf.home.more.lede": "Go deeper into a field of research, or deeper into Nextflow itself. Take them in any order.",
   "nf.home.sci.label": "Scientific depth",
