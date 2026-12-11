@@ -220,9 +220,9 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 4. **Gather** the measurements back together, and group them per person
 5. **Report** on each person with the `REPORT` process
 
-The whole workflow fits on one line:
+Here is what happens to the data along the way, shown for Mateo's introductions:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map.drawio.svg" alt="The lesson's workflow: introductions.csv, then filter (section 1), join (section 2), combine and MEASURE (section 3), two rounds of groupTuple and REPORT (section 4), producing one report per person." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-concept.drawio.svg" alt="The introductions are separated into originals and translations, then each original is paired with its translation. Every pair is measured on every metric, in parallel. The measurements are gathered back per introduction, then grouped per person, and each person gets one report." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
@@ -245,8 +245,6 @@ If you can check all the boxes, you're good to go.
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
 We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the measuring step in section 3 takes them in that order.
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-1.drawio.svg" alt="Lesson map with section 1, filter, highlighted." />
 
 ### 1.1. Filter data with `filter`
 
@@ -416,8 +414,6 @@ The originals and translations are now in separate channels; next, you'll join t
 
 The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
 To do that, we need to join the two channels back together, making sure to match each original with the right translation.
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-2.drawio.svg" alt="Lesson map with section 2, join, highlighted." />
 
 Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
 
@@ -816,8 +812,6 @@ The same pattern spreads a genome over intervals, or a dataset over a range of p
 To do that, we need one channel item per pair and per metric.
 
 This is the scatter half of the scatter/gather pattern: spreading the work out over many independent tasks.
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-3.drawio.svg" alt="Lesson map with section 3, combine and MEASURE, highlighted." />
 In section 4, you'll gather the results back together.
 
 ### 3.1. Make every pair and metric combination using `combine`
@@ -1085,8 +1079,6 @@ We'll do it in two steps:
 
 1. Gather the metrics of each introduction: the three measurements of one introduction and its translation, back in a single item. This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 2. Group the introductions of each person into a single item, ready for `REPORT`.
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-4.drawio.svg" alt="Lesson map with section 4, two rounds of groupTuple and REPORT, highlighted." />
 
 Here is what the two steps do to Mateo's measurements, from the values `MEASURE` produces to the item `REPORT` receives:
 
