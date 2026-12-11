@@ -25,7 +25,7 @@ For this first run, the input file `data/single-name.csv` contains a single name
 
 ### 1.1. Launch the workflow
 
-Run the following command in your terminal.
+<Instruction terminal="nextflow run main.nf --input data/single-name.csv">Run the following command in your terminal.</Instruction>
 
 ```bash
 nextflow run main.nf --input data/single-name.csv
@@ -199,7 +199,7 @@ The file `data/names.csv` contains three names, including `Mateo` from the first
 
 ### 2.1. Run the workflow with `-resume` {#21-run-the-workflow-with-resume}
 
-Run the pipeline on the new input file, and add `-resume` to the command line:
+<Instruction terminal="nextflow run main.nf --input data/names.csv -resume">Run the pipeline on the new input file, and add `-resume` to the command line:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv -resume
@@ -331,7 +331,8 @@ The link for `es-Mateo.txt` points to `work/0d/02b055...`: the `translateGreetin
 ### 2.4. Run the workflow again with `-ansi-log false` {#24-run-the-workflow-again-with-ansi-log-false}
 
 By default, Nextflow condenses the output to a single summary line per process.
-To see each process call listed individually, run the same command again with `-ansi-log false`:
+
+<Instruction terminal="nextflow run main.nf --input data/names.csv -resume -ansi-log false">To see each process call listed individually, run the same command again with `-ansi-log false`:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv -resume -ansi-log false
@@ -374,8 +375,8 @@ The `sayHello (Mateo)` task at `[45/7a0a17]` is the one from the very first run.
 
 ### 2.5. Generate an execution timeline
 
-To see how the tasks were scheduled, add `-with-timeline` to the command.
-Leave out `-resume` this time, so that every task runs instead of being retrieved from the cache:
+<Instruction terminal="nextflow run main.nf --input data/names.csv -with-timeline">To see how the tasks were scheduled, add `-with-timeline` to the command.
+Leave out `-resume` this time, so that every task runs instead of being retrieved from the cache:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv -with-timeline
