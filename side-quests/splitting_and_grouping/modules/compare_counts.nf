@@ -2,7 +2,7 @@
  * Compare the word counts of one sentence of an introduction and of its translation,
  * and output the change as a fraction of the original's count: -0.25 means a quarter fewer words
  */
-process COMPARE_WORD_COUNTS {
+process COMPARE_COUNTS {
 
     input:
     tuple val(key), path(original), path(translation)

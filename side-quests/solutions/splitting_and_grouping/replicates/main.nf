@@ -1,6 +1,6 @@
 #!/usr/bin/env nextflow
 
-include { COMPARE_WORD_COUNTS } from './modules/compare_word_counts.nf'
+include { COMPARE_COUNTS } from './modules/compare_counts.nf'
 include { REPORT_REPLICATES } from './modules/report_replicates.nf'
 
 workflow {
@@ -32,7 +32,7 @@ workflow {
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
-    ch_changes = COMPARE_WORD_COUNTS(ch_compare_in)
+    ch_changes = COMPARE_COUNTS(ch_compare_in)
 
     ch_per_replicate = ch_changes
         .map { key, change ->

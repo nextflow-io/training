@@ -90,7 +90,7 @@ Raphael,translation,data/Raphael_it.txt
 Celine,translation,data/Celine_fr.txt
 ```
 
-The `modules` directory holds the processes that do the computing: `compare_word_counts.nf` and `report.nf`, which section 4 introduces, and `report_replicates.nf`, a variant of `report.nf` for the last section of the hands-on part.
+The `modules` directory holds the processes that do the computing: `compare_counts.nf` and `report.nf`, which section 4 introduces, and `report_replicates.nf`, a variant of `report.nf` for the last section of the hands-on part.
 
 The `data` directory also holds datasheets for later: `introductions_replicates.csv` for the last section of the hands-on part, and, in the `challenges` subdirectory, `tumor_normal.csv` for the challenges.
 
@@ -117,7 +117,7 @@ The `data` directory also holds datasheets for later: `introductions_replicates.
 │   └── Raphael_rep2_it.txt
 ├── main.nf
 └── modules
-    ├── compare_word_counts.nf
+    ├── compare_counts.nf
     ├── report.nf
     └── report_replicates.nf
 ```
@@ -149,7 +149,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [cranky_pare] revision: e685c6f24b
+Launching `main.nf` [clever_hypatia] revision: e685c6f24b
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -179,10 +179,10 @@ Your goal is a workflow that produces the cohort report from section 1: for each
 You won't need to write the computing parts yourself.
 The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
 
-`COMPARE_WORD_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
+`COMPARE_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the change:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_WORD_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Mateo, seg: 2 with Mateo_en.txt and Mateo_es.txt, whose second sentences are I am a squirrel. and Soy una ardilla. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.25." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Mateo, seg: 2 with Mateo_en.txt and Mateo_es.txt, whose second sentences are I am a squirrel. and Soy una ardilla. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.25." />
 
 `REPORT` writes the cohort report from everyone's changes at once.
 It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
@@ -195,9 +195,9 @@ You won't need to look at the processes' code: what matters is the shape of thei
 
 Neither process can take the data as it is at the point where it would reach it.
 
-- **From the starting channel to `COMPARE_WORD_COUNTS`**: the starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
-  `COMPARE_WORD_COUNTS` needs one item per sentence, with the original and its translation side by side, and the sentence number in the key.
-- **From `COMPARE_WORD_COUNTS` to `REPORT`**: the comparison gives one item per sentence, nine in all, each on its own.
+- **From the starting channel to `COMPARE_COUNTS`**: the starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
+  `COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side, and the sentence number in the key.
+- **From `COMPARE_COUNTS` to `REPORT`**: the comparison gives one item per sentence, nine in all, each on its own.
   `REPORT` needs them back together: each character's changes in a map by sentence number, and all the characters in a single item.
 
 Filling these gaps is what this side quest is about: splitting the data, matching up related items, spreading the work out so it runs in parallel, then bringing the results back together.
@@ -207,12 +207,12 @@ Filling these gaps is what this side quest is about: splitting the data, matchin
 The workflow you'll write works in three phases, which match the sections of the hands-on page:
 
 - **A. Set up the comparison** ([sections 1](hands_on.mdx#1-filter-data-into-separate-channels) and [2](hands_on.mdx#2-join-the-originals-with-their-translations)): separate the originals from the translations, and pair each original with its translation.
-- **B. Run the comparison in parallel** ([section 3](hands_on.mdx#3-parallelize-the-comparison-by-sentence)): make one item per pair and sentence, and run `COMPARE_WORD_COUNTS` on all of them.
+- **B. Run the comparison in parallel** ([section 3](hands_on.mdx#3-parallelize-the-comparison-by-sentence)): make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
 - **C. Gather and report the results** ([section 4](hands_on.mdx#4-gather-the-results-back-together)): bring each character's changes back together, gather everyone into one item, and write the report with `REPORT`.
 
 In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_WORD_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
 
 Then, in [section 5](hands_on.mdx#5-what-if-you-have-replicates), you'll adapt the workflow to data where each character has two introductions.
 

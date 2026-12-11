@@ -60,11 +60,11 @@ Change `splitting-challenge.nf` so that it:
 1. Reads `data/challenges/tumor_normal.csv` instead of the introductions
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
 3. Parallelizes the comparison by interval, over `chr1`, `chr2` and `chr3`
-4. Stands in for variant calling: in place of the `file()` conversion and the `COMPARE_WORD_COUNTS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
+4. Stands in for variant calling: in place of the `file()` conversion and the `COMPARE_COUNTS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
 6. Groups the pairs of each patient into a single item, as a per-patient summary step would need
 
-Since the workflow no longer runs `COMPARE_WORD_COUNTS` or `REPORT_REPLICATES`, remove their `include` lines too, along with the `ch_cohort`, `REPORT_REPLICATES` and report `view` lines at the end of the workflow; end it with a `view` of the per-patient channel instead.
+Since the workflow no longer runs `COMPARE_COUNTS` or `REPORT_REPLICATES`, remove their `include` lines too, along with the `ch_cohort`, `REPORT_REPLICATES` and report `view` lines at the end of the workflow; end it with a `view` of the per-patient channel instead.
 
 When you're done, the workflow should print one item per patient, with a map from each repeat number to that repeat's VCF files by interval; for patient B, that's `[[id:patientB], [1:[chr1:patientB_rep1_chr1.vcf, chr2:patientB_rep1_chr2.vcf, chr3:patientB_rep1_chr3.vcf]]]` (the order of the entries can vary).
 
@@ -79,13 +79,13 @@ Each part of the side quest has a counterpart in this data:
 | original                                        | normal sample                             |
 | translation                                     | tumor sample                              |
 | `seg` (a sentence number)                       | `interval`                                |
-| `COMPARE_WORD_COUNTS` (one change per item)     | the stand-in step (one VCF name per item) |
+| `COMPARE_COUNTS` (one change per item)     | the stand-in step (one VCF name per item) |
 
 :::
 
 :::tip[Hint 2]{collapsed}
 
-Like `COMPARE_WORD_COUNTS`, which outputs only the change between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
+Like `COMPARE_COUNTS`, which outputs only the change between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
 The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
 After it, each item holds the key and a single value, the VCF file name, which the grouping steps can put in a map keyed by interval, as section 4 did with the changes keyed by sentence number.
 Gathering per pair uses a key of `id` and `repeat`, as gathering per replicate used `id` and `replicate` in section 5.
@@ -268,8 +268,8 @@ N E X T F L O W   ~  version 26.10.7
 Launching `splitting-challenge.nf` [golden_golick] revision: cc3e999d24
 
 executor >  local (10)
-[7d/2a913d] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
-[1e/bb7fcf] REPORT                  | 1 of 1 ✔
+[7d/2a913d] COMPARE_COUNTS (3) | 9 of 9 ✔
+[1e/bb7fcf] REPORT             | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
 Celine,+0.33,0.00,-0.20,+0.04
