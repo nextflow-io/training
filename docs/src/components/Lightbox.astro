@@ -1,0 +1,138 @@
+---
+/** Click or press Enter on an image in the page content to see it full size. `data-no-zoom` opts an image out. */
+---
+
+<dialog class="nf-lightbox" aria-label="Image viewer">
+  <button class="nf-lightbox-close" aria-label="Close">
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.5"
+      stroke-linecap="round"
+    >
+      <path d="M5 5l14 14M19 5L5 19"></path>
+    </svg>
+  </button>
+</dialog>
+
+<style is:global>
+  .sl-markdown-content img.nf-zoomable {
+    cursor: zoom-in;
+  }
+  .nf-lightbox[open] {
+    display: grid;
+    place-items: center;
+  }
+  .nf-lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-out;
+  }
+  .nf-lightbox::backdrop {
+    background: var(--sl-color-bg);
+  }
+  .nf-lightbox img {
+    --gap: 4rem;
+    width: min(calc(100vw - var(--gap)), calc((100dvh - var(--gap)) * var(--ratio)));
+    height: auto;
+    aspect-ratio: var(--ratio);
+  }
+  .nf-lightbox-close {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.65rem;
+    border: 2px solid var(--sl-color-gray-2);
+    border-radius: 50%;
+    background: var(--sl-color-bg-nav);
+    color: var(--sl-color-white);
+    cursor: pointer;
+  }
+  html:has(.nf-lightbox[open]) {
+    overflow: hidden;
+  }
+  ::view-transition-group(nf-lightbox) {
+    animation-duration: 0.3s;
+    animation-timing-function: ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.nf-lightbox')!;
+  const big = dialog.appendChild(new Image());
+  let source: HTMLImageElement | undefined;
+
+  for (const img of document.querySelectorAll<HTMLImageElement>('.sl-markdown-content img')) {
+    if (img.closest('a, [data-no-zoom]')) continue;
+    img.classList.add('nf-zoomable');
+    img.tabIndex = 0;
+    img.role = 'button';
+    img.ariaLabel = img.alt ? `Zoom image: ${img.alt}` : 'Zoom image';
+  }
+
+  // The browser morphs the image named `nf-lightbox` before the update into the one named after it, in a straight line.
+  function swap(from: HTMLElement, to: HTMLElement, update: () => void) {
+    from.style.viewTransitionName = 'nf-lightbox';
+    const done = () => (to.style.viewTransitionName = '');
+    if (!document.startViewTransition) return (update(), done());
+    document
+      .startViewTransition(() => {
+        from.style.viewTransitionName = '';
+        to.style.viewTransitionName = 'nf-lightbox';
+        update();
+      })
+      .finished.finally(done);
+  }
+
+  function open(img: HTMLImageElement) {
+    source = img;
+    big.src = img.currentSrc || img.src;
+    big.alt = img.alt;
+    big.className = img.className;
+    big.classList.remove('nf-zoomable');
+    big.style.setProperty('--ratio', String(img.naturalWidth / img.naturalHeight || 1));
+    // Bitmaps stop at their own size; SVGs scale up to fill the screen.
+    big.style.maxWidth = /\.svg\b|^data:image\/svg/.test(big.src) ? '' : `${img.naturalWidth}px`;
+    swap(img, big, () => dialog.showModal());
+  }
+
+  function close() {
+    if (source) swap(big, source, () => dialog.close());
+  }
+
+  document.addEventListener('click', (e) => {
+    const img = (e.target as Element).closest<HTMLImageElement>('img.nf-zoomable');
+    if (img) open(img);
+  });
+  document.addEventListener('keydown', (e) => {
+    const img = (e.target as Element).closest?.<HTMLImageElement>('img.nf-zoomable');
+    if (img && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      open(img);
+    }
+  });
+  dialog.addEventListener('click', close);
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
+</script>

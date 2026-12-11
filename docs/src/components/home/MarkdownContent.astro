@@ -1,5 +1,6 @@
 ---
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+import Lightbox from '../Lightbox.astro';
 import { pageContext } from '../../catalog';
 import { isHomepage } from '../../routeData';
 import CourseOutro from '../course/CourseOutro.astro';
@@ -13,6 +14,7 @@ const part = course?.parts[ctx!.partIndex];
 ---
 
 {/* The homepage's Markdown is replaced by the Hero override. */}
+{!home && <Lightbox />}
 {!home && (
   <div class:list={{ 'nf-course-overview': ctx?.role === 'overview' }}>
     <Default>

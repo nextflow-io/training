@@ -17,7 +17,7 @@ from .fences import fence_line
 CONTENT_ROOT = "docs/src/content/docs"  # repo-relative; `?raw` imports climb out of it to the repo root
 MERMAID_CACHE = Path(__file__).resolve().parents[1] / "mermaid"
 
-EXCALIDRAW = re.compile(r'<figure class="excalidraw">\s*--8<--\s*"(?P<path>[^"]+)"\s*</figure>', re.S)
+EXCALIDRAW = re.compile(r'<figure class="(?P<kind>excalidraw|drawio)">\s*--8<--\s*"(?P<path>[^"]+)"\s*</figure>', re.S)
 INCLUDE = re.compile(r'^--8<--\s*"(?P<path>[^"]+)"\s*$')
 MD_IMAGE = re.compile(r'!\[(?P<alt>[^\]]*)\]\((?P<src>[^)\s]+)(?P<title>\s+"[^"]*")?\)(?:\{(?P<attrs>[^}\n]*)\})?')
 ATTR = re.compile(r'(?P<key>[\w-]+)=(?:"(?P<q>[^"]*)"|(?P<v>[^\s}]+))')
@@ -159,10 +159,17 @@ def blocks(page, lines: list[str]) -> list[str]:
 def excalidraw(page, m) -> str:
     path, prefix = m["path"], "docs/en/docs/"
     if not path.startswith(prefix):
-        page.warn(f"Excalidraw include outside docs/en/docs: {path}")
+        page.warn(f"diagram include outside docs/en/docs: {path}")
         return m[0]
     rel = path[len(prefix) :]
     src = page.run.docs_dir("en") / rel
+    if m["kind"] == "drawio":
+        # <Diagram> rather than a Markdown image: Astro's image size probe cannot read draw.io SVGs.
+        if not src.is_file():
+            page.warn(f"missing image dropped: {rel}")
+            return ""
+        page.run.assets[rel] = src
+        return f'<Diagram src="{rel}" />'
     font_dir = page.run.docs_dir("en") / FONT_DIR
 
     def transform(svg: bytes) -> bytes:

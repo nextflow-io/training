@@ -5,10 +5,10 @@ The order matters:
 - command_output merges command + output fences before fences rewrites fence lines;
 - fences consumes annotation lists before tabs moves code into walkthroughs;
 - admonitions turns the remaining indented containers into `:::` directives;
-- details turns raw HTML <details> blocks into collapsible directives;
-- mdx_escape runs last, over prose only.
+- mdx_escape runs over prose only;
+- details turns <details> blocks (raw HTML and `???`) into collapsible directives after mdx_escape, which would escape their `{collapsed}`.
 """
 
 from . import admonitions, command_output, components, details, fences, frontmatter, images, links, mdx_escape, tabs
 
-RULES = [frontmatter, images, command_output, fences, tabs, admonitions, details, components, links, mdx_escape]
+RULES = [frontmatter, images, command_output, fences, tabs, admonitions, components, links, mdx_escape, details]

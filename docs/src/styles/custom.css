@@ -285,7 +285,9 @@ h1 {
   width: 100%;
   aspect-ratio: 16 / 9;
 }
-:root[data-theme='dark'] .sl-markdown-content :is(img[src*='.excalidraw.'], img[src*='/mermaid-']) {
+:root[data-theme='dark']
+  :is(.sl-markdown-content, .nf-lightbox)
+  :is(img[src*='.excalidraw.'], img.drawio, img[src*='/mermaid-']) {
   filter: invert(1) hue-rotate(180deg);
 }
 

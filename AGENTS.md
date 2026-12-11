@@ -158,7 +158,7 @@ The vendored `starlight-codeblocks` skill documents every code block feature.
 ### Links, images and components
 
 - **Links**: relative links to the `.mdx` file, `[Part 1](../hello_nextflow/01_hello_world.mdx#11-examine-the-code)`. The links validator fails the build on a missing page or anchor. Set a heading's ID with `{#id}` at the end of the heading
-- **Images**: Markdown images relative to the page. Diagrams are Excalidraw files saved as `img/name.excalidraw.svg` and embedded as `![Alt text](./img/name.excalidraw.svg)`; dark mode inverts them. Mermaid blocks do not render
+- **Images**: Markdown images relative to the page. Diagrams are draw.io files saved as `img/name.drawio.svg`, in the house style from `_scripts/diagrams/README.md`, and embedded as `![Alt text](./img/name.drawio.svg)`; dark mode inverts them. Mermaid blocks do not render
 - **Quizzes**: `<Quiz id="quiz-1">`, a blank line, the question, a `- [ ]` / `- [x]` list, a blank line, `</Quiz>`. IDs are unique per page
 - **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; captions as `<figure>` + `<figcaption>`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
 - **MDX escaping in prose**: comments are `{/* ... */}` (HTML comments fail); write `\{` `\}` for braces and `&lt;` for a bare `<`; use `[https://x.org](https://x.org)` not `<https://x.org>`. Code spans and code blocks need no escaping
@@ -232,7 +232,7 @@ module_name/
 ├── 01_topic.mdx (numbered lessons)
 ├── survey.mdx (feedback)
 ├── next_steps.mdx
-└── img/ (images and .excalidraw.svg diagrams)
+└── img/ (images and .drawio.svg diagrams)
 ```
 
 Solutions live with the scripts, e.g. `hello-nextflow/solutions/`.
@@ -263,7 +263,7 @@ The schema is in `docs/src/content.config.ts`; the build fails on invalid fields
 1. **MDX is strict**: a stray `{`, `<` or HTML comment in prose fails the build with a file and line number
 2. **Pages must be in the sidebar**: a page missing from `docs/src/sidebar.mjs` builds but is unreachable from navigation
 3. **Build warnings fail CI**: starlight-codeblocks warnings (unknown directive, bad range) fail `docs-build.yml`. Read them after every build
-4. **Excalidraw diagrams**: Must use `.excalidraw.svg` extension for editability
+4. **draw.io diagrams**: Must use the `.drawio.svg` extension for editability
 5. **Module vs Lesson**: Module = entire course (e.g. "Hello Nextflow"), Lesson = single page (e.g. "01_hello_world.mdx")
 
 ## Testing Nextflow Examples

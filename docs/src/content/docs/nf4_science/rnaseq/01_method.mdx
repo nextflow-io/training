@@ -9,7 +9,7 @@ For this course, we are following the method described [here](https://www.bioinf
 
 Our goal is to develop a workflow that implements the following processing steps: run initial quality control on reads in a bulk RNAseq sample, trim adapter sequences from the reads, align the reads to a reference genome, and produce a comprehensive quality control (QC) report.
 
-![](./img/rnaseq-method-03.excalidraw.svg)
+<Diagram src="nf4_science/rnaseq/img/rnaseq-method-03.drawio.svg" />
 
 - **FASTQC:** Perform QC on the read data before trimming using FastQC
 - **TRIM_GALORE:** Trim adapter sequences and perform QC after trimming using Trim Galore (bundles Cutadapt and FastQC)
@@ -36,7 +36,7 @@ We provide the following data and related resources:
 
 The four main tools involved are [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/) for quality control metrics collection, [Trim Galore](https://www.bioinformatics.babraham.ac.uk/projects/trim_galore/) for adapter trimming (bundles Cutadapt and FastQC for post-trimming QC), [HISAT2](http://daehwankimlab.github.io/hisat2/) for spliced alignment to a reference genome, and [MultiQC](https://multiqc.info/) for aggregated QC report generation.
 
-These tools are not installed in the GitHub Codespaces environment, so we'll use them via containers retrieved via the Seqera Containers service (see [Hello Containers](../../hello_nextflow/05_hello_containers.mdx)).
+These tools are not installed in the GitHub Codespaces environment, so we'll use them via containers retrieved via the Seqera Containers service (see [Hello Containers](../../hello_nextflow/04_hello_containers.mdx)).
 
 :::tip
 Make sure you're in the `nf4-science/rnaseq` directory. The last part of the path shown when you type `pwd` should be `rnaseq`.
@@ -53,7 +53,7 @@ These are the commands we'll wrap into a Nextflow workflow in Part 2 of this cou
 2. Trim adapter sequences and run post-trimming QC using Trim Galore
 3. Align the trimmed reads to the reference genome using HISAT2
 
-![](./img/rnaseq-method-02.excalidraw.svg)
+<Diagram src="nf4_science/rnaseq/img/rnaseq-method-02.drawio.svg" />
 
 We start by testing these commands on just one sample.
 
@@ -760,7 +760,7 @@ These are the commands we'll wrap into a Nextflow workflow in Part 3 of this cou
 2. Run alignment on additional samples using HISAT2
 3. Aggregate all QC reports into a comprehensive report using MultiQC
 
-![](./img/rnaseq-method-03.excalidraw.svg)
+<Diagram src="nf4_science/rnaseq/img/rnaseq-method-03.drawio.svg" />
 
 ### 2.1. QC and trim additional samples
 

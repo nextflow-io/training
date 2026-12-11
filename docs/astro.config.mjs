@@ -10,6 +10,7 @@ import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightPageActions from 'starlight-page-actions';
 import starlightQuiz from 'starlight-quiz';
 import fallbackMarkdown from './src/integrations/fallback-markdown.mjs';
+import stripDrawio from './src/integrations/strip-drawio.mjs';
 import { locales } from './src/locales.mjs';
 import { admonitions } from './src/markdown/admonitions.mjs';
 import links from './src/markdown/links.mjs';
@@ -120,8 +121,10 @@ export default defineConfig({
         { 'starlight-codeblocks/components': ['CodeWalkthrough', 'Scrollycoding', 'Step'] },
         { 'starlight-quiz/components': ['Quiz', 'QuizResults'] },
         './src/components/CourseInfo.astro',
+        './src/components/Diagram.astro',
       ],
     }),
     fallbackMarkdown(Object.keys(locales).filter((l) => l !== 'root')),
+    stripDrawio(),
   ],
 });

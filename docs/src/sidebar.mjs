@@ -40,8 +40,7 @@ export const sidebar = [
           "nextflow_run/02_configure_pipeline",
           "nextflow_run/03_manage_executions",
           "nextflow_run/04_remote_repositories",
-          "nextflow_run/next_steps",
-          "nextflow_run/survey"
+          "nextflow_run/next_steps"
         ]
       },
       {
@@ -68,11 +67,9 @@ export const sidebar = [
           "nfcore_use/01_run_demo",
           "nfcore_use/02_configure_execution",
           "nfcore_use/03_run_production_pipeline",
-          "nfcore_use/04_choose_pipeline",
-          "nfcore_use/05_inputs",
-          "nfcore_use/06_resources",
-          "nfcore_use/next_steps",
-          "nfcore_use/survey"
+          "nfcore_use/04_custom_inputs",
+          "nfcore_use/05_choose_pipeline",
+          "nfcore_use/next_steps"
         ]
       },
       {
@@ -98,8 +95,7 @@ export const sidebar = [
           "seqera_scale/00_orientation",
           "seqera_scale/01_run_with_seqera",
           "seqera_scale/02_launch_from_cli",
-          "seqera_scale/next_steps",
-          "seqera_scale/survey"
+          "seqera_scale/next_steps"
         ]
       },
       {
@@ -126,8 +122,7 @@ export const sidebar = [
           "config_exec/01_packaging_and_execution",
           "config_exec/02_resources_and_retries",
           "config_exec/03_profiles",
-          "config_exec/next_steps",
-          "config_exec/survey"
+          "config_exec/next_steps"
         ]
       }
     ]
@@ -171,11 +166,10 @@ export const sidebar = [
           "hello_nextflow/01_hello_world",
           "hello_nextflow/02_hello_channels",
           "hello_nextflow/03_hello_workflow",
-          "hello_nextflow/04_hello_modules",
-          "hello_nextflow/05_hello_containers",
-          "hello_nextflow/06_hello_config",
+          "hello_nextflow/04_hello_containers",
+          "hello_nextflow/05_hello_modules",
           "hello_nextflow/next_steps",
-          "hello_nextflow/survey"
+          "hello_nextflow/challenges"
         ]
       },
       {
@@ -203,8 +197,7 @@ export const sidebar = [
           "nfcore_build/02_use_module",
           "nfcore_build/03_make_module",
           "nfcore_build/04_input_validation",
-          "nfcore_build/next_steps",
-          "nfcore_build/survey"
+          "nfcore_build/next_steps"
         ]
       },
       {
@@ -272,7 +265,29 @@ export const sidebar = [
             "items": [
               "side_quests/working_with_files",
               "side_quests/metadata",
-              "side_quests/splitting_and_grouping"
+              {
+                "label": "Splitting and Grouping",
+                "translations": {
+                  "ca": "Divisió i Agrupació",
+                  "de": "Aufteilen und Gruppieren",
+                  "es": "División y Agrupación",
+                  "fr": "Séparation et regroupement",
+                  "hi": "विभाजन और समूहीकरण",
+                  "it": "Suddivisione e Raggruppamento",
+                  "ko": "분할 및 그룹화",
+                  "pl": "Podział i grupowanie",
+                  "pt": "Divisão e Agrupamento",
+                  "tr": "Bölme ve Gruplama"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/splitting_and_grouping",
+                  {
+                    "label": "Challenges",
+                    "slug": "side_quests/splitting_and_grouping/splitting_and_grouping_challenges"
+                  }
+                ]
+              }
             ]
           },
           {
@@ -406,8 +421,7 @@ export const sidebar = [
               "nf4_science/genomics/01_method",
               "nf4_science/genomics/02_per_sample_variant_calling",
               "nf4_science/genomics/03_joint_calling",
-              "nf4_science/genomics/next_steps",
-              "nf4_science/genomics/survey"
+              "nf4_science/genomics/next_steps"
             ]
           },
           {
@@ -437,8 +451,7 @@ export const sidebar = [
               "nf4_science/rnaseq/01_method",
               "nf4_science/rnaseq/02_single-sample",
               "nf4_science/rnaseq/03_multi-sample",
-              "nf4_science/rnaseq/next_steps",
-              "nf4_science/rnaseq/survey"
+              "nf4_science/rnaseq/next_steps"
             ]
           },
           {
@@ -475,7 +488,6 @@ export const sidebar = [
               "nf4_science/imaging/02_run_molkart",
               "nf4_science/imaging/03_inputs",
               "nf4_science/imaging/04_config",
-              "nf4_science/imaging/survey",
               "nf4_science/imaging/next_steps"
             ]
           }

@@ -6,7 +6,7 @@ Inner text.
 :::
 ::::
 
-:::::warning[Three deep]
+:::::caution[Three deep]
 ::::note[Middle]
 :::tip[Innermost]
 Deep.
@@ -14,25 +14,34 @@ Deep.
 ::::
 :::::
 
-::::exercise[Exercise]{collapsed}
+<details class="exercise">
+<summary>Exercise</summary>
+
 Do it.
 
 :::tip
 A hint.
 :::
 
-:::solution{collapsed}
-Answer.
-:::
-::::
+<details class="solution">
+<summary>Solution</summary>
 
-:::::exercise[Details in an aside]
-::::solution[Solution]{collapsed}
+Answer.
+
+</details>
+
+</details>
+
+::::note[Details in an aside]
+<details class="solution">
+<summary>Solution</summary>
+
 :::note
 A directive inside details inside an aside.
 :::
+
+</details>
 ::::
-:::::
 
 ::::tip[Tabs already converted]
 :::code-tabs

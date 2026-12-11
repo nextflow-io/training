@@ -92,7 +92,7 @@ Follow these steps:
 
 6. Remind the user to:
    - Create any associated Nextflow example scripts in the root-level directory
-   - Add Excalidraw diagrams (`img/*.excalidraw.svg`) if needed
+   - Add draw.io diagrams (`.drawio.svg`) if needed, following `_scripts/diagrams/README.md`
    - Test all examples thoroughly
    - Run validation tools before committing (`/validate`)
    - Preview the site locally (`/preview`)

@@ -193,18 +193,25 @@ If you need more customisation, edit `docs/src/components/Banner.astro`.
 
 ## Figures & diagrams
 
-Graphics should be drawn using [Excalidraw](https://excalidraw.com/).
-Please use the [VSCode extension](https://marketplace.visualstudio.com/items?itemName=pomdtr.excalidraw-editor) and give files a `.excalidraw.svg` filename suffix.
-Files will continue to be editable by others using this method.
+Diagrams are draw.io files with a `.drawio.svg` suffix: ordinary SVG images that also carry the editable draw.io model.
+Edit them in VS Code with the [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) extension, or at [diagrams.net](https://app.diagrams.net).
+
+All diagrams follow a shared house style (colours, fonts, line weights, spacing, and where diagrams go in a lesson).
+The style, the rules and the helper scripts are in [`_scripts/diagrams/`](_scripts/diagrams/README.md).
+Check a diagram before committing it:
+
+```bash
+python3 _scripts/diagrams/check.py docs/src/content/docs/<course>/img/
+```
 
 Save diagrams in the `img/` directory next to the page and embed them as Markdown images:
 
 ```mdx
-![The sayHello process](./img/hello_world.excalidraw.svg)
+![The sayHello process](./img/hello-world-process.drawio.svg)
 ```
 
-The site inverts `.excalidraw.svg` images in dark mode.
-Mermaid code blocks do not render, so draw diagrams in Excalidraw.
+The site inverts `.drawio.svg` images in dark mode.
+Mermaid code blocks do not render, so draw diagrams in draw.io.
 
 ## Content style and formatting
 

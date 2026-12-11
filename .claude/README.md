@@ -207,7 +207,7 @@ Consider also using:
 
 - **Vale**: Linting for docs (can be added as separate PR/hook)
 - **Todo Tree**: VSCode extension to track TODO comments
-- **Excalidraw**: VSCode extension for editing diagrams
+- **Draw.io Integration**: VSCode extension for editing diagrams
 
 ## Additional Resources
 

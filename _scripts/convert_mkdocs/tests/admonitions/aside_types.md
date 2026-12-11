@@ -8,11 +8,11 @@
 
 !!! warning "Machine size"
 
-    Warning keeps its type.
+    Warning becomes caution.
 
 !!! info
 
-    Info keeps its type.
+    Info becomes note.
 
 !!!note "Important notes"
 
@@ -20,11 +20,11 @@
 
 !!! example "Scenario"
 
-    Example keeps its type.
+    Other types become a note titled with the type.
 
 !!! exercise
 
-    An untitled custom type takes its default title from the site.
+    An untitled custom type is titled with its type.
 
 !!! danger
 
