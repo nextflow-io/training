@@ -81,6 +81,7 @@ uv run ./preview_release.py --version 4.0
 
 - Every page is `.mdx`. Frontmatter holds `title:` (no H1 in the body) and `description:` (one sentence, used for search, share cards and llms.txt)
 - `tableOfContents: false` hides the table of contents
+- `video:` (YouTube video ID), `video_playlist:` (playlist ID) and `video_transcript:` (page slug) put a lesson video in the right sidebar. IDs only, not URLs: the build validates them. Don't embed lesson videos in the body. Needs the table of contents
 - Components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`, `CodeWalkthrough`, `Quiz`, `CourseInfo`) are auto-imported. Don't add import lines, except `?raw` code includes
 - **Heading numbering**: Must use `## 1.`, `### 1.1.` with trailing periods
 - **One sentence per line**: For cleaner git diffs

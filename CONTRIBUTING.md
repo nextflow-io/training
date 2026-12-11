@@ -236,6 +236,18 @@ Introduction paragraph.
 
 New pages must be added to the site navigation in `docs/src/sidebar.mjs`, as a slug without the extension (e.g. `"hello_nextflow/01_hello_world"`).
 
+A lesson with a video gives it in the frontmatter, not in the body.
+A thumbnail in the right sidebar (under the title on narrow screens) plays the video in a modal, with a button to open it in a pop-up window instead. The sidebar also links to the transcript and the playlist.
+`video` is the YouTube video ID (from `watch?v=`) and `video_playlist` the playlist ID (from `playlist?list=`); the build fails on anything else, such as a full URL.
+`video_transcript` is the transcript page's slug, and the build fails if that page does not exist.
+The playlist and transcript are optional:
+
+```yaml
+video: yDR66fzAMOg
+video_playlist: PLPZ8WHdZGxmWKozQuzr27jyMGqp9kElVK
+video_transcript: hello_nextflow/transcripts/02_hello_channels
+```
+
 Starlight components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`), `CodeWalkthrough`, `Quiz` and `CourseInfo` are auto-imported, so pages need no import lines for them.
 
 Link to other pages with relative links to the `.mdx` file, for example `[Part 1](../hello_nextflow/01_hello_world.mdx#11-examine-the-code)`.

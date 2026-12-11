@@ -1,11 +1,21 @@
 ---
 import Default from '@astrojs/starlight/components/PageSidebar.astro';
 import { icon } from '../icons.mjs';
+import VideoCard from './VideoCard.astro';
+import VideoModal from './VideoModal.astro';
 
-const { editUrl, toc } = Astro.locals.starlightRoute;
+const { editUrl, toc, entry } = Astro.locals.starlightRoute;
 const t = Astro.locals.t;
+const video = entry.data.video;
 ---
 
+{video && (
+  <section class="video sl-hidden lg:sl-block" aria-labelledby="nf-video-heading">
+    <h2 id="nf-video-heading">{t('nf.video.heading')}</h2>
+    <VideoCard />
+  </section>
+)}
+{video && <VideoModal />}
 <Default>
   <slot />
 </Default>
@@ -31,11 +41,28 @@ const t = Astro.locals.t;
 )}
 
 <style>
-  nav {
-    /* Starlight's .right-sidebar is position: fixed at 100% of the viewport width. */
-    width: calc(100% - 2 * var(--sl-sidebar-pad-x));
+  /* Starlight's .right-sidebar spans the viewport: these widths match its table of contents (PageSidebar.astro). */
+  nav,
+  .video {
+    width: calc(var(--sl-sidebar-width) - 2 * var(--sl-sidebar-pad-x));
+    max-width: calc(
+      (100vw - var(--sl-sidebar-width) - 2 * var(--sl-content-pad-x) - 2 * var(--sl-sidebar-pad-x)) * 0.25
+    );
     margin: 4px var(--sl-sidebar-pad-x) 0;
+  }
+  nav {
     padding: 8px 0 16px;
+  }
+  .video {
+    padding-top: 16px;
+  }
+  /* Matches the table of contents heading (content.css). */
+  h2 {
+    margin-bottom: 8px;
+    color: var(--nf-ink);
+    font-family: var(--nf-font-body);
+    font-size: 14px;
+    font-weight: 600;
   }
   ul {
     margin: 0;

@@ -1,0 +1,111 @@
+---
+/** Plays the lesson video in a modal, opened from VideoCard. Render once per page, outside hidden containers. */
+import { icon } from '../icons.mjs';
+
+const { entry, locale } = Astro.locals.starlightRoute;
+const { video, video_playlist: playlist, video_transcript: transcript } = entry.data;
+const t = Astro.locals.t;
+const list = playlist ? `&list=${playlist}` : '';
+const embed = `https://www.youtube.com/embed/${video}?autoplay=1&cc_load_policy=1${list}`;
+const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
+---
+
+<dialog class="video-modal" data-src={embed} aria-label={entry.data.title}>
+  <iframe
+    title={entry.data.title}
+    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+    allowfullscreen
+    referrerpolicy="strict-origin-when-cross-origin"
+  ></iframe>
+  <div class="bar">
+    {transcript && (
+      <a class="transcript" href={`${prefix}${transcript}/`}>
+        <Fragment set:html={icon('file', 14)} />
+        {t('nf.video.transcript')}
+      </a>
+    )}
+    <a class="nf-btn-2" href={`https://www.youtube.com/watch?v=${video}${list}`} data-popout>
+      <Fragment set:html={icon('popout', 14)} />
+      {t('nf.video.popout')}
+    </a>
+    <form method="dialog">
+      <button class="nf-btn-2">
+        <Fragment set:html={icon('x', 14)} />
+        {t('nf.video.close')}
+      </button>
+    </form>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.video-modal');
+  const frame = dialog?.querySelector('iframe');
+  if (dialog && frame) {
+    for (const a of document.querySelectorAll('a[data-video-open]')) {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        frame.src = dialog.dataset.src!;
+        dialog.showModal();
+      });
+    }
+    // Dropping the src stops playback.
+    dialog.addEventListener('close', () => frame.removeAttribute('src'));
+    dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+    // A small player window that stays open beside the lesson. If popups are blocked, the link opens YouTube.
+    for (const a of document.querySelectorAll('a[data-popout]')) {
+      a.addEventListener('click', (e) => {
+        if (!window.open(dialog.dataset.src, 'nf-video', 'popup,width=640,height=360')) return;
+        e.preventDefault();
+        dialog.close();
+      });
+    }
+  }
+</script>
+
+<style>
+  .video-modal {
+    width: min(960px, 92vw);
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--nf-line);
+    border-radius: var(--nf-radius-md);
+    background: var(--sl-color-bg);
+  }
+  .video-modal::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .transcript {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-end: auto;
+    color: var(--nf-muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .transcript:hover {
+    color: var(--nf-link);
+  }
+  .nf-btn-2 {
+    min-height: 32px;
+    padding: 4px 12px;
+    font: inherit;
+    font-size: 13px;
+  }
+  form {
+    display: contents;
+  }
+</style>
