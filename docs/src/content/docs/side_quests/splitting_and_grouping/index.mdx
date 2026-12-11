@@ -206,9 +206,9 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 Then, in section 5, you'll adapt the workflow to data where one person has two introductions.
 
 The workflow works in three phases: channel operations get the inputs into the shape the analysis needs, a process runs the analysis, and more channel operations sort out the results for the report.
-Here is what happens to the data, and its metadata, along the way:
+Here is the overall flow, with the number of items at each step:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase 1, get the inputs into shape, with channel operations only: the introductions, each a meta map and a file, are separated into originals and translations, paired by person, and spread over their sentences, giving one item per sentence keyed by person and sentence label. Phase 2, run the analysis: the COMPARE_WORD_COUNTS process runs one task per item, in parallel, producing the change in word count, as a fraction of the original's word count, for each sentence. Phase 3, sort out the results: a channel operation gathers each person's sentences into one item, and the REPORT process writes one report per person." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase 1, get the inputs into shape, with channel operations only: the 6 introductions from introductions.csv are separated by type into 3 originals and 3 translations, each original is paired with its translation, and each pair is spread over its sentences, giving 9 sentence pairs. Phase 2, run the analysis: the COMPARE_WORD_COUNTS process runs one task per sentence pair, in parallel, giving 9 changes. Phase 3, sort out the results: a channel operation gathers each person's sentences, giving 3 people, and the REPORT process writes 3 reports." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
