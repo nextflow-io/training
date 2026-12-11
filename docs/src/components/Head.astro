@@ -18,6 +18,12 @@ const image = url(`og/${page ?? 'index'}.png`);
 <Default>
   <slot />
 </Default>
+<script is:inline>
+  try {
+    for (const mode of ['presenter', 'sidebar-collapsed'])
+      if (localStorage.getItem(`nf-${mode}`)) document.documentElement.setAttribute(`data-${mode}`, '');
+  } catch {}
+</script>
 {/* Fetch the fonts every page uses before CSS asks for them, so text doesn't redraw in a new font. */}
 {[inter, robotoMono, degularMedium, degularSemibold].map((href) => (
   <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />

@@ -78,6 +78,8 @@
 
 <script>
   const dialog = document.querySelector<HTMLDialogElement>('dialog.nf-lightbox')!;
+  // Out of the page content, so presenter mode's zoom doesn't enlarge it too.
+  document.body.append(dialog);
   const big = dialog.appendChild(new Image());
   let source: HTMLImageElement | undefined;
 

@@ -350,3 +350,86 @@ h1 {
 .ai-translation-notice a {
   color: inherit;
 }
+
+/* Collapsed sidebar (sidebar toggle): a rail of icons. Sidebar.astro styles its contents. */
+
+@media (min-width: 50rem) {
+  :root[data-sidebar-collapsed][data-has-sidebar]:not([data-has-hero]) {
+    --sl-content-inline-start: 4.5rem;
+  }
+  :root[data-sidebar-collapsed] .sidebar-pane {
+    width: 4.5rem;
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  .sidebar-pane,
+  .main-frame {
+    transition:
+      width 0.2s,
+      padding-inline-start 0.2s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-pane,
+  .main-frame {
+    transition: none;
+  }
+}
+
+/* Presenter mode (sidebar toggle): nothing stays fixed on screen, and the page content fills the width, zoomed in steps as the window grows. */
+
+:root[data-presenter] :is(.page > .header, .sl-menu-button, mobile-starlight-toc nav) {
+  position: absolute;
+}
+:root[data-presenter]:has(#starlight__sidebar:popover-open) :is(.page > .header, .sl-menu-button) {
+  position: fixed;
+}
+@media (min-width: 72rem) {
+  :root[data-presenter] .right-sidebar-container {
+    display: none;
+  }
+  :root[data-presenter][data-has-sidebar][data-has-toc] .main-pane {
+    width: 100%;
+  }
+}
+:root[data-presenter] .main-pane .sl-container {
+  max-width: none;
+}
+@media (min-width: 50rem) {
+  :root[data-presenter] .main-pane {
+    zoom: 1.25;
+  }
+  /* The sidebar stays in view, so it moves up into the space the header leaves when scrolled away. */
+  @supports (animation-timeline: scroll()) {
+    :root[data-presenter] .sidebar-pane {
+      animation: nf-sidebar-up linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--sl-nav-height);
+    }
+  }
+}
+@media (min-width: 1100px) {
+  :root[data-presenter] .main-pane {
+    zoom: 1.5;
+  }
+}
+@media (min-width: 1400px) {
+  :root[data-presenter] .main-pane {
+    zoom: 1.75;
+  }
+}
+@media (min-width: 1800px) {
+  :root[data-presenter] .main-pane {
+    zoom: 2;
+  }
+}
+@media (min-width: 2300px) {
+  :root[data-presenter] .main-pane {
+    zoom: 2.5;
+  }
+}
+@keyframes nf-sidebar-up {
+  to {
+    inset-block-start: 0;
+  }
+}

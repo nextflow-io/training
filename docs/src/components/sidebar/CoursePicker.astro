@@ -43,7 +43,13 @@ const allCoursesHref = `${prefix}courses/`;
 ---
 
 <nf-course-picker class="picker">
-  <button type="button" class="picker-btn" aria-expanded="false" popovertarget="course-picker-panel">
+  <button
+    type="button"
+    class="picker-btn"
+    aria-expanded="false"
+    popovertarget="course-picker-panel"
+    data-tip={t('nf.sb.selectCourse')}
+  >
     <span class="tile" aria-hidden="true" set:html={icon(current?.icon ?? 'cap', 18)} />
     <span class="picker-text">
       <span class="cap">{t('nf.sb.course')}</span>
@@ -123,14 +129,17 @@ const allCoursesHref = `${prefix}courses/`;
       this.input.addEventListener('input', () => this.filter());
       this.addEventListener('keydown', (e) => this.onKey(e));
       // The panel is a popover, so it sits above the sidebar's scroll box instead of being clipped by it.
-      this.panel.addEventListener('toggle', (e) => {
-        const open = (e as ToggleEvent).newState === 'open';
-        this.btn.setAttribute('aria-expanded', String(open));
-        if (!open) return;
+      // Placed before it opens: `toggle` fires after the first paint, which would flash it at the corner.
+      this.panel.addEventListener('beforetoggle', (e) => {
+        if ((e as ToggleEvent).newState !== 'open') return;
         const r = this.btn.getBoundingClientRect();
         this.panel.style.top = `${r.bottom + 4}px`;
         this.panel.style.left = `${Math.max(12, r.left)}px`;
-        this.input.focus();
+      });
+      this.panel.addEventListener('toggle', (e) => {
+        const open = (e as ToggleEvent).newState === 'open';
+        this.btn.setAttribute('aria-expanded', String(open));
+        if (open) this.input.focus();
       });
       addEventListener('resize', () => this.panel.hidePopover());
     }
