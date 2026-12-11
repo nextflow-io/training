@@ -11,7 +11,7 @@ process COMPARE_WORD_COUNTS {
     tuple val(key), eval('cat change.txt')
 
     script:
-    def line = key.sentence.replace('S', '')
+    def line = key.seg.replace('S', '')
     """
     original_count=\$(awk 'NR == ${line} { print NF }' ${original})
     translation_count=\$(awk 'NR == ${line} { print NF }' ${translation})

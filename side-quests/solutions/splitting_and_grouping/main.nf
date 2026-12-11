@@ -26,7 +26,7 @@ workflow {
     ch_by_sentence = ch_pairs
         .combine(ch_sentences)
         .map { key, original, translation, sentence ->
-            [key + [sentence: sentence], original, translation]
+            [key + [seg: sentence], original, translation]
         }
 
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
@@ -36,7 +36,7 @@ workflow {
 
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.sentence, change]
+            [key.subMap(['id']), key.seg, change]
         }
         .groupTuple()
 
