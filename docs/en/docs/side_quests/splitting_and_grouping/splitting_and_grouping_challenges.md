@@ -40,6 +40,7 @@ patientC,1,tumor,patientC_rep1_tumor.bam
 
 For each patient, there are samples of type `tumor` (typically from a tumor biopsy) and `normal` (from healthy tissue or blood), and each tumor sample is compared with the normal sample from the same patient.
 For patient A, there are two sets of technical replicates (repeats), each with its own tumor and normal sample.
+This is a simplified design for the exercise: in practice, technical replicates are usually merged before analysis, and several tumor samples are often compared with a single normal sample.
 The `bam` column names each sample's file of aligned sequencing reads; these are hypothetical files, which don't actually exist.
 
 A common analysis on this kind of data, variant calling, compares each tumor sample with its normal sample and reports the differences in a VCF file.
@@ -60,7 +61,7 @@ Change `splitting-challenge.nf` so that it:
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
 6. Groups the pairs of each patient into a single item
 
-Since the workflow no longer runs `MEASURE`, remove its `include` line too.
+Since the workflow no longer runs `MEASURE` or `REPORT`, remove their `include` lines too.
 
 When you're done, the workflow should print one item per patient, with an entry for each replicate listing its intervals and VCF files; for patient B, that's `[[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]` (the order of the entries can vary).
 
@@ -194,7 +195,7 @@ Keep the named closure from section 2.4, so the reshaping is still defined in on
 
     === "After"
 
-        ```groovy title="splitting-challenge.nf" linenums="12" hl_lines="3-9 11-12"
+        ```groovy title="splitting-challenge.nf" linenums="13" hl_lines="3-9 11-12"
             getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
 
             ch_split_intros = ch_intros
@@ -211,7 +212,7 @@ Keep the named closure from section 2.4, so the reshaping is still defined in on
 
     === "Before"
 
-        ```groovy title="splitting-challenge.nf" linenums="12" hl_lines="3-8 10-11"
+        ```groovy title="splitting-challenge.nf" linenums="13" hl_lines="3-8 10-11"
             getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
 
             ch_originals = ch_intros
@@ -228,6 +229,7 @@ Keep the named closure from section 2.4, so the reshaping is still defined in on
     The `original` and `translation` conditions route each introduction to an output, and the `return` after each condition reshapes it with the named closure, so the separate `map` steps are no longer needed.
     Inside `branch`, the closure is called with `.call()`, which runs a closure stored in a variable.
     `ch_split_intros.original` and `ch_split_intros.translation` take the place of the two filtered channels.
+    Like `filter`, `branch` drops any item that matches none of the conditions; here, every introduction is either an original or a translation.
 
     Run the workflow:
 
@@ -240,14 +242,19 @@ Keep the named closure from section 2.4, so the reshaping is still defined in on
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `splitting-challenge.nf` [tender_ritchie] revision: 9317af59bc
+    Launching `splitting-challenge.nf` [mighty_wing] revision: 37b4c02d04
 
-    executor >  local (12)
-    [d6/79cbf4] MEASURE (12) | 12 of 12 ✔
+    executor >  local (15)
+    [ad/7a3f59] MEASURE (3) | 12 of 12 ✔
+    [ca/af15ef] REPORT (3)  | 3 of 3 ✔
 
-    [[id:Mateo], [[1, [words, sentences, characters], [6, 1, 28], [5, 1, 27]], [2, [characters, words, sentences], [51, 11, 2], [40, 8, 2]]]]
-    [[id:Celine], [[1, [characters, words, sentences], [26, 6, 1], [29, 5, 1]]]]
-    [[id:Raphael], [[1, [sentences, characters, words], [1, 28, 6], [1, 32, 5]]]]
+    Mateo
+    version 1: characters 28 -> 27, sentences 1 -> 1, words 6 -> 5
+    version 2: characters 51 -> 40, sentences 2 -> 2, words 11 -> 8
+    Raphael
+    version 1: characters 28 -> 32, sentences 1 -> 1, words 6 -> 5
+    Celine
+    version 1: characters 26 -> 29, sentences 1 -> 1, words 6 -> 5
     ```
 
     To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.md#51-routing-with-branch) in the Essential Scripting Patterns side quest.

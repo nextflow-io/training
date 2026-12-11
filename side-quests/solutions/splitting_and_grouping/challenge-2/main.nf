@@ -1,6 +1,7 @@
 #!/usr/bin/env nextflow
 
 include { MEASURE } from './modules/measure.nf'
+include { REPORT } from './modules/report.nf'
 
 workflow {
     ch_intros = channel.fromPath('./data/introductions.csv')
@@ -29,11 +30,10 @@ workflow {
             [key + [metric: metric], original, translation]
         }
 
-    ch_values = MEASURE(
-        ch_measurements.map { key, original, translation ->
-            [key, file(original), file(translation)]
-        }
-    )
+    ch_measure_in = ch_measurements.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_values = MEASURE(ch_measure_in)
 
     ch_per_intro = ch_values
         .map { key, original_value, translation_value ->
@@ -46,5 +46,7 @@ workflow {
             [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
         }
         .groupTuple()
-        .view()
+
+    ch_reports = REPORT(ch_per_person)
+    ch_reports.view { report -> report.text }
 }
