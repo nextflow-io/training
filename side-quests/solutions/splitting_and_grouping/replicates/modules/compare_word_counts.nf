@@ -13,8 +13,8 @@ process COMPARE_WORD_COUNTS {
     script:
     def line = key.sentence.replace('S', '')
     """
-    original_count=\$(sed -n '${line}p' ${original} | wc -w)
-    translation_count=\$(sed -n '${line}p' ${translation} | wc -w)
+    original_count=\$(awk 'NR == ${line} { print NF }' ${original})
+    translation_count=\$(awk 'NR == ${line} { print NF }' ${translation})
     change=\$(( (translation_count - original_count) * 100 / original_count ))
     if (( change > 0 )); then change="+\$change"; fi
     echo "\$change%" > change.txt
