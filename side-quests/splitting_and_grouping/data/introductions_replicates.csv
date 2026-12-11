@@ -1,0 +1,9 @@
+id,replicate,type,introduction
+Mateo,1,original,data/Mateo_en.txt
+Mateo,2,original,data/Mateo_rep2_en.txt
+Raphael,1,original,data/Raphael_en.txt
+Celine,1,original,data/Celine_en.txt
+Mateo,2,translation,data/Mateo_rep2_es.txt
+Mateo,1,translation,data/Mateo_es.txt
+Raphael,1,translation,data/Raphael_it.txt
+Celine,1,translation,data/Celine_fr.txt

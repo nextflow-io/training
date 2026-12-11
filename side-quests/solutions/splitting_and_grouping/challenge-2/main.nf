@@ -7,17 +7,17 @@ workflow {
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
 
-    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
 
     ch_split_intros = ch_intros
         .branch { meta, intro ->
             original: meta.type == 'original'
-                return getIdAndVersion.call(meta, intro)
+                return getKey.call(meta, intro)
             translation: meta.type == 'translation'
-                return getIdAndVersion.call(meta, intro)
+                return getKey.call(meta, intro)
         }
 
     ch_pairs = ch_split_intros.original
@@ -35,15 +35,9 @@ workflow {
     }
     ch_counts = COUNT_WORDS(ch_count_in)
 
-    ch_per_intro = ch_counts
+    ch_per_person = ch_counts
         .map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
-        }
-        .groupTuple()
-
-    ch_per_person = ch_per_intro
-        .map { key, sentences, original_counts, translation_counts ->
-            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
 

@@ -7,6 +7,7 @@ duration: 45
 Nextflow provides powerful tools for reshaping the data that flows through a workflow. Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
 
 In this side quest, you'll use channel operators to do all three: split items apart and match them up into pairs, spread the work out so each piece runs as its own task, then gather the results back together. The last two steps are commonly known as the scatter/gather pattern.
+Finally, you'll adapt the workflow to data with replicates, which is where these techniques need the most care.
 
 Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
@@ -18,10 +19,11 @@ We'll start from a channel of files read from a CSV file, then manipulate and re
 By the end of this side quest, you'll be able to separate and combine data streams effectively, using the following techniques:
 
 - Separate items into channels with `filter`
-- Pair related items with `join`, on one field or on several fields at once
+- Pair related items with `join`, using a key that identifies each item
 - Reshape channel items with `map`, `subMap` and named closures
 - Make every combination of two channels with `combine`, so the combinations can be processed in parallel
-- Bring results back together with `groupTuple`, first by one key and then by another
+- Bring results back together with `groupTuple`
+- Adapt the joining and grouping keys to data with replicates
 
 These skills will help you build workflows that can handle multiple input files and different types of data efficiently, while maintaining clean, maintainable code structure.
 
@@ -61,61 +63,60 @@ The editor opens with the project directory in focus.
 
 #### Review the materials
 
-You'll find a main workflow file, a `modules` directory containing two processes you'll use in sections 3 and 4, and a `data` directory.
+You'll find a main workflow file, a `modules` directory containing the processes you'll use, and a `data` directory.
 
 ```console title="Directory contents"
 .
 ├── data
-│   ├── Celine_v1_en.txt
-│   ├── Celine_v1_fr.txt
+│   ├── Celine_en.txt
+│   ├── Celine_fr.txt
 │   ├── introductions.csv
-│   ├── Mateo_v1_en.txt
-│   ├── Mateo_v1_es.txt
-│   ├── Mateo_v2_en.txt
-│   ├── Mateo_v2_es.txt
-│   ├── Raphael_v1_en.txt
-│   ├── Raphael_v1_it.txt
+│   ├── introductions_replicates.csv
+│   ├── Mateo_en.txt
+│   ├── Mateo_es.txt
+│   ├── Mateo_rep2_en.txt
+│   ├── Mateo_rep2_es.txt
+│   ├── Raphael_en.txt
+│   ├── Raphael_it.txt
 │   └── tumor_normal.csv
 ├── main.nf
 └── modules
     ├── count_words.nf
-    └── report.nf
+    ├── report.nf
+    └── report_replicates.nf
 ```
 
-The `data` directory holds short self-introductions, in the style of the greetings from Hello Nextflow: each person says who they are, what kind of character they are, and one more thing about themselves, in three sentences.
+The `data` directory holds short self-introductions, in the style of the greetings from Hello Nextflow: in three sentences, each person says who they are, what kind of character they are, and one more thing about themselves.
 The datasheet `introductions.csv` lists them:
 
 ```console title="introductions.csv"
-id,version,type,introduction
-Mateo,1,original,data/Mateo_v1_en.txt
-Mateo,2,original,data/Mateo_v2_en.txt
-Raphael,1,original,data/Raphael_v1_en.txt
-Celine,1,original,data/Celine_v1_en.txt
-Mateo,2,translation,data/Mateo_v2_es.txt
-Mateo,1,translation,data/Mateo_v1_es.txt
-Raphael,1,translation,data/Raphael_v1_it.txt
-Celine,1,translation,data/Celine_v1_fr.txt
+id,type,introduction
+Mateo,original,data/Mateo_en.txt
+Raphael,original,data/Raphael_en.txt
+Celine,original,data/Celine_en.txt
+Mateo,translation,data/Mateo_es.txt
+Raphael,translation,data/Raphael_it.txt
+Celine,translation,data/Celine_fr.txt
 ```
 
 For each person, there is an `original` introduction in English and a `translation` into the person's language: Spanish for Mateo, Italian for Raphael and French for Celine.
-Mateo has two versions of his introduction, a short one and a long one, and each version has its own translation.
 Each file holds one sentence per line, and every translation follows the same three sentences as its original.
 For example:
 
-```console title="data/Mateo_v2_en.txt"
-Hello there, my name is Mateo.
-As you can probably tell, I am a squirrel.
-I spend most of my days collecting nuts in the park.
+```console title="data/Mateo_en.txt"
+Hi, I am Mateo.
+I am a squirrel.
+I like nuts.
 ```
 
-```console title="data/Mateo_v2_es.txt"
-Hola, me llamo Mateo.
-Como seguramente puedes ver, soy una ardilla.
-Paso casi todos los días recogiendo nueces en el parque.
+```console title="data/Mateo_es.txt"
+Hola, soy Mateo.
+Soy una ardilla.
+Me gustan las nueces.
 ```
 
 Our goal is a contrastive analysis: comparing each introduction with its own translation, sentence by sentence, to see how the translation differs in length.
-The `tumor_normal.csv` file is used in the challenges at the end; you won't need it until then.
+The other datasheet, `introductions_replicates.csv`, is for section 5, and `tumor_normal.csv` is for the challenges at the end; you won't need them until then.
 
 #### Review the target
 
@@ -123,31 +124,26 @@ The `modules/report.nf` file contains the process that writes the final reports,
 
 ```nextflow title="modules/report.nf" showLineNumbers
 /*
- * Write a report comparing each introduction of a person with its translation, sentence by sentence
+ * Write a report comparing a person's introduction with its translation, sentence by sentence
  */
 process REPORT {
 
     input:
-    tuple val(person), val(introductions)
+    tuple val(person), val(sentences), val(original_counts), val(translation_counts)
 
     output:
     path "${person.id}_report.txt"
 
     script:
-    def lines = introductions
-        .sort { intro -> intro[0] }
-        .collect { version, sentences, original_counts, translation_counts ->
-            def counts = [sentences, original_counts, translation_counts]
-                .transpose()
-                .sort { count -> count[0] }
-            def per_sentence = counts.collect { sentence, original_count, translation_count ->
-                "sentence ${sentence}: ${original_count} -> ${translation_count}"
-            }
-            def total_original = counts.sum { count -> count[1] as Integer }
-            def total_translation = counts.sum { count -> count[2] as Integer }
-            "version ${version}: ${per_sentence.join(', ')}, total: ${total_original} -> ${total_translation}"
-        }
-    def report = ([person.id] + lines).join('\n')
+    def counts = [sentences, original_counts, translation_counts]
+        .transpose()
+        .sort { count -> count[0] }
+    def per_sentence = counts.collect { sentence, original_count, translation_count ->
+        "sentence ${sentence}: ${original_count} -> ${translation_count}"
+    }
+    def total_original = counts.sum { count -> count[1] as Integer }
+    def total_translation = counts.sum { count -> count[2] as Integer }
+    def report = "${person.id}\n${per_sentence.join(', ')}, total: ${total_original} -> ${total_translation}"
     """
     echo '${report}' > ${person.id}_report.txt
     """
@@ -155,13 +151,12 @@ process REPORT {
 ```
 
 You don't need to follow how the script builds the report.
-What matters is its input: one item per person, made of the person's meta map and a list with one entry per introduction.
-Each entry holds the version, a list of sentence numbers, and the matching lists of word counts for the original and for the translation.
-For Mateo, who has two versions, the input and the report it produces look like this:
+What matters is its input: one item per person, made of the person's meta map, a list of sentence numbers, and the matching lists of word counts for the original and for the translation.
+For Mateo, the input and the report it produces look like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, and a list holding one entry per version, each with the version, the sentence numbers, and the word counts for the original and the translation. REPORT turns it into Mateo_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, the sentence numbers 1, 2 and 3, the word counts 4, 4 and 3 for the original, and 3, 3 and 4 for the translation. REPORT turns it into Mateo_report.txt." />
 
-You'll build exactly this in section 4.3, so there's no need to memorize it now.
+You'll build exactly this in section 4, so there's no need to memorize it now.
 
 The datasheet gives us nothing like that: one item per file.
 This side quest is about getting from one shape to the other, by splitting, joining, spreading out and grouping the data.
@@ -177,7 +172,7 @@ workflow {
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
         .view()
 }
@@ -191,16 +186,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [extravagant_wozniak] revision: d1f0a2da92
+Launching `main.nf` [boring_laplace] revision: e685c6f24b
 
-[[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
-[[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
-[[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
-[[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
-[[id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-[[id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-[[id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-[[id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
+[[id:Mateo, type:original], data/Mateo_en.txt]
+[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:original], data/Celine_en.txt]
+[[id:Mateo, type:translation], data/Mateo_es.txt]
+[[id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
 Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
@@ -226,12 +219,13 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 1. **Separate** the originals from the translations
 2. **Pair** each original with its own translation
 3. **Count** the words in each pair, sentence by sentence, in parallel
-4. **Gather** the counts back together, and group them per person
-5. **Report** on each person with the `REPORT` process
+4. **Gather** the counts back together per person, and write one report each with the `REPORT` process
 
-Here is what happens to the data along the way, shown for Mateo's introductions:
+Then, in section 5, you'll adapt the workflow to data where one person has two introductions.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-concept.drawio.svg" alt="The introductions are separated into originals and translations, then each original is paired with its translation. The words of every sentence of every pair are counted in parallel. The counts are gathered back per introduction, then grouped per person, and each person gets one report." />
+Here is what happens to the data along the way:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-concept.drawio.svg" alt="The introductions are separated into originals and translations, then each original is paired with its translation. The words of every sentence of every pair are counted in parallel. The counts are gathered back per person, and each person gets one report." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
@@ -253,7 +247,7 @@ If you can check all the boxes, you're good to go.
 
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
-We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the measuring step in section 3 takes them in that order.
+We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the counting step in section 3 takes them in that order.
 
 ### 1.1. Filter data with `filter`
 
@@ -265,7 +259,7 @@ We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
         .view()
 ```
@@ -274,7 +268,7 @@ We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
         .filter { meta, intro -> meta.type == 'original' }
         .view()
@@ -289,12 +283,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [pensive_ritchie] revision: 9d8ba3d91e
+Launching `main.nf` [suspicious_pareto] revision: ad2d0d8a48
 
-[[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
-[[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
-[[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
-[[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
+[[id:Mateo, type:original], data/Mateo_en.txt]
+[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:original], data/Celine_en.txt]
 ```
 
 We have successfully filtered the data to only include the originals. Let's recap how this works.
@@ -316,7 +309,7 @@ A channel can feed several operators: each one receives every item, so `ch_intro
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
         .filter { meta, intro -> meta.type == 'original' }
         .view()
@@ -326,7 +319,7 @@ A channel can feed several operators: each one receives every item, so `ch_intro
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
 
     ch_originals = ch_intros
@@ -344,12 +337,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [magical_wegener] revision: f130c028f6
+Launching `main.nf` [clever_hirsch] revision: b08848a9a2
 
-[[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
-[[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
-[[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
-[[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
+[[id:Mateo, type:original], data/Mateo_en.txt]
+[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:original], data/Celine_en.txt]
 ```
 
 We've successfully filtered the data and created a separate channel for the originals.
@@ -385,16 +377,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nice_miescher] revision: 21d4d3ec78
+Launching `main.nf` [backstabbing_swirles] revision: 50420c566c
 
-Original: [[id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
-Translation: [[id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-Original: [[id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
-Translation: [[id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-Original: [[id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
-Translation: [[id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-Original: [[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
-Translation: [[id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
+Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
+Original: [[id:Mateo, type:original], data/Mateo_en.txt]
+Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [[id:Raphael, type:original], data/Raphael_en.txt]
+Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
+Original: [[id:Celine, type:original], data/Celine_en.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
@@ -474,16 +464,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [admiring_jang] revision: e06170c424
+Launching `main.nf` [jolly_perlman] revision: 7f2006ea2c
 
-Original: [Mateo, [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt]
-Original: [Mateo, [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt]
-Original: [Raphael, [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt]
-Original: [Celine, [id:Celine, version:1, type:original], data/Celine_v1_en.txt]
-Translation: [Mateo, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-Translation: [Mateo, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-Translation: [Raphael, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-Translation: [Celine, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
+Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
+Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
+Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
+Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
+Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
 It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
@@ -529,12 +517,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [dreamy_pike] revision: 78c6a6d7f7
+Launching `main.nf` [desperate_heisenberg] revision: d3abdf9b67
 
-[Mateo, [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-[Mateo, [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-[Raphael, [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-[Celine, [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
+[Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
+[Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
+[Celine, [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
 It's a little hard to tell because it's so wide, but each tuple now has the format:
@@ -545,34 +532,17 @@ It's a little hard to tell because it's so wide, but each tuple now has the form
 - `translation_meta_map`: The translation's meta map
 - `translation_intro`: The translation's file
 
-Raphael and Celine look fine, but look at Mateo's two rows.
-His short original (`Mateo_v1_en.txt`) has been paired with the translation of his long one (`Mateo_v2_es.txt`), and the other way around.
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Mateo alone pairs Mateo_v1_en.txt with Mateo_v2_es.txt and Mateo_v2_en.txt with Mateo_v1_es.txt: the versions are crossed." />
-
-The key `Mateo` appears twice in each channel, once per version, so it doesn't identify a single introduction.
-When a key appears more than once, `join` pairs the items in the order they arrive.
-In the datasheet, Mateo's translations are listed in the opposite order from his originals, so the pairs came out crossed, and nothing warned us.
-
-:::tip
-Add `failOnDuplicate: true` to `join` to make the run fail with an error when a key appears more than once, instead of pairing the items silently.
-:::
+Each original is paired with its own translation, matched by the person's ID.
 
 :::caution
 The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true you must use the parameter `remainder: true` to keep the unmatched tuples. Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
 :::
 
-So now you know how to use `map` to isolate a field in a tuple, and how to use `join` to combine tuples based on the first field.
-You've also seen that the joining key must identify each item uniquely.
-Next, we'll fix the crossed pairs by joining on more than one field.
+### 2.2. Use `subMap` to keep the key as a map
 
-### 2.2. Join on multiple fields
-
-To match each version of an introduction with the translation of that same version, we need to join on both the `id` and the `version` fields.
-There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both of them.
-We'll start with a plain list of the two values, to show that a key can be any value, then improve on it in the next section.
-
-Let's start by creating a new joining key. We can do this in the same way as before by using the [`map` operator](https://www.nextflow.io/docs/latest/operator.html#map) to create a new tuple with the `id` and `version` fields as the first element.
+The joining key is now a plain string, such as `Mateo`.
+That works for joining, but later steps will need to add fields to the key, and to read them back by name.
+For that, the key should stay a map, with only the fields we want in it: the [`subMap` method](<https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)>) extracts the specified key-value pairs from a map.
 
 <CodeWalkthrough>
 
@@ -592,69 +562,10 @@ Let's start by creating a new joining key. We can do this in the same way as bef
 ```nextflow {3,6} title="main.nf" showLineNumbers startLineNumber=10 step="After"
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }
-        .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
+        .map { meta, intro -> [meta.subMap(['id']), meta, intro] }
     ch_translations = ch_intros
         .filter { meta, intro -> meta.type == 'translation' }
-        .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
-
-    ch_pairs = ch_originals
-        .join(ch_translations)
-    ch_pairs.view()
-```
-
-</CodeWalkthrough>
-
-Now the join uses both the `id` and `version` fields. Run the workflow:
-
-```bash
-nextflow run main.nf
-# [!output]
-N E X T F L O W   ~  version 26.10.7
-
-Launching `main.nf` [tender_curran] revision: 3d2107ab72
-
-[[Mateo, 1], [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-[[Mateo, 2], [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-[[Raphael, 1], [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-[[Celine, 1], [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
-```
-
-Each version of Mateo's introduction is now paired with its own translation.
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-version.drawio.svg" alt="With keys Mateo, 1 and Mateo, 2, the join pairs each original with the translation of the same version." />
-The two pairs may not come out in the same order in every run: `join` emits each pair as soon as both of its items have arrived, but the pairs themselves are always the same.
-Note how we have a tuple of two elements (`id` and `version` fields) as the first element of each joined result. This demonstrates how complex items can be used as a joining key, enabling fairly intricate matching between items.
-
-If you want to explore more ways to join on different keys, check out the [join operator documentation](https://www.nextflow.io/docs/latest/operator.html#join) for additional options and examples.
-
-### 2.3. Use `subMap` to create a new joining key
-
-The previous approach loses the field names from our joining key: the `id` and `version` fields become just a list of values. To retain the field names for later access, we can use the [`subMap` method](<https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)>).
-
-The `subMap` method extracts only the specified key-value pairs from a map. Here we'll extract just the `id` and `version` fields to create our joining key.
-
-<CodeWalkthrough>
-
-```nextflow {3,6} title="main.nf" showLineNumbers startLineNumber=10 step="Before"
-    ch_originals = ch_intros
-        .filter { meta, intro -> meta.type == 'original' }
-        .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
-    ch_translations = ch_intros
-        .filter { meta, intro -> meta.type == 'translation' }
-        .map { meta, intro -> [[meta.id, meta.version], meta, intro] }
-
-    ch_pairs = ch_originals
-        .join(ch_translations)
-    ch_pairs.view()
-```
-
-```nextflow {3,6} title="main.nf" showLineNumbers startLineNumber=10 step="After"
-    ch_originals = ch_intros
-        .filter { meta, intro -> meta.type == 'original' }
-        .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
-    ch_translations = ch_intros
-        .filter { meta, intro -> meta.type == 'translation' }
-        .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+        .map { meta, intro -> [meta.subMap(['id']), meta, intro] }
 
     ch_pairs = ch_originals
         .join(ch_translations)
@@ -668,18 +579,17 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [crazy_tesla] revision: c968cceafa
+Launching `main.nf` [focused_lumiere] revision: b642d374d5
 
-[[id:Mateo, version:2], [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-[[id:Mateo, version:1], [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-[[id:Raphael, version:1], [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-[[id:Celine, version:1], [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
+[[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
+[[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
-Now we have a new joining key that not only includes the `id` and `version` fields but also retains the field names so we can access them later by name, such as `id` and `version`.
+The joining key is now a map, `[id:Mateo]`, that keeps the field name, so we can access it later by name.
 A map works as a joining key whenever the maps are equal; the whole meta map wouldn't match in section 2.1 only because the `type` field differs between an original and its translation.
 
-### 2.4. Use a named closure in map
+### 2.3. Use a named closure in map
 
 The same `map` code still appears twice. To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
 
@@ -691,15 +601,15 @@ To do so, we define the closure as a new variable, then pass it to `map` in plac
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
 
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }
-        .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+        .map { meta, intro -> [meta.subMap(['id']), meta, intro] }
     ch_translations = ch_intros
         .filter { meta, intro -> meta.type == 'translation' }
-        .map { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+        .map { meta, intro -> [meta.subMap(['id']), meta, intro] }
 
     ch_pairs = ch_originals
         .join(ch_translations)
@@ -710,17 +620,17 @@ To do so, we define the closure as a new variable, then pass it to `map` in plac
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
 
-    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+    getKey = { meta, intro -> [meta.subMap(['id']), meta, intro] }
 
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }
-        .map(getIdAndVersion)
+        .map(getKey)
     ch_translations = ch_intros
         .filter { meta, intro -> meta.type == 'translation' }
-        .map(getIdAndVersion)
+        .map(getKey)
 
     ch_pairs = ch_originals
         .join(ch_translations)
@@ -730,7 +640,7 @@ To do so, we define the closure as a new variable, then pass it to `map` in plac
 </CodeWalkthrough>
 
 :::note
-The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getIdAndVersion)`.
+The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getKey)`.
 :::
 
 Run the workflow once more to check everything is still working:
@@ -740,21 +650,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [disturbed_sammet] revision: 6f44d2f8f5
+Launching `main.nf` [amazing_shannon] revision: a658ce9d4b
 
-[[id:Mateo, version:2], [id:Mateo, version:2, type:original], data/Mateo_v2_en.txt, [id:Mateo, version:2, type:translation], data/Mateo_v2_es.txt]
-[[id:Mateo, version:1], [id:Mateo, version:1, type:original], data/Mateo_v1_en.txt, [id:Mateo, version:1, type:translation], data/Mateo_v1_es.txt]
-[[id:Raphael, version:1], [id:Raphael, version:1, type:original], data/Raphael_v1_en.txt, [id:Raphael, version:1, type:translation], data/Raphael_v1_it.txt]
-[[id:Celine, version:1], [id:Celine, version:1, type:original], data/Celine_v1_en.txt, [id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
+[[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
+[[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
 The output is the same as before.
 Using a named closure allows us to reuse the same transformation in multiple places, reducing the risk of errors and making the code more readable and maintainable.
 
-### 2.5. Remove repeated information
+### 2.4. Remove repeated information
 
 Each item still repeats information.
-The `id` and `version` fields appear three times: once in the joining key, and again in each of the two meta maps.
+The `id` field appears three times: once in the joining key, and again in each of the two meta maps.
 The only other field in the meta maps is `type`, and we don't need it either: the `join` operator puts the elements from the left channel before those from the right channel, so with the originals on the left and the translations on the right, each item has this structure: `key, <original elements>, <translation elements>`.
 
 Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files.
@@ -765,11 +674,11 @@ We can do this here because the meta maps hold nothing else; with richer metadat
 <CodeWalkthrough>
 
 ```nextflow {1} title="main.nf" showLineNumbers startLineNumber=10 step="Before"
-    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), meta, intro] }
+    getKey = { meta, intro -> [meta.subMap(['id']), meta, intro] }
 ```
 
 ```nextflow {1} title="main.nf" showLineNumbers startLineNumber=10 step="After"
-    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
 ```
 
 </CodeWalkthrough>
@@ -781,12 +690,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [loquacious_brattain] revision: d289bf46f1
+Launching `main.nf` [nasty_bernard] revision: a0962565d2
 
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
 ```
 
 Each tuple now contains just the joining key and the two file paths, with no repeated fields.
@@ -797,13 +705,11 @@ In this section, you've learned:
 
 - **Manipulating Tuples**: How to use `map` to isolate a field in a tuple
 - **Joining Tuples**: How to use `join` to combine tuples based on the first field
-- **Unique joining keys**: Why the joining key must identify each item uniquely
-- **Multiple Field Joining**: How to join on multiple fields for more precise matching
-- **Creating Joining Keys**: How to use `subMap` to create a new joining key
+- **Creating Joining Keys**: How to use `subMap` to make a joining key that keeps its field names
 - **Named Closures**: How to use a named closure in map
 - **Data Structure Optimization**: How to streamline channel structure by removing redundant information
 
-Your workflow now separates the originals and translations, then joins them back together by person and version.
+Your workflow now separates the originals and translations, then joins them back together by person.
 This is a common pattern, where items processed independently need to be matched up again.
 
 ### What's next? {#whats-next_1}
@@ -857,28 +763,25 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [magical_brown] revision: cdcf6fe70f
+Launching `main.nf` [irreverent_venter] revision: a07a01a7c8
 
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, 1]
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, 2]
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, 3]
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, 1]
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, 2]
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, 3]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, 1]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, 2]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, 3]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, 1]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, 2]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, 3]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 1]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 2]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 3]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, 1]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, 2]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, 3]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 1]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 2]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 3]
 ```
 
-Success! We have repeated every pair for each of the 3 sentences: 4 pairs times 3 sentences gives 12 items.
+Success! We have repeated every pair for each of the 3 sentences: 3 pairs times 3 sentences gives 9 items.
 Note that `combine` adds the sentence number to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
 
 ### 3.2. Move the sentence number into the key
 
-The sentence number is now the last element of each item. It belongs with the key instead: `combine` made the 12 items, and putting the sentence number in the key records which sentence each one is for, so every item has a key of its own.
+The sentence number is now the last element of each item. It belongs with the key instead: `combine` made the 9 items, and putting the sentence number in the key records which sentence each one is for, so every item has a key of its own.
 The process you'll use in section 3.3 reads the sentence number from the key, and in section 4, dropping it from the key again is what lets `groupTuple` merge the counts back together.
 We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added:
 
@@ -922,32 +825,29 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [admiring_swanson] revision: a4e1ecdc3b
+Launching `main.nf` [loving_fibonacci] revision: 1821e90c6e
 
-[[id:Mateo, version:2, sentence:1], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Mateo, version:2, sentence:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Mateo, version:2, sentence:3], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Mateo, version:1, sentence:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Mateo, version:1, sentence:2], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Mateo, version:1, sentence:3], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Raphael, version:1, sentence:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Raphael, version:1, sentence:2], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Raphael, version:1, sentence:3], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Celine, version:1, sentence:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
-[[id:Celine, version:1, sentence:2], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
-[[id:Celine, version:1, sentence:3], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+[[id:Mateo, sentence:1], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Mateo, sentence:2], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Mateo, sentence:3], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Raphael, sentence:1], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Raphael, sentence:2], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Raphael, sentence:3], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Celine, sentence:1], data/Celine_en.txt, data/Celine_fr.txt]
+[[id:Celine, sentence:2], data/Celine_en.txt, data/Celine_fr.txt]
+[[id:Celine, sentence:3], data/Celine_en.txt, data/Celine_fr.txt]
 ```
 
-Each item now has a key that identifies one task: which person, which version and which sentence.
-Put together, `combine` and the `map` turn 4 pairs and 3 sentence numbers into a grid of 12 items:
+Each item now has a key that identifies one task: which person and which sentence.
+Put together, `combine` and the `map` turn 3 pairs and 3 sentence numbers into a grid of 9 items:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 4 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 12 items in ch_by_sentence, with keys from Mateo, 1, 1 to Celine, 1, 3." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 3 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 9 items in ch_by_sentence, with keys from Mateo, 1 to Celine, 3." />
 
 ### 3.3. Count the words in each sentence with a process
 
 The `modules/count_words.nf` file contains a process that takes one item and counts the words in its sentence, in the original and in the translation:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-count-words-process.drawio.svg" alt="COUNT_WORDS takes one item, such as key Mateo, 2, 2 with Mateo_v2_en.txt and Mateo_v2_es.txt, and outputs the key with the word counts of the second sentence of each file, 9 and 7." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-count-words-process.drawio.svg" alt="COUNT_WORDS takes one item, such as key Mateo, 2 with Mateo_en.txt and Mateo_es.txt, and outputs the key with the word counts of the second sentence of each file, 4 and 3." />
 
 ```nextflow title="modules/count_words.nf" showLineNumbers
 /*
@@ -1033,27 +933,24 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [adoring_shaw] revision: c0502f60c6
+Launching `main.nf` [mighty_gates] revision: 75724924b2
 
-executor >  local (12)
-[73/dc0f92] COUNT_WORDS (12) | 12 of 12 ✔
+executor >  local (9)
+[09/9ee7fd] COUNT_WORDS (4) | 9 of 9 ✔
 
-[[id:Mateo, version:2, sentence:2], 9, 7]
-[[id:Raphael, version:1, sentence:1], 4, 3]
-[[id:Mateo, version:1, sentence:1], 4, 3]
-[[id:Mateo, version:2, sentence:1], 6, 4]
-[[id:Celine, version:1, sentence:1], 4, 4]
-[[id:Raphael, version:1, sentence:3], 6, 4]
-[[id:Raphael, version:1, sentence:2], 4, 3]
-[[id:Mateo, version:1, sentence:2], 4, 3]
-[[id:Mateo, version:2, sentence:3], 11, 10]
-[[id:Mateo, version:1, sentence:3], 3, 4]
-[[id:Celine, version:1, sentence:2], 4, 4]
-[[id:Celine, version:1, sentence:3], 5, 4]
+[[id:Celine, sentence:3], 5, 4]
+[[id:Celine, sentence:1], 4, 4]
+[[id:Raphael, sentence:3], 6, 4]
+[[id:Mateo, sentence:2], 4, 3]
+[[id:Celine, sentence:2], 4, 4]
+[[id:Mateo, sentence:1], 4, 3]
+[[id:Raphael, sentence:2], 4, 3]
+[[id:Mateo, sentence:3], 3, 4]
+[[id:Raphael, sentence:1], 4, 3]
 ```
 
-The process ran 12 tasks, one per item, and each item now holds the key and the two word counts.
-For example, the second sentence of the long version of Mateo's introduction has 9 words in English, and 7 in its Spanish translation.
+The process ran 9 tasks, one per item, and each item now holds the key and the two word counts.
+For example, the third sentence of Mateo's introduction has 3 words in English, and 4 in its Spanish translation.
 
 :::note
 The tasks run in parallel and finish in any order, so the order of the items varies from one run to the next.
@@ -1078,25 +975,20 @@ Next, you'll gather the word counts back together, into one report per person.
 ## 4. Gather the counts back together
 
 Each word count is now a separate item.
-To write the reports, we need to bring the counts back together into the shape `REPORT` expects (see section 0): one item per person, holding one entry per introduction.
-We'll do it in two steps:
+To write the reports, we need to bring the counts back together into the shape `REPORT` expects (see section 0): one item per person, holding the sentence numbers and the two lists of counts.
+This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 
-1. Gather the sentences of each introduction: the three counts of one introduction and its translation, back in a single item. This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
-2. Group the introductions of each person into a single item, ready for `REPORT`.
-
-Here is what the two steps do to Mateo's counts, from the values `COUNT_WORDS` produces to the item `REPORT` receives:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, 1, 1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per introduction, such as Mateo, 1 with the sentence numbers and two lists of counts. Dropping the version and grouping again gives one item per person, Mateo, holding both introductions, which goes to REPORT." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, 1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per person, such as Mateo with the sentence numbers and two lists of counts, which goes to REPORT." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 ### 4.1. Isolate the grouping key
 
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
-To gather the sentences of each introduction, the key must keep the `id` and `version` fields, which identify an introduction, and drop the `sentence` field: this undoes the step from section 3.2 that added it.
+To gather the sentences of each person, the key must keep the `id` field and drop the `sentence` field: this undoes the step from section 3.2 that added it.
 
 We still want to know which counts come from which sentence, though, so we move the sentence number out of the key and into the item, next to the counts.
-We can reuse the `subMap` method from before to isolate our `id` and `version` fields, using the `map` operator to rebuild each item:
+We can reuse the `subMap` method from before to keep only the `id` field, using the `map` operator to rebuild each item:
 
 <CodeWalkthrough>
 
@@ -1114,9 +1006,9 @@ We can reuse the `subMap` method from before to isolate our `id` and `version` f
     }
     ch_counts = COUNT_WORDS(ch_count_in)
 
-    ch_per_intro = ch_counts
+    ch_per_person = ch_counts
         .map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .view()
 ```
@@ -1130,27 +1022,24 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [drunk_wiles] revision: bb16d29da2
+Launching `main.nf` [curious_mendel] revision: 3854ec9d55
 
-executor >  local (12)
-[53/ff6ae8] COUNT_WORDS (12) | 12 of 12 ✔
+executor >  local (9)
+[26/3c6a8e] COUNT_WORDS (4) | 9 of 9 ✔
 
-[[id:Mateo, version:2], 2, 9, 7]
-[[id:Mateo, version:1], 2, 4, 3]
-[[id:Mateo, version:1], 1, 4, 3]
-[[id:Mateo, version:2], 3, 11, 10]
-[[id:Mateo, version:1], 3, 3, 4]
-[[id:Raphael, version:1], 3, 6, 4]
-[[id:Raphael, version:1], 1, 4, 3]
-[[id:Mateo, version:2], 1, 6, 4]
-[[id:Raphael, version:1], 2, 4, 3]
-[[id:Celine, version:1], 1, 4, 4]
-[[id:Celine, version:1], 2, 4, 4]
-[[id:Celine, version:1], 3, 5, 4]
+[[id:Celine], 1, 4, 4]
+[[id:Mateo], 3, 3, 4]
+[[id:Celine], 3, 5, 4]
+[[id:Mateo], 1, 4, 3]
+[[id:Mateo], 2, 4, 3]
+[[id:Raphael], 2, 4, 3]
+[[id:Celine], 2, 4, 4]
+[[id:Raphael], 3, 6, 4]
+[[id:Raphael], 1, 4, 3]
 ```
 
 Each item now has the grouping key, then the sentence number, then the two counts.
-We have successfully isolated the `id` and `version` fields, but not grouped the items yet.
+We have successfully isolated the `id` field, but not grouped the items yet.
 
 :::note
 The `sentence` field has to leave the key, because the next step gathers the sentences together. If it stayed in the key, each sentence would form its own group.
@@ -1163,17 +1052,17 @@ Let's now group the items by this new key, using the `groupTuple` operator.
 <CodeWalkthrough>
 
 ```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
-    ch_per_intro = ch_counts
+    ch_per_person = ch_counts
         .map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .view()
 ```
 
 ```nextflow {5} title="main.nf" showLineNumbers startLineNumber=36 step="After"
-    ch_per_intro = ch_counts
+    ch_per_person = ch_counts
         .map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
         .view()
@@ -1188,23 +1077,22 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [irreverent_goldberg] revision: c924c678cd
+Launching `main.nf` [elegant_davinci] revision: 3fa7607bbe
 
-executor >  local (12)
-[7c/b5ee37] COUNT_WORDS (12) | 12 of 12 ✔
+executor >  local (9)
+[48/9d9060] COUNT_WORDS (6) | 9 of 9 ✔
 
-[[id:Celine, version:1], [1, 2, 3], [4, 4, 5], [4, 4, 4]]
-[[id:Mateo, version:2], [3, 2, 1], [11, 9, 6], [10, 7, 4]]
-[[id:Raphael, version:1], [2, 3, 1], [4, 6, 4], [3, 4, 3]]
-[[id:Mateo, version:1], [2, 1, 3], [4, 4, 3], [3, 3, 4]]
+[[id:Celine], [2, 3, 1], [4, 5, 4], [4, 4, 4]]
+[[id:Raphael], [1, 2, 3], [4, 4, 6], [3, 3, 4]]
+[[id:Mateo], [1, 3, 2], [4, 3, 4], [3, 4, 3]]
 ```
 
-Note our data has changed structure: each introduction is back to a single item, and within it, the sentence numbers and counts are now in lists.
+Note our data has changed structure: each person is back to a single item, and within it, the sentence numbers and counts are now in lists.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
 This is important to remember when trying to handle the data downstream.
 
 The lists stay aligned: the first sentence number, the first original count and the first translation count all come from the same item, and so on.
-For example, `[[id:Mateo, version:1], [2, 1, 3], [4, 4, 3], [3, 3, 4]]` reads as: sentence 2 has 4 words in the original and 3 in the translation, sentence 1 also has 4 and 3, and sentence 3 has 3 and 4.
+For example, `[[id:Mateo], [1, 3, 2], [4, 3, 4], [3, 4, 3]]` reads as: sentence 1 has 4 words in the original and 3 in the translation, sentence 3 has 3 and 4, and sentence 2 has 4 and 3.
 The sentences come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
 
 :::note
@@ -1217,63 +1105,10 @@ Its `sort` option, on the other hand, sorts each list on its own, which would br
 This arrival order is also why section 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
 :::
 
-### 4.3. Group the introductions of each person
-
-`REPORT` takes one item per person, so we group again, with a key that keeps only the `id` field.
-
-`REPORT` also expects each introduction as a single entry: its version, its sentence numbers, and its two lists of counts.
-So for each item, we pack these four elements into one before grouping.
-Without the packing, `groupTuple` would still keep everything aligned, but as four separate lists of lists, one for the versions, one for the sentence numbers and so on, which is harder to read and to work with:
-
-<CodeWalkthrough>
-
-```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
-    ch_per_intro = ch_counts
-        .map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
-        }
-        .groupTuple()
-        .view()
-```
-
-```nextflow {7-11} title="main.nf" showLineNumbers startLineNumber=36 step="After"
-    ch_per_intro = ch_counts
-        .map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
-        }
-        .groupTuple()
-
-    ch_per_person = ch_per_intro
-        .map { key, sentences, original_counts, translation_counts ->
-            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
-        }
-        .groupTuple()
-        .view()
-```
-
-</CodeWalkthrough>
-
-Run the workflow:
-
-```bash
-nextflow run main.nf
-# [!output]
-N E X T F L O W   ~  version 26.10.7
-
-Launching `main.nf` [lonely_euclid] revision: eabbfc4c9d
-
-executor >  local (12)
-[b6/60a82b] COUNT_WORDS (12) | 12 of 12 ✔
-
-[[id:Raphael], [[1, [1, 2, 3], [4, 4, 6], [3, 3, 4]]]]
-[[id:Mateo], [[1, [3, 1, 2], [3, 4, 4], [4, 3, 3]], [2, [1, 2, 3], [6, 9, 11], [4, 7, 10]]]]
-[[id:Celine], [[1, [2, 1, 3], [4, 4, 5], [4, 4, 4]]]]
-```
-
-Each person now has a single item: their ID, and a list with one entry per introduction, holding the version, the sentence numbers, the word counts for the original, and the word counts for the translation.
+Each person now has a single item: their meta map, the sentence numbers, the word counts for the original, and the word counts for the translation.
 This is exactly the shape `REPORT` expects.
 
-### 4.4. Write the reports
+### 4.3. Write the reports
 
 All that's left is to call `REPORT`.
 Include it at the top of `main.nf`:
@@ -1303,19 +1138,19 @@ Then call it on the per-person channel, and view the contents of each report fil
 
 <CodeWalkthrough>
 
-```nextflow {6} title="main.nf" showLineNumbers startLineNumber=43 step="Before"
-    ch_per_person = ch_per_intro
-        .map { key, sentences, original_counts, translation_counts ->
-            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
+```nextflow {6} title="main.nf" showLineNumbers startLineNumber=37 step="Before"
+    ch_per_person = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
         .view()
 ```
 
-```nextflow {7-8} title="main.nf" showLineNumbers startLineNumber=43 step="After"
-    ch_per_person = ch_per_intro
-        .map { key, sentences, original_counts, translation_counts ->
-            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
+```nextflow {7-8} title="main.nf" showLineNumbers startLineNumber=37 step="After"
+    ch_per_person = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
 
@@ -1334,27 +1169,26 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distraught_celsius] revision: acb486f438
+Launching `main.nf` [pensive_bernard] revision: 8ea08b20e2
 
-executor >  local (15)
-[3b/e1698b] COUNT_WORDS (12) | 12 of 12 ✔
-[4b/ddb789] REPORT (3)       | 3 of 3 ✔
+executor >  local (12)
+[78/6cc08e] COUNT_WORDS (2) | 9 of 9 ✔
+[f6/ee3b12] REPORT (1)      | 3 of 3 ✔
 
-Celine
-version 1: sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
 Raphael
-version 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+Celine
+sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
 Mateo
-version 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
-version 2: sentence 1: 6 -> 4, sentence 2: 9 -> 7, sentence 3: 11 -> 10, total: 26 -> 21
+sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
 ```
 
 The counts that were spread out over separate tasks are back together, as one report per person.
-Each line compares an introduction with its translation, sentence by sentence: for example, the long version of Mateo's introduction has 26 words in English and 21 in Spanish, and each of its sentences is shorter in Spanish.
+Each report compares an introduction with its translation, sentence by sentence: for example, Raphael's introduction has 14 words in English and 10 in Italian.
 
 The complete workflow, with the number of items at each step:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 8 items; filter splits them 4 and 4; join makes 4 pairs; combine makes 12 items, one per sentence; COUNT_WORDS gives 12 counts; groupTuple makes 4 introductions, then 3 people; REPORT writes 3 reports." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 6 items; filter splits them 3 and 3; join makes 3 pairs; combine makes 9 items, one per sentence; COUNT_WORDS gives 9 counts; groupTuple makes 3 people; REPORT writes 3 reports." />
 
 ### Takeaway {#takeaway_3}
 
@@ -1363,9 +1197,358 @@ In this section, you've learned:
 - **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
 - **Gathering results**: How to use `groupTuple` to bring the results of spread-out tasks back together
 - **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list, with the lists kept aligned
-- **Shaping data for a process**: How to group again, and pack elements together, to match what a process expects as input
 
 ### What's next? {#whats-next_3}
+
+Your workflow works for one introduction per person. Next, you'll see what happens when some people have more than one.
+
+---
+
+## 5. What if you have replicates?
+
+Real data often includes replicates: the same thing measured or recorded more than once, such as technical replicates of a sample.
+Here, Mateo has recorded a second, longer introduction, with its own translation.
+The `introductions_replicates.csv` datasheet adds it, with a `replicate` column:
+
+```console title="introductions_replicates.csv"
+id,replicate,type,introduction
+Mateo,1,original,data/Mateo_en.txt
+Mateo,2,original,data/Mateo_rep2_en.txt
+Raphael,1,original,data/Raphael_en.txt
+Celine,1,original,data/Celine_en.txt
+Mateo,2,translation,data/Mateo_rep2_es.txt
+Mateo,1,translation,data/Mateo_es.txt
+Raphael,1,translation,data/Raphael_it.txt
+Celine,1,translation,data/Celine_fr.txt
+```
+
+Replicate 1 of each person is the introduction you've used so far.
+Mateo's replicate 2 has the same three-sentence structure, with longer sentences:
+
+```console title="data/Mateo_rep2_en.txt"
+Hello there, my name is Mateo.
+As you can probably tell, I am a squirrel.
+I spend most of my days collecting nuts in the park.
+```
+
+The goal stays the same, with one report per person; Mateo's report should now cover both of his replicates.
+
+### 5.1. Run the workflow on the new datasheet
+
+Let's start by simply pointing the workflow at the new datasheet, and adding the `replicate` field to the meta map:
+
+<CodeWalkthrough>
+
+```nextflow {1,4} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    ch_intros = channel.fromPath('./data/introductions.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, type: row.type], row.introduction]
+        }
+```
+
+```nextflow {1,4} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    ch_intros = channel.fromPath('./data/introductions_replicates.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, replicate: row.replicate, type: row.type], row.introduction]
+        }
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [astonishing_boyd] revision: 90e1532161
+
+executor >  local (15)
+[c2/64e54a] COUNT_WORDS (12) | 12 of 12 ✔
+[b0/ff553b] REPORT (3)       | 3 of 3 ✔
+
+Raphael
+sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+Mateo
+sentence 1: 4 -> 4, sentence 1: 6 -> 3, sentence 2: 9 -> 3, sentence 2: 4 -> 7, sentence 3: 11 -> 4, sentence 3: 3 -> 10, total: 37 -> 31
+Celine
+sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+```
+
+The workflow runs without any error, and Raphael's and Celine's reports are the same as before.
+But look at Mateo's: it lists each sentence twice, and its counts don't match either of his introductions.
+Sentence 1 of his first introduction has 4 words in English and 3 in Spanish, yet the report shows `4 -> 4` and `6 -> 3`.
+
+### 5.2. Find where the pairs go wrong
+
+The counts look mixed up, so let's check the pairs that the join produces, with a labelled `view`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=22 step="Before"
+    ch_pairs = ch_originals
+        .join(ch_translations)
+    ch_sentences = channel.of(1, 2, 3)
+```
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=22 step="After"
+    ch_pairs = ch_originals
+        .join(ch_translations)
+    ch_pairs.view { pair -> 'Pair: ' + pair }
+    ch_sentences = channel.of(1, 2, 3)
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [gloomy_dalembert] revision: af1f422342
+
+executor >  local (15)
+[ca/2dec53] COUNT_WORDS (12) | 12 of 12 ✔
+[57/2690b1] REPORT (3)       | 3 of 3 ✔
+
+Pair: [[id:Mateo], data/Mateo_en.txt, data/Mateo_rep2_es.txt]
+Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
+Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
+Raphael
+sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+Mateo
+sentence 1: 6 -> 3, sentence 1: 4 -> 4, sentence 2: 4 -> 7, sentence 2: 9 -> 3, sentence 3: 3 -> 10, sentence 3: 11 -> 4, total: 37 -> 31
+Celine
+sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+```
+
+Look at Mateo's two pairs: his first original (`Mateo_en.txt`) has been paired with the translation of his second one (`Mateo_rep2_es.txt`), and the other way around.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Mateo alone pairs Mateo_en.txt with Mateo_rep2_es.txt and Mateo_rep2_en.txt with Mateo_es.txt: the replicates are crossed." />
+
+The joining key `[id:Mateo]` now appears twice in each channel, once per replicate, so it doesn't identify a single introduction.
+When a key appears more than once, `join` pairs the items in the order they arrive.
+In the datasheet, Mateo's translations are listed in the opposite order from his originals, so the pairs came out crossed, and nothing warned us.
+
+:::tip
+Add `failOnDuplicate: true` to `join` to make the run fail with an error when a key appears more than once, instead of pairing the items silently.
+:::
+
+### 5.3. Join on the person and the replicate
+
+To match each replicate with its own translation, the joining key must identify a replicate, so it needs both the `id` and the `replicate` fields.
+Because the key is built with `subMap` in one named closure, that's a one-line change:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="main.nf" showLineNumbers startLineNumber=13 step="Before"
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
+```
+
+```nextflow {1} title="main.nf" showLineNumbers startLineNumber=13 step="After"
+    getKey = { meta, intro -> [meta.subMap(['id', 'replicate']), intro] }
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [insane_sax] revision: 9afdca516b
+
+executor >  local (15)
+[59/afad2b] COUNT_WORDS (12) | 12 of 12 ✔
+[08/bf011d] REPORT (2)       | 3 of 3 ✔
+
+Pair: [[id:Mateo, replicate:1], data/Mateo_en.txt, data/Mateo_es.txt]
+Pair: [[id:Mateo, replicate:2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
+Pair: [[id:Raphael, replicate:1], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Celine, replicate:1], data/Celine_en.txt, data/Celine_fr.txt]
+Celine
+sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+Raphael
+sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+Mateo
+sentence 1: 4 -> 3, sentence 1: 6 -> 4, sentence 2: 4 -> 3, sentence 2: 9 -> 7, sentence 3: 3 -> 4, sentence 3: 11 -> 10, total: 37 -> 31
+```
+
+Each of Mateo's replicates is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:2]`.
+The `replicate` field also flows into every later key automatically, since section 3.2 adds the sentence number to whatever the key holds.
+The scatter in section 3 needs no change at all.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Mateo, 1 and Mateo, 2, the join pairs each original with the translation of the same replicate." />
+
+Mateo's report is better, though: its counts are now right, but it still lists each sentence twice, once per replicate.
+That's because the gather in section 4 groups by `id` alone, so it merges the counts of both replicates into one item.
+
+### 5.4. Gather each replicate's sentences
+
+To keep the replicates apart, the gather needs two levels: first the sentences of each replicate, then the replicates of each person.
+Let's start with the first level: group by `id` and `replicate`, and take a look at the result.
+We'll call the channel `ch_per_replicate`, and remove the `REPORT` call for now:
+
+<CodeWalkthrough>
+
+```nextflow {6,8,12-13} title="main.nf" showLineNumbers startLineNumber=33 step="Before"
+    ch_count_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_counts = COUNT_WORDS(ch_count_in)
+
+    ch_per_person = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
+        }
+        .groupTuple()
+
+    ch_reports = REPORT(ch_per_person)
+    ch_reports.view { report -> report.text }
+```
+
+```nextflow {6,8,11} title="main.nf" showLineNumbers startLineNumber=32 step="After"
+    ch_count_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_counts = COUNT_WORDS(ch_count_in)
+
+    ch_per_replicate = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'replicate']), key.sentence, original_count, translation_count]
+        }
+        .groupTuple()
+        .view()
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [insane_bohr] revision: dff1726752
+
+executor >  local (12)
+[ee/b79f7b] COUNT_WORDS (12) | 12 of 12 ✔
+
+[[id:Celine, replicate:1], [1, 2, 3], [4, 4, 5], [4, 4, 4]]
+[[id:Mateo, replicate:1], [2, 3, 1], [4, 3, 4], [3, 4, 3]]
+[[id:Raphael, replicate:1], [1, 2, 3], [4, 4, 6], [3, 3, 4]]
+[[id:Mateo, replicate:2], [2, 3, 1], [9, 11, 6], [7, 10, 4]]
+```
+
+Each replicate is now a single item, with its sentence numbers and counts in lists, exactly like the per-person items of section 4.
+Mateo has two items, one per replicate.
+
+### 5.5. Group the replicates of each person
+
+The second level groups the replicates of each person, with a key that keeps only the `id` field.
+The report for a person with replicates needs a different input: a list with one entry per replicate, each holding the replicate number, its sentence numbers, and its two lists of counts.
+The `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes this input:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="Mateo's REPORT_REPLICATES input: his meta map, and a list holding one entry per replicate, each with the replicate number, the sentence numbers, and the word counts for the original and the translation." />
+
+So for each item, we pack these four elements into one before grouping.
+Without the packing, `groupTuple` would still keep everything aligned, but as four separate lists of lists, one for the replicate numbers, one for the sentence numbers and so on, which is harder to read and to work with.
+
+First, include `REPORT_REPLICATES` in place of `REPORT`:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=1 step="Before"
+#!/usr/bin/env nextflow
+
+include { COUNT_WORDS } from './modules/count_words.nf'
+include { REPORT } from './modules/report.nf'
+
+workflow {
+```
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=1 step="After"
+#!/usr/bin/env nextflow
+
+include { COUNT_WORDS } from './modules/count_words.nf'
+include { REPORT_REPLICATES } from './modules/report_replicates.nf'
+
+workflow {
+```
+
+</CodeWalkthrough>
+
+Then add the second level of grouping, and call `REPORT_REPLICATES` on it:
+
+<CodeWalkthrough>
+
+```nextflow {6} title="main.nf" showLineNumbers startLineNumber=37 step="Before"
+    ch_per_replicate = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'replicate']), key.sentence, original_count, translation_count]
+        }
+        .groupTuple()
+        .view()
+```
+
+```nextflow {7-11,13-14} title="main.nf" showLineNumbers startLineNumber=37 step="After"
+    ch_per_replicate = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'replicate']), key.sentence, original_count, translation_count]
+        }
+        .groupTuple()
+
+    ch_per_person = ch_per_replicate
+        .map { key, sentences, original_counts, translation_counts ->
+            [key.subMap(['id']), [key.replicate, sentences, original_counts, translation_counts]]
+        }
+        .groupTuple()
+
+    ch_reports = REPORT_REPLICATES(ch_per_person)
+    ch_reports.view { report -> report.text }
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [distracted_rutherford] revision: 41e231db99
+
+executor >  local (15)
+[f8/adacb8] COUNT_WORDS (12)      | 12 of 12 ✔
+[c3/09cf2f] REPORT_REPLICATES (3) | 3 of 3 ✔
+
+Mateo
+replicate 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
+replicate 2: sentence 1: 6 -> 4, sentence 2: 9 -> 7, sentence 3: 11 -> 10, total: 26 -> 21
+Celine
+replicate 1: sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+Raphael
+replicate 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+```
+
+Mateo's report now has one line per replicate, each with its own sentence counts and totals: his longer introduction has 26 words in English and 21 in Spanish.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, 1, 1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates, which goes to REPORT_REPLICATES." />
+
+To adapt the workflow to replicates, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
+The scatter didn't change at all.
+
+### Takeaway {#takeaway_4}
+
+In this section, you've learned:
+
+- **Unique joining keys**: Why the joining key must identify each item uniquely, and how `join` silently mispairs items when it doesn't
+- **Multiple field joining**: How to add a field to the joining key with `subMap`, so it identifies each replicate
+- **Gathering in two levels**: How to group again with a smaller key to collect related items, and how to pack elements together to match what a process expects
+
+### What's next? {#whats-next_4}
 
 Review what you've learned in the summary, then put it to use in the challenges.
 
@@ -1374,7 +1557,8 @@ Review what you've learned in the summary, then put it to use in the challenges.
 ## Summary
 
 In this side quest, you reshaped a channel of single files into the input a reporting process needs.
-You split the introductions with `filter`, paired each original with its translation using `join` on a key that identifies each pair uniquely, spread every pair over its sentences with `combine` and a field added to the key, gathered the results with `groupTuple` (twice, with a smaller key each time), and passed them to `REPORT`.
+You split the introductions with `filter`, paired each original with its translation using `join`, spread every pair over its sentences with `combine` and a field added to the key, gathered the results with `groupTuple`, and passed them to `REPORT`.
+Then you adapted the workflow to replicates, by joining on a key that identifies each replicate and gathering in two levels.
 
 None of this needed loops: each step describes what should happen to every item, and the same workflow handles three people or three thousand, with Nextflow running the independent tasks in parallel.
 
@@ -1386,7 +1570,7 @@ None of this needed loops: each step describes what should happen to every item,
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, version: row.version, type: row.type], row.introduction]
+            [[id: row.id, type: row.type], row.introduction]
         }
     ```
 
@@ -1404,17 +1588,17 @@ None of this needed loops: each step describes what should happen to every item,
     ch_originals.join(ch_translations)
     ```
 
-    - Join on multiple fields using `subMap`
+    - Build the key with `subMap` in a named closure, with as many fields as it takes to identify each item
 
     ```nextflow
-    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id', 'replicate']), intro] }
 
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }
-        .map(getIdAndVersion)
+        .map(getKey)
     ch_translations = ch_intros
         .filter { meta, intro -> meta.type == 'translation' }
-        .map(getIdAndVersion)
+        .map(getKey)
 
     ch_pairs = ch_originals.join(ch_translations)
     ```
@@ -1425,11 +1609,11 @@ None of this needed loops: each step describes what should happen to every item,
     ch_pairs.combine(ch_sentences)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, first gathering the sentences of each introduction, then grouping the introductions of each person.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each person; with replicates, in two levels.
 
     ```nextflow
     ch_counts.map { key, original_count, translation_count ->
-            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
+            [key.subMap(['id']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
     ```
@@ -1445,22 +1629,7 @@ None of this needed loops: each step describes what should happen to every item,
     - Drop it from the key, so `groupTuple` merges the items
 
     ```nextflow
-    [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
-    ```
-
-7.  **Optimizing the data structure:** We used `subMap` to extract specific fields and created a named closure for making transformations reusable.
-
-    - Extract specific fields from a map
-
-    ```nextflow
-    meta.subMap(['id', 'version'])
-    ```
-
-    - Use named closure for reusable transformations
-
-    ```nextflow
-    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
-    ch_originals.map(getIdAndVersion)
+    [key.subMap(['id']), key.sentence, original_count, translation_count]
     ```
 
 ### Additional resources
@@ -1473,9 +1642,9 @@ None of this needed loops: each step describes what should happen to every item,
 
 ---
 
-## What's next? {#whats-next_4}
+## What's next? {#whats-next_5}
 
 To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.mdx).
-The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients; the second extends this workflow with a Nextflow feature this side quest doesn't cover.
+The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients, with replicates; the second extends this workflow with a Nextflow feature this side quest doesn't cover.
 
 Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

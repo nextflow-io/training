@@ -7,14 +7,14 @@ workflow {
             [[id: row.id, repeat: row.repeat, type: row.type], row.bam]
         }
 
-    getIdAndRepeat = { meta, bam -> [meta.subMap(['id', 'repeat']), bam] }
+    getKey = { meta, bam -> [meta.subMap(['id', 'repeat']), bam] }
 
     ch_normal_samples = ch_samples
         .filter { meta, bam -> meta.type == 'normal' }
-        .map(getIdAndRepeat)
+        .map(getKey)
     ch_tumor_samples = ch_samples
         .filter { meta, bam -> meta.type == 'tumor' }
-        .map(getIdAndRepeat)
+        .map(getKey)
 
     ch_pairs = ch_normal_samples
         .join(ch_tumor_samples)
