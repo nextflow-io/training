@@ -59,7 +59,7 @@ Change `splitting-challenge.nf` so that it:
 
 1. Reads `data/tumor_normal.csv` instead of the introductions
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
-3. Spreads each pair over the intervals `chr1`, `chr2` and `chr3`
+3. Parallelizes the comparison by interval, over `chr1`, `chr2` and `chr3`
 4. Stands in for variant calling: in place of the `file()` conversion and the `COMPARE_WORD_COUNTS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
 6. Groups the pairs of each patient into a single item, as a per-patient summary step would need
@@ -145,7 +145,7 @@ workflow {
 }
 ```
 
-The steps are the same as in the side quest: `filter` separates the two types, `join` on a key of `id` and `repeat` pairs the samples, and `combine` spreads the pairs over the intervals.
+The steps are the same as in the side quest: `filter` separates the two types, `join` on a key of `id` and `repeat` pairs the samples, and `combine` parallelizes the comparison by interval.
 A `map` stands in for variant calling, then two rounds of `groupTuple` gather the intervals of each pair, and group the pairs of each patient.
 
 Run the workflow:
