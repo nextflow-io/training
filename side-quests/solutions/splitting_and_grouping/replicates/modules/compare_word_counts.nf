@@ -1,6 +1,6 @@
 /*
  * Compare the word counts of one sentence of an introduction and of its translation,
- * and output the change in percent: how many more or fewer words the translation uses
+ * and output the change as a fraction of the original's count: -0.25 means a quarter fewer words
  */
 process COMPARE_WORD_COUNTS {
 
@@ -15,8 +15,7 @@ process COMPARE_WORD_COUNTS {
     """
     original_count=\$(awk 'NR == ${line} { print NF }' ${original})
     translation_count=\$(awk 'NR == ${line} { print NF }' ${translation})
-    change=\$(( (translation_count - original_count) * 100 / original_count ))
-    if (( change > 0 )); then change="+\$change"; fi
-    echo "\$change%" > change.txt
+    awk -v o=\$original_count -v t=\$translation_count \\
+        'BEGIN { change = (t - o) / o; printf (change > 0 ? "+%.2f" : "%.2f"), change }' > change.txt
     """
 }

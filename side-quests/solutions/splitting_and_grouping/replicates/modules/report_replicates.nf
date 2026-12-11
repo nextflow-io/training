@@ -12,9 +12,9 @@ process REPORT_REPLICATES {
     script:
     def lines = replicates.sort { rep -> rep[0] }.collect { replicate, sentences, changes ->
         def per_sentence = [sentences, changes].transpose().sort { change -> change[0] }
-        def average = Math.round(changes.sum { change -> (change - '%') as Integer } / changes.size())
+        def average = changes.sum { change -> change as Double } / changes.size()
         def summary = per_sentence.collect { sentence, change -> "${sentence} ${change}" }.join(', ')
-        "${replicate}: ${summary}, average ${average > 0 ? '+' : ''}${average}%"
+        "${replicate}: ${summary}, average ${Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)}"
     }
     def report = ([person.id] + lines).join('\n')
     """
