@@ -1,0 +1,105 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { icon } from '../icons.mjs';
+
+const t = Astro.locals.t;
+---
+
+<StarlightPage
+  frontmatter={{
+    title: t('nf.404.title'),
+    description: t('nf.404.lede'),
+    template: 'splash',
+    pagefind: false,
+    editUrl: false,
+    prev: false,
+    next: false,
+  }}
+>
+  <div class="nf-404 not-content">
+    <p class="lede">{t('nf.404.lede')}</p>
+    <p class="path">
+      <code id="nf-404-path"></code>
+    </p>
+    <div class="actions">
+      <button type="button" class="nf-btn" id="nf-404-search">
+        <Fragment set:html={icon('search', 18)} />
+        {t('nf.404.search')}
+      </button>
+      <a class="nf-btn-2" href={import.meta.env.BASE_URL}>
+        {t('nf.404.home')}
+      </a>
+    </div>
+  </div>
+</StarlightPage>
+
+<script>
+  const path = document.getElementById('nf-404-path')!;
+  path.textContent = location.pathname;
+  document.getElementById('nf-404-search')!.addEventListener('click', (e) => {
+    // Starlight's search closes its dialog on any click that reaches the window from outside it.
+    e.stopPropagation();
+    document.querySelector<HTMLButtonElement>('button[data-open-modal]')?.click();
+  });
+</script>
+
+<style is:global>
+  main:has(.nf-404) {
+    text-align: center;
+  }
+  main:has(.nf-404) .content-panel {
+    border: 0;
+  }
+  main:has(.nf-404) .content-panel:first-of-type {
+    padding-top: clamp(3rem, 12vh, 8rem);
+  }
+  main:has(.nf-404) .content-panel + .content-panel {
+    padding-top: 0;
+  }
+  main:has(.nf-404) #_top::before {
+    content: '404';
+    display: block;
+    margin-bottom: 0.5rem;
+    font-family: var(--nf-font-mono);
+    font-size: clamp(4.5rem, 14vw, 8rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--nf-link);
+  }
+</style>
+
+<style>
+  .nf-404 .lede {
+    max-width: 34rem;
+    margin: 0 auto;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--nf-muted);
+  }
+  .path {
+    margin-top: 0.75rem;
+  }
+  .path code {
+    font-family: var(--nf-font-mono);
+    font-size: 14px;
+    padding: 2px 6px;
+    border-radius: var(--nf-radius-sm);
+    background: var(--nf-soft);
+    overflow-wrap: anywhere;
+  }
+  .path:has(code:empty) {
+    display: none;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 2rem;
+  }
+  .actions .nf-btn {
+    font: inherit;
+    font-weight: 500;
+  }
+</style>

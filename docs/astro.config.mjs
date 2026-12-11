@@ -66,6 +66,8 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nextflow-io/training' }],
       editLink: { baseUrl: 'https://github.com/nextflow-io/training/edit/master/docs/' },
       routeMiddleware: './src/routeData.ts',
+      // src/pages/404.astro draws the 404 in the normal page layout.
+      disable404Route: true,
       customCss: ['./src/styles/theme.css', './src/styles/custom.css', './src/styles/content.css'],
       components: {
         Head: './src/components/Head.astro',
