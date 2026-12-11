@@ -22,7 +22,7 @@ By the end of this side quest, you'll be able to separate and combine data strea
 - Pair related items with `join`, using a key that identifies each item
 - Reshape channel items with `map`, `subMap` and named closures
 - Make every combination of two channels with `combine`, so the combinations can be processed in parallel
-- Bring results back together with `groupTuple`
+- Bring results back together with `groupTuple`, merge them into maps with `sum()`, and gather a whole channel with `toList`
 - Adapt the joining and grouping keys to data with replicates
 
 These skills will help you build workflows that can handle multiple input files and different types of data efficiently, while maintaining clean, maintainable code structure.
@@ -134,7 +134,7 @@ The report gives the average change over the sentences, so that introductions of
 
 The `modules` directory provides two processes that do this work: `COMPARE_WORD_COUNTS` compares one sentence at a time, and `REPORT` writes a single report for the whole cohort, with one line per person.
 You won't need to look at their code: what matters is the shape of their inputs, since that's what the workflow has to produce.
-`REPORT`, for example, takes a single item: a list with one entry per person, each made of the person's meta map and a map of their changes, keyed by sentence number:
+`REPORT`, for example, takes a single item: a list with one entry per person, each made of the person's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per person. Mateo's entry holds his meta map and the map 1: -0.25, 2: -0.25, 3: +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.txt, with one line per person." />
 
@@ -665,9 +665,12 @@ The `id` field appears three times: once in the joining key, and again in each o
 The only other field in the meta maps is `type`, and we don't need it either: the `join` operator puts the elements from the left channel before those from the right channel, so with the originals on the left and the translations on the right, each item has this structure: `key, <original elements>, <translation elements>`.
 
 Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files.
-We can do this here because the meta maps hold nothing else; with richer metadata, you would keep the fields you still need, for example by adding them to the `subMap` key:
+We can do this here because the meta maps hold nothing else.
+With richer metadata, you would keep the fields you still need, for example by adding them to the `subMap` key, as long as they have the same value on both sides: a field that differs between an original and its translation, like `type`, would stop them from matching.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="A joined item before: key, the original's meta map, the original, the translation's meta map, the translation. After: key, original, translation." />
+Changing `getKey` changes each item before the join, so the joined items come out like this:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The result of the new getKey, which runs on each channel before the join. Before: a joined item with the key, the original's meta map, the original, the translation's meta map, and the translation. After: the key, the original, and the translation." />
 
 <CodeWalkthrough>
 
@@ -1002,7 +1005,8 @@ Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflo
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
 To gather the sentences of each person, the key must keep the `id` field and drop the `seg` field: this undoes the step from section 3.2 that added it.
 
-We still want to know which change comes from which sentence, though, so the sentence number moves out of the key and becomes the key of a small map, holding the change.
+We still want to know which change comes from which sentence, though, so the sentence number moves out of the key and into a small map, with the change as its value.
+A Groovy map has keys of its own, so to keep the two apart, we'll call those *map keys*, and keep "key" for the grouping key at the front of each item.
 We can reuse the `subMap` method from before to keep only the `id` field, using the `map` operator to rebuild each item:
 
 <CodeWalkthrough>
@@ -1055,11 +1059,11 @@ executor >  local (9)
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: the key id: Mateo, seg: 2 with its change becomes the key id: Mateo and a map from the sentence number to the change." />
 
-Each item now has the grouping key, then a map with a single entry: the sentence number and its change.
+Each item now has the grouping key, then a map with a single entry: the sentence number as its map key, and the change as its value.
 
 :::caution
 The parentheses in `[(key.seg): change]` matter.
-In a map literal, Groovy reads a bare word before the colon as text, so `[key.seg: change]` would give every map the same key, the text `key.seg`.
+In a map literal, Groovy reads a bare word before the colon as text, so `[key.seg: change]` would give every map the same map key, the text `key.seg`.
 The parentheses tell it to use the value of `key.seg` instead.
 :::
 
@@ -1117,7 +1121,7 @@ If you know how many items each group should have, the `size` option lets it emi
 :::
 
 :::tip
-This arrival order is also why section 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
+This arrival order is also why sections 1 and 2 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
 :::
 
 ### 4.3. Merge each person's maps
@@ -1318,7 +1322,7 @@ Your workflow works for one introduction per person. Next, you'll see what happe
 ## 5. What if you have replicates?
 
 Real data often includes replicates: the same thing measured or recorded more than once, such as technical replicates of a sample.
-Here, everyone has recorded a second, wordier introduction, with its own translation, with many more words per sentence.
+Here, everyone has recorded a second, wordier version of their introduction, saying much the same things in many more words per sentence, with its own translation.
 That's much like sequencing every sample a second time at higher coverage: with more data per measurement, you can check how much the first results were down to chance.
 The `introductions_replicates.csv` datasheet adds these second introductions, with a `replicate` column:
 
@@ -1355,7 +1359,7 @@ Let's start by simply pointing the workflow at the new datasheet, and adding the
 
 <CodeWalkthrough>
 
-```nextflow {1,4} title="main.nf" showLineNumbers startLineNumber=6 step="Before"
+```nextflow {1,4} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
@@ -1398,7 +1402,8 @@ But look closer at the changes, for example Mateo's line:
 Mateo: seg 1 -0.85, seg 2 +4.00, seg 3 -0.78, average +0.79
 ```
 
-A sentence a few words long would have to lose most of its words, or gain several times as many, to change by that much.
+Your numbers will differ from these, and from one run to the next, which is itself a symptom: the same data should always give the same result.
+Either way, a sentence a few words long would have to lose most of its words, or gain several times as many, to change by that much.
 The numbers are obviously wrong once you look, but nothing stopped the run, and a step further down a pipeline, you might not be looking.
 
 ### 5.2. Find where the pairs go wrong
@@ -1504,7 +1509,7 @@ The scatter in section 3 needs no change at all.
 
 The report looks plausible now, but it's still wrong, in a way that's much harder to spot.
 The gather in section 4 groups by `id` alone, so each person's item holds the maps of both replicates, and both replicates have a sentence 1, 2 and 3.
-When `sum()` merges two maps that share a key, the value from the second map replaces the first one, so each person ends up with three changes picked from either replicate, depending on which task finished last.
+When `sum()` merges two maps that share a map key, the value from the second map replaces the first one, so each person ends up with three changes picked from either replicate, depending on which task finished last.
 For example, Mateo's line:
 
 ```console
@@ -1512,6 +1517,8 @@ Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 0.00, average -0.17
 ```
 
 Its three changes don't come from a single replicate: sentence 1 from R1, sentence 2 from R1 and sentence 3 from R2.
+For reference, Mateo's correct changes, which you'll compute in section 5.5, are `R1: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33` and `R2: seg 1 +0.05, seg 2 -0.09, seg 3 0.00`.
+Your line will probably differ, since the mix depends on which tasks finish last; if your run happens to take all three changes from the same replicate, run it again, and the mix will change.
 
 :::caution
 Merging maps never complains about duplicate keys: the last value wins.
@@ -1522,11 +1529,30 @@ Make sure the key you group by identifies everything you want to keep apart.
 
 To keep the replicates apart, the gather needs two levels: first the sentences of each replicate, then the replicates of each person.
 Let's start with the first level: the same map, group and merge steps as in section 4, but keeping `replicate` in the grouping key.
-We'll call the channel `ch_per_replicate`, and remove the `toList` and `REPORT` lines for now:
+First, remove the `view` of the pairs that you added in section 5.2:
 
 <CodeWalkthrough>
 
-```nextflow {6,8,15-17} title="main.nf" showLineNumbers startLineNumber=33 step="Before"
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=22 step="Before"
+    ch_pairs = ch_originals
+        .join(ch_translations)
+    ch_pairs.view { pair -> 'Pair: ' + pair }
+    ch_sentences = channel.of(1, 2, 3)
+```
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=22 step="After"
+    ch_pairs = ch_originals
+        .join(ch_translations)
+    ch_sentences = channel.of(1, 2, 3)
+```
+
+</CodeWalkthrough>
+
+Then replace the gather. We'll call the channel `ch_per_replicate`, and remove the `toList` and `REPORT` lines for now:
+
+<CodeWalkthrough>
+
+```nextflow {6,8,15-17} title="main.nf" showLineNumbers startLineNumber=32 step="Before"
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
@@ -1591,7 +1617,7 @@ Each person has two items, one per replicate.
 ### 5.5. Group the replicates of each person
 
 The second level groups the replicates of each person, with a key that keeps only the `id` field.
-It uses the same pattern one level up: the replicate label moves out of the key and becomes the key of a map holding that replicate's changes, then `groupTuple` and `sum()` merge each person's replicates into one map.
+It uses the same pattern one level up: the replicate label moves out of the key and becomes the map key of a map holding that replicate's changes, then `groupTuple` and `sum()` merge each person's replicates into one map.
 The report for data with replicates needs this input, a map of maps for each person, and the `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes it:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per person. Mateo's entry holds his meta map and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.txt, with a block per person." />

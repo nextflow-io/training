@@ -66,7 +66,7 @@ Change `splitting-challenge.nf` so that it:
 
 Since the workflow no longer runs `COMPARE_WORD_COUNTS` or `REPORT_REPLICATES`, remove their `include` lines too.
 
-When you're done, the workflow should print one item per patient, with an entry for each replicate listing its intervals and VCF files; for patient B, that's `[[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]` (the order of the entries can vary).
+When you're done, the workflow should print one item per patient, with a map from each repeat number to that repeat's VCF files by interval; for patient B, that's `[[id:patientB], [1:[chr1:patientB_rep1_chr1.vcf, chr2:patientB_rep1_chr2.vcf, chr3:patientB_rep1_chr3.vcf]]]` (the order of the entries can vary).
 
 :::tip[Hint 1]{collapsed}
 
@@ -173,7 +173,7 @@ Launching `splitting-challenge.nf` [magical_feynman] revision: 6c25fedeb1
 ```
 
 Patient A's tumor samples are listed in the opposite order from the normal samples in the datasheet, as Mateo's translations were.
-If you joined on `id` alone, the replicates would have been crossed, as in section 2.1.3 of the side quest.
+If you joined on `id` alone, the replicates would have been crossed, as in section 5.2 of the side quest.
 
 To learn more about analyzing this kind of data with Nextflow, see the [Nextflow for Science](../../nf4_science/index.mdx) courses, such as Nextflow for Genomics.
 
