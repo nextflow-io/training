@@ -95,7 +95,7 @@ export default defineConfig({
         starlightQuiz({ progressPosition: 'bottom' }),
         starlightLlmsTxt(),
         // No baseUrl: page actions then leave llms.txt to starlight-llms-txt.
-        starlightPageActions({ position: 'table-of-contents' }),
+        starlightPageActions(),
         // Translated pages link to English fallback pages on purpose.
         starlightLinksValidator({
           // nf4_science/_template links to `{TOOL_A_URL}`-style placeholders on purpose.

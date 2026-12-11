@@ -392,6 +392,10 @@ h1 {
 :root[data-presenter]:has(#starlight__sidebar:popover-open) :is(.page > .header, .sl-menu-button) {
   position: fixed;
 }
+/* Copy Markdown and Open (starlight-page-actions) */
+:root[data-presenter] .actions-container {
+  display: none;
+}
 @media (min-width: 72rem) {
   :root[data-presenter] .right-sidebar-container {
     display: none;
