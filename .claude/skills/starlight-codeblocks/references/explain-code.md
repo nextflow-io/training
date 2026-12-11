@@ -110,14 +110,16 @@ with path.open() as fh:  # [!annotate] Opens the file and closes it when the blo
 - In a narrower container, such as on a phone, the notes are a numbered list under the block.
 - Hovering over a note, or focusing it, highlights its line. Hovering over a line highlights its note. Clicking a note or its number keeps the highlight, as for footnotes, and a second click clears it. Several can stay highlighted, and a click elsewhere clears them. Enter or Space does the same for a focused note.
 - `codeSide="right"` on the fence line puts the code in the right column and the notes on the left.
-- No options of its own. `annotations: false` turns it off.
+- `notes="card"` on the fence line draws each note as a card, as scrollycoding draws its steps. `notes="bar"` keeps the bar at the start of each note.
+- `layout="frame"` on the fence line puts the notes in a column inside the block. The code gets 60% of the block, so the widths hold about 38, 53 or 67 characters. `layout="beside"` keeps the notes beside the block.
+- Options: `annotations.codeSide`, `annotations.notes` and `annotations.layout` set these for the whole site. On the fence line, the option name works too: `annotations.codeSide="right"`, `annotations.notes="card"` and `annotations.layout="frame"` are the same as the short attributes. `annotations: false` turns it off.
 - Limits: each note is next to its number, not next to its line. Lines of more than about 90 characters scroll inside the code column.
 
 ## Scrollycoding
 
 Docs: https://ewels.github.io/starlight-codeblocks/features/scrollycoding/
 
-Use for a walkthrough of a code block in prose steps. On a wide screen, the steps scroll in a column and the block stays in view. The step at the middle of the block sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
+Use for a walkthrough of a code block in prose steps, also when the code changes from step to step. On a wide screen, the steps scroll in a column of cards and the block stays in view. The step at the middle of the block, or a step that the reader clicks or focuses, sets the focus of the block. A code block between two steps is a new version of the code from the next step on. Use a code walkthrough instead when readers step through versions with buttons and need no prose between them.
 
 | Syntax | Where |
 |---|---|
@@ -125,8 +127,13 @@ Use for a walkthrough of a code block in prose steps. On a wide screen, the step
 | `<Step>` ... `</Step>` | After the code block, one for each step |
 | `focus="<range>"` | On `<Step>`: a range without braces, such as `6-8` |
 | `mark="<range>"` | On `<Step>`: marks lines as well |
+| `title="<text>"` | On `<Step>`: a heading for the step, as on a Starlight `<Card>` |
+| `icon="<name>"` | On `<Step>`, with `title`: a Starlight icon before the title. Starlight sites only. |
 | A code block between two steps | A new version of the code. The next steps count its lines. |
 | `codeSide="left"` | On `<Scrollycoding>`: the code in the left column. The default is `right`. |
+| `gap="<length>"` | On `<Scrollycoding>`: the space between the steps in the two-column layout, such as `2rem`. The default is `0.75rem`. |
+| `layout="frame"` | On `<Scrollycoding>`: the steps go inside the block, whose frame is as tall as the steps. The code stays in view inside the frame. |
+| `steps="bar"` | On `<Scrollycoding>`: each step has a bar at its start, as side annotations draw their notes. The default is `card`. |
 
 ````mdx
 import { Scrollycoding, Step } from 'starlight-codeblocks/components';
@@ -149,17 +156,17 @@ app.listen(3000);
 
 - Put one code block first, then the steps. Leave an empty line after `<Scrollycoding>` and before `</Scrollycoding>`.
 - A step can contain any Markdown. Text or components between the steps, but outside a `<Step>`, fail the build.
-- A new version animates in as in a code walkthrough: code in both versions moves, new lines fade in. Under reduced motion, the code changes at once.
-- The two columns need space for the longest line beside a text column of 12rem. From its longest line, the block gets a width of 600, 800 or 1000 px, which hold about 41, 65 or 89 characters. On a page with `tableOfContents: false`, a block directly on the page that needs 800 or 1000 px spreads past the content column.
+- A new version animates in as in a code walkthrough: lines in both versions move, new lines fade in. Under reduced motion, the code changes at once.
+- The two columns need space for the longest line beside a text column of 12rem. From its longest line, the block gets a width of 600, 800 or 1000 px, which hold about 41, 65 or 89 characters. With `layout="frame"`, they hold about 38, 53 or 67, and longer lines are cut off. On a page with `tableOfContents: false`, a block directly on the page that needs 800 or 1000 px spreads past the content column.
 - On a narrow screen, and without JavaScript, each step shows its own copy of the block, in the version of that step.
-- Option: `scrollycoding: false` shows the narrow layout at every width, with no script. `walkthrough: false` changes versions without the animation.
+- Options: `scrollycoding.codeSide`, `scrollycoding.steps`, `scrollycoding.layout` and `scrollycoding.gap` set the four attributes for the whole site, and an attribute on `<Scrollycoding>` overrides them. `scrollycoding: false` shows the narrow layout at every width, with no script. `walkthrough: false` changes versions without the animation.
 - Limits: MDX only. A `focus` attribute on the fence line has no effect. A mark on the fence line shows in every step. Many steps with a long block make a long page on phones.
 
 ## Code walkthrough
 
 Docs: https://ewels.github.io/starlight-codeblocks/features/code-walkthrough/
 
-Use for a tutorial that shows the same file several times, with changes each time. The versions become one block with numbered steps in the title bar, and **Previous** and **Next** buttons under it. Code that stays moves to its new place, and new code fades in. Do not use for alternatives with no order: use code tabs.
+Use for a tutorial that shows the same file several times, with changes each time. The versions become one block with numbered steps in the title bar, and **Previous** and **Next** buttons under it. Lines that stay move to their new place, and new lines fade in. Do not use for alternatives with no order: use code tabs.
 
 | Syntax | Where |
 |---|---|
@@ -191,7 +198,7 @@ app.listen(3000);
 - Leave an empty line after `<CodeWalkthrough>` and before `</CodeWalkthrough>`. Each code block is one step, in order. Each keeps its other attributes, such as `title`.
 - The walkthrough opens on its first step. For a Before and After pair, put Before first and add `start="last"`: the reader sees and copies After, and **Next** animates the change. `start="2"` in quotes works too. Any other value, or a number outside the steps, logs a build warning and opens the first step.
 - The copy button copies the code of the current step.
-- Arrow keys move between steps when a numbered step has focus. Under reduced motion, steps change without the animation.
+- Arrow keys move between steps when a numbered step has focus. Under reduced motion, steps change without the animation. A block in split diff view also changes without it.
 - A line that is new in a step flashes the theme's green, then fades out in 1 second. There is no flash under reduced motion.
 - Without JavaScript, and when the page prints, each step shows as a separate block with its label after the title.
 - The page loads the animation library, about 3 kB, only on pages with `<CodeWalkthrough>`.

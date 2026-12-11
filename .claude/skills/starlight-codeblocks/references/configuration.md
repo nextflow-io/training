@@ -16,6 +16,12 @@ codeblocks({
 });
 ```
 
+To turn on only some features, list their keys in `only`. Every other feature is then off. A feature that reads directives in comments also turns on `notation`, unless `notation: false`. These are focus, line states, callouts, squiggles, annotations, footnotes, hidden lines, skipped code, code links, code mentions and run code. Settings for a feature that is not in `only` stop the build.
+
+```js
+codeblocks({ only: ['focus', 'codeTabs'], codeTabs: { control: 'menu' } });
+```
+
 | Key | Settings | Feature |
 |---|---|---|
 | `focus` | `style`: `'blur'` or `'dim'`, default `'blur'` | Focus |
@@ -26,8 +32,10 @@ codeblocks({
 | `annotations` | `style`: `'filled'` or `'outline'`, default `'filled'` | Annotations and side annotations |
 | `footnotes` | `sticky`: default `false`. `style`: `'filled'` or `'outline'`, default `'outline'` | Footnotes |
 | `hiddenLines` | None | Hidden lines |
+| `skippedCode` | `commentAliases`: comments that are the same as `[!code skip]`, by language, with `*` for the others, default `{ '*': ['...'] }`. `bareAliases`: lines with no comment, default `{ json: ['...'] }`. Keys merge over the defaults; `[]` turns a language off | Skipped code |
 | `shellCopy` | `prompts`: default `['$ ', '> ']`. Python `>>>` sessions need no prompt setting | Smart shell copy |
 | `wordDiff` | `minSimilarity`: from 0 to 1, default `0.4` | Word-level diff |
+| `splitDiff` | `view`: `'unified'` or `'split'`, default `'unified'`. `switch`: default `true`. `sync`: default `true` | Split diff |
 | `whitespace` | None | Visible whitespace |
 | `brackets` | `languages`: default `[]` | Colourised brackets |
 | `swatches` | `languages`: default `'all'`. `formats`: default every format. `shape`: `'square'`, `'rounded'` or `'circle'`, default `'rounded'`. `size`: default `'0.8em'`. `hover`, `copy`: default `true`. `prose`: default `false`. `match`: `'value'` or `'all'`, default `'value'`. `delimiters`: `{ before?, after? }` lists of extra text around a value. `byLanguage`: `match` and `delimiters` per language | Colour swatches |
@@ -43,7 +51,7 @@ codeblocks({
 | `walkthrough` | `start`: `1` (default) or `'last'`, the step that each walkthrough opens on | Code walkthrough |
 | `scrollycoding` | None | Scrollycoding |
 | `inlineHighlighting` | `defaultLanguage`: default `false` | Inline code highlighting |
-| `runnable` | `runtimes`: language to module path, added to the built-in Python, JavaScript and TypeScript runtimes, or replacing them. `timeout`: default `10000` ms, at most `2147483647`. `label`: default `'Run code'`, or its translation. `againLabel`: default `'Run again'`, or its translation. Both replace the translations. `button`: `'below'` (default), `'title'` or `'both'`. `outputDelay`: default `200` ms | Run code |
+| `runnable` | `runtimes`: language to module path, added to the built-in Python, JavaScript and TypeScript runtimes, or replacing them. `timeout`: default `10000` ms, at most `2147483647`. `label`: default `'Run code'`, or its translation. `againLabel`: default `'Run again'`, or its translation. Both replace the translations. `button`: `'below'` (default), `'title'` or `'both'`. `outputDelay`: default `200` ms. `outputLabel`: `true` shows an **Output** label above the output (default `false`) | Run code |
 
 ### Options for one block
 
@@ -61,6 +69,9 @@ Put a setting on the fence line, with its name from `codeblocks()`, to change it
 - `annotations.style="outline"`
 - `shellCopy.prompts="<text>"` (repeat it for more prompts)
 - `wordDiff.minSimilarity=<0-1>`
+- `splitDiff.view="unified"`, `splitDiff.view="split"`
+- `splitDiff.switch=false`, `splitDiff.switch=true`
+- `splitDiff.sync=false`, `splitDiff.sync=true`
 - `expandable.lines=<N>`
 - `placeholders.storage="local"`
 - `placeholders.storage="session"`
@@ -73,6 +84,8 @@ Put a setting on the fence line, with its name from `codeblocks()`, to change it
 - `runnable.timeout=<ms>`
 - `runnable.button="below"`, `runnable.button="title"`, `runnable.button="both"`
 - `runnable.output="<text>"`, `runnable.outputDelay=<ms>`
+- `runnable.outputFile="<path>"`
+- `runnable.outputLang=<language>`, `runnable.static`
 
 A bad value gives a build warning, and the block uses the site setting. Options for the whole site (states, comment syntaxes, adapters, playgrounds, runtimes) have no fence line form.
 
@@ -145,6 +158,14 @@ export default {
 
 Keep `codeblocks()` in `astro.config.mjs`, and give it all the options. `pluginCodeblocks()` with no argument reads the same options. `styleOverrides` can stay in `ec.config.mjs`. `pluginCodeblocks()` can go before or after most other plugins. `pluginCollapsibleSections()` must come before it, or the build stops.
 
+Plugins of the package can also go in `expressiveCode.plugins` of the Starlight config, or `codeblocks({ expressiveCode: { plugins } })` on an Astro site. Each one takes the place of the plugin with the same name that `codeblocks()` adds. `codeblocks()` keeps its plugins in order, and puts them all where the list has the first one, such as `pluginCore()`. A plugin for a feature that is off stops the build.
+
+## Markdown plugins
+
+Docs: https://ewels.github.io/starlight-codeblocks/reference/markdown-plugins/
+
+`starlight-codeblocks/markdown` exports a Markdown plugin for each feature that changes Markdown, such as `mdastCodeTabs()`, and `mdastCodeblocks()` for all of them. Put them in `satteri({ mdastPlugins })` to control their order among other Markdown plugins. `codeblocks()` then adds only the ones that are not in the list, in the correct order among the listed ones. A plugin for a feature that is off, or a plugin in the list two times, stops the build. With `unified()`, wrap them in `remarkFromSatteri([…])`.
+
 ## Other plugins
 
 Docs: https://ewels.github.io/starlight-codeblocks/reference/plugin-compatibility/
@@ -180,6 +201,6 @@ export default defineConfig({
 
 It takes the same options as on Starlight, plus `expressiveCode` for the options of `astro-expressive-code`. Code tabs and inline code highlighting are off until the site sets `codeTabs: {}` and `inlineHighlighting: {}`, because they change Markdown outside the code blocks. API cards show on links in code blocks only. Side annotations and scrollycoding stay inside the content column. With `unified()`, code tabs need `remark-directive` in its `remarkPlugins`.
 
-A site that keeps its own `expressiveCode()` gives the options to `pluginCodeblocks()` in `ec.config.mjs`, with `tabWidth: 0`. If the site has a `base`, give it as the second argument, `pluginCodeblocks(options, { base: '/docs' })`. Code tabs and inline code highlighting then do not work.
+A site that keeps its own `expressiveCode()` gives the options to `pluginCodeblocks()` in `ec.config.mjs`, with `tabWidth: 0`. If the site has a `base`, give it as the second argument, `pluginCodeblocks(options, { base: '/docs' })`. For code tabs, add `mdastCodeTabs()` from `starlight-codeblocks/markdown` and turn on directives with `satteri({ features: { directive: true } })`. Inline code highlighting needs `codeblocks()`.
 
 Without `codeblocks()`, `runnable.runtimes` values are URLs that the browser imports as they are, and there are no built-in runtimes. Map each language to the URL of its runtime module, such as `https://cdn.jsdelivr.net/npm/starlight-codeblocks/dist/runtimes/pyodide.mjs`. The JavaScript and TypeScript runtimes are `javascript.mjs` and `typescript.mjs` in the same folder. The single plugins, such as `pluginFocus()`, are in https://ewels.github.io/starlight-codeblocks/reference/expressive-code-plugins/
