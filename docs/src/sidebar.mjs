@@ -283,6 +283,10 @@ export const sidebar = [
                 "items": [
                   "side_quests/splitting_and_grouping",
                   {
+                    "label": "Get started",
+                    "slug": "side_quests/splitting_and_grouping/get_started"
+                  },
+                  {
                     "label": "Challenges",
                     "slug": "side_quests/splitting_and_grouping/splitting_and_grouping_challenges"
                   }

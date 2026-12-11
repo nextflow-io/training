@@ -1,0 +1,225 @@
+---
+title: 'Splitting and Grouping: Get started'
+description: 'Set up the environment, and meet the data, the question, the starting workflow and the assignment of the Splitting and Grouping side quest.'
+---
+
+This page prepares you for the [Splitting and Grouping](index.mdx) side quest.
+It sets up your environment, introduces the data and the question the analysis answers, shows you the workflow you'll start from, and lays out your assignment.
+
+## 1. Set up the environment
+
+### 1.1. Open the training codespace
+
+If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nextflow-io/training?quickstart=1&ref=master)
+
+### 1.2. Move into the project directory
+
+Let's move into the directory where the files for this tutorial are located.
+
+```bash
+cd side-quests/splitting_and_grouping
+```
+
+You can set VSCode to focus on this directory:
+
+```bash
+code .
+```
+
+The editor opens with the project directory in focus.
+
+## 2. Understand the question
+
+Three characters, Mateo, Raphael and Celine, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: Spanish for Mateo, Italian for Raphael and French for Celine.
+
+The question this side quest answers is: does the translation change how long the sentences are?
+To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and works out how much longer or shorter the translation is, as a fraction of the original's word count.
+For Mateo, it looks like this:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Mateo's three sentences in Mateo_en.txt and Mateo_es.txt, with their word counts: sentence 1 has 4 and 3 words, sentence 2 has 4 and 3, and sentence 3 has 3 and 4. The changes, as a fraction of the original's word count, are -0.25, -0.25 and +0.33, and Mateo's row in the cohort report lists them with their mean: -0.25, -0.25, +0.33, mean -0.06." />
+
+A negative change means the translation uses fewer words than the original: `-0.25` means a quarter fewer words, and `+0.50` would mean half as many again.
+The report also gives the mean of each character's changes, so that introductions of different lengths can be compared.
+The results for the whole cohort go in a CSV file with one row per character, the change for each sentence (`seg1` to `seg3`), and the mean:
+
+```console title="cohort_report.csv"
+id,seg1,seg2,seg3,mean
+Celine,+0.33,0.00,-0.20,+0.04
+Mateo,-0.25,-0.25,+0.33,-0.06
+Raphael,-0.25,-0.25,+0.50,0.00
+```
+
+The introductions are short, so a single word more or less makes a big difference to each sentence's change.
+At the end of the side quest, you'll adapt the workflow to take in a second set of introductions, where each character says much the same things in longer, wordier sentences, to see whether longer sentences give more consistent results.
+
+## 3. Explore the materials
+
+Each introduction is in its own file, with one sentence per line; every translation follows the same three sentences as its original.
+For example:
+
+```console title="data/Mateo_en.txt"
+Hi, I am Mateo.
+I am a squirrel.
+I like nuts.
+```
+
+```console title="data/Mateo_es.txt"
+Hola, soy Mateo.
+Soy una ardilla.
+Me gustan las nueces.
+```
+
+The datasheet `introductions.csv` lists the six files, with the character's `id` and whether each file is the `original` or the `translation`:
+
+```console title="introductions.csv"
+id,type,introduction
+Mateo,original,data/Mateo_en.txt
+Raphael,original,data/Raphael_en.txt
+Celine,original,data/Celine_en.txt
+Mateo,translation,data/Mateo_es.txt
+Raphael,translation,data/Raphael_it.txt
+Celine,translation,data/Celine_fr.txt
+```
+
+The `modules` directory holds the processes that do the computing: `compare_word_counts.nf` and `report.nf`, which section 5 of this page introduces, and `report_replicates.nf`, a variant of `report.nf` for the end of the side quest.
+
+The `data` directory also holds two datasheets for later: `introductions_replicates.csv` for the end of the side quest, and `tumor_normal.csv` for the challenges.
+
+:::abstract[Directory contents]{collapsed}
+
+```console
+.
+├── data
+│   ├── Celine_en.txt
+│   ├── Celine_fr.txt
+│   ├── Celine_rep2_en.txt
+│   ├── Celine_rep2_fr.txt
+│   ├── introductions.csv
+│   ├── introductions_replicates.csv
+│   ├── Mateo_en.txt
+│   ├── Mateo_es.txt
+│   ├── Mateo_rep2_en.txt
+│   ├── Mateo_rep2_es.txt
+│   ├── Raphael_en.txt
+│   ├── Raphael_it.txt
+│   ├── Raphael_rep2_en.txt
+│   ├── Raphael_rep2_it.txt
+│   └── tumor_normal.csv
+├── main.nf
+└── modules
+    ├── compare_word_counts.nf
+    ├── report.nf
+    └── report_replicates.nf
+```
+
+:::
+
+## 4. Examine the starting workflow
+
+The `main.nf` file already reads the datasheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
+
+```nextflow title="main.nf" showLineNumbers
+#!/usr/bin/env nextflow
+
+workflow {
+    ch_intros = channel.fromPath('./data/introductions.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, type: row.type], row.introduction]
+        }
+        .view()
+}
+```
+
+If you completed the [Metadata in workflows](../metadata/index.mdx) side quest, you'll recognize this pattern.
+Run the workflow to see what the channel contains:
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [cranky_pare] revision: e685c6f24b
+
+[[id:Mateo, type:original], data/Mateo_en.txt]
+[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:original], data/Celine_en.txt]
+[[id:Mateo, type:translation], data/Mateo_es.txt]
+[[id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine, type:translation], data/Celine_fr.txt]
+```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Mateo, original, data/Mateo_en.txt), becomes one item: a meta map with id and type, and the introduction file." />
+
+Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
+This structure is what lets you split and group the items based on their metadata fields.
+
+:::note
+Throughout this tutorial, we'll use the `ch_` prefix for all channel variables to clearly indicate they are Nextflow channels.
+:::
+
+## 5. Your assignment
+
+### 5.1. The goal
+
+Your goal is a workflow that produces the cohort report from section 2: for each character, the change in word count between the original and the translation of each sentence, plus the mean of those changes.
+
+### 5.2. The stepping stones
+
+You won't need to write the computing parts yourself.
+The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
+
+`COMPARE_WORD_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
+Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the change:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_WORD_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Mateo, seg: 2 with Mateo_en.txt and Mateo_es.txt, whose second sentences are I am a squirrel. and Soy una ardilla. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.25." />
+
+`REPORT` writes the cohort report from everyone's changes at once.
+It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds his meta map and the map 1: -0.25, 2: -0.25, 3: +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.csv, with one row per character." />
+
+You won't need to look at the processes' code: what matters is the shape of their inputs.
+
+### 5.3. The gaps
+
+Neither process can take the data as it is at the point where it would reach it.
+
+- **From the starting channel to `COMPARE_WORD_COUNTS`**: the starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
+  `COMPARE_WORD_COUNTS` needs one item per sentence, with the original and its translation side by side, and the sentence number in the key.
+- **From `COMPARE_WORD_COUNTS` to `REPORT`**: the comparison gives one item per sentence, nine in all, each on its own.
+  `REPORT` needs them back together: each character's changes in a map by sentence number, and all the characters in a single item.
+
+Filling these gaps is what the side quest is about: splitting the data, matching up related items, spreading the work out so it runs in parallel, then bringing the results back together.
+
+### 5.4. The roadmap
+
+The workflow you'll write works in three phases, which match the sections of the side quest:
+
+- **A. Set up the comparison** (sections 1 and 2): separate the originals from the translations, and pair each original with its translation.
+- **B. Run the comparison in parallel** (section 3): make one item per pair and sentence, and run `COMPARE_WORD_COUNTS` on all of them.
+- **C. Gather and report the results** (section 4): bring each character's changes back together, gather everyone into one item, and write the report with `REPORT`.
+
+In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_WORD_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+
+Then, in section 5, you'll adapt the workflow to data where each character has two introductions.
+
+This pattern is common in data analysis.
+In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
+
+## 6. Check that you're ready
+
+Think you're ready to dive in?
+
+- [ ] I understand the goal of this course and its prerequisites
+- [ ] My codespace is up and running
+- [ ] I've set my working directory appropriately
+- [ ] I understand the assignment
+
+If you can check all the boxes, you're good to go.
+
+<LinkButton href="index.mdx#1-filter-data-into-separate-channels" variant="primary" icon="right-arrow">Start the side quest</LinkButton>
