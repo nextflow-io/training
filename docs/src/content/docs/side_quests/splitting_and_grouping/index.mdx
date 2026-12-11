@@ -378,12 +378,16 @@ We've separated out the originals and the translations into two different channe
 The relative order of `Original:` and `Translation:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently. The order of items _within_ each label is always preserved.
 :::
 
+Separating the two types also gives you a place to treat them differently before they are paired up.
+For example, you could send only `ch_translations` through a process that normalises punctuation, and `ch_originals` would pass through untouched.
+In a tumor/normal variant-calling analysis, this is where you would run a cleanup step that only the tumor samples need, such as repairing the artifacts that formalin fixation (FFPE) leaves in tumor DNA, before matching each tumor sample with its normal sample.
+
 ### Takeaway
 
 In this section, you've learned:
 
 - **Filtering data**: How to filter data with `filter`
-- **Splitting data**: How to split data into different channels based on a condition
+- **Splitting data**: How to split data into different channels based on a condition, so that each type can be processed differently if needed
 - **Viewing data**: How to use `view` to print the data and label output from different channels
 
 ### What's next?
