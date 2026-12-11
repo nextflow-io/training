@@ -139,7 +139,7 @@ process REPORT {
         .transpose()
         .sort { count -> count[0] }
     def per_sentence = counts.collect { sentence, original_count, translation_count ->
-        "sentence ${sentence}: ${original_count} -> ${translation_count}"
+        "${sentence}: ${original_count} -> ${translation_count}"
     }
     def total_original = counts.sum { count -> count[1] as Integer }
     def total_translation = counts.sum { count -> count[2] as Integer }
@@ -151,10 +151,10 @@ process REPORT {
 ```
 
 You don't need to follow how the script builds the report.
-What matters is its input: one item per person, made of the person's meta map, a list of sentence numbers, and the matching lists of word counts for the original and for the translation.
+What matters is its input: one item per person, made of the person's meta map, a list of sentence labels, and the matching lists of word counts for the original and for the translation.
 For Mateo, the input and the report it produces look like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, the sentence numbers 1, 2 and 3, the word counts 4, 4 and 3 for the original, and 3, 3 and 4 for the translation. REPORT turns it into Mateo_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, the sentence labels S1, S2 and S3, the word counts 4, 4 and 3 for the original, and 3, 3 and 4 for the translation. REPORT turns it into Mateo_report.txt." />
 
 You'll build exactly this in section 4, so there's no need to memorize it now.
 
@@ -186,7 +186,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [boring_laplace] revision: e685c6f24b
+Launching `main.nf` [amazing_nobel] revision: e685c6f24b
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -226,7 +226,7 @@ Then, in section 5, you'll adapt the workflow to data where one person has two i
 The workflow works in three phases: channel operations get the inputs into the shape the analysis needs, a process runs the analysis, and more channel operations sort out the results for the report.
 Here is what happens to the data, and its metadata, along the way:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase 1, get the inputs into shape, with channel operations only: the introductions, each a meta map and a file, are separated into originals and translations, paired by person, and spread over their sentences, giving one item per sentence keyed by person and sentence number. Phase 2, run the analysis: the COUNT_WORDS process runs one task per item, in parallel, producing the word counts. Phase 3, sort out the results: a channel operation gathers each person's sentences into one item, and the REPORT process writes one report per person." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase 1, get the inputs into shape, with channel operations only: the introductions, each a meta map and a file, are separated into originals and translations, paired by person, and spread over their sentences, giving one item per sentence keyed by person and sentence label. Phase 2, run the analysis: the COUNT_WORDS process runs one task per item, in parallel, producing the word counts. Phase 3, sort out the results: a channel operation gathers each person's sentences into one item, and the REPORT process writes one report per person." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
@@ -284,7 +284,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [suspicious_pareto] revision: ad2d0d8a48
+Launching `main.nf` [voluminous_lichterman] revision: ad2d0d8a48
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -338,7 +338,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [clever_hirsch] revision: b08848a9a2
+Launching `main.nf` [drunk_lagrange] revision: b08848a9a2
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -378,13 +378,13 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [backstabbing_swirles] revision: 50420c566c
+Launching `main.nf` [jovial_newton] revision: 50420c566c
 
 Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
-Original: [[id:Mateo, type:original], data/Mateo_en.txt]
 Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
-Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
+Original: [[id:Mateo, type:original], data/Mateo_en.txt]
+Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 Original: [[id:Celine, type:original], data/Celine_en.txt]
 ```
 
@@ -465,7 +465,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jolly_perlman] revision: 7f2006ea2c
+Launching `main.nf` [reverent_miescher] revision: 7f2006ea2c
 
 Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
 Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
@@ -518,7 +518,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [desperate_heisenberg] revision: d3abdf9b67
+Launching `main.nf` [prickly_cuvier] revision: d3abdf9b67
 
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -580,7 +580,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [focused_lumiere] revision: b642d374d5
+Launching `main.nf` [confident_franklin] revision: b642d374d5
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -651,7 +651,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [amazing_shannon] revision: a658ce9d4b
+Launching `main.nf` [loquacious_kirch] revision: a658ce9d4b
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -691,7 +691,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nasty_bernard] revision: a0962565d2
+Launching `main.nf` [fervent_koch] revision: a0962565d2
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
@@ -733,9 +733,9 @@ In section 4, you'll gather the results back together.
 
 ### 3.1. Make every pair and sentence combination using `combine`
 
-Let's start by creating a channel of sentence numbers. Every introduction has three sentences, so we'll simply list the numbers 1 to 3; in a real workflow, the list of intervals would usually come from a file.
+Let's start by creating a channel of sentence labels. Every introduction has three sentences, so we'll simply list them as `S1`, `S2` and `S3`; in a real workflow, the list of intervals would usually come from a file.
 
-Then, to make one item per pair and per sentence, we need the Cartesian product of the pairs and the sentence numbers: every pair repeated once for each sentence. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
+Then, to make one item per pair and per sentence, we need the Cartesian product of the pairs and the sentence labels: every pair repeated once for each sentence. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
 
 <CodeWalkthrough>
 
@@ -748,7 +748,7 @@ Then, to make one item per pair and per sentence, we need the Cartesian product 
 ```nextflow {3,5-7} title="main.nf" showLineNumbers startLineNumber=19 step="After"
     ch_pairs = ch_originals
         .join(ch_translations)
-    ch_sentences = channel.of(1, 2, 3)
+    ch_sentences = channel.of('S1', 'S2', 'S3')
 
     ch_by_sentence = ch_pairs
         .combine(ch_sentences)
@@ -764,26 +764,26 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [irreverent_venter] revision: a07a01a7c8
+Launching `main.nf` [sleepy_noether] revision: ffe69d1239
 
-[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 1]
-[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 2]
-[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 3]
-[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, 1]
-[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, 2]
-[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, 3]
-[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 1]
-[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 2]
-[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 3]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, S1]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, S2]
+[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, S3]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, S1]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, S2]
+[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt, S3]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, S1]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, S2]
+[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, S3]
 ```
 
 Success! We have repeated every pair for each of the 3 sentences: 3 pairs times 3 sentences gives 9 items.
-Note that `combine` adds the sentence number to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
+Note that `combine` adds the sentence label to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
 
-### 3.2. Move the sentence number into the key
+### 3.2. Move the sentence label into the key
 
-The sentence number is now the last element of each item. It belongs with the key instead: `combine` made the 9 items, and putting the sentence number in the key records which sentence each one is for, so every item has a key of its own.
-The process you'll use in section 3.3 reads the sentence number from the key, and in section 4, dropping it from the key again is what lets `groupTuple` merge the counts back together.
+The sentence label is now the last element of each item. It belongs with the key instead: `combine` made the 9 items, and putting the sentence label in the key records which sentence each one is for, so every item has a key of its own.
+The process you'll use in section 3.3 reads the sentence label from the key, and in section 4, dropping it from the key again is what lets `groupTuple` merge the counts back together.
 We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added:
 
 <CodeWalkthrough>
@@ -807,13 +807,13 @@ We can use the `map` operator to move it into the key, using the `+` operator on
 
 Let's break down what this `map` operation does step by step.
 
-First, we name each element of the item in the closure's parameters: the key, the original, the translation and the sentence number.
+First, we name each element of the item in the closure's parameters: the key, the original, the translation and the sentence label.
 
 ```nextflow
 .map { key, original, translation, sentence ->
 ```
 
-Second, we build a new tuple, with the sentence number added to the key using `+`:
+Second, we build a new tuple, with the sentence label added to the key using `+`:
 
 ```nextflow
 [key + [sentence: sentence], original, translation]
@@ -826,24 +826,23 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [loving_fibonacci] revision: 1821e90c6e
+Launching `main.nf` [gloomy_lagrange] revision: 29d1b0b263
 
-[[id:Mateo, sentence:1], data/Mateo_en.txt, data/Mateo_es.txt]
-[[id:Mateo, sentence:2], data/Mateo_en.txt, data/Mateo_es.txt]
-[[id:Mateo, sentence:3], data/Mateo_en.txt, data/Mateo_es.txt]
-[[id:Raphael, sentence:1], data/Raphael_en.txt, data/Raphael_it.txt]
-[[id:Raphael, sentence:2], data/Raphael_en.txt, data/Raphael_it.txt]
-[[id:Raphael, sentence:3], data/Raphael_en.txt, data/Raphael_it.txt]
-[[id:Celine, sentence:1], data/Celine_en.txt, data/Celine_fr.txt]
-[[id:Celine, sentence:2], data/Celine_en.txt, data/Celine_fr.txt]
-[[id:Celine, sentence:3], data/Celine_en.txt, data/Celine_fr.txt]
+[[id:Mateo, sentence:S1], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Mateo, sentence:S2], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Mateo, sentence:S3], data/Mateo_en.txt, data/Mateo_es.txt]
+[[id:Raphael, sentence:S1], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Raphael, sentence:S2], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Raphael, sentence:S3], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Celine, sentence:S1], data/Celine_en.txt, data/Celine_fr.txt]
+[[id:Celine, sentence:S2], data/Celine_en.txt, data/Celine_fr.txt]
+[[id:Celine, sentence:S3], data/Celine_en.txt, data/Celine_fr.txt]
 ```
 
 Each item now has a key that identifies one task: which person and which sentence.
-Put together, `combine` and the `map` turn 3 pairs and 3 sentence numbers into a grid of 9 items.
-In the diagrams, sentence numbers are written S1, S2 and S3 so they're easy to tell apart from other numbers; in the channels, they're plain numbers.
+Put together, `combine` and the `map` turn 3 pairs and 3 sentence labels into a grid of 9 items:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 3 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 9 items in ch_by_sentence, with keys from Mateo, S1 to Celine, S3." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 3 pairs in ch_pairs is combined with each of the 3 sentence labels in ch_sentences, giving 9 items in ch_by_sentence, with keys from Mateo, S1 to Celine, S3." />
 
 ### 3.3. Count the words in each sentence with a process
 
@@ -864,15 +863,16 @@ process COUNT_WORDS {
     tuple val(key), eval('cat original.count'), eval('cat translation.count')
 
     script:
+    def line = key.sentence.replace('S', '')
     """
-    sed -n '${key.sentence}p' ${original} | wc -w > original.count
-    sed -n '${key.sentence}p' ${translation} | wc -w > translation.count
+    sed -n '${line}p' ${original} | wc -w > original.count
+    sed -n '${line}p' ${translation} | wc -w > translation.count
     """
 }
 ```
 
 Each input is a tuple of the key and the two files; each output is a tuple of the key and the two word counts.
-The files hold one sentence per line, so the script picks the sentence out of each file by its line number with `sed`, and counts its words with `wc -w`.
+The files hold one sentence per line, so the script turns the sentence label into a line number (`S2` is line 2), picks that line out of each file with `sed`, and counts its words with `wc -w`.
 The [`eval` outputs](https://www.nextflow.io/docs/latest/process.html#outputs) capture the result of a command as a value rather than a file.
 
 Include the process at the top of `main.nf`:
@@ -935,20 +935,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [mighty_gates] revision: 75724924b2
+Launching `main.nf` [berserk_cajal] revision: e4589edff4
 
 executor >  local (9)
-[09/9ee7fd] COUNT_WORDS (4) | 9 of 9 ✔
+[4f/ecf6d2] COUNT_WORDS (2) | 9 of 9 ✔
 
-[[id:Celine, sentence:3], 5, 4]
-[[id:Celine, sentence:1], 4, 4]
-[[id:Raphael, sentence:3], 6, 4]
-[[id:Mateo, sentence:2], 4, 3]
-[[id:Celine, sentence:2], 4, 4]
-[[id:Mateo, sentence:1], 4, 3]
-[[id:Raphael, sentence:2], 4, 3]
-[[id:Mateo, sentence:3], 3, 4]
-[[id:Raphael, sentence:1], 4, 3]
+[[id:Mateo, sentence:S3], 3, 4]
+[[id:Raphael, sentence:S3], 6, 4]
+[[id:Celine, sentence:S3], 5, 4]
+[[id:Mateo, sentence:S1], 4, 3]
+[[id:Celine, sentence:S1], 4, 4]
+[[id:Raphael, sentence:S1], 4, 3]
+[[id:Celine, sentence:S2], 4, 4]
+[[id:Raphael, sentence:S2], 4, 3]
+[[id:Mateo, sentence:S2], 4, 3]
 ```
 
 The process ran 9 tasks, one per item, and each item now holds the key and the two word counts.
@@ -977,10 +977,10 @@ Next, you'll gather the word counts back together, into one report per person.
 ## 4. Gather the counts back together
 
 Each word count is now a separate item.
-To write the reports, we need to bring the counts back together into the shape `REPORT` expects (see section 0): one item per person, holding the sentence numbers and the two lists of counts.
+To write the reports, we need to bring the counts back together into the shape `REPORT` expects (see section 0): one item per person, holding the sentence labels and the two lists of counts.
 This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, S1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per person, such as Mateo with the sentence numbers and two lists of counts, which goes to REPORT." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, S1 with 4 and 3. Dropping the sentence label from the key and grouping gives one item per person, such as Mateo with the sentence labels and two lists of counts, which goes to REPORT." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
@@ -989,7 +989,7 @@ Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflo
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
 To gather the sentences of each person, the key must keep the `id` field and drop the `sentence` field: this undoes the step from section 3.2 that added it.
 
-We still want to know which counts come from which sentence, though, so we move the sentence number out of the key and into the item, next to the counts.
+We still want to know which counts come from which sentence, though, so we move the sentence label out of the key and into the item, next to the counts.
 We can reuse the `subMap` method from before to keep only the `id` field, using the `map` operator to rebuild each item:
 
 <CodeWalkthrough>
@@ -1024,23 +1024,23 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [curious_mendel] revision: 3854ec9d55
+Launching `main.nf` [small_torvalds] revision: e2dd79f858
 
 executor >  local (9)
-[26/3c6a8e] COUNT_WORDS (4) | 9 of 9 ✔
+[a3/8841c4] COUNT_WORDS (9) | 9 of 9 ✔
 
-[[id:Celine], 1, 4, 4]
-[[id:Mateo], 3, 3, 4]
-[[id:Celine], 3, 5, 4]
-[[id:Mateo], 1, 4, 3]
-[[id:Mateo], 2, 4, 3]
-[[id:Raphael], 2, 4, 3]
-[[id:Celine], 2, 4, 4]
-[[id:Raphael], 3, 6, 4]
-[[id:Raphael], 1, 4, 3]
+[[id:Celine], S2, 4, 4]
+[[id:Raphael], S3, 6, 4]
+[[id:Mateo], S2, 4, 3]
+[[id:Celine], S1, 4, 4]
+[[id:Raphael], S1, 4, 3]
+[[id:Mateo], S1, 4, 3]
+[[id:Mateo], S3, 3, 4]
+[[id:Raphael], S2, 4, 3]
+[[id:Celine], S3, 5, 4]
 ```
 
-Each item now has the grouping key, then the sentence number, then the two counts.
+Each item now has the grouping key, then the sentence label, then the two counts.
 We have successfully isolated the `id` field, but not grouped the items yet.
 
 :::note
@@ -1079,22 +1079,22 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [elegant_davinci] revision: 3fa7607bbe
+Launching `main.nf` [big_fourier] revision: 4621ecad92
 
 executor >  local (9)
-[48/9d9060] COUNT_WORDS (6) | 9 of 9 ✔
+[c4/7425bb] COUNT_WORDS (9) | 9 of 9 ✔
 
-[[id:Celine], [2, 3, 1], [4, 5, 4], [4, 4, 4]]
-[[id:Raphael], [1, 2, 3], [4, 4, 6], [3, 3, 4]]
-[[id:Mateo], [1, 3, 2], [4, 3, 4], [3, 4, 3]]
+[[id:Raphael], [S2, S3, S1], [4, 6, 4], [3, 4, 3]]
+[[id:Mateo], [S1, S3, S2], [4, 3, 4], [3, 4, 3]]
+[[id:Celine], [S2, S1, S3], [4, 4, 5], [4, 4, 4]]
 ```
 
-Note our data has changed structure: each person is back to a single item, and within it, the sentence numbers and counts are now in lists.
+Note our data has changed structure: each person is back to a single item, and within it, the sentence labels and counts are now in lists.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
 This is important to remember when trying to handle the data downstream.
 
-The lists stay aligned: the first sentence number, the first original count and the first translation count all come from the same item, and so on.
-For example, `[[id:Mateo], [1, 3, 2], [4, 3, 4], [3, 4, 3]]` reads as: sentence 1 has 4 words in the original and 3 in the translation, sentence 3 has 3 and 4, and sentence 2 has 4 and 3.
+The lists stay aligned: the first sentence label, the first original count and the first translation count all come from the same item, and so on.
+For example, `[[id:Mateo], [S1, S3, S2], [4, 3, 4], [3, 4, 3]]` reads as: S1 has 4 words in the original and 3 in the translation, S3 has 3 and 4, and S2 has 4 and 3.
 The sentences come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
 
 :::note
@@ -1107,7 +1107,7 @@ Its `sort` option, on the other hand, sorts each list on its own, which would br
 This arrival order is also why section 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
 :::
 
-Each person now has a single item: their meta map, the sentence numbers, the word counts for the original, and the word counts for the translation.
+Each person now has a single item: their meta map, the sentence labels, the word counts for the original, and the word counts for the translation.
 This is exactly the shape `REPORT` expects.
 
 ### 4.3. Write the reports
@@ -1171,18 +1171,18 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [pensive_bernard] revision: 8ea08b20e2
+Launching `main.nf` [ridiculous_caravaggio] revision: 00d534013b
 
 executor >  local (12)
-[78/6cc08e] COUNT_WORDS (2) | 9 of 9 ✔
-[f6/ee3b12] REPORT (1)      | 3 of 3 ✔
+[b6/5925bf] COUNT_WORDS (4) | 9 of 9 ✔
+[ce/cdffb5] REPORT (2)      | 3 of 3 ✔
 
-Raphael
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
 Celine
-sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
+Raphael
+S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
 Mateo
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
+S1: 4 -> 3, S2: 4 -> 3, S3: 3 -> 4, total: 11 -> 10
 ```
 
 The counts that were spread out over separate tasks are back together, as one report per person.
@@ -1214,14 +1214,14 @@ The `introductions_replicates.csv` datasheet adds it, with a `replicate` column:
 
 ```console title="introductions_replicates.csv"
 id,replicate,type,introduction
-Mateo,1,original,data/Mateo_en.txt
-Mateo,2,original,data/Mateo_rep2_en.txt
-Raphael,1,original,data/Raphael_en.txt
-Celine,1,original,data/Celine_en.txt
-Mateo,2,translation,data/Mateo_rep2_es.txt
-Mateo,1,translation,data/Mateo_es.txt
-Raphael,1,translation,data/Raphael_it.txt
-Celine,1,translation,data/Celine_fr.txt
+Mateo,R1,original,data/Mateo_en.txt
+Mateo,R2,original,data/Mateo_rep2_en.txt
+Raphael,R1,original,data/Raphael_en.txt
+Celine,R1,original,data/Celine_en.txt
+Mateo,R2,translation,data/Mateo_rep2_es.txt
+Mateo,R1,translation,data/Mateo_es.txt
+Raphael,R1,translation,data/Raphael_it.txt
+Celine,R1,translation,data/Celine_fr.txt
 ```
 
 Replicate 1 of each person is the introduction you've used so far.
@@ -1266,23 +1266,23 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [astonishing_boyd] revision: 90e1532161
+Launching `main.nf` [boring_shockley] revision: 8bbf5521a3
 
 executor >  local (15)
-[c2/64e54a] COUNT_WORDS (12) | 12 of 12 ✔
-[b0/ff553b] REPORT (3)       | 3 of 3 ✔
+[3b/b03639] COUNT_WORDS (12) | 12 of 12 ✔
+[c1/d7a26a] REPORT (1)       | 3 of 3 ✔
 
 Raphael
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
 Mateo
-sentence 1: 4 -> 4, sentence 1: 6 -> 3, sentence 2: 9 -> 3, sentence 2: 4 -> 7, sentence 3: 11 -> 4, sentence 3: 3 -> 10, total: 37 -> 31
+S1: 6 -> 3, S1: 4 -> 4, S2: 4 -> 7, S2: 9 -> 3, S3: 3 -> 10, S3: 11 -> 4, total: 37 -> 31
 Celine
-sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
 ```
 
 The workflow runs without any error, and Raphael's and Celine's reports are the same as before.
 But look at Mateo's: it lists each sentence twice, and its counts don't match either of his introductions.
-Sentence 1 of his first introduction has 4 words in English and 3 in Spanish, yet the report shows `4 -> 4` and `6 -> 3`.
+Sentence S1 of his first introduction has 4 words in English and 3 in Spanish, yet the report shows `S1: 4 -> 4` and `S1: 6 -> 3`.
 
 ### 5.2. Find where the pairs go wrong
 
@@ -1293,14 +1293,14 @@ The counts look mixed up, so let's check the pairs that the join produces, with 
 ```nextflow title="main.nf" showLineNumbers startLineNumber=22 step="Before"
     ch_pairs = ch_originals
         .join(ch_translations)
-    ch_sentences = channel.of(1, 2, 3)
+    ch_sentences = channel.of('S1', 'S2', 'S3')
 ```
 
 ```nextflow {3} title="main.nf" showLineNumbers startLineNumber=22 step="After"
     ch_pairs = ch_originals
         .join(ch_translations)
     ch_pairs.view { pair -> 'Pair: ' + pair }
-    ch_sentences = channel.of(1, 2, 3)
+    ch_sentences = channel.of('S1', 'S2', 'S3')
 ```
 
 </CodeWalkthrough>
@@ -1310,22 +1310,22 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [gloomy_dalembert] revision: af1f422342
+Launching `main.nf` [clever_kowalevski] revision: 3983d7cc1f
 
 executor >  local (15)
-[ca/2dec53] COUNT_WORDS (12) | 12 of 12 ✔
-[57/2690b1] REPORT (3)       | 3 of 3 ✔
+[cf/cb26f8] COUNT_WORDS (11) | 12 of 12 ✔
+[6b/5ea20d] REPORT (1)       | 3 of 3 ✔
 
 Pair: [[id:Mateo], data/Mateo_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
 Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
 Pair: [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
-Raphael
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
-Mateo
-sentence 1: 6 -> 3, sentence 1: 4 -> 4, sentence 2: 4 -> 7, sentence 2: 9 -> 3, sentence 3: 3 -> 10, sentence 3: 11 -> 4, total: 37 -> 31
 Celine
-sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
+Mateo
+S1: 6 -> 3, S1: 4 -> 4, S2: 9 -> 3, S2: 4 -> 7, S3: 3 -> 10, S3: 11 -> 4, total: 37 -> 31
+Raphael
+S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
 ```
 
 Look at Mateo's two pairs: his first original (`Mateo_en.txt`) has been paired with the translation of his second one (`Mateo_rep2_es.txt`), and the other way around.
@@ -1362,27 +1362,26 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [insane_sax] revision: 9afdca516b
+Launching `main.nf` [zen_hirsch] revision: 11de261623
 
 executor >  local (15)
-[59/afad2b] COUNT_WORDS (12) | 12 of 12 ✔
-[08/bf011d] REPORT (2)       | 3 of 3 ✔
+[bf/6d9a74] COUNT_WORDS (12) | 12 of 12 ✔
+[01/bce4d7] REPORT (2)       | 3 of 3 ✔
 
-Pair: [[id:Mateo, replicate:1], data/Mateo_en.txt, data/Mateo_es.txt]
-Pair: [[id:Mateo, replicate:2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
-Pair: [[id:Raphael, replicate:1], data/Raphael_en.txt, data/Raphael_it.txt]
-Pair: [[id:Celine, replicate:1], data/Celine_en.txt, data/Celine_fr.txt]
-Celine
-sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
-Raphael
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
+Pair: [[id:Mateo, replicate:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
+Pair: [[id:Raphael, replicate:R1], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Celine, replicate:R1], data/Celine_en.txt, data/Celine_fr.txt]
 Mateo
-sentence 1: 4 -> 3, sentence 1: 6 -> 4, sentence 2: 4 -> 3, sentence 2: 9 -> 7, sentence 3: 3 -> 4, sentence 3: 11 -> 10, total: 37 -> 31
+S1: 6 -> 4, S1: 4 -> 3, S2: 9 -> 7, S2: 4 -> 3, S3: 11 -> 10, S3: 3 -> 4, total: 37 -> 31
+Celine
+S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
+Raphael
+S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
 ```
 
-Each of Mateo's replicates is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:2]`.
-In the diagrams, replicate numbers are written R1 and R2.
-The `replicate` field also flows into every later key automatically, since section 3.2 adds the sentence number to whatever the key holds.
+Each of Mateo's replicates is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:R2]`.
+The `replicate` field also flows into every later key automatically, since section 3.2 adds the sentence label to whatever the key holds.
 The scatter in section 3 needs no change at all.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Mateo, R1 and Mateo, R2, the join pairs each original with the translation of the same replicate." />
@@ -1435,30 +1434,30 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [insane_bohr] revision: dff1726752
+Launching `main.nf` [curious_celsius] revision: 28c1e32669
 
 executor >  local (12)
-[ee/b79f7b] COUNT_WORDS (12) | 12 of 12 ✔
+[e6/14f1b0] COUNT_WORDS (12) | 12 of 12 ✔
 
-[[id:Celine, replicate:1], [1, 2, 3], [4, 4, 5], [4, 4, 4]]
-[[id:Mateo, replicate:1], [2, 3, 1], [4, 3, 4], [3, 4, 3]]
-[[id:Raphael, replicate:1], [1, 2, 3], [4, 4, 6], [3, 3, 4]]
-[[id:Mateo, replicate:2], [2, 3, 1], [9, 11, 6], [7, 10, 4]]
+[[id:Raphael, replicate:R1], [S2, S1, S3], [4, 4, 6], [3, 3, 4]]
+[[id:Mateo, replicate:R2], [S2, S3, S1], [9, 11, 6], [7, 10, 4]]
+[[id:Celine, replicate:R1], [S1, S2, S3], [4, 4, 5], [4, 4, 4]]
+[[id:Mateo, replicate:R1], [S3, S2, S1], [3, 4, 4], [4, 3, 3]]
 ```
 
-Each replicate is now a single item, with its sentence numbers and counts in lists, exactly like the per-person items of section 4.
+Each replicate is now a single item, with its sentence labels and counts in lists, exactly like the per-person items of section 4.
 Mateo has two items, one per replicate.
 
 ### 5.5. Group the replicates of each person
 
 The second level groups the replicates of each person, with a key that keeps only the `id` field.
-The report for a person with replicates needs a different input: a list with one entry per replicate, each holding the replicate number, its sentence numbers, and its two lists of counts.
+The report for a person with replicates needs a different input: a list with one entry per replicate, each holding the replicate label, its sentence labels, and its two lists of counts.
 The `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes this input:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="Mateo's REPORT_REPLICATES input: his meta map, and a list holding one entry per replicate, each with the replicate number, the sentence numbers, and the word counts for the original and the translation." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="Mateo's REPORT_REPLICATES input: his meta map, and a list holding one entry per replicate, each with the replicate label, the sentence labels, and the word counts for the original and the translation." />
 
 So for each item, we pack these four elements into one before grouping.
-Without the packing, `groupTuple` would still keep everything aligned, but as four separate lists of lists, one for the replicate numbers, one for the sentence numbers and so on, which is harder to read and to work with.
+Without the packing, `groupTuple` would still keep everything aligned, but as four separate lists of lists, one for the replicate labels, one for the sentence labels and so on, which is harder to read and to work with.
 
 First, include `REPORT_REPLICATES` in place of `REPORT`:
 
@@ -1521,24 +1520,24 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distracted_rutherford] revision: 41e231db99
+Launching `main.nf` [trusting_gauss] revision: 2ae26035b1
 
 executor >  local (15)
-[f8/adacb8] COUNT_WORDS (12)      | 12 of 12 ✔
-[c3/09cf2f] REPORT_REPLICATES (3) | 3 of 3 ✔
+[51/448d2f] COUNT_WORDS (12)      | 12 of 12 ✔
+[a1/2775da] REPORT_REPLICATES (3) | 3 of 3 ✔
 
-Mateo
-replicate 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
-replicate 2: sentence 1: 6 -> 4, sentence 2: 9 -> 7, sentence 3: 11 -> 10, total: 26 -> 21
-Celine
-replicate 1: sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
 Raphael
-replicate 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+replicate R1: S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
+Mateo
+replicate R1: S1: 4 -> 3, S2: 4 -> 3, S3: 3 -> 4, total: 11 -> 10
+replicate R2: S1: 6 -> 4, S2: 9 -> 7, S3: 11 -> 10, total: 26 -> 21
+Celine
+replicate R1: S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
 ```
 
 Mateo's report now has one line per replicate, each with its own sentence counts and totals: his longer introduction has 26 words in English and 21 in Spanish.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, R1, S1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates, which goes to REPORT_REPLICATES." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, R1, S1 with 4 and 3. Dropping the sentence label from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates, which goes to REPORT_REPLICATES." />
 
 To adapt the workflow to replicates, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
 The scatter didn't change at all.
@@ -1606,7 +1605,7 @@ None of this needed loops: each step describes what should happen to every item,
     ch_pairs = ch_originals.join(ch_translations)
     ```
 
-4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each sentence number, so each sentence can be processed as its own task.
+4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each sentence label, so each sentence can be processed as its own task.
 
     ```nextflow
     ch_pairs.combine(ch_sentences)

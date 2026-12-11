@@ -22,7 +22,7 @@ workflow {
 
     ch_pairs = ch_split_intros.original
         .join(ch_split_intros.translation)
-    ch_sentences = channel.of(1, 2, 3)
+    ch_sentences = channel.of('S1', 'S2', 'S3')
 
     ch_by_sentence = ch_pairs
         .combine(ch_sentences)

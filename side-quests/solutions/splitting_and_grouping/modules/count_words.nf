@@ -10,8 +10,9 @@ process COUNT_WORDS {
     tuple val(key), eval('cat original.count'), eval('cat translation.count')
 
     script:
+    def line = key.sentence.replace('S', '')
     """
-    sed -n '${key.sentence}p' ${original} | wc -w > original.count
-    sed -n '${key.sentence}p' ${translation} | wc -w > translation.count
+    sed -n '${line}p' ${original} | wc -w > original.count
+    sed -n '${line}p' ${translation} | wc -w > translation.count
     """
 }

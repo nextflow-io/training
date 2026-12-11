@@ -17,7 +17,7 @@ process REPORT_REPLICATES {
                 .transpose()
                 .sort { count -> count[0] }
             def per_sentence = counts.collect { sentence, original_count, translation_count ->
-                "sentence ${sentence}: ${original_count} -> ${translation_count}"
+                "${sentence}: ${original_count} -> ${translation_count}"
             }
             def total_original = counts.sum { count -> count[1] as Integer }
             def total_translation = counts.sum { count -> count[2] as Integer }

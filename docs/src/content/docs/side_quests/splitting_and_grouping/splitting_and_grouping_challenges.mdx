@@ -78,7 +78,7 @@ Each part of the side quest has a counterpart in this data:
 | `replicate`                          | `repeat`                                  |
 | original                             | normal sample                             |
 | translation                          | tumor sample                              |
-| sentence number                      | interval                                  |
+| sentence label                       | interval                                  |
 | `COUNT_WORDS` (two counts per item)  | the stand-in step (one VCF name per item) |
 
 :::
@@ -258,18 +258,18 @@ The output is the same as at the end of section 4 (the order of the items can va
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [agitated_goldberg] revision: d184f0ee66
+Launching `splitting-challenge.nf` [adoring_blackwell] revision: 3e7da75f73
 
 executor >  local (12)
-[fe/ec09c2] COUNT_WORDS (2) | 9 of 9 ✔
-[ce/d7f1a8] REPORT (2)      | 3 of 3 ✔
+[67/18200c] COUNT_WORDS (7) | 9 of 9 ✔
+[89/8e62d8] REPORT (3)      | 3 of 3 ✔
 
-Mateo
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
-Celine
-sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
 Raphael
-sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
+Mateo
+S1: 4 -> 3, S2: 4 -> 3, S3: 3 -> 4, total: 11 -> 10
+Celine
+S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
 ```
 
 To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.
