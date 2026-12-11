@@ -6,7 +6,7 @@ duration: 45
 
 Nextflow provides powerful tools for reshaping the data that flows through a workflow. Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
 
-In this side quest, you'll use channel operators to do all three: split items apart and match them up into pairs, spread the work out so each piece runs as its own task, then gather the results back together. The last two steps are commonly known as the **scatter/gather** pattern.
+In this side quest, you'll use channel operators to do all three: split items apart and match them up into pairs, spread the work out so each piece runs as its own task, then gather the results back together. The last two steps are commonly known as the scatter/gather pattern.
 
 Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
