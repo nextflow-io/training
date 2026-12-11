@@ -70,6 +70,8 @@ You'll find a main workflow file, a `modules` directory containing the processes
 ├── data
 │   ├── Celine_en.txt
 │   ├── Celine_fr.txt
+│   ├── Celine_rep2_en.txt
+│   ├── Celine_rep2_fr.txt
 │   ├── introductions.csv
 │   ├── introductions_replicates.csv
 │   ├── Mateo_en.txt
@@ -78,6 +80,8 @@ You'll find a main workflow file, a `modules` directory containing the processes
 │   ├── Mateo_rep2_es.txt
 │   ├── Raphael_en.txt
 │   ├── Raphael_it.txt
+│   ├── Raphael_rep2_en.txt
+│   ├── Raphael_rep2_it.txt
 │   └── tumor_normal.csv
 ├── main.nf
 └── modules
@@ -163,7 +167,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [clever_goldstine] revision: e685c6f24b
+Launching `main.nf` [amazing_carson] revision: e685c6f24b
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -261,7 +265,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [loving_williams] revision: ad2d0d8a48
+Launching `main.nf` [mighty_ampere] revision: ad2d0d8a48
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -315,7 +319,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [elated_brazil] revision: b08848a9a2
+Launching `main.nf` [small_pasteur] revision: b08848a9a2
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -355,14 +359,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [intergalactic_euler] revision: 50420c566c
+Launching `main.nf` [grave_watson] revision: 50420c566c
 
 Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [[id:Mateo, type:original], data/Mateo_en.txt]
-Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
-Original: [[id:Celine, type:original], data/Celine_en.txt]
+Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
+Original: [[id:Celine, type:original], data/Celine_en.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
@@ -442,14 +446,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [amazing_mestorf] revision: 7f2006ea2c
+Launching `main.nf` [pedantic_montalcini] revision: 7f2006ea2c
 
-Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
-Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
-Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
+Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
 Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
+Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 ```
 
 It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
@@ -495,7 +499,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [boring_tuckerman] revision: d3abdf9b67
+Launching `main.nf` [infallible_golick] revision: d3abdf9b67
 
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -557,7 +561,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [awesome_pare] revision: b642d374d5
+Launching `main.nf` [cheesy_majorana] revision: b642d374d5
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -628,7 +632,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [cranky_hugle] revision: a658ce9d4b
+Launching `main.nf` [admiring_hamilton] revision: a658ce9d4b
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -668,7 +672,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [mighty_einstein] revision: a0962565d2
+Launching `main.nf` [chaotic_cray] revision: a0962565d2
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
@@ -741,7 +745,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [tiny_snyder] revision: ffe69d1239
+Launching `main.nf` [romantic_kalman] revision: ffe69d1239
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, S1]
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, S2]
@@ -803,7 +807,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sleepy_perlman] revision: 29d1b0b263
+Launching `main.nf` [prickly_montalcini] revision: 29d1b0b263
 
 [[id:Mateo, sentence:S1], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Mateo, sentence:S2], data/Mateo_en.txt, data/Mateo_es.txt]
@@ -916,20 +920,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [drunk_lumiere] revision: 2cb82ecd09
+Launching `main.nf` [chaotic_faggin] revision: 2cb82ecd09
 
 executor >  local (9)
-[ff/512b6b] COMPARE_WORD_COUNTS (6) | 9 of 9 ✔
+[04/4a16f0] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
 
+[[id:Raphael, sentence:S3], -2]
+[[id:Raphael, sentence:S2], -1]
+[[id:Raphael, sentence:S1], -1]
 [[id:Celine, sentence:S1], 0]
 [[id:Mateo, sentence:S2], -1]
-[[id:Celine, sentence:S3], -1]
-[[id:Raphael, sentence:S2], -1]
-[[id:Mateo, sentence:S3], +1]
-[[id:Celine, sentence:S2], 0]
-[[id:Raphael, sentence:S1], -1]
 [[id:Mateo, sentence:S1], -1]
-[[id:Raphael, sentence:S3], -2]
+[[id:Celine, sentence:S2], 0]
+[[id:Celine, sentence:S3], -1]
+[[id:Mateo, sentence:S3], +1]
 ```
 
 The process ran 9 tasks, one per item, and each item now holds the key and the difference.
@@ -1005,20 +1009,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [compassionate_turing] revision: 8e9aaeaab1
+Launching `main.nf` [spontaneous_brahmagupta] revision: 8e9aaeaab1
 
 executor >  local (9)
-[34/bdd531] COMPARE_WORD_COUNTS (4) | 9 of 9 ✔
+[7b/71f89e] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
 
-[[id:Raphael], S3, -2]
 [[id:Mateo], S2, -1]
 [[id:Celine], S2, 0]
-[[id:Mateo], S3, +1]
+[[id:Celine], S3, -1]
+[[id:Raphael], S3, -2]
 [[id:Celine], S1, 0]
 [[id:Mateo], S1, -1]
-[[id:Celine], S3, -1]
 [[id:Raphael], S2, -1]
 [[id:Raphael], S1, -1]
+[[id:Mateo], S3, +1]
 ```
 
 Each item now has the grouping key, then the sentence label, then the difference.
@@ -1060,14 +1064,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [golden_snyder] revision: 7c2265e70e
+Launching `main.nf` [small_ochoa] revision: 7c2265e70e
 
 executor >  local (9)
-[b3/a16bb4] COMPARE_WORD_COUNTS (9) | 9 of 9 ✔
+[27/91debc] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
 
-[[id:Celine], [S2, S1, S3], [0, 0, -1]]
-[[id:Mateo], [S2, S3, S1], [-1, +1, -1]]
 [[id:Raphael], [S3, S1, S2], [-2, -1, -1]]
+[[id:Celine], [S2, S1, S3], [0, 0, -1]]
+[[id:Mateo], [S1, S2, S3], [-1, -1, +1]]
 ```
 
 Note our data has changed structure: each person is back to a single item, and within it, the sentence labels and differences are now in lists.
@@ -1075,7 +1079,7 @@ Note our data has changed structure: each person is back to a single item, and w
 This is important to remember when trying to handle the data downstream.
 
 The lists stay aligned: the first sentence label and the first difference come from the same item, and so on.
-For example, `[[id:Mateo], [S2, S3, S1], [-1, +1, -1]]` reads as: S2 has a difference of -1, S3 has a difference of +1, and S1 has -1.
+For example, `[[id:Mateo], [S1, S2, S3], [-1, -1, +1]]` reads as: S1 has a difference of -1, S2 has a difference of -1, and S3 has +1.
 The sentences come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
 
 :::note
@@ -1152,15 +1156,15 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [magical_thompson] revision: 83df546290
+Launching `main.nf` [clever_babbage] revision: 83df546290
 
 executor >  local (12)
-[1a/d18794] COMPARE_WORD_COUNTS (6) | 9 of 9 ✔
-[89/d21db8] REPORT (3)              | 3 of 3 ✔
+[2a/0d3e32] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
+[d2/f242b0] REPORT (3)              | 3 of 3 ✔
 
 Mateo: S1 -1, S2 -1, S3 +1, total -1
-Raphael: S1 -1, S2 -1, S3 -2, total -4
 Celine: S1 0, S2 0, S3 -1, total -1
+Raphael: S1 -1, S2 -1, S3 -2, total -4
 ```
 
 The results that were spread out over separate tasks are back together, as one report per person.
@@ -1187,23 +1191,28 @@ Your workflow works for one introduction per person. Next, you'll see what happe
 ## 5. What if you have replicates?
 
 Real data often includes replicates: the same thing measured or recorded more than once, such as technical replicates of a sample.
-Here, Mateo has recorded a second, longer introduction, with its own translation.
-The `introductions_replicates.csv` datasheet adds it, with a `replicate` column:
+Here, everyone has recorded a second, wordier introduction, with its own translation, to see whether the results hold up with more words to compare.
+That's much like sequencing every sample a second time at higher coverage, to check whether coverage affects the results.
+The `introductions_replicates.csv` datasheet adds these second introductions, with a `replicate` column:
 
 ```console title="introductions_replicates.csv"
 id,replicate,type,introduction
 Mateo,R1,original,data/Mateo_en.txt
 Mateo,R2,original,data/Mateo_rep2_en.txt
 Raphael,R1,original,data/Raphael_en.txt
+Raphael,R2,original,data/Raphael_rep2_en.txt
 Celine,R1,original,data/Celine_en.txt
+Celine,R2,original,data/Celine_rep2_en.txt
 Mateo,R2,translation,data/Mateo_rep2_es.txt
 Mateo,R1,translation,data/Mateo_es.txt
+Raphael,R2,translation,data/Raphael_rep2_it.txt
 Raphael,R1,translation,data/Raphael_it.txt
+Celine,R2,translation,data/Celine_rep2_fr.txt
 Celine,R1,translation,data/Celine_fr.txt
 ```
 
-Replicate 1 of each person is the introduction you've used so far.
-Mateo's replicate 2 has the same three-sentence structure, with longer sentences:
+Replicate `R1` of each person is the introduction you've used so far.
+Each replicate `R2` has the same three-sentence structure, with longer sentences, for example:
 
 ```console title="data/Mateo_rep2_en.txt"
 Hello there, my name is Mateo.
@@ -1211,7 +1220,7 @@ As you can probably tell, I am a squirrel.
 I spend most of my days collecting nuts in the park.
 ```
 
-The goal stays the same, with one report per person; Mateo's report should now cover both of his replicates.
+The goal stays the same, with one report per person; each report should now cover both of that person's replicates.
 
 ### 5.1. Run the workflow on the new datasheet
 
@@ -1244,20 +1253,21 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [scruffy_heyrovsky] revision: 88de22c6f0
+Launching `main.nf` [tiny_marconi] revision: 88de22c6f0
 
-executor >  local (15)
-[2d/85d683] COMPARE_WORD_COUNTS (11) | 12 of 12 ✔
-[6b/f7d9be] REPORT (2)               | 3 of 3 ✔
+executor >  local (21)
+[5c/8cd0d5] COMPARE_WORD_COUNTS (16) | 18 of 18 ✔
+[15/c6fb3c] REPORT (1)               | 3 of 3 ✔
 
-Raphael: S1 -1, S2 -1, S3 -2, total -4
-Celine: S1 0, S2 0, S3 -1, total -1
-Mateo: S1 0, S1 -3, S2 +3, S2 -6, S3 -7, S3 +7, total -6
+Celine: S1 0, S1 -2, S2 -6, S2 +7, S3 +5, S3 -7, total -3
+Raphael: S1 +2, S1 -3, S2 +2, S2 -6, S3 +5, S3 -9, total -9
+Mateo: S1 -3, S1 0, S2 -6, S2 +3, S3 +7, S3 -7, total -6
 ```
 
-The workflow runs without any error, and Raphael's and Celine's reports are the same as before.
-But look at Mateo's: it lists each sentence twice, and its differences don't match either of his introductions.
-The translation of his first introduction is one word shorter in S1, yet the report shows `S1 0` and `S1 -3`, and some of the swings are as large as `+7`.
+The workflow runs without any error, and each report has a plausible-looking total.
+But look closer: each report lists every sentence twice, and the differences don't match either replicate.
+In Mateo's first introduction, the translation of S1 is one word shorter, yet his report shows `S1 -3` and `S1 0`, and some of the swings are as large as `+7`.
+The totals are actually right, because the same word counts get added up either way, which makes the problem even easier to miss.
 
 ### 5.2. Find where the pairs go wrong
 
@@ -1285,28 +1295,31 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [dreamy_heisenberg] revision: fc39f2b1b0
+Launching `main.nf` [grave_leavitt] revision: fc39f2b1b0
 
-executor >  local (15)
-[02/cbada6] COMPARE_WORD_COUNTS (12) | 12 of 12 ✔
-[d6/db9b2f] REPORT (2)               | 3 of 3 ✔
+executor >  local (21)
+[6c/79c82a] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
+[23/b7a1a4] REPORT (2)               | 3 of 3 ✔
 
 Pair: [[id:Mateo], data/Mateo_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
-Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
-Pair: [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
-Celine: S1 0, S2 0, S3 -1, total -1
-Mateo: S1 -3, S1 0, S2 +3, S2 -6, S3 -7, S3 +7, total -6
-Raphael: S1 -1, S2 -1, S3 -2, total -4
+Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_rep2_it.txt]
+Pair: [[id:Raphael], data/Raphael_rep2_en.txt, data/Raphael_it.txt]
+Pair: [[id:Celine], data/Celine_en.txt, data/Celine_rep2_fr.txt]
+Pair: [[id:Celine], data/Celine_rep2_en.txt, data/Celine_fr.txt]
+Celine: S1 0, S1 -2, S2 +7, S2 -6, S3 +5, S3 -7, total -3
+Mateo: S1 0, S1 -3, S2 -6, S2 +3, S3 +7, S3 -7, total -6
+Raphael: S1 +2, S1 -3, S2 +2, S2 -6, S3 +5, S3 -9, total -9
 ```
 
 Look at Mateo's two pairs: his first original (`Mateo_en.txt`) has been paired with the translation of his second one (`Mateo_rep2_es.txt`), and the other way around.
+The same has happened to Raphael's and Celine's pairs.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Mateo alone pairs Mateo_en.txt with Mateo_rep2_es.txt and Mateo_rep2_en.txt with Mateo_es.txt: the replicates are crossed." />
 
-The joining key `[id:Mateo]` now appears twice in each channel, once per replicate, so it doesn't identify a single introduction.
+Each joining key, such as `[id:Mateo]`, now appears twice in each channel, once per replicate, so it doesn't identify a single introduction.
 When a key appears more than once, `join` pairs the items in the order they arrive.
-In the datasheet, Mateo's translations are listed in the opposite order from his originals, so the pairs came out crossed, and nothing warned us.
+In the datasheet, the translations are listed in the opposite replicate order from the originals, so the pairs came out crossed, and nothing warned us.
 
 :::tip
 Add `failOnDuplicate: true` to `join` to make the run fail with an error when a key appears more than once, instead of pairing the items silently.
@@ -1334,28 +1347,30 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [magical_maxwell] revision: a46b20f13d
+Launching `main.nf` [reverent_ekeblad] revision: a46b20f13d
 
-executor >  local (15)
-[a3/9b4389] COMPARE_WORD_COUNTS (12) | 12 of 12 ✔
-[68/be866f] REPORT (3)               | 3 of 3 ✔
+executor >  local (21)
+[31/00e037] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
+[e4/3cc327] REPORT (2)               | 3 of 3 ✔
 
-Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
 Pair: [[id:Mateo, replicate:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
+Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
+Pair: [[id:Raphael, replicate:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Raphael, replicate:R1], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Celine, replicate:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine, replicate:R1], data/Celine_en.txt, data/Celine_fr.txt]
-Raphael: S1 -1, S2 -1, S3 -2, total -4
-Mateo: S1 -2, S1 -1, S2 -1, S2 -2, S3 -1, S3 +1, total -6
-Celine: S1 0, S2 0, S3 -1, total -1
+Celine: S1 -2, S1 0, S2 0, S2 +1, S3 -1, S3 -1, total -3
+Raphael: S1 0, S1 -1, S2 -3, S2 -1, S3 -2, S3 -2, total -9
+Mateo: S1 -1, S1 -2, S2 -2, S2 -1, S3 +1, S3 -1, total -6
 ```
 
-Each of Mateo's replicates is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:R2]`.
+Each replicate is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:R2]`.
 The `replicate` field also flows into every later key automatically, since section 3.2 adds the sentence label to whatever the key holds.
 The scatter in section 3 needs no change at all.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Mateo, R1 and Mateo, R2, the join pairs each original with the translation of the same replicate." />
 
-Mateo's report is better, though: its differences are now right, but it still lists each sentence twice, once per replicate.
+The reports are better, though: the differences are now right, but each report still lists every sentence twice, once per replicate.
 That's because the gather in section 4 groups by `id` alone, so it merges the results of both replicates into one item.
 
 ### 5.4. Gather each replicate's sentences
@@ -1403,19 +1418,21 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [romantic_shannon] revision: b2b90dd473
+Launching `main.nf` [stoic_keller] revision: b2b90dd473
 
-executor >  local (12)
-[ba/4298d6] COMPARE_WORD_COUNTS (12) | 12 of 12 ✔
+executor >  local (18)
+[57/bc9180] COMPARE_WORD_COUNTS (15) | 18 of 18 ✔
 
+[[id:Raphael, replicate:R1], [S1, S3, S2], [-1, -2, -1]]
+[[id:Mateo, replicate:R2], [S2, S1, S3], [-2, -2, -1]]
 [[id:Mateo, replicate:R1], [S2, S3, S1], [-1, +1, -1]]
-[[id:Raphael, replicate:R1], [S2, S1, S3], [-1, -1, -2]]
-[[id:Mateo, replicate:R2], [S3, S2, S1], [-1, -2, -2]]
-[[id:Celine, replicate:R1], [S1, S2, S3], [0, 0, -1]]
+[[id:Raphael, replicate:R2], [S1, S2, S3], [0, -3, -2]]
+[[id:Celine, replicate:R1], [S2, S1, S3], [0, 0, -1]]
+[[id:Celine, replicate:R2], [S3, S2, S1], [-1, +1, -2]]
 ```
 
 Each replicate is now a single item, with its sentence labels and differences in lists, exactly like the per-person items of section 4.
-Mateo has two items, one per replicate.
+Each person has two items, one per replicate.
 
 ### 5.5. Group the replicates of each person
 
@@ -1489,22 +1506,25 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [elegant_wiles] revision: 042e0723da
+Launching `main.nf` [jovial_newton] revision: 042e0723da
 
-executor >  local (15)
-[2e/15cbc2] COMPARE_WORD_COUNTS (12) | 12 of 12 ✔
-[c3/ac5ca0] REPORT_REPLICATES (3)    | 3 of 3 ✔
+executor >  local (21)
+[fc/8168d8] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
+[f5/58bac3] REPORT_REPLICATES (2)    | 3 of 3 ✔
 
+Raphael
+R1: S1 -1, S2 -1, S3 -2, total -4
+R2: S1 0, S2 -3, S3 -2, total -5
+Celine
+R1: S1 0, S2 0, S3 -1, total -1
+R2: S1 -2, S2 +1, S3 -1, total -2
 Mateo
 R1: S1 -1, S2 -1, S3 +1, total -1
 R2: S1 -2, S2 -2, S3 -1, total -5
-Raphael
-R1: S1 -1, S2 -1, S3 -2, total -4
-Celine
-R1: S1 0, S2 0, S3 -1, total -1
 ```
 
-Mateo's report now has one line per replicate, each with its own differences and total: the translation of his longer introduction is five words shorter.
+Each report now has one line per replicate, with its own differences and total.
+And the replicates answer the question we asked: in every case, the wordier introduction shows a larger difference than the short one, for example `-5` instead of `-1` for Mateo, so the amount of text does affect the result.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_differences holds one item per sentence, such as Mateo, R1, S1 with -1. Dropping the sentence label from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates, which goes to REPORT_REPLICATES." />
 
