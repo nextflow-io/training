@@ -115,7 +115,7 @@ uv run ./preview_release.py --version 4.0
   - Assuming highlight numbers match the displayed line numbers (they don't - always count from 1)
   - Highlighting structural keywords (`input:`, `output:`) instead of the meaningful content
 
-- **Before/After comparisons**: `<CodeWalkthrough>` with two blocks, `step="Before"` then `step="After"`, each keeping its title, line numbers and highlights. Blank line after the opening tag and before the closing tag. If a version needs prose or several blocks, use `<Tabs>` instead. Walkthroughs open on the After step (`walkthrough: { start: 'last' }` in `astro.config.mjs`)
+- **Before/After comparisons**: `<CodeWalkthrough>` with two blocks, `step="Before"` then `step="After"`, each keeping its title, line numbers and highlights. Blank line after the opening tag and before the closing tag. If a version needs prose or several blocks, use `<Tabs>` instead. Walkthroughs open on the After step and show the step labels as buttons in the title bar (`walkthrough` options in `astro.config.mjs`), so every block needs a `title`
 
   ````mdx
   <CodeWalkthrough>
