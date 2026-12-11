@@ -40,6 +40,7 @@ workflow {
         }
         .groupTuple()
 
-    ch_reports = REPORT(ch_per_person)
-    ch_reports.view { report -> report.text }
+    ch_cohort = ch_per_person.toList()
+    ch_report = REPORT(ch_cohort)
+    ch_report.view { report -> report.text }
 }
