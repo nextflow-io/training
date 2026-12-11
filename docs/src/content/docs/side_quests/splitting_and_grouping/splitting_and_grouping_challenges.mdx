@@ -79,13 +79,13 @@ Each part of the side quest has a counterpart in this data:
 | original                                        | normal sample                             |
 | translation                                     | tumor sample                              |
 | sentence label                                  | interval                                  |
-| `COMPARE_WORD_COUNTS` (one difference per item) | the stand-in step (one VCF name per item) |
+| `COMPARE_WORD_COUNTS` (one change per item)     | the stand-in step (one VCF name per item) |
 
 :::
 
 :::tip[Hint 2]{collapsed}
 
-Like `COMPARE_WORD_COUNTS`, which outputs only the difference between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
+Like `COMPARE_WORD_COUNTS`, which outputs only the change between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
 The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
 After it, each item holds the key and a single value instead of two, so the grouping steps have one list of values instead of two.
 Gathering per pair uses a key of `id` and `repeat`, as gathering per replicate used `id` and `replicate` in section 5.
@@ -259,15 +259,15 @@ The output is the same as at the end of section 4 (the order of the items can va
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [sharp_agnesi] revision: 4f5de2c42f
+Launching `splitting-challenge.nf` [gigantic_sinoussi] revision: 7a794fe5f5
 
 executor >  local (12)
-[fb/4d8de4] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
-[e7/065143] REPORT (2)              | 3 of 3 ✔
+[b7/17efc3] COMPARE_WORD_COUNTS (5) | 9 of 9 ✔
+[57/922b84] REPORT (2)              | 3 of 3 ✔
 
-Raphael: S1 -1, S2 -1, S3 -2, total -4
-Mateo: S1 -1, S2 -1, S3 +1, total -1
-Celine: S1 0, S2 0, S3 -1, total -1
+Mateo: S1 -25%, S2 -25%, S3 +33%, average -6%
+Raphael: S1 -25%, S2 -25%, S3 -33%, average -28%
+Celine: S1 0%, S2 0%, S3 -20%, average -7%
 ```
 
 To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.

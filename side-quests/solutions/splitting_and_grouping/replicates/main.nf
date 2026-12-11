@@ -32,17 +32,17 @@ workflow {
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
-    ch_differences = COMPARE_WORD_COUNTS(ch_compare_in)
+    ch_changes = COMPARE_WORD_COUNTS(ch_compare_in)
 
-    ch_per_replicate = ch_differences
-        .map { key, difference ->
-            [key.subMap(['id', 'replicate']), key.sentence, difference]
+    ch_per_replicate = ch_changes
+        .map { key, change ->
+            [key.subMap(['id', 'replicate']), key.sentence, change]
         }
         .groupTuple()
 
     ch_per_person = ch_per_replicate
-        .map { key, sentences, differences ->
-            [key.subMap(['id']), [key.replicate, sentences, differences]]
+        .map { key, sentences, changes ->
+            [key.subMap(['id']), [key.replicate, sentences, changes]]
         }
         .groupTuple()
 

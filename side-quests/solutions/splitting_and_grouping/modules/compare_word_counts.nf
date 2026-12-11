@@ -1,5 +1,6 @@
 /*
- * Compare the word counts of one sentence of an introduction and of its translation
+ * Compare the word counts of one sentence of an introduction and of its translation,
+ * and output the change in percent: how many more or fewer words the translation uses
  */
 process COMPARE_WORD_COUNTS {
 
@@ -7,15 +8,15 @@ process COMPARE_WORD_COUNTS {
     tuple val(key), path(original), path(translation)
 
     output:
-    tuple val(key), eval('cat difference.txt')
+    tuple val(key), eval('cat change.txt')
 
     script:
     def line = key.sentence.replace('S', '')
     """
     original_count=\$(sed -n '${line}p' ${original} | wc -w)
     translation_count=\$(sed -n '${line}p' ${translation} | wc -w)
-    difference=\$(( translation_count - original_count ))
-    if (( difference > 0 )); then difference="+\$difference"; fi
-    echo \$difference > difference.txt
+    change=\$(( (translation_count - original_count) * 100 / original_count ))
+    if (( change > 0 )); then change="+\$change"; fi
+    echo "\$change%" > change.txt
     """
 }

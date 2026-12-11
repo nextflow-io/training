@@ -1,5 +1,5 @@
 /*
- * Write a report of how a person's translations differ in length, one line per replicate
+ * Write a report of how a person's translations change the length of each sentence, one line per replicate
  */
 process REPORT_REPLICATES {
 
@@ -10,11 +10,11 @@ process REPORT_REPLICATES {
     path "${person.id}_report.txt"
 
     script:
-    def lines = replicates.sort { rep -> rep[0] }.collect { replicate, sentences, differences ->
-        def changes = [sentences, differences].transpose().sort { change -> change[0] }
-        def total = changes.sum { change -> change[1] as Integer }
-        def summary = changes.collect { sentence, difference -> "${sentence} ${difference}" }.join(', ')
-        "${replicate}: ${summary}, total ${total > 0 ? '+' : ''}${total}"
+    def lines = replicates.sort { rep -> rep[0] }.collect { replicate, sentences, changes ->
+        def per_sentence = [sentences, changes].transpose().sort { change -> change[0] }
+        def average = Math.round(changes.sum { change -> (change - '%') as Integer } / changes.size())
+        def summary = per_sentence.collect { sentence, change -> "${sentence} ${change}" }.join(', ')
+        "${replicate}: ${summary}, average ${average > 0 ? '+' : ''}${average}%"
     }
     def report = ([person.id] + lines).join('\n')
     """
