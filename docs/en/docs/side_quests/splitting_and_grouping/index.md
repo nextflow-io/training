@@ -1,10 +1,10 @@
 # Splitting and Grouping
 
-Nextflow provides powerful tools for working with data flexibly. A key capability is splitting data into different streams and then grouping related items back together. This is especially valuable in workflows where you need to process different types of data separately before combining results for analysis.
+Nextflow provides powerful tools for reshaping the data that flows through a workflow. Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
 
-Think of it like sorting mail: you separate letters by destination, process each pile differently, then recombine items going to the same person. Nextflow uses special operators to accomplish this with data. This approach is also commonly known as the **scatter/gather** pattern in distributed computing.
+In this side quest, you'll use channel operators to do all three: split items apart and match them up into pairs, spread the work out so each piece runs as its own task, then gather the results back together. The last two steps are commonly known as the **scatter/gather** pattern.
 
-Nextflow's channel system is at the heart of this flexibility. Channels connect different parts of your workflow, allowing data to flow through your analysis. You can create multiple channels from a single data source, process each channel differently, and then merge channels back together when needed. This approach lets you design workflows that naturally mirror the branching and converging paths of complex analyses.
+Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
 ### Learning goals
 
@@ -241,6 +241,7 @@ If you can check all the boxes, you're good to go.
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
 We'll get there by separating the two types first, then joining them back together as pairs, with the original always first.
+That order is the reason for splitting and joining, rather than grouping the items directly: `join` always puts the item from its left channel first, whereas a grouping would collect each original and its translation in whatever order they arrive.
 
 ### 1.1. Filter data with `filter`
 
@@ -298,7 +299,8 @@ This filter is chained directly in the channel operation.
 
 ### 1.2. Create separate filtered channels
 
-Currently we're applying the filter to the channel created directly from the CSV, but we want to filter this in more ways than one, so let's re-write the logic to create a separate filtered channel for the originals:
+Currently we're applying the filter to the channel created directly from the CSV, but we want to filter this in more ways than one, so let's re-write the logic to create a separate filtered channel for the originals.
+A channel can feed several operators: each one receives every item, so `ch_intros` can be filtered once for the originals and again for the translations.
 
 === "After"
 
@@ -420,9 +422,9 @@ The originals and translations are now in separate channels; next, you'll join t
 The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
 To do that, we need to join the two channels back together, making sure to match each original with the right translation.
 
-Nextflow includes many methods for combining channels, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out (the `remainder: true` option makes it behave like an outer join instead).
+Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
 
-### 2.1. Use `map` and `join` to combine based on the person's ID
+### 2.1. Use `map` and `join` to match up items by the person's ID
 
 If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first item in each tuple.
 
@@ -488,9 +490,9 @@ nextflow run main.nf
 
 It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
 
-#### 2.1.3. Combine the two channels
+#### 2.1.3. Join the two channels
 
-Now we can use the `join` operator to combine the two channels based on the `id` field.
+Now we can use the `join` operator to match up the two channels based on the `id` field.
 
 Once again, we will use `view` to print the joined outputs.
 
@@ -688,7 +690,7 @@ A map works as a joining key whenever the maps are equal; the whole meta map did
 
 ### 2.4. Use a named closure in map
 
-The same `map` code now appears twice. To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
+The same `map` code still appears twice. To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
 
 To do so, we define the closure as a new variable, then pass it to `map` in place of the code it replaces:
 
@@ -893,7 +895,8 @@ Success! We have repeated every pair for each of the 3 metrics: 4 pairs times 3 
 
 ### 3.2. Move the metric into the key
 
-The metric is now the last element of each item. It belongs with the key instead: together with the `id` and `version` fields, it identifies each measurement.
+The metric is now the last element of each item. It belongs with the key instead: together with the `id` and `version` fields, it identifies each measurement, and the process you'll use in section 3.3 reads it from there.
+This is the scatter in action: adding a field to the key splits each pair into separate measurements. In section 4, dropping that field from the key again is what lets `groupTuple` bring the measurements back together.
 We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added:
 
 === "After"
@@ -1089,6 +1092,7 @@ In this section, you've learned:
 - **Organizing channel structure**: How to name each element of an item in the closure's parameters, and use `map` to restructure it
 - **Adding a field to the key**: How to use `+` to add a field to the key, so each combination has a key of its own
 - **Processing the combinations**: How to pass the combined items to a process so each one runs as its own task
+- **Converting paths**: How to turn path strings into file objects with `file()`; in your own code, do this in the `map` that reads the datasheet
 
 ### What's next?
 
@@ -1110,7 +1114,7 @@ Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflo
 ### 4.1. Isolate the grouping key
 
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
-To gather the metrics of each introduction, the key must keep the `id` and `version` fields, which identify an introduction, and drop the `metric` field.
+To gather the metrics of each introduction, the key must keep the `id` and `version` fields, which identify an introduction, and drop the `metric` field: this undoes the step from section 3.2 that added it.
 
 We still want to know which values come from which metric, though, so we move the metric out of the key and into the item, next to the values.
 We can reuse the `subMap` method from before to isolate our `id` and `version` fields, using the `map` operator to rebuild each item:
@@ -1242,7 +1246,7 @@ Without the packing, `groupTuple` would still keep everything aligned, but as fo
 
 === "After"
 
-    ```groovy title="main.nf" linenums="36" hl_lines="7-11"
+    ```groovy title="main.nf" linenums="36" hl_lines="7-12"
         ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
                 [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
@@ -1259,7 +1263,7 @@ Without the packing, `groupTuple` would still keep everything aligned, but as fo
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="36"
+    ```groovy title="main.nf" linenums="36" hl_lines="6"
         ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
                 [key.subMap(['id', 'version']), key.metric, original_value, translation_value]

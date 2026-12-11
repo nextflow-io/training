@@ -57,9 +57,9 @@ Change `splitting-challenge.nf` so that it:
 1. Reads `data/tumor_normal.csv` instead of the introductions
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
 3. Spreads each pair over the intervals `chr1`, `chr2` and `chr3`
-4. Stands in for variant calling: instead of running `MEASURE`, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
+4. Stands in for variant calling: in place of the `file()` conversion and the `MEASURE` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
-6. Groups the pairs of each patient into a single item
+6. Groups the pairs of each patient into a single item, as a per-patient summary step would need
 
 Since the workflow no longer runs `MEASURE` or `REPORT`, remove their `include` lines too.
 
@@ -188,6 +188,7 @@ Keep the named closure from section 2.4, so the reshaping is still defined in on
 
     A condition can be followed by a `return` statement that sets the value sent to that output, so you can reshape the items as you route them.
     Inside `branch`, call the named closure with `.call()`: `getIdAndVersion.call(meta, intro)`.
+    Writing `getIdAndVersion(meta, intro)` doesn't work, because Nextflow reads it as a call to a function of that name, and there isn't one.
 
 ??? solution
 
@@ -227,7 +228,7 @@ Keep the named closure from section 2.4, so the reshaping is still defined in on
         ```
 
     The `original` and `translation` conditions route each introduction to an output, and the `return` after each condition reshapes it with the named closure, so the separate `map` steps are no longer needed.
-    Inside `branch`, the closure is called with `.call()`, which runs a closure stored in a variable.
+    Inside `branch`, the closure is called with `.call()`, which runs a closure stored in a variable; without it, Nextflow would look for a function named `getIdAndVersion`.
     `ch_split_intros.original` and `ch_split_intros.translation` take the place of the two filtered channels.
     Like `filter`, `branch` drops any item that matches none of the conditions; here, every introduction is either an original or a translation.
 
