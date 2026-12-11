@@ -41,6 +41,8 @@ def role_of(d, v):
         if st.get("fontFamily") == S.CODE_FONT:
             return "param" if any(e.get("source") == v.get("id") for e in d.edges()) else "code"
         return "note"
+    if "ellipse" in st and st.get("strokeColor", "").lower() == S.FAIL:
+        return "failmark"
     if st.get("container") == "1" and st.get("fillColor", "none") == "none":
         return "group" if st.get("dashed") == "1" else "frame"
     fill = st.get("fillColor", "").lower()
@@ -83,7 +85,7 @@ def check(path):
                 r.error(f"{n}: wrapped label (whiteSpace=wrap makes an HTML label; use explicit line breaks)")
             if st.get("fontFamily", S.LABEL_FONT) not in S.ALLOWED_FONTS:
                 r.error(f"{n}: font {st.get('fontFamily')} (use {S.LABEL_FONT} or {S.CODE_FONT})")
-        if role == "bracket":
+        if role in ("bracket", "failmark"):
             continue
         if role == "unknown":
             r.error(f"{n}: fill {st.get('fillColor')} is not a palette colour")

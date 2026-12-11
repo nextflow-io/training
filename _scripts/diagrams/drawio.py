@@ -225,10 +225,18 @@ class Diagram:
                          f'stroke="{stroke}" stroke-width="{sw}" stroke-linejoin="round"{dash}/>' + fold)
             elif st.get("shape") == "singleArrow":
                 aw, asz = float(st.get("arrowWidth", 0.3)), float(st.get("arrowSize", 0.2))
-                cy, half, hx = y + h / 2, aw * h / 2, x + w - asz * w
-                pts = [(x, cy - half), (hx, cy - half), (hx, y), (x + w, cy), (hx, y + h), (hx, cy + half), (x, cy + half)]
+                if st.get("direction") == "south":  # pointing down: arrowWidth is across (x), arrowSize along (y)
+                    cx, half, hy = x + w / 2, aw * w / 2, y + h - asz * h
+                    pts = [(cx - half, y), (cx - half, hy), (x, hy), (cx, y + h), (x + w, hy), (cx + half, hy), (cx + half, y)]
+                else:
+                    cy, half, hx = y + h / 2, aw * h / 2, x + w - asz * w
+                    pts = [(x, cy - half), (hx, cy - half), (hx, y), (x + w, cy), (hx, y + h), (hx, cy + half), (x, cy + half)]
                 o.append('<path d="M' + " L".join(f"{num(a)} {num(b)}" for a, b in pts) + f' Z" fill="{st.get("fillColor", "none")}" '
                          f'stroke="{st.get("strokeColor", INK)}" stroke-width="{st.get("strokeWidth", 1)}" stroke-linejoin="round"/>')
+            elif "ellipse" in st:
+                o.append(f'<ellipse cx="{num(x + w / 2)}" cy="{num(y + h / 2)}" rx="{num(w / 2)}" ry="{num(h / 2)}" '
+                         f'fill="{st.get("fillColor", "none")}" stroke="{st.get("strokeColor", INK)}" '
+                         f'stroke-width="{st.get("strokeWidth", 1)}"/>')
             elif "text" not in st:
                 fill = st.get("fillColor", "none")
                 stroke = st.get("strokeColor", INK)

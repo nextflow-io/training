@@ -148,27 +148,9 @@ process REPORT {
 You don't need to follow how the script builds the report.
 What matters is its input: one item per person, made of the person's meta map and a list with one entry per introduction.
 Each entry holds the version, a list of metrics, and the matching lists of values for the original and for the translation.
-For Mateo, who has two versions, an input item looks like this (spread over several lines here to make it easier to read):
+For Mateo, who has two versions, the input and the report it produces look like this:
 
-```console
-[
-    [id:Mateo],                          // the person
-    [
-        [
-            1,                               // the version
-            [words, characters, sentences],  // the metrics
-            [6, 28, 1],                      // the values for the original
-            [5, 27, 1]                       // the values for the translation
-        ],
-        [
-            2,
-            [words, characters, sentences],
-            [11, 51, 2],
-            [8, 40, 2]
-        ]
-    ]
-]
-```
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, and a list holding one entry per version, each with the version, the metrics, and the values for the original and the translation. REPORT turns it into Mateo_report.txt." />
 
 You'll build exactly this in section 4.3, so there's no need to memorize it now.
 
@@ -238,6 +220,10 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 4. **Gather** the measurements back together, and group them per person
 5. **Report** on each person with the `REPORT` process
 
+The whole workflow fits on one line:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map.drawio.svg" alt="The lesson's workflow: introductions.csv, then filter (section 1), join (section 2), combine and MEASURE (section 3), two rounds of groupTuple and REPORT (section 4), producing one report per person." />
+
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
 
@@ -259,6 +245,8 @@ If you can check all the boxes, you're good to go.
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
 We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the measuring step in section 3 takes them in that order.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-1.drawio.svg" alt="Lesson map with section 1, filter, highlighted." />
 
 ### 1.1. Filter data with `filter`
 
@@ -402,6 +390,8 @@ Original: [[id:Celine, version:1, type:original], data/Celine_v1_en.txt]
 Translation: [[id:Celine, version:1, type:translation], data/Celine_v1_fr.txt]
 ```
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
+
 We've separated out the originals and the translations into two different channels, and used a closure supplied to `view()` to label them differently in the output: `ch_translations.view { item -> 'Translation: ' + item }{:nextflow}`.
 
 :::note
@@ -426,6 +416,8 @@ The originals and translations are now in separate channels; next, you'll join t
 
 The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
 To do that, we need to join the two channels back together, making sure to match each original with the right translation.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-2.drawio.svg" alt="Lesson map with section 2, join, highlighted." />
 
 Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
 
@@ -551,6 +543,8 @@ It's a little hard to tell because it's so wide, but each tuple now has the form
 Raphael and Celine look fine, but look at Mateo's two rows.
 His short original (`Mateo_v1_en.txt`) has been paired with the translation of his long one (`Mateo_v2_es.txt`), and the other way around.
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Mateo alone pairs Mateo_v1_en.txt with Mateo_v2_es.txt and Mateo_v2_en.txt with Mateo_v1_es.txt: the versions are crossed." />
+
 The key `Mateo` appears twice in each channel, once per version, so it doesn't identify a single introduction.
 When a key appears more than once, `join` pairs the items in the order they arrive.
 In the datasheet, Mateo's translations are listed in the opposite order from his originals, so the pairs came out crossed, and nothing warned us.
@@ -621,6 +615,8 @@ Launching `main.nf` [tender_curran] revision: 3d2107ab72
 ```
 
 Each version of Mateo's introduction is now paired with its own translation.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-version.drawio.svg" alt="With keys Mateo, 1 and Mateo, 2, the join pairs each original with the translation of the same version." />
 The two pairs may not come out in the same order in every run: `join` emits each pair as soon as both of its items have arrived, but the pairs themselves are always the same.
 Note how we have a tuple of two elements (`id` and `version` fields) as the first element of each joined result. This demonstrates how complex items can be used as a joining key, enabling fairly intricate matching between items.
 
@@ -759,6 +755,8 @@ The only other field in the meta maps is `type`, and we don't need it either: th
 Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files.
 We can do this here because the meta maps hold nothing else; with richer metadata, you would keep the fields you still need, for example by adding them to the `subMap` key:
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="A joined item before: key, the original's meta map, the original, the translation's meta map, the translation. After: key, original, translation." />
+
 <CodeWalkthrough>
 
 ```nextflow {1} title="main.nf" showLineNumbers startLineNumber=10 step="Before"
@@ -818,6 +816,8 @@ The same pattern spreads a genome over intervals, or a dataset over a range of p
 To do that, we need one channel item per pair and per metric.
 
 This is the scatter half of the scatter/gather pattern: spreading the work out over many independent tasks.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-3.drawio.svg" alt="Lesson map with section 3, combine and MEASURE, highlighted." />
 In section 4, you'll gather the results back together.
 
 ### 3.1. Make every pair and metric combination using `combine`
@@ -936,9 +936,15 @@ Launching `main.nf` [ecstatic_wescoff] revision: de1d1440d5
 
 Each item now has a key that identifies one measurement: which person, which version and which metric.
 
+Put together, `combine` and the `map` turn 4 pairs and 3 metrics into a grid of 12 measurements:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 4 items in ch_pairs is combined with each of the 3 metrics in ch_metrics, giving 12 items in ch_measurements, with keys from Mateo, 1, words to Celine, 1, sentences." />
+
 ### 3.3. Measure each pair with a process
 
 The `modules/measure.nf` file contains a process that takes one item and measures its metric on the original and on the translation:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-measure-process.drawio.svg" alt="MEASURE takes one item, such as key Mateo, 2, words with Mateo_v2_en.txt and Mateo_v2_es.txt, and outputs the key with the two counts, 11 and 8." />
 
 ```nextflow title="modules/measure.nf" showLineNumbers
 /*
@@ -1079,6 +1085,12 @@ We'll do it in two steps:
 
 1. Gather the metrics of each introduction: the three measurements of one introduction and its translation, back in a single item. This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 2. Group the introductions of each person into a single item, ready for `REPORT`.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-course-map-4.drawio.svg" alt="Lesson map with section 4, two rounds of groupTuple and REPORT, highlighted." />
+
+Here is what the two steps do to Mateo's measurements, from the values `MEASURE` produces to the item `REPORT` receives:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_values holds one item per measurement, such as Mateo, 1, words with 6 and 5. Dropping metric from the key and grouping gives one item per introduction, such as Mateo, 1 with the metrics and two lists of values. Dropping version and grouping again gives one item per person, Mateo, holding both introductions, which goes to REPORT." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
@@ -1336,6 +1348,10 @@ version 1: characters 26 -> 29, sentences 1 -> 1, words 6 -> 5
 ```
 
 The measurements that were spread out over separate tasks are back together, as one report per person.
+
+The complete workflow, with the number of items at each step:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 8 items; filter splits them 4 and 4; join makes 4 pairs; combine makes 12 items; MEASURE gives 12 values; groupTuple makes 4 introductions, then 3 people; REPORT writes 3 reports." />
 Each line compares an introduction with its translation, metric by metric: for example, the long version of Mateo's introduction loses 3 words in Spanish, and 11 characters.
 
 ### Takeaway {#takeaway_3}
