@@ -61,7 +61,7 @@ code .
 
 The editor opens with the project directory in focus.
 
-#### Review the materials
+#### Explore the materials
 
 You'll find a main workflow file, a `modules` directory containing the processes you'll use, and a `data` directory.
 
@@ -122,7 +122,7 @@ Me gustan las nueces.
 Our goal is a contrastive analysis: comparing each introduction with its own translation, sentence by sentence, to see how the translation differs in length.
 The other datasheet, `introductions_replicates.csv`, is for section 5, and `tumor_normal.csv` is for the challenges at the end; you won't need them until then.
 
-#### Review the analysis
+#### Understand the analysis
 
 For each person, the analysis compares the introduction with its translation, sentence by sentence: it counts the words in each sentence of both files, and works out how much longer or shorter the translation is, as a fraction of the original's word count.
 For Mateo, it looks like this:
@@ -143,7 +143,7 @@ You'll build exactly this in section 4, so there's no need to memorize it now.
 The datasheet gives us nothing like that: one item per file.
 This side quest is about getting from one shape to the other, by splitting, joining, spreading out and grouping the data.
 
-#### Review the starting workflow
+#### Examine the starting workflow
 
 The `main.nf` file already reads the datasheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
 
@@ -196,7 +196,7 @@ We'll encounter two different concepts called `map` in this training:
 We'll clarify which one we mean in context, but this distinction is important to understand when working with Nextflow.
 :::
 
-#### Review the assignment
+#### Your assignment
 
 Starting from that channel of introductions, your challenge is to write a Nextflow workflow that will:
 
@@ -207,10 +207,11 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 
 Then, in section 5, you'll adapt the workflow to data where one person has two introductions.
 
-The workflow works in three phases: channel operations get the inputs into the shape the analysis needs, a process runs the analysis, and more channel operations sort out the results for the report.
+The workflow works in three phases, which match the sections of this side quest: (A) set up the comparison by pairing each original with its translation, in sections 1 and 2; (B) run the comparison in parallel, in section 3; and (C) gather the results back together and write the report, in section 4.
+Channel operations (the teal steps) reshape the data, and processes (the dark blue steps) do the work.
 Here is the overall flow, with the number of items at each step, and an example of what each step produces:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase 1, get the inputs into shape, with channel operations only: the 6 introductions from introductions.csv branch into two filters, one identifying the 3 originals and the other the 3 translations; the two branches merge again where each original is paired with its translation, and the comparison is parallelized by sentence, with one item per pair and sentence, giving 9 sentence pairs. Phase 2, run the analysis: the COMPARE_WORD_COUNTS process runs one task per sentence pair, in parallel, giving 9 changes. Phase 3, sort out the results: a channel operation gathers each person's sentences, giving 3 people, another gathers everyone into a single item, and the REPORT process writes one cohort report. Beside each step, an example shows what it produces for Mateo, from Mateo_en.txt paired with Mateo_es.txt to his line of the cohort report: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase A, set up the comparison, sections 1 and 2: the 6 introductions from introductions.csv branch into two channel operations, one identifying the 3 originals and the other the 3 translations; the two branches merge again where each original is paired with its translation, giving 3 pairs. Phase B, run the comparison in parallel, section 3: a channel operation parallelizes the comparison by sentence, giving 9 sentence pairs, and the COMPARE_WORD_COUNTS process runs one task per sentence pair, giving 9 changes. Phase C, gather and report the results, section 4: a channel operation gathers each person's sentences, giving 3 people, another gathers everyone into a single item, and the REPORT process writes one cohort report. Beside each step, an example shows what it produces for Mateo, from Mateo_en.txt paired with Mateo_es.txt to his line of the cohort report." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
@@ -230,6 +231,7 @@ If you can check all the boxes, you're good to go.
 
 ## 1. Filter data into separate channels
 
+Sections 1 and 2 cover phase A of the overview: setting up the comparison.
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
 We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the comparison in section 3 takes them in that order.
@@ -721,6 +723,7 @@ Next, you'll parallelize the comparison by sentence, so the word counts of every
 
 ## 3. Parallelize the comparison by sentence
 
+This section covers phase B of the overview: running the comparison in parallel.
 Our contrastive analysis compares each introduction with its translation sentence by sentence: for each sentence, how many more or fewer words does the translation use?
 Each sentence can be compared independently of the others, so instead of processing a whole introduction in one task, we can give each sentence its own task and run them all at the same time.
 With three short sentences, that doesn't save much time, but it's the pattern real analyses use to spread large data over many tasks: a genome analysis, for example, splits the genome into intervals, such as chromosomes, and processes each interval as a separate task. The first challenge at the end does exactly that.
@@ -991,6 +994,7 @@ Next, you'll gather the changes back together, into a single report.
 
 ## 4. Gather the results back together
 
+This section covers phase C of the overview: gathering and reporting the results.
 Each change is now a separate item.
 To write the report, we need to bring the changes back together into the shape `REPORT` expects (see section 0).
 That takes two steps: first one item per person, holding a map of their changes by sentence number, then a single item holding everyone.
