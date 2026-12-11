@@ -840,15 +840,16 @@ Launching `main.nf` [loving_fibonacci] revision: 1821e90c6e
 ```
 
 Each item now has a key that identifies one task: which person and which sentence.
-Put together, `combine` and the `map` turn 3 pairs and 3 sentence numbers into a grid of 9 items:
+Put together, `combine` and the `map` turn 3 pairs and 3 sentence numbers into a grid of 9 items.
+In the diagrams, sentence numbers are written S1, S2 and S3 so they're easy to tell apart from other numbers; in the channels, they're plain numbers.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 3 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 9 items in ch_by_sentence, with keys from Mateo, 1 to Celine, 3." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 3 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 9 items in ch_by_sentence, with keys from Mateo, S1 to Celine, S3." />
 
 ### 3.3. Count the words in each sentence with a process
 
 The `modules/count_words.nf` file contains a process that takes one item and counts the words in its sentence, in the original and in the translation:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-count-words-process.drawio.svg" alt="COUNT_WORDS takes one item, such as key Mateo, 2 with Mateo_en.txt and Mateo_es.txt, and outputs the key with the word counts of the second sentence of each file, 4 and 3." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-count-words-process.drawio.svg" alt="COUNT_WORDS takes one item, such as key Mateo, S2 with Mateo_en.txt and Mateo_es.txt, and outputs the key with the word counts of the second sentence of each file, 4 and 3." />
 
 ```nextflow title="modules/count_words.nf" showLineNumbers
 /*
@@ -979,7 +980,7 @@ Each word count is now a separate item.
 To write the reports, we need to bring the counts back together into the shape `REPORT` expects (see section 0): one item per person, holding the sentence numbers and the two lists of counts.
 This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, 1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per person, such as Mateo with the sentence numbers and two lists of counts, which goes to REPORT." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, S1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per person, such as Mateo with the sentence numbers and two lists of counts, which goes to REPORT." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
@@ -1380,10 +1381,11 @@ sentence 1: 4 -> 3, sentence 1: 6 -> 4, sentence 2: 4 -> 3, sentence 2: 9 -> 7, 
 ```
 
 Each of Mateo's replicates is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:2]`.
+In the diagrams, replicate numbers are written R1 and R2.
 The `replicate` field also flows into every later key automatically, since section 3.2 adds the sentence number to whatever the key holds.
 The scatter in section 3 needs no change at all.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Mateo, 1 and Mateo, 2, the join pairs each original with the translation of the same replicate." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Mateo, R1 and Mateo, R2, the join pairs each original with the translation of the same replicate." />
 
 Mateo's report is better, though: its counts are now right, but it still lists each sentence twice, once per replicate.
 That's because the gather in section 4 groups by `id` alone, so it merges the counts of both replicates into one item.
@@ -1536,7 +1538,7 @@ replicate 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 
 
 Mateo's report now has one line per replicate, each with its own sentence counts and totals: his longer introduction has 26 words in English and 21 in Spanish.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, 1, 1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates, which goes to REPORT_REPLICATES." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, R1, S1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates, which goes to REPORT_REPLICATES." />
 
 To adapt the workflow to replicates, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
 The scatter didn't change at all.
