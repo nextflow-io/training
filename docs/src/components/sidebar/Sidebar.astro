@@ -700,14 +700,17 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
     background: var(--nf-bg);
     transition: transform 0.15s;
   }
-  /* On: the icon sits in a filled circle, like a done step. */
+  /* On: the icon sits in a circle like the current step's, drawn with rings so the icon keeps its size. */
   .presenter[aria-checked='true'] > :global(svg) {
     flex: none;
     overflow: visible;
     border-radius: 50%;
-    background: var(--nf-green);
-    box-shadow: 0 0 0 6px var(--nf-green);
-    color: var(--nf-on-mint);
+    background: var(--nf-mint-soft);
+    box-shadow:
+      0 0 0 4px var(--nf-mint-soft),
+      0 0 0 6px var(--nf-green),
+      0 0 0 10px var(--nf-on-bg);
+    color: var(--nf-deep);
   }
   .presenter[aria-checked='true'] .switch {
     background: var(--nf-green);
