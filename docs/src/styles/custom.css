@@ -1,0 +1,435 @@
+/* Fonts */
+
+@font-face {
+  font-family: Inter;
+  src: url('../fonts/Inter-latin.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: Inter;
+  src: url('../fonts/Inter-latin-ext.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('../fonts/RobotoMono-latin.woff2') format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('../fonts/RobotoMono-latin-ext.woff2') format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* Type */
+
+h1 {
+  font-family: var(--nf-font-display);
+}
+
+/* Admonitions (`:::type[Title]`, src/markdown/admonitions.mjs) and Starlight's own asides. */
+/* Icons are Unicons line icons (Iconify `uil`, Apache 2.0), the set Starlight's aside icons come from. */
+
+.nf-admonition--note,
+.starlight-aside--note {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 11a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0v-4a1 1 0 0 0-1-1Zm.38-3.92a1 1 0 0 0-.76 0 1 1 0 0 0-.33.21 1.15 1.15 0 0 0-.21.33 1 1 0 0 0 .21 1.09c.097.088.209.16.33.21A1 1 0 0 0 13 8a1.05 1.05 0 0 0-.29-.71 1 1 0 0 0-.33-.21ZM12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16.001A8 8 0 0 1 12 20Z'/></svg>");
+}
+.nf-admonition--abstract {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M13 14H9a1 1 0 0 0 0 2h4a1 1 0 0 0 0-2m4-10h-1.18A3 3 0 0 0 13 2h-2a3 3 0 0 0-2.82 2H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3m-7 1a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1h-4Zm8 14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h1v1a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V6h1a1 1 0 0 1 1 1Zm-3-9H9a1 1 0 0 0 0 2h6a1 1 0 0 0 0-2'/></svg>");
+}
+.nf-admonition--info {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M12 9a1 1 0 0 0-1 1v3a1 1 0 0 0 2 0v-3a1 1 0 0 0-1-1m7-7H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h11.59l3.7 3.71A1 1 0 0 0 21 22a.84.84 0 0 0 .38-.08A1 1 0 0 0 22 21V5a3 3 0 0 0-3-3m1 16.59l-2.29-2.3A1 1 0 0 0 17 16H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1ZM12 6a1 1 0 1 0 1 1a1 1 0 0 0-1-1'/></svg>");
+}
+.nf-admonition--tip,
+.starlight-aside--tip {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='m8.468 8.395l-.002.001l-.003.002Zm9.954-.187a1.2 1.2 0 0 0-.23-.175a1 1 0 0 0-1.4.411a5.8 5.8 0 0 1-1.398 1.778a8.7 8.7 0 0 0 .134-1.51a8.71 8.71 0 0 0-4.4-7.582a1 1 0 0 0-1.492.806a7.02 7.02 0 0 1-2.471 4.942l-.23.187a8.5 8.5 0 0 0-1.988 1.863a8.983 8.983 0 0 0 3.656 13.908a1 1 0 0 0 1.377-.926a1 1 0 0 0-.05-.312a7 7 0 0 1-.19-2.581a9 9 0 0 0 4.313 4.016a1 1 0 0 0 .715.038a8.995 8.995 0 0 0 3.654-14.863m-3.905 12.831a6.96 6.96 0 0 1-3.577-4.402a9 9 0 0 1-.18-.964a1 1 0 0 0-.799-.845a1 1 0 0 0-.191-.018a1 1 0 0 0-.867.5a8.96 8.96 0 0 0-1.205 4.718a6.985 6.985 0 0 1-1.176-9.868a6.6 6.6 0 0 1 1.562-1.458a1 1 0 0 0 .075-.055s.296-.245.306-.25a8.97 8.97 0 0 0 2.9-4.633a6.736 6.736 0 0 1 1.385 8.088a1 1 0 0 0 1.184 1.418a7.86 7.86 0 0 0 3.862-2.688a7 7 0 0 1-3.279 10.457'/></svg>");
+}
+.nf-admonition--success {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='m14.72 8.79l-4.29 4.3l-1.65-1.65a1 1 0 1 0-1.41 1.41l2.35 2.36a1 1 0 0 0 .71.29a1 1 0 0 0 .7-.29l5-5a1 1 0 0 0 0-1.42a1 1 0 0 0-1.41 0M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8a8 8 0 0 1-8 8'/></svg>");
+}
+.nf-admonition--question {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M11.29 15.29a2 2 0 0 0-.12.15a.8.8 0 0 0-.09.18a.6.6 0 0 0-.06.18a1.4 1.4 0 0 0 0 .2a.84.84 0 0 0 .08.38a.9.9 0 0 0 .54.54a.94.94 0 0 0 .76 0a.9.9 0 0 0 .54-.54A1 1 0 0 0 13 16a1 1 0 0 0-.29-.71a1 1 0 0 0-1.42 0M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2m0 18a8 8 0 1 1 8-8a8 8 0 0 1-8 8m0-13a3 3 0 0 0-2.6 1.5a1 1 0 1 0 1.73 1A1 1 0 0 1 12 9a1 1 0 0 1 0 2a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-.18A3 3 0 0 0 12 7'/></svg>");
+}
+.nf-admonition--warning,
+.nf-admonition--caution,
+.starlight-aside--caution {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm10.67 1.47-8.05-14a3 3 0 0 0-5.24 0l-8 14A3 3 0 0 0 3.94 22h16.12a3 3 0 0 0 2.61-4.53Zm-1.73 2a1 1 0 0 1-.88.51H3.94a1 1 0 0 1-.88-.51 1 1 0 0 1 0-1l8-14a1 1 0 0 1 1.78 0l8.05 14a1 1 0 0 1 .05 1.02v-.02ZM12 8a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0V9a1 1 0 0 0-1-1Z'/></svg>");
+}
+.nf-admonition--failure {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M15.71 8.29a1 1 0 0 0-1.42 0L12 10.59l-2.29-2.3a1 1 0 0 0-1.42 1.42l2.3 2.29l-2.3 2.29a1 1 0 0 0 0 1.42a1 1 0 0 0 1.42 0l2.29-2.3l2.29 2.3a1 1 0 0 0 1.42 0a1 1 0 0 0 0-1.42L13.41 12l2.3-2.29a1 1 0 0 0 0-1.42m3.36-3.36A10 10 0 1 0 4.93 19.07A10 10 0 1 0 19.07 4.93m-1.41 12.73A8 8 0 1 1 20 12a7.95 7.95 0 0 1-2.34 5.66'/></svg>");
+}
+.nf-admonition--danger,
+.starlight-aside--danger {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 7a1 1 0 0 0-1 1v4a1 1 0 0 0 2 0V8a1 1 0 0 0-1-1Zm0 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2Zm9.71-7.44-5.27-5.27a1.05 1.05 0 0 0-.71-.29H8.27a1.05 1.05 0 0 0-.71.29L2.29 7.56a1.05 1.05 0 0 0-.29.71v7.46c.004.265.107.518.29.71l5.27 5.27c.192.183.445.286.71.29h7.46a1.05 1.05 0 0 0 .71-.29l5.27-5.27a1.05 1.05 0 0 0 .29-.71V8.27a1.05 1.05 0 0 0-.29-.71ZM20 15.31 15.31 20H8.69L4 15.31V8.69L8.69 4h6.62L20 8.69v6.62Z'/></svg>");
+}
+.nf-admonition--bug {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M19 14h2a1 1 0 0 0 0-2h-2v-1a5.2 5.2 0 0 0-.21-1.36A5 5 0 0 0 22 5a1 1 0 0 0-2 0a3 3 0 0 1-2.14 2.87A5 5 0 0 0 16 6.4a2.6 2.6 0 0 0 0-.4a4 4 0 0 0-8 0a2.6 2.6 0 0 0 0 .4a5 5 0 0 0-1.9 1.47A3 3 0 0 1 4 5a1 1 0 0 0-2 0a5 5 0 0 0 3.21 4.64A5.2 5.2 0 0 0 5 11v1H3a1 1 0 0 0 0 2h2v1a7 7 0 0 0 .14 1.38A5 5 0 0 0 2 21a1 1 0 0 0 2 0a3 3 0 0 1 1.81-2.74a7 7 0 0 0 12.38 0A3 3 0 0 1 20 21a1 1 0 0 0 2 0a5 5 0 0 0-3.14-4.62A7 7 0 0 0 19 15Zm-8 5.9A5 5 0 0 1 7 15v-4a3 3 0 0 1 3-3h1ZM10 6a2 2 0 0 1 4 0Zm7 9a5 5 0 0 1-4 4.9V8h1a3 3 0 0 1 3 3Z'/></svg>");
+}
+.nf-admonition--quote {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M13 11H7a1 1 0 0 0 0 2h6a1 1 0 0 0 0-2m4-4H7a1 1 0 0 0 0 2h10a1 1 0 0 0 0-2m2-5H5a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h11.59l3.7 3.71A1 1 0 0 0 21 22a.84.84 0 0 0 .38-.08A1 1 0 0 0 22 21V5a3 3 0 0 0-3-3m1 16.59l-2.29-2.3A1 1 0 0 0 17 16H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1Z'/></svg>");
+}
+.nf-admonition--example {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M20.11 17.49L15 8.73V4h1a1 1 0 0 0 0-2H8a1 1 0 0 0 0 2h1v4.73l-5.11 8.76A3 3 0 0 0 6.48 22h11a3 3 0 0 0 2.59-4.51Zm-9.25-8A1 1 0 0 0 11 9V4h2v5a1 1 0 0 0 .14.5L14 11h-4Zm7.52 10a1 1 0 0 1-.86.5h-11a1 1 0 0 1-.86-.5a1 1 0 0 1 0-1L8.83 13h6.35l3.2 5.5a1 1 0 0 1 0 1ZM10 15a1 1 0 1 0 1 1a1 1 0 0 0-1-1m4 1a1 1 0 1 0 1 1a1 1 0 0 0-1-1'/></svg>");
+}
+.nf-admonition--catalog {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='m22.47 18.82l-1-3.86l-3.15-11.59a1 1 0 0 0-1.22-.71l-3.87 1a1 1 0 0 0-.73-.33h-10a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8l2.2 8.22a1 1 0 0 0 1 .74a1.2 1.2 0 0 0 .26 0L21.79 20a1 1 0 0 0 .61-.47a1.05 1.05 0 0 0 .07-.71m-16 .55h-3v-2h3Zm0-4h-3v-6h3Zm0-8h-3v-2h3Zm5 12h-3v-2h3Zm0-4h-3v-6h3Zm0-8h-3v-2h3Zm2.25-1.74l2.9-.78l.52 1.93l-2.9.78Zm2.59 9.66l-1.55-5.8l2.9-.78l1.55 5.8Zm1 3.86l-.52-1.93l2.9-.78l.52 1.93Z'/></svg>");
+}
+.nf-admonition--courses {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='m21.49 10.19l-1-.55l-9-5h-.11a1 1 0 0 0-.19-.06h-.37a1 1 0 0 0-.2.06h-.11l-9 5a1 1 0 0 0 0 1.74L4 12.76v4.74a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-4.74l2-1.12v2.86a1 1 0 0 0 2 0v-3.44a1 1 0 0 0-.51-.87M16 17.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-3.63l4.51 2.5l.15.06h.09a1 1 0 0 0 .25 0a1 1 0 0 0 .25 0h.09a.5.5 0 0 0 .15-.06l4.51-2.5Zm-5-3.14L4.06 10.5L11 6.64l6.94 3.86Z'/></svg>");
+}
+.nf-admonition--exercise {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='m17.48 6.55l-2.84-2.84a1 1 0 0 0-1.42 0a1 1 0 0 0 0 1.41l2.12 2.12l-8.1 8.1l-2.12-2.12a1 1 0 0 0-1.41 0a1 1 0 0 0 0 1.42l2.81 2.81l2.81 2.81a1 1 0 0 0 .71.3a1 1 0 0 0 .71-1.71l-2.09-2.09l8.1-8.1l2.12 2.12a1 1 0 1 0 1.41-1.42ZM3.71 17.46a1 1 0 0 0-1.42 1.42l2.83 2.83a1 1 0 0 0 .71.29a1 1 0 0 0 .71-.29a1 1 0 0 0 0-1.42Zm18-12.34l-2.83-2.83a1 1 0 0 0-1.42 1.42l2.83 2.83a1 1 0 0 0 1.42 0a1 1 0 0 0 0-1.42'/></svg>");
+}
+.nf-admonition--optional {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M21.17 2.06A13 13 0 0 0 19 1.87a12.94 12.94 0 0 0-7 2.05a12.94 12.94 0 0 0-7-2a13 13 0 0 0-2.17.19a1 1 0 0 0-.83 1v12a1 1 0 0 0 1.17 1a10.9 10.9 0 0 1 8.25 1.91l.12.07h.11a.9.9 0 0 0 .7 0h.11l.12-.07A10.9 10.9 0 0 1 20.83 16A1 1 0 0 0 22 15V3a1 1 0 0 0-.83-.94M11 15.35a12.9 12.9 0 0 0-6-1.48H4v-10a9 9 0 0 1 1 0a10.86 10.86 0 0 1 6 1.8Zm9-1.44h-1a12.9 12.9 0 0 0-6 1.48V5.67a10.86 10.86 0 0 1 6-1.8a9 9 0 0 1 1 0Zm1.17 4.15a13 13 0 0 0-2.17-.19a12.94 12.94 0 0 0-7 2.05a12.94 12.94 0 0 0-7-2.05a13 13 0 0 0-2.17.19A1 1 0 0 0 2 19.21a1 1 0 0 0 1.17.79a10.9 10.9 0 0 1 8.25 1.91a1 1 0 0 0 1.16 0A10.9 10.9 0 0 1 20.83 20a1 1 0 0 0 1.17-.79a1 1 0 0 0-.83-1.15'/></svg>");
+}
+.nf-admonition--full-code {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M6 6a2 2 0 0 1 2-2a1 1 0 0 0 0-2a4 4 0 0 0-4 4v3a2 2 0 0 1-2 2a1 1 0 0 0 0 2a2 2 0 0 1 2 2v3a4 4 0 0 0 4 4a1 1 0 0 0 0-2a2 2 0 0 1-2-2v-3a4 4 0 0 0-1.38-3A4 4 0 0 0 6 9Zm16 5a2 2 0 0 1-2-2V6a4 4 0 0 0-4-4a1 1 0 0 0 0 2a2 2 0 0 1 2 2v3a4 4 0 0 0 1.38 3A4 4 0 0 0 18 15v3a2 2 0 0 1-2 2a1 1 0 0 0 0 2a4 4 0 0 0 4-4v-3a2 2 0 0 1 2-2a1 1 0 0 0 0-2'/></svg>");
+}
+.nf-admonition--solution {
+  --i: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='currentColor' d='M17.09 2.82a8 8 0 0 0-6.68-1.66a8 8 0 0 0-6.27 6.32a8.07 8.07 0 0 0 1.72 6.65A4.54 4.54 0 0 1 7 17v3a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3v-2.81A5.17 5.17 0 0 1 18.22 14a8 8 0 0 0-1.13-11.2ZM15 20a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-1h6Zm1.67-7.24A7.13 7.13 0 0 0 15 17h-2v-3a1 1 0 0 0-2 0v3H9a6.5 6.5 0 0 0-1.6-4.16a6 6 0 0 1 3.39-9.72A6 6 0 0 1 18 9a5.9 5.9 0 0 1-1.33 3.76'/></svg>");
+}
+
+/* Palettes: each type has a hue (--h): a light tint for the box, deeper shades for border and title. */
+/* Note, tip, caution and danger use the redesign's aside colours. */
+:where(.nf-admonition, .starlight-aside) {
+  --h: #448aff;
+  --a-bg: color-mix(in srgb, var(--h) 9%, var(--nf-bg));
+  --a-border: color-mix(in srgb, var(--h) 35%, var(--nf-bg));
+  --a-title: color-mix(in srgb, var(--h) 70%, var(--nf-ink));
+}
+:root:not([data-theme='light']) :where(.nf-admonition, .starlight-aside) {
+  --a-bg: color-mix(in srgb, var(--h) 12%, var(--nf-bg));
+  --a-border: color-mix(in srgb, var(--h) 40%, var(--nf-bg));
+  --a-title: color-mix(in srgb, var(--h) 60%, var(--nf-ink));
+}
+:where(.nf-admonition--abstract) {
+  --h: #00b0ff;
+}
+:where(.nf-admonition--info) {
+  --h: #00b8d4;
+}
+:where(.nf-admonition--success, .nf-admonition--solution) {
+  --h: #00c853;
+}
+:where(.nf-admonition--failure, .nf-admonition--bug) {
+  --h: #ff5252;
+}
+:where(.nf-admonition--example) {
+  --h: #7c4dff;
+}
+:where(.nf-admonition--optional) {
+  --h: #64748b;
+}
+:where(.nf-admonition--exercise, .nf-admonition--courses, .nf-admonition--catalog, .nf-admonition--quote) {
+  --h: #8e8e8e;
+}
+
+:where(.nf-admonition--tip, .nf-admonition--full-code, .nf-admonition--question, .starlight-aside--tip) {
+  --a-bg: #e2f7f3;
+  --a-border: #b6ece2;
+  --a-title: #065647;
+}
+:where(.nf-admonition--note, .starlight-aside--note) {
+  --a-bg: #eef4fc;
+  --a-border: #c9dbf3;
+  --a-title: #1d4f91;
+}
+:where(.nf-admonition--warning, .nf-admonition--caution, .starlight-aside--caution) {
+  --a-bg: var(--nf-warn-bg);
+  --a-border: var(--nf-warn-border);
+  --a-title: var(--nf-warn-ink);
+}
+:where(.nf-admonition--danger, .starlight-aside--danger) {
+  --a-bg: #fdeeee;
+  --a-border: #f3c4c4;
+  --a-title: #9b1c1c;
+}
+:root:not([data-theme='light']) :where(.nf-admonition--warning, .nf-admonition--caution, .starlight-aside--caution) {
+  --a-bg: var(--nf-warn-bg);
+  --a-border: var(--nf-warn-border);
+  --a-title: var(--nf-warn-ink);
+}
+:root:not([data-theme='light'])
+  :where(.nf-admonition--tip, .nf-admonition--full-code, .nf-admonition--question, .starlight-aside--tip) {
+  --a-bg: #123029;
+  --a-border: #1f5247;
+  --a-title: #86e0ce;
+}
+:root:not([data-theme='light']) :where(.nf-admonition--note, .starlight-aside--note) {
+  --a-bg: #17233a;
+  --a-border: #2a3f63;
+  --a-title: #9cc0f5;
+}
+:root:not([data-theme='light']) :where(.nf-admonition--danger, .starlight-aside--danger) {
+  --a-bg: #3a1a1d;
+  --a-border: #6b2a30;
+  --a-title: #f5a3aa;
+}
+
+.sl-markdown-content :is(.nf-admonition, .starlight-aside) {
+  padding: 14px 18px;
+  border: 1px solid var(--a-border);
+  border-radius: var(--nf-radius-md);
+  background: var(--a-bg);
+  font-size: 15px;
+
+  > :is(.nf-admonition__title, .starlight-aside__title) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--a-title);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  > .nf-admonition__title::before,
+  &.starlight-aside--tip > .starlight-aside__title::before {
+    content: '';
+    flex: none;
+    /* Starlight's aside icon size: 1.333em of the 15px title */
+    width: 1.333em;
+    height: 1.333em;
+    margin: 0;
+    background: currentColor;
+    /* Longhands, including -webkit-, so Starlight's <summary> chevron styles can't leak in. */
+    -webkit-mask-image: var(--i);
+    mask-image: var(--i);
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    transform: none;
+    transition: none;
+  }
+  .starlight-aside__icon {
+    color: var(--a-title);
+  }
+  /* Tips use a fire icon, not Starlight's rocket. */
+  &.starlight-aside--tip .starlight-aside__icon {
+    display: none;
+  }
+  > :is(.nf-admonition__content, .starlight-aside__content) {
+    margin-top: 6px;
+  }
+}
+/* Collapsibles: a pointer, and Starlight's chevron at the end of the title row */
+.sl-markdown-content details.nf-admonition {
+  /* Starlight pads summaries for its own marker; this one lines up with static titles. */
+  > summary {
+    margin-bottom: 0;
+    padding: 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  > summary::-webkit-details-marker {
+    display: none;
+  }
+  > summary::after {
+    content: '';
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-inline-start: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m9 18 6-6-6-6'/></svg>")
+      center / contain no-repeat;
+    transition: transform 0.15s;
+  }
+  &[open] > summary::after {
+    transform: rotate(90deg);
+  }
+  &:not([open]) > .nf-admonition__content {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-markdown-content details.nf-admonition > summary::after {
+    transition: none;
+  }
+}
+.sl-markdown-content :is(.nf-admonition--catalog, .nf-admonition--courses) > summary {
+  font-weight: 500;
+}
+
+/* Figures and media. `figure.frame` is an Expressive Code block. */
+
+.sl-markdown-content figure:not(.frame) img {
+  margin-inline: auto;
+}
+.sl-markdown-content figure:not(.frame) > figcaption {
+  max-width: 30rem;
+  margin: 0.5rem auto 0;
+  text-align: center;
+  font-style: italic;
+}
+.video-wrapper iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+:root[data-theme='dark']
+  :is(.sl-markdown-content, .nf-lightbox)
+  :is(img[src*='.excalidraw.'], img.drawio, img[src*='/mermaid-']) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Floats: MkDocs `{ align=right }` images and `!!! tip inline end` asides */
+
+.sl-markdown-content .align-right {
+  float: inline-end;
+  margin-inline-start: 1rem;
+}
+.sl-markdown-content .align-left {
+  float: inline-start;
+  margin-inline-end: 1rem;
+}
+.sl-markdown-content :is(.starlight-aside, .nf-admonition).inline.end {
+  float: inline-end;
+  width: min(16rem, 45%);
+  margin: 0 0 1rem 1rem;
+}
+@media (max-width: 50rem) {
+  .sl-markdown-content :is(.align-right, .align-left, .starlight-aside.inline.end, .nf-admonition.inline.end) {
+    float: none;
+    width: auto;
+    margin-inline: 0;
+  }
+}
+
+/* Tables */
+
+.sl-markdown-content :is(th, td) {
+  padding-inline: 0.75rem;
+}
+.sl-markdown-content thead th {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  font-size: var(--sl-text-2xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.sl-markdown-content tbody th[colspan] {
+  background: var(--sl-color-gray-6);
+}
+
+/* Inline */
+
+.sl-markdown-content kbd {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--sl-color-gray-5);
+  border-bottom-width: 2px;
+  border-radius: 0.25rem;
+  background: var(--sl-color-gray-6);
+  font-family: var(--sl-font-mono), monospace;
+  font-size: var(--sl-text-code-sm);
+}
+.ai-translation-notice {
+  display: block;
+  margin-bottom: 1rem;
+  color: var(--sl-color-blue-high);
+  font-size: var(--sl-text-body-sm);
+}
+.ai-translation-notice a {
+  color: inherit;
+}
+
+/* Collapsed sidebar (sidebar toggle): a rail of icons. Sidebar.astro styles its contents. */
+
+@media (min-width: 50rem) {
+  :root[data-sidebar-collapsed][data-has-sidebar]:not([data-has-hero]) {
+    --sl-content-inline-start: 4.5rem;
+  }
+  :root[data-sidebar-collapsed] .sidebar-pane {
+    width: 4.5rem;
+    overflow-x: hidden;
+    scrollbar-width: none;
+  }
+  .sidebar-pane,
+  .main-frame {
+    transition:
+      width 0.2s,
+      padding-inline-start 0.2s;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-pane,
+  .main-frame {
+    transition: none;
+  }
+}
+
+/* Presenter mode (sidebar toggle): nothing stays fixed on screen, and the page content fills the width, zoomed in steps as the window grows. */
+
+:root[data-presenter] :is(.page > .header, .sl-menu-button, mobile-starlight-toc nav) {
+  position: absolute;
+}
+:root[data-presenter]:has(#starlight__sidebar:popover-open) :is(.page > .header, .sl-menu-button) {
+  position: fixed;
+}
+@media (min-width: 72rem) {
+  :root[data-presenter] .right-sidebar-container {
+    display: none;
+  }
+  :root[data-presenter][data-has-sidebar][data-has-toc] .main-pane {
+    width: 100%;
+  }
+}
+:root[data-presenter] .main-pane .sl-container {
+  max-width: none;
+}
+@media (min-width: 50rem) {
+  :root[data-presenter] .main-pane {
+    zoom: 1.25;
+  }
+  /* The sidebar stays in view, so it moves up into the space the header leaves when scrolled away. */
+  @supports (animation-timeline: scroll()) {
+    :root[data-presenter] .sidebar-pane {
+      animation: nf-sidebar-up linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--sl-nav-height);
+    }
+  }
+}
+@media (min-width: 1100px) {
+  :root[data-presenter] .main-pane {
+    zoom: 1.5;
+  }
+}
+@media (min-width: 1400px) {
+  :root[data-presenter] .main-pane {
+    zoom: 1.75;
+  }
+}
+@media (min-width: 1800px) {
+  :root[data-presenter] .main-pane {
+    zoom: 2;
+  }
+}
+@media (min-width: 2300px) {
+  :root[data-presenter] .main-pane {
+    zoom: 2.5;
+  }
+}
+@keyframes nf-sidebar-up {
+  to {
+    inset-block-start: 0;
+  }
+}

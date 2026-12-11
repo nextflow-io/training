@@ -1,0 +1,100 @@
+/* Lesson pages: type, asides, Takeaway boxes, pagination and the table of contents */
+
+:root {
+  --sl-text-h1: 2.5rem;
+}
+@media (min-width: 50em) {
+  :root {
+    --sl-text-h1: 3rem;
+  }
+}
+h1#_top {
+  font-weight: 600;
+  line-height: 1.05;
+}
+.sl-markdown-content h2 {
+  margin-top: 48px;
+  font-family: var(--nf-font-display);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.sl-markdown-content h3 {
+  font-family: var(--nf-font-body);
+  font-size: 20px;
+  font-weight: 600;
+}
+.sl-markdown-content :not(pre) > code {
+  padding: 1px 5px;
+  border: 1px solid var(--nf-line);
+  border-radius: var(--nf-radius-sm);
+  background: var(--nf-soft);
+}
+
+/* Takeaway: the heading and what follows it (grouped by src/markdown/takeaways.mjs), on a full-width band. */
+/* The shadow paints the band sideways; clip-path keeps it to the section's height. */
+.sl-markdown-content .nf-takeaway {
+  margin-top: 40px;
+  padding-block: 28px;
+  background: var(--nf-mint-soft);
+  box-shadow: 0 0 0 100vmax var(--nf-mint-soft);
+  clip-path: inset(0 -100vmax);
+}
+.sl-markdown-content .nf-takeaway > .sl-heading-wrapper:first-child {
+  margin-top: 0;
+}
+
+/* Pagination: two cards with Degular titles */
+.pagination-links a {
+  padding: 16px 20px;
+  border: 1px solid var(--nf-card-border);
+  border-radius: var(--nf-radius-md);
+  box-shadow: none;
+  color: var(--nf-muted);
+  font-size: 14px;
+}
+.pagination-links a:hover {
+  border-color: var(--nf-link);
+}
+.pagination-links .link-title {
+  color: var(--nf-ink);
+  font-family: var(--nf-font-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+/* Right-hand table of contents. It sits above the page, with a background behind the table only, */
+/* so takeaway bands pass behind it and still reach the window edge on wide screens. */
+.right-sidebar {
+  z-index: 1;
+  border-inline-start: 0;
+  background: linear-gradient(var(--sl-color-bg), var(--sl-color-bg)) 0 0 / var(--sl-sidebar-width) 100% no-repeat;
+}
+/* starlight-quiz's progress block sits straight under the table of contents. */
+.right-sidebar .sl-quiz-progress--toc:not([hidden]) {
+  display: block;
+  margin-top: 24px;
+}
+starlight-toc h2,
+mobile-starlight-toc h2 {
+  color: var(--nf-ink);
+  font-family: var(--nf-font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+starlight-toc nav > ul {
+  border-left: 2px solid var(--nf-line);
+}
+starlight-toc a {
+  color: var(--nf-muted);
+  font-size: 13px;
+}
+starlight-toc a:hover {
+  color: var(--nf-link);
+}
+starlight-toc a[aria-current='true'] {
+  margin-left: -2px;
+  border-left: 2px solid var(--nf-green);
+  border-radius: 0;
+  color: var(--nf-link);
+}

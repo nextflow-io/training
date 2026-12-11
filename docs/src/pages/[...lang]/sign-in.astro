@@ -1,0 +1,232 @@
+---
+// Email sign-in. The Worker (worker/src/api.ts) sends the link and signs in; it redirects back here with
+// ?sent or ?error. The emailed link opens it with ?token, which it posts straight away.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { locales } from '../../locales.mjs';
+import { uiStrings } from '../../strings';
+
+export function getStaticPaths() {
+  return Object.keys(locales).map((key) => ({ params: { lang: key === 'root' ? undefined : key } }));
+}
+
+const t = Astro.locals.t;
+const strings = uiStrings(Astro.locals.t.all(), 'nf.signin.');
+---
+
+<StarlightPage
+  frontmatter={{
+    title: t('nf.signin.title'),
+    description: t('nf.signin.description'),
+    template: 'splash',
+    tableOfContents: false,
+    pagefind: false,
+    head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex' } }],
+  }}
+>
+  <nf-sign-in class="signin not-content" data-t={JSON.stringify(strings)}>
+    <div class="card">
+      <section data-step="form">
+        <h1>{t('nf.signin.title')}</h1>
+        <p class="lede">{t('nf.signin.lede')}</p>
+        <p class="error" role="alert" hidden></p>
+        <form method="post" action="/api/auth/email/">
+          <label for="nf-signin-email">{t('nf.signin.label')}</label>
+          <input id="nf-signin-email" name="email" type="email" autocomplete="email" required maxlength="254" />
+          <input type="hidden" name="return" />
+          <input type="hidden" name="page" />
+          <button type="submit" class="nf-btn">
+            {t('nf.signin.send')}
+          </button>
+        </form>
+        <p class="muted" data-seqera></p>
+      </section>
+
+      <section data-step="sent" hidden>
+        <h1>{t('nf.signin.sentTitle')}</h1>
+        <p class="lede" data-sent></p>
+        <p class="muted" data-retry></p>
+        <p>
+          <a class="nf-text-btn" data-back href="/">
+            {t('nf.signin.back')}
+          </a>
+        </p>
+      </section>
+
+      <section data-step="signed-in" hidden>
+        <h1>{t('nf.signin.signedInTitle')}</h1>
+        <p class="lede" data-signed-in></p>
+        <a class="nf-btn" data-back href="/">
+          {t('nf.signin.back')}
+        </a>
+        <p class="muted">
+          <a data-logout href="/api/auth/logout/">
+            {t('nf.signin.logout')}
+          </a>
+        </p>
+      </section>
+
+      <section data-step="confirm" hidden>
+        <h1>{t('nf.signin.signingIn')}</h1>
+        <form method="post" action="/api/auth/email/verify/">
+          <input type="hidden" name="token" />
+          <input type="hidden" name="page" />
+        </form>
+      </section>
+    </div>
+  </nf-sign-in>
+</StarlightPage>
+
+<script>
+  import { loginEnabled, myCourses } from '../../scripts/my-courses';
+  import { esc, strings } from '../../scripts/ui';
+
+  class SignIn extends HTMLElement {
+    async connectedCallback() {
+      const t = strings(this);
+      const q = new URLSearchParams(location.search);
+      const back = q.get('return') || '/';
+      const email = q.get('email') ?? '';
+      let step = q.has('token') ? 'confirm' : q.has('sent') ? 'sent' : 'form';
+      // Already signed in: say so, rather than offer the form. Until the account loads, show nothing.
+      if (step === 'form' && loginEnabled && document.cookie.split('; ').includes('nf_login=1')) {
+        this.show('');
+        const store = myCourses();
+        await store.ready;
+        if (store.user) {
+          step = 'signed-in';
+          this.html('[data-signed-in]', t('signedIn', { email: `<strong>${esc(store.user.email)}</strong>` }));
+          this.querySelector<HTMLAnchorElement>('[data-logout]')!.href =
+            `/api/auth/logout/?return=${encodeURIComponent(location.pathname + location.search)}`;
+        }
+      }
+      const self = `${location.pathname}?return=${encodeURIComponent(back)}`;
+
+      this.show(step);
+      for (const i of this.querySelectorAll<HTMLInputElement>('input[name=page]')) i.value = location.pathname;
+      this.querySelector<HTMLInputElement>('input[name=return]')!.value = back;
+      this.querySelector<HTMLInputElement>('input[name=token]')!.value = q.get('token') ?? '';
+      for (const a of this.querySelectorAll<HTMLAnchorElement>('[data-back]')) a.href = back;
+
+      const link = (href: string, text: string) => `<a href="${esc(href)}">${esc(text)}</a>`;
+      const strong = `<strong>${esc(email)}</strong>`;
+      this.html(
+        '[data-seqera]',
+        t('seqera', { link: link(`/api/auth/login/?return=${encodeURIComponent(back)}`, t('seqeraLink')) }),
+      );
+      this.html('[data-sent]', t('sent', { email: strong }));
+      this.html('[data-retry]', t('retry', { link: link(self, t('retryLink')) }));
+
+      const error = q.get('error');
+      if (error && t(`error.${error}`) !== `error.${error}`) {
+        const p = this.querySelector<HTMLElement>('.error')!;
+        p.textContent = t(`error.${error}`);
+        p.hidden = false;
+      }
+      if (step === 'form') this.querySelector<HTMLInputElement>('input[type=email]')!.focus();
+      // Mail scanners open links but don't run scripts, so they can't use up the single-use token.
+      if (step === 'confirm') this.querySelector<HTMLFormElement>('[data-step=confirm] form')!.submit();
+    }
+
+    show(step: string) {
+      for (const s of this.querySelectorAll<HTMLElement>('[data-step]')) s.hidden = s.dataset.step !== step;
+    }
+
+    html(selector: string, value: string) {
+      this.querySelector(selector)!.innerHTML = value;
+    }
+  }
+  customElements.define('nf-sign-in', SignIn);
+</script>
+
+<style>
+  /* The card has the heading, so Starlight's own title goes; the page takes the homepage hero's grid. */
+  :global(main:has(nf-sign-in) .content-panel:has(h1#_top)) {
+    display: none;
+  }
+  :global(main:has(nf-sign-in)) {
+    background-color: var(--nf-hero-bg);
+    background-image:
+      linear-gradient(to right, var(--nf-hero-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--nf-hero-grid) 1px, transparent 1px);
+    background-size: 120px 120px;
+  }
+  .signin {
+    display: grid;
+    place-items: center;
+    min-height: calc(100vh - var(--sl-nav-height) - 10rem);
+    padding: 48px 0;
+  }
+  .card {
+    width: 100%;
+    max-width: 460px;
+    padding: 36px 32px;
+    border: 1px solid var(--nf-card-border);
+    border-radius: var(--nf-radius-lg);
+    background: var(--nf-surface);
+    box-shadow: var(--nf-shadow-card);
+    text-align: center;
+  }
+  h1 {
+    margin: 0 0 12px;
+    font-family: var(--nf-font-display);
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--nf-ink);
+  }
+  .lede {
+    margin: 0 0 24px;
+    font-size: 17px;
+    line-height: 1.55;
+  }
+  .muted {
+    margin: 20px 0 0;
+    color: var(--nf-muted);
+    font-size: 14px;
+  }
+  /* Set from the script, so outside Astro's scoping. */
+  .card :global(a:not(.nf-btn)) {
+    color: var(--nf-link);
+  }
+  .error {
+    margin: 0 0 20px;
+    padding: 10px 14px;
+    border: 1px solid var(--nf-warn-border);
+    border-radius: var(--nf-radius-md);
+    background: var(--nf-warn-bg);
+    color: var(--nf-warn-ink);
+    font-size: 14px;
+  }
+  form {
+    text-align: left;
+  }
+  label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+  input[type='email'] {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--nf-line-2);
+    border-radius: var(--nf-radius-md);
+    background: var(--nf-bg);
+    color: var(--nf-ink);
+    font: inherit;
+  }
+  input[type='email']:focus-visible {
+    outline: 2px solid var(--nf-green);
+    outline-offset: 1px;
+  }
+  .nf-btn {
+    width: 100%;
+    margin-top: 16px;
+    justify-content: center;
+    border-radius: var(--nf-radius-md);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
