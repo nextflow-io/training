@@ -568,13 +568,14 @@ const allCoursesHref = `${prefix}courses/`;
   .more-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 12px;
+    gap: 40px 64px;
   }
   .box {
     --tone-ink: var(--nf-muted);
-    padding: 28px;
-    border-radius: 12px;
-    background: var(--nf-soft);
+  }
+  .home .box .row {
+    border: 1px solid var(--nf-line);
+    background: var(--nf-surface);
   }
   .box h3 {
     margin-bottom: 4px;
@@ -619,7 +620,7 @@ const allCoursesHref = `${prefix}courses/`;
   .sq .dot {
     width: 12px;
     height: 12px;
-    border-width: 3px;
+    border-width: 2px;
   }
   .home :global(.dot) {
     flex: none;
