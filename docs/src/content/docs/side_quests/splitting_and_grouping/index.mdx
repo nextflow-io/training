@@ -223,9 +223,10 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 
 Then, in section 5, you'll adapt the workflow to data where one person has two introductions.
 
-Here is what happens to the data along the way:
+The workflow works in three phases: channel operations get the inputs into the shape the analysis needs, a process runs the analysis, and more channel operations sort out the results for the report.
+Here is what happens to the data, and its metadata, along the way:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-concept.drawio.svg" alt="The introductions are separated into originals and translations, then each original is paired with its translation. The words of every sentence of every pair are counted in parallel. The counts are gathered back per person, and each person gets one report." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="Phase 1, get the inputs into shape, with channel operations only: the introductions, each a meta map and a file, are separated into originals and translations, paired by person, and spread over their sentences, giving one item per sentence keyed by person and sentence number. Phase 2, run the analysis: the COUNT_WORDS process runs one task per item, in parallel, producing the word counts. Phase 3, sort out the results: a channel operation gathers each person's sentences into one item, and the REPORT process writes one report per person." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
