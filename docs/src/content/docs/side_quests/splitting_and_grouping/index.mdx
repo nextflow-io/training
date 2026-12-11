@@ -69,16 +69,17 @@ The question this side quest answers is: does the translation change how long th
 To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and works out how much longer or shorter the translation is, as a fraction of the original's word count.
 For Mateo, it looks like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Mateo's three sentences in Mateo_en.txt and Mateo_es.txt, with their word counts: sentence 1 has 4 and 3 words, sentence 2 has 4 and 3, and sentence 3 has 3 and 4. The changes, as a fraction of the original's word count, are -0.25, -0.25 and +0.33, and Mateo's line in the cohort report sums them up with their average: Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Mateo's three sentences in Mateo_en.txt and Mateo_es.txt, with their word counts: sentence 1 has 4 and 3 words, sentence 2 has 4 and 3, and sentence 3 has 3 and 4. The changes, as a fraction of the original's word count, are -0.25, -0.25 and +0.33, and Mateo's row in the cohort report lists them with their average: -0.25, -0.25, +0.33, average -0.06." />
 
 A negative change means the translation uses fewer words than the original: `-0.25` means a quarter fewer words, and `+0.50` would mean half as many again.
 The report gives the average change over the sentences, so that introductions of different lengths can be compared.
-By the end of section 4, your workflow will produce a report like this for the whole cohort, with one line per character:
+By the end of section 4, your workflow will produce a report like this for the whole cohort, a CSV file with one row per character, the change for each sentence (`seg1` to `seg3`), and the average:
 
-```console title="cohort_report.txt"
-Celine: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
-Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06
-Raphael: seg 1 -0.25, seg 2 -0.25, seg 3 +0.50, average 0.00
+```console title="cohort_report.csv"
+id,seg1,seg2,seg3,average
+Celine,+0.33,0.00,-0.20,+0.04
+Mateo,-0.25,-0.25,+0.33,-0.06
+Raphael,-0.25,-0.25,+0.50,0.00
 ```
 
 The introductions are short, so a single word more or less makes a big difference to each sentence's change.
@@ -176,7 +177,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [lonely_mestorf] revision: e685c6f24b
+Launching `main.nf` [nice_liskov] revision: e685c6f24b
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -200,7 +201,7 @@ Throughout this tutorial, we'll use the `ch_` prefix for all channel variables t
 The starting channel holds one item per file.
 `REPORT`, on the other hand, expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds his meta map and the map 1: -0.25, 2: -0.25, 3: +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.txt, with one line per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds his meta map and the map 1: -0.25, 2: -0.25, 3: +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.csv, with one row per character." />
 
 Your assignment is to write the workflow that gets from one to the other, by splitting, joining, spreading out and grouping the data.
 It works in three phases, which match the sections of this side quest:
@@ -211,7 +212,7 @@ It works in three phases, which match the sections of this side quest:
 
 In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_WORD_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.txt with one line per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_WORD_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
 
 Then, in section 5, you'll adapt the workflow to data where each character has two introductions.
 
@@ -272,7 +273,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [disturbed_dubinsky] revision: ad2d0d8a48
+Launching `main.nf` [marvelous_mahavira] revision: ad2d0d8a48
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -326,7 +327,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [maniac_poisson] revision: b08848a9a2
+Launching `main.nf` [astonishing_wozniak] revision: b08848a9a2
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -366,14 +367,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nice_torvalds] revision: 50420c566c
+Launching `main.nf` [voluminous_pauling] revision: 50420c566c
 
-Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [[id:Mateo, type:original], data/Mateo_en.txt]
-Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
+Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [[id:Raphael, type:original], data/Raphael_en.txt]
-Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
+Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
 Original: [[id:Celine, type:original], data/Celine_en.txt]
+Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
@@ -460,14 +461,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [zen_snyder] revision: 7f2006ea2c
+Launching `main.nf` [spontaneous_brahmagupta] revision: 7f2006ea2c
 
 Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
-Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
-Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
+Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Mateo's original goes from meta map and introduction to the key Mateo, a string, followed by the meta map and the introduction." />
@@ -524,7 +525,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [adoring_ramachandran] revision: d3abdf9b67
+Launching `main.nf` [admiring_roentgen] revision: d3abdf9b67
 
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -588,7 +589,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [cheeky_jang] revision: b642d374d5
+Launching `main.nf` [sick_avogadro] revision: b642d374d5
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -661,7 +662,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [trusting_murdock] revision: a658ce9d4b
+Launching `main.nf` [angry_monod] revision: a658ce9d4b
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -704,7 +705,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nostalgic_lamarck] revision: a0962565d2
+Launching `main.nf` [friendly_shannon] revision: a0962565d2
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
@@ -782,7 +783,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [exotic_wilson] revision: a07a01a7c8
+Launching `main.nf` [cheeky_bernard] revision: a07a01a7c8
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 1]
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 2]
@@ -847,7 +848,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [fabulous_curran] revision: e0ff58e9d0
+Launching `main.nf` [extravagant_miescher] revision: e0ff58e9d0
 
 [[id:Mateo, seg:1], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Mateo, seg:2], data/Mateo_en.txt, data/Mateo_es.txt]
@@ -964,20 +965,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [dreamy_swirles] revision: c93859a09f
+Launching `main.nf` [zen_cajal] revision: c93859a09f
 
 executor >  local (9)
-[62/b9c66e] COMPARE_WORD_COUNTS (4) | 9 of 9 ✔
+[ad/df57da] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
 
-[[id:Celine, seg:3], -0.20]
-[[id:Celine, seg:2], 0.00]
 [[id:Raphael, seg:3], +0.50]
 [[id:Raphael, seg:2], -0.25]
-[[id:Mateo, seg:1], -0.25]
 [[id:Mateo, seg:3], +0.33]
+[[id:Celine, seg:3], -0.20]
+[[id:Raphael, seg:1], -0.25]
 [[id:Mateo, seg:2], -0.25]
 [[id:Celine, seg:1], +0.33]
-[[id:Raphael, seg:1], -0.25]
+[[id:Celine, seg:2], 0.00]
+[[id:Mateo, seg:1], -0.25]
 ```
 
 The process ran 9 tasks, one per item, and each item now holds the key and the change.
@@ -1011,7 +1012,7 @@ To write the report, we need to bring the changes back together into the shape `
 That takes two steps: first one item per character, holding a map of their changes by sentence number, then a single item holding everyone.
 This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Mateo, seg: 1 with -0.25. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Mateo with the map 1: -0.25, 2: -0.25, 3: +0.33. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Mateo, seg: 1 with -0.25. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Mateo with the map 1: -0.25, 2: -0.25, 3: +0.33. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
@@ -1056,20 +1057,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [high_booth] revision: 4aef125e56
+Launching `main.nf` [kickass_elion] revision: 4aef125e56
 
 executor >  local (9)
-[38/6938b4] COMPARE_WORD_COUNTS (8) | 9 of 9 ✔
+[e8/77374d] COMPARE_WORD_COUNTS (2) | 9 of 9 ✔
 
-[[id:Raphael], [2:-0.25]]
-[[id:Mateo], [3:+0.33]]
-[[id:Raphael], [1:-0.25]]
-[[id:Mateo], [1:-0.25]]
-[[id:Celine], [3:-0.20]]
 [[id:Raphael], [3:+0.50]]
-[[id:Mateo], [2:-0.25]]
-[[id:Celine], [1:+0.33]]
+[[id:Raphael], [2:-0.25]]
+[[id:Celine], [3:-0.20]]
+[[id:Raphael], [1:-0.25]]
 [[id:Celine], [2:0.00]]
+[[id:Celine], [1:+0.33]]
+[[id:Mateo], [3:+0.33]]
+[[id:Mateo], [1:-0.25]]
+[[id:Mateo], [2:-0.25]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Mateo's key with the seg field and a change becomes the key id: Mateo and a one-entry map, with the sentence number as its map key and the change as its value." />
@@ -1114,14 +1115,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [infallible_colden] revision: 4d782d73d7
+Launching `main.nf` [naughty_hypatia] revision: 4d782d73d7
 
 executor >  local (9)
-[9b/7308c0] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
+[ff/f9f27d] COMPARE_WORD_COUNTS (7) | 9 of 9 ✔
 
-[[id:Celine], [[3:-0.20], [1:+0.33], [2:0.00]]]
-[[id:Raphael], [[2:-0.25], [3:+0.50], [1:-0.25]]]
-[[id:Mateo], [[1:-0.25], [2:-0.25], [3:+0.33]]]
+[[id:Raphael], [[3:+0.50], [1:-0.25], [2:-0.25]]]
+[[id:Celine], [[3:-0.20], [2:0.00], [1:+0.33]]]
+[[id:Mateo], [[1:-0.25], [3:+0.33], [2:-0.25]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Mateo's three items, one per sentence, become one item holding the key id: Mateo and a list of his three one-entry maps, in the order the items arrived." />
@@ -1175,14 +1176,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [ridiculous_church] revision: 206e43ba8d
+Launching `main.nf` [dreamy_kalman] revision: 206e43ba8d
 
 executor >  local (9)
-[7a/2c7977] COMPARE_WORD_COUNTS (4) | 9 of 9 ✔
+[36/254e06] COMPARE_WORD_COUNTS (2) | 9 of 9 ✔
 
-[[id:Raphael], [2:-0.25, 3:+0.50, 1:-0.25]]
-[[id:Celine], [3:-0.20, 2:0.00, 1:+0.33]]
-[[id:Mateo], [3:+0.33, 2:-0.25, 1:-0.25]]
+[[id:Raphael], [1:-0.25, 3:+0.50, 2:-0.25]]
+[[id:Mateo], [1:-0.25, 3:+0.33, 2:-0.25]]
+[[id:Celine], [2:0.00, 3:-0.20, 1:+0.33]]
 ```
 
 (The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
@@ -1232,12 +1233,12 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [gigantic_faggin] revision: bf3d43b86d
+Launching `main.nf` [nice_brahmagupta] revision: bf3d43b86d
 
 executor >  local (9)
-[5b/2f812d] COMPARE_WORD_COUNTS (2) | 9 of 9 ✔
+[2e/d44870] COMPARE_WORD_COUNTS (8) | 9 of 9 ✔
 
-[[[id:Raphael], [1:-0.25, 3:+0.50, 2:-0.25]], [[id:Mateo], [3:+0.33, 1:-0.25, 2:-0.25]], [[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]]]
+[[[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]], [[id:Raphael], [2:-0.25, 1:-0.25, 3:+0.50]], [[id:Mateo], [1:-0.25, 3:+0.33, 2:-0.25]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." />
@@ -1293,7 +1294,7 @@ Then call it on the cohort channel, and view the contents of the report file:
 
 </CodeWalkthrough>
 
-`REPORT` outputs a single file, `cohort_report.txt`; `report.text` reads its contents, so `view` prints the report itself rather than its path.
+`REPORT` outputs a single file, `cohort_report.csv`; `report.text` reads its contents, so `view` prints the report itself rather than its path.
 
 Run the workflow:
 
@@ -1302,19 +1303,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [cheesy_kay] revision: dcd67b28f0
+Launching `main.nf` [suspicious_baekeland] revision: dcd67b28f0
 
 executor >  local (10)
-[c9/b5dd81] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
-[f2/a45dee] REPORT                  | 1 of 1 ✔
+[46/d8ab07] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
+[72/6c43e7] REPORT                  | 1 of 1 ✔
 
-Celine: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
-Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06
-Raphael: seg 1 -0.25, seg 2 -0.25, seg 3 +0.50, average 0.00
+id,seg1,seg2,seg3,average
+Celine,+0.33,0.00,-0.20,+0.04
+Mateo,-0.25,-0.25,+0.33,-0.06
+Raphael,-0.25,-0.25,+0.50,0.00
 ```
 
-The results that were spread out over separate tasks are back together, in a single report with one line per character, with the sentences in order.
-Each line shows how the translation changes the length of each sentence, and on average: for example, Raphael's sentences change by `-0.25`, `-0.25` and `+0.50`, which averages out to `0.00`.
+The results that were spread out over separate tasks are back together, in a single report with one row per character, and one column per sentence, in order.
+Each row shows how the translation changes the length of each sentence, and on average: for example, Raphael's sentences change by `-0.25`, `-0.25` and `+0.50`, which averages out to `0.00`.
 With sentences this short, a single word more or less makes a big difference; you'll come back to that in section 5.
 
 The complete workflow, with the number of items at each step:
@@ -1403,22 +1405,24 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [suspicious_leakey] revision: 0a4243fc61
+Launching `main.nf` [lonely_almeida] revision: 0a4243fc61
 
 executor >  local (19)
-[55/f3886d] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
-[a3/1240b6] REPORT                   | 1 of 1 ✔
+[30/402686] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
+[23/20ecf2] REPORT                   | 1 of 1 ✔
 
-Celine: seg 1 +5.00, seg 2 -0.83, seg 3 -0.79, average +1.13
-Mateo: seg 1 +4.25, seg 2 -0.86, seg 3 +5.00, average +2.80
-Raphael: seg 1 +3.00, seg 2 -0.86, seg 3 -0.73, average +0.47
+id,seg1,seg2,seg3,average
+Celine,-0.79,-0.83,-0.79,-0.80
+Mateo,+4.25,+4.00,+5.00,+4.42
+Raphael,-0.82,-0.86,-0.73,-0.80
 ```
 
 The workflow runs without any error, and produces the cohort report.
-But look closer at the changes, for example Mateo's line:
+But look closer at the changes, for example Mateo's row:
 
 ```console
-Mateo: seg 1 +4.25, seg 2 -0.86, seg 3 +5.00, average +2.80
+id,seg1,seg2,seg3,average
+Mateo,+4.25,+4.00,+5.00,+4.42
 ```
 
 A sentence a few words long would have to lose most of its words, or gain several times as many, to change by that much.
@@ -1451,11 +1455,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [pensive_hirsch] revision: 44e121f3e6
+Launching `main.nf` [sharp_booth] revision: 44e121f3e6
 
 executor >  local (19)
-[48/ff2e47] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
-[f7/046493] REPORT                   | 1 of 1 ✔
+[da/8ae9b8] COMPARE_WORD_COUNTS (14) | 18 of 18 ✔
+[6a/758984] REPORT                   | 1 of 1 ✔
 
 Pair: [[id:Mateo], data/Mateo_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
@@ -1463,9 +1467,10 @@ Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Raphael], data/Raphael_rep2_en.txt, data/Raphael_it.txt]
 Pair: [[id:Celine], data/Celine_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine], data/Celine_rep2_en.txt, data/Celine_fr.txt]
-Celine: seg 1 -0.79, seg 2 -0.83, seg 3 -0.79, average -0.80
-Mateo: seg 1 -0.85, seg 2 -0.86, seg 3 -0.78, average -0.83
-Raphael: seg 1 +3.00, seg 2 +4.25, seg 3 -0.73, average +2.17
+id,seg1,seg2,seg3,average
+Celine,-0.79,+5.25,+2.60,+2.35
+Mateo,-0.85,-0.86,-0.78,-0.83
+Raphael,-0.82,+4.25,-0.73,+0.90
 ```
 
 Look at Mateo's two pairs: his first original (`Mateo_en.txt`) has been paired with the translation of his second one (`Mateo_rep2_es.txt`), and the other way around.
@@ -1506,11 +1511,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [infallible_visvesvaraya] revision: 4203e0e35d
+Launching `main.nf` [nice_lichterman] revision: 4203e0e35d
 
 executor >  local (19)
-[d8/6646a9] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
-[ca/018852] REPORT                   | 1 of 1 ✔
+[63/bede6a] COMPARE_WORD_COUNTS (16) | 18 of 18 ✔
+[c7/c3b25c] REPORT                   | 1 of 1 ✔
 
 Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
 Pair: [[id:Mateo, replicate:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
@@ -1518,9 +1523,10 @@ Pair: [[id:Raphael, replicate:R1], data/Raphael_en.txt, data/Raphael_it.txt]
 Pair: [[id:Raphael, replicate:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Celine, replicate:R1], data/Celine_en.txt, data/Celine_fr.txt]
 Pair: [[id:Celine, replicate:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
-Celine: seg 1 -0.05, seg 2 +0.09, seg 3 -0.05, average 0.00
-Mateo: seg 1 +0.05, seg 2 -0.25, seg 3 0.00, average -0.07
-Raphael: seg 1 -0.06, seg 2 -0.05, seg 3 -0.09, average -0.07
+id,seg1,seg2,seg3,average
+Celine,-0.05,+0.09,-0.05,0.00
+Mateo,-0.25,-0.09,0.00,-0.11
+Raphael,-0.25,-0.05,-0.09,-0.13
 ```
 
 Each replicate is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:R2]`.
@@ -1533,14 +1539,15 @@ The report looks plausible now, but it's still wrong, in a way that's much harde
 The gather in section 4 groups by `id` alone, so each character's item holds the maps of both replicates, and both replicates have a sentence 1, 2 and 3.
 When `sum()` merges two maps that share a map key, the value from the second map replaces the first one, so each character ends up with three changes picked from either replicate, depending on which task finished last.
 This is also why the numbers in section 5.1 changed from one run to the next.
-For example, Mateo's line:
+For example, Mateo's row:
 
 ```console
-Mateo: seg 1 +0.05, seg 2 -0.25, seg 3 0.00, average -0.07
+id,seg1,seg2,seg3,average
+Mateo,-0.25,-0.09,0.00,-0.11
 ```
 
-Its three changes don't come from a single replicate: sentence 1 from R2, sentence 2 from R1 and sentence 3 from R2.
-For reference, Mateo's correct changes, which you'll compute in section 5.5, are `R1: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33` and `R2: seg 1 +0.05, seg 2 -0.09, seg 3 0.00`.
+Its three changes don't come from a single replicate: sentence 1 from R1, sentence 2 from R2 and sentence 3 from R2.
+For reference, Mateo's correct changes for sentences 1, 2 and 3, which you'll compute in section 5.5, are `-0.25, -0.25, +0.33` for R1 and `+0.05, -0.09, 0.00` for R2.
 Your line will probably differ, since the mix depends on which tasks finish last; if your run happens to take all three changes from the same replicate, run it again, and the mix will change.
 
 :::caution
@@ -1619,17 +1626,17 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [focused_jones] revision: 72c353b8fe
+Launching `main.nf` [zen_turing] revision: 72c353b8fe
 
 executor >  local (18)
-[eb/c095c3] COMPARE_WORD_COUNTS (11) | 18 of 18 ✔
+[04/c2dec0] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
 
-[[id:Mateo, replicate:R1], [2:-0.25, 3:+0.33, 1:-0.25]]
-[[id:Raphael, replicate:R2], [2:-0.05, 1:-0.06, 3:-0.09]]
 [[id:Raphael, replicate:R1], [1:-0.25, 3:+0.50, 2:-0.25]]
-[[id:Mateo, replicate:R2], [1:+0.05, 3:0.00, 2:-0.09]]
-[[id:Celine, replicate:R2], [2:+0.09, 1:-0.05, 3:-0.05]]
-[[id:Celine, replicate:R1], [3:-0.20, 2:0.00, 1:+0.33]]
+[[id:Mateo, replicate:R1], [2:-0.25, 3:+0.33, 1:-0.25]]
+[[id:Mateo, replicate:R2], [1:+0.05, 2:-0.09, 3:0.00]]
+[[id:Raphael, replicate:R2], [1:-0.06, 3:-0.09, 2:-0.05]]
+[[id:Celine, replicate:R2], [1:-0.05, 2:+0.09, 3:-0.05]]
+[[id:Celine, replicate:R1], [2:0.00, 1:+0.33, 3:-0.20]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-replicate.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Mateo's replicate R1, and sum merges them: one item with the key id: Mateo, replicate: R1 and a map of the three changes." />
@@ -1643,7 +1650,7 @@ The second level groups the replicates of each character, with a key that keeps 
 It uses the same pattern one level up: the replicate label moves out of the key and becomes the map key of a map holding that replicate's changes, then `groupTuple` and `sum()` merge each character's replicates into one map.
 The report for data with replicates needs this input, a map of maps for each character, and the `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes it:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per character. Mateo's entry holds his meta map and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.txt, with a block per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per character. Mateo's entry holds his meta map and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.csv, with a block per character." />
 
 First, include `REPORT_REPLICATES` in place of `REPORT`:
 
@@ -1713,14 +1720,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [cheesy_euclid] revision: 94ecaf09d4
+Launching `main.nf` [kickass_cantor] revision: 94ecaf09d4
 
 executor >  local (18)
-[2d/d9122f] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
+[4f/56bb17] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
 
-[[id:Raphael], [R2:[1:-0.06, 3:-0.09, 2:-0.05], R1:[1:-0.25, 3:+0.50, 2:-0.25]]]
-[[id:Mateo], [R1:[1:-0.25, 3:+0.33, 2:-0.25], R2:[3:0.00, 2:-0.09, 1:+0.05]]]
-[[id:Celine], [R2:[1:-0.05, 3:-0.05, 2:+0.09], R1:[1:+0.33, 3:-0.20, 2:0.00]]]
+[[id:Raphael], [R2:[2:-0.05, 3:-0.09, 1:-0.06], R1:[1:-0.25, 3:+0.50, 2:-0.25]]]
+[[id:Mateo], [R1:[2:-0.25, 3:+0.33, 1:-0.25], R2:[1:+0.05, 3:0.00, 2:-0.09]]]
+[[id:Celine], [R2:[3:-0.05, 1:-0.05, 2:+0.09], R1:[2:0.00, 1:+0.33, 3:-0.20]]]
 ```
 
 Each character now has a single item: their key, and a map from each replicate label to that replicate's changes.
@@ -1766,24 +1773,22 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distracted_williams] revision: 27313826ad
+Launching `main.nf` [berserk_cantor] revision: 27313826ad
 
 executor >  local (19)
-[60/52cde9] COMPARE_WORD_COUNTS (16) | 18 of 18 ✔
-[9d/f9f6d2] REPORT_REPLICATES        | 1 of 1 ✔
+[e6/ee47fe] COMPARE_WORD_COUNTS (13) | 18 of 18 ✔
+[30/a5f66b] REPORT_REPLICATES        | 1 of 1 ✔
 
-Celine
-R1: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
-R2: seg 1 -0.05, seg 2 +0.09, seg 3 -0.05, average 0.00
-Mateo
-R1: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06
-R2: seg 1 +0.05, seg 2 -0.09, seg 3 0.00, average -0.01
-Raphael
-R1: seg 1 -0.25, seg 2 -0.25, seg 3 +0.50, average 0.00
-R2: seg 1 -0.06, seg 2 -0.05, seg 3 -0.09, average -0.07
+id,replicate,seg1,seg2,seg3,average
+Celine,R1,+0.33,0.00,-0.20,+0.04
+Celine,R2,-0.05,+0.09,-0.05,0.00
+Mateo,R1,-0.25,-0.25,+0.33,-0.06
+Mateo,R2,+0.05,-0.09,0.00,-0.01
+Raphael,R1,-0.25,-0.25,+0.50,0.00
+Raphael,R2,-0.06,-0.05,-0.09,-0.07
 ```
 
-The report now has a block per character, with one line per replicate, each with its own changes and average.
+The report now has one row per character and replicate, each with its own changes and average.
 So, what does the wordier pass tell us?
 With short sentences, `R1`, a single word more or less swings a sentence's change to `-0.25`, `+0.33` or even `+0.50`, in both directions.
 With longer sentences, `R2`, every change stays within 0.1 either way, consistently in all three languages.
@@ -1791,7 +1796,7 @@ The averages hide this: both replicates average out close to zero, but only in `
 The large changes in `R1` were most likely noise from having too few words, much as variant calls at low sequencing coverage are less reliable than at high coverage, where the statistics become consistent.
 With only two versions of three sentences each, that's an indication rather than proof, but it's the kind of question replicates let you ask.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Mateo, replicate: R1, seg: 1 with -0.25. Moving the sentence number out of the key, grouping and merging gives one item per replicate with a map of changes. Moving the replicate label out of the key, grouping and merging again gives one item per character, Mateo, holding a map of both replicates. toList gathers everyone into a single item, which goes to REPORT_REPLICATES to write cohort_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Mateo, replicate: R1, seg: 1 with -0.25. Moving the sentence number out of the key, grouping and merging gives one item per replicate with a map of changes. Moving the replicate label out of the key, grouping and merging again gives one item per character, Mateo, holding a map of both replicates. toList gathers everyone into a single item, which goes to REPORT_REPLICATES to write cohort_report.csv." />
 
 To adapt the workflow to replicates, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
 The scatter didn't change at all.

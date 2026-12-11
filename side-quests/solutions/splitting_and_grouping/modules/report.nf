@@ -1,5 +1,5 @@
 /*
- * Write a cohort report: one line per character, with how their translation changes the length of each sentence, and on average
+ * Write a cohort report as CSV: one row per character, with how their translation changes the length of each sentence (seg), and on average
  */
 process REPORT {
 
@@ -7,16 +7,17 @@ process REPORT {
     val characters
 
     output:
-    path 'cohort_report.txt'
+    path 'cohort_report.csv'
 
     script:
-    def lines = characters.sort { entry -> entry[0].id }.collect { character, changes ->
-        def summary = changes.sort { entry -> entry.key }.collect { seg, change -> "seg ${seg} ${change}" }.join(', ')
+    def segs = characters.collect { entry -> entry[1].keySet() }.flatten().unique().sort()
+    def header = (['id'] + segs.collect { seg -> "seg${seg}" } + ['average']).join(',')
+    def rows = characters.sort { entry -> entry[0].id }.collect { character, changes ->
         def average = changes.values().sum { change -> change as Double } / changes.size()
-        "${character.id}: ${summary}, average ${Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)}"
+        ([character.id] + segs.collect { seg -> changes[seg] } + [Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)]).join(',')
     }
-    def report = lines.join('\n')
+    def report = ([header] + rows).join('\n')
     """
-    echo '${report}' > cohort_report.txt
+    echo '${report}' > cohort_report.csv
     """
 }

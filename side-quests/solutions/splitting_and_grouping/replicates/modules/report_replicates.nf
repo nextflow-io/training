@@ -1,5 +1,5 @@
 /*
- * Write a cohort report: for each character, one line per replicate, with how the translation changes the length of each sentence, and on average
+ * Write a cohort report as CSV: one row per character and replicate, with how the translation changes the length of each sentence (seg), and on average
  */
 process REPORT_REPLICATES {
 
@@ -7,19 +7,19 @@ process REPORT_REPLICATES {
     val characters
 
     output:
-    path 'cohort_report.txt'
+    path 'cohort_report.csv'
 
     script:
-    def blocks = characters.sort { entry -> entry[0].id }.collect { character, replicates ->
-        def lines = replicates.sort { entry -> entry.key }.collect { replicate, changes ->
-            def summary = changes.sort { entry -> entry.key }.collect { seg, change -> "seg ${seg} ${change}" }.join(', ')
+    def segs = characters.collect { entry -> entry[1].values()*.keySet() }.flatten().unique().sort()
+    def header = (['id', 'replicate'] + segs.collect { seg -> "seg${seg}" } + ['average']).join(',')
+    def rows = characters.sort { entry -> entry[0].id }.collectMany { character, replicates ->
+        replicates.sort { entry -> entry.key }.collect { replicate, changes ->
             def average = changes.values().sum { change -> change as Double } / changes.size()
-            "${replicate}: ${summary}, average ${Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)}"
+            ([character.id, replicate] + segs.collect { seg -> changes[seg] } + [Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)]).join(',')
         }
-        ([character.id] + lines).join('\n')
     }
-    def report = blocks.join('\n')
+    def report = ([header] + rows).join('\n')
     """
-    echo '${report}' > cohort_report.txt
+    echo '${report}' > cohort_report.csv
     """
 }
