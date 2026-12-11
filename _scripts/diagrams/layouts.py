@@ -17,7 +17,7 @@ abstract: one process call, with plain file boxes for its inputs and outputs and
 Example:
     d = process_view("translateGreeting", inputs=[("Mateo.txt", "Hello, Mateo!")],
                      outputs=[("es-Mateo.txt", "Hola, Mateo!")])
-    d.save("docs/en/docs/hello_nextflow/img/hello-translate-process.drawio.svg")
+    d.save("docs/src/content/docs/hello_nextflow/img/hello-translate-process.drawio.svg")
 """
 import house_style as S
 from drawio import Diagram

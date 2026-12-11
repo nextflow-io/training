@@ -1,0 +1,1087 @@
+---
+import { uiStrings } from '../../strings';
+import config from 'virtual:starlight/user-config';
+import announcement from '../../announcement.json';
+import seqeraLogo from '../../assets/seqera-logo-light.svg';
+import nextflowLogo from '../../assets/nextflow-logo-white.png';
+import { flatten, formatMinutes, getCatalog } from '../../catalog';
+import { groups } from '../../courses.mjs';
+import { sidebar } from '../../sidebar.mjs';
+import { icon } from '../../icons.mjs';
+
+const t = Astro.locals.t;
+const { locale } = Astro.locals.starlightRoute;
+const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
+const href = (slug: string) => `${prefix}${slug}/`;
+const { courses, sideQuests } = await getCatalog();
+const order = flatten(sidebar);
+const inGroup = (group: string) =>
+  courses.filter((c) => c.group === group).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+const quests = sideQuests.groups.flatMap((g) => g.quests);
+const science = inGroup('science');
+const panels = (['run', 'write'] as const).map((group) => {
+  const list = inGroup(group);
+  const lead = list.find((c) => c.intro)!;
+  return { group, lead, others: list.filter((c) => c !== lead) };
+});
+const deeper = [
+  { id: 'science', icon: 'flask', title: groups.science, desc: t('nf.home.sci.desc') },
+  { id: 'side-quests', icon: 'layers', title: sideQuests.title, desc: t('nf.home.sq.lede') },
+];
+// Both doors share row tracks (subgrid) so their rows line up; 6 rows of headings and lead card, then the list.
+const listRows = Math.max(
+  ...panels.map(({ group, others }) => others.length + (group === 'write' ? deeper.length : 0)),
+);
+const picker = [
+  { label: t('nf.home.run.label'), tone: 'run', items: inGroup('run') },
+  { label: t('nf.home.write.label'), tone: 'write', items: inGroup('write') },
+  { label: groups.science, tone: 'other', items: science },
+  { label: sideQuests.title, tone: 'other', items: quests.map((q) => ({ id: q.slug, title: q.title })) },
+];
+const help = [
+  ['env', 'envsetup', 'sun'],
+  ['versions', 'info/nxf_versions', 'tag'],
+  ['pipeline', 'info/hello_pipeline', 'fileCode'],
+  ['help', 'help', 'lifeBuoy'],
+];
+const strings = uiStrings(Astro.locals.t.all(), 'nf.home.');
+// Same rule as the announcement banner. A static build keeps the card, so the inline script below also
+// swaps it once `hide_after` passes.
+const showEvent = announcement.active && Date.now() < Date.parse(announcement.hide_after);
+const eventTitle = announcement.text.replace(/:\s*$/, '');
+const editHref = config.editLink.baseUrl ? `${config.editLink.baseUrl}src/content/docs/index.mdx` : undefined;
+const allCoursesHref = `${prefix}courses/`;
+---
+
+<nf-homepage class="home not-content" data-t={JSON.stringify(strings)} data-prefix={prefix}>
+  <section class="intro">
+    <h1>{t('nf.home.title')}</h1>
+    <p>
+      {t('nf.home.lede')}
+      <br />
+      <Fragment
+        set:html={t('nf.home.lede2', {
+          link: `<a href="${href('training_events')}">${t('nf.home.eventsLink')}</a>`,
+          interpolation: { escapeValue: false },
+        })}
+      />
+    </p>
+  </section>
+
+  <section class="doors">
+    {panels.map(({ group, lead, others }) => (
+      <div class={`door ${group}`} style={`--list-rows: ${listRows}`}>
+        <p class="door-label">
+          <Fragment set:html={icon(group === 'run' ? 'play' : 'code', 20)} />
+          {t(`nf.home.${group}.label`)}
+        </p>
+        <h2>{t(`nf.home.${group}.title`)}</h2>
+        <p class="door-desc">{t(`nf.home.${group}.desc`)}</p>
+        <div class="lead">
+          <span class="pill">{t('nf.home.startHere')}</span>
+          <h3>{lead.title}</h3>
+          <p>{lead.intro}</p>
+          <a href={href(lead.id)} class="nf-btn">
+            {t('nf.home.start', { title: lead.title })}
+            <Fragment set:html={icon('arrowRight', 18)} />
+          </a>
+        </div>
+        <h3 class="others">{t(`nf.home.${group}.others`)}</h3>
+        <p class="others-desc">{t('nf.home.othersDesc')}</p>
+        <ul class="rows">
+          {others.map((c) => (
+            <li>
+              <a class="row" href={href(c.id)}>
+                <span class="row-icon" set:html={icon(c.icon, 20)} />
+                <span class="row-text">
+                  <span class="row-title">{c.title}</span>
+                  <span class="row-desc">{c.short ?? c.blurb}</span>
+                </span>
+                <Fragment set:html={icon('chevronRight', 18, 2, 'row-go')} />
+              </a>
+            </li>
+          ))}
+          {group === 'write' &&
+            deeper.map((d) => (
+              <li>
+                <a class="row deeper" href={`#${d.id}`}>
+                  <span class="row-icon" set:html={icon(d.icon, 20)} />
+                  <span class="row-text">
+                    <span class="row-title">{d.title}</span>
+                    <span class="row-desc">{d.desc}</span>
+                  </span>
+                  <Fragment set:html={icon('arrowDown', 18, 2, 'row-go')} />
+                </a>
+              </li>
+            ))}
+        </ul>
+      </div>
+    ))}
+  </section>
+
+  <section id="more" class="more">
+    <h2>{t('nf.home.more.title')}</h2>
+    <p class="more-lede">{t('nf.home.more.lede')}</p>
+    <div class="more-grid">
+      <div class="box" id="science">
+        <p class="box-label">
+          <Fragment set:html={icon('flask', 20)} />
+          {t('nf.home.sci.label')}
+        </p>
+        <h3>{groups.science}</h3>
+        <p class="box-desc">{t('nf.home.sci.desc')}</p>
+        <ul class="rows">
+          {science.map((c) => (
+            <li>
+              <a class="row" href={href(c.id)}>
+                <span class="row-icon" set:html={icon(c.icon, 20)} />
+                <span class="row-text">
+                  <span class="row-title">{c.title}</span>
+                  <span class="row-desc">{c.short ?? c.blurb}</span>
+                </span>
+                <Fragment set:html={icon('chevronRight', 18, 2, 'row-go')} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div class="box" id="side-quests">
+        <p class="box-label">
+          <Fragment set:html={icon('layers', 20)} />
+          {t('nf.home.sq.label')}
+        </p>
+        <h3>{sideQuests.title}</h3>
+        <p class="box-desc">{t('nf.home.sq.lede')}</p>
+        <ul class="sq-cols" style={`--rows: ${Math.ceil(quests.length / 2)}`}>
+          {quests.map((q) => (
+            <li>
+              <a class="sq" href={href(q.slug)}>
+                <span class="dot" aria-hidden="true" />
+                {q.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="plan" class="plan">
+    <div class="plan-inner">
+      <h2>{t('nf.home.plan.title')}</h2>
+      <p class="plan-lede">{t('nf.home.plan.lede')}</p>
+      <div class="plan-grid">
+        <div class="picker">
+          {picker.map((g) => (
+            <div>
+              <h3>{g.label}</h3>
+              <div class="picks" role="group" aria-label={g.label}>
+                {g.items.map((item) => (
+                  <button type="button" class={`pick ${g.tone}`} data-id={item.id} aria-pressed="false">
+                    <span class="dot" aria-hidden="true" />
+                    {item.title}
+                    <Fragment set:html={icon('plus', 16, 2, 'plus')} />
+                    <Fragment set:html={icon('check', 16, 2, 'tick')} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <aside class="yours">
+          <h3 tabindex="-1">{t('nf.home.plan.yours')}</h3>
+          <p class="yours-empty" data-ref="empty">
+            {t('nf.home.plan.empty')}
+          </p>
+          <ol data-ref="list"></ol>
+          <p class="yours-total" data-ref="total" hidden>
+            <span data-ref="count"></span>
+            <span data-ref="time"></span>
+          </p>
+          <p class="yours-saved" data-ref="saved" hidden>
+            <span data-ref="saved-text"></span>
+            <a data-ref="login" hidden>
+              {t('nf.home.login')}
+            </a>
+          </p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="events" class="band">
+    <div class="band-inner">
+      <div>
+        <h2>{t('nf.home.events.title')}</h2>
+        <p class="band-lede">{t('nf.home.events.lede')}</p>
+        <a href={href('training_events')} class="nf-btn">
+          {t('nf.home.events.cta')}
+          <Fragment set:html={icon('arrowRight', 18)} />
+        </a>
+      </div>
+      <div class="band-cards">
+        {/* The banner's announcement.json, while it is live; otherwise a general Training Weeks card. */}
+        {showEvent && (
+          <a href={announcement.url} class="band-card" id="nf-next-event">
+            <span class="band-icon" aria-hidden="true" set:html={icon('calendar', 24)} />
+            <span>
+              <span class="band-title">{eventTitle}</span>
+              <span class="band-desc">{announcement.text_bold}</span>
+            </span>
+          </a>
+        )}
+        <a href={href('training_events')} class="band-card" id="nf-training-weeks" hidden={showEvent}>
+          <span class="band-icon" aria-hidden="true" set:html={icon('calendar', 24)} />
+          <span>
+            <span class="band-title">{t('nf.home.events.weeksTitle')}</span>
+            <span class="band-desc">{t('nf.home.events.weeksDesc')}</span>
+          </span>
+        </a>
+        {showEvent && <script is:inline define:vars={{ hideAfter: announcement.hide_after }}>
+          if (Date.now() >= Date.parse(hideAfter)) {
+            document.getElementById('nf-next-event').remove();
+            document.getElementById('nf-training-weeks').hidden = false;
+          }
+        </script>}
+        <a href={`${href('training_events')}#information-for-trainers`} class="band-card">
+          <span class="band-icon" aria-hidden="true" set:html={icon('users', 24)} />
+          <span>
+            <span class="band-title">{t('nf.home.events.trainersTitle')}</span>
+            <span class="band-desc">{t('nf.home.events.trainersDesc')}</span>
+          </span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="help">
+    <h2>{t('nf.home.help.title')}</h2>
+    <div class="help-grid">
+      {help.map(([key, slug, ic]) => (
+        <a href={href(slug)} class="help-link">
+          <span class="help-icon" set:html={icon(ic, 20)} />
+          <span>
+            <span class="help-title">{t(`nf.home.help.${key}.title`)}</span>
+            <span class="help-desc">{t(`nf.home.help.${key}.desc`)}</span>
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <footer class="site-foot">
+    <div class="foot-inner">
+      <div class="foot-brand">
+        <img src={nextflowLogo.src} alt="Nextflow" height="22" width="135" />
+        <span>
+          {t('nf.footer.supportedBy')}
+          <a href="https://seqera.io" class="foot-seqera">
+            <img src={seqeraLogo.src} alt="Seqera" height="26" width="77" />
+          </a>
+        </span>
+      </div>
+      <nav aria-label="Footer">
+        <a href={allCoursesHref}>{t('nf.home.allCourses')}</a>
+        <a href="https://community.seqera.io">{t('nf.footer.forum')}</a>
+        <a href="https://docs.seqera.io/nextflow">{t('nf.footer.docs')}</a>
+        {editHref && <a href={editHref}>{t('nf.footer.edit')}</a>}
+      </nav>
+    </div>
+    <p class="foot-legal">{t('nf.footer.licence', { year: new Date().getFullYear() })}</p>
+  </footer>
+</nf-homepage>
+
+<script>
+  import { icon } from '../../icons.mjs';
+  import { formatMinutes, loginEnabled, loginHref, myCourses } from '../../scripts/my-courses';
+  import { announce, esc, strings } from '../../scripts/ui';
+
+  class Homepage extends HTMLElement {
+    store = myCourses();
+    t = strings(this);
+    ref = (name: string) => this.querySelector<HTMLElement>(`[data-ref="${name}"]`)!;
+
+    connectedCallback() {
+      this.render();
+      this.store.subscribe(() => this.render());
+      this.querySelector('.plan')!.addEventListener('click', (e) => this.onClick(e));
+    }
+
+    onClick(e: Event) {
+      const el = (e.target as Element).closest<HTMLElement>('[data-id]');
+      if (!el) return;
+      const { store, t } = this;
+      const id = el.dataset.id!;
+      const title = store.get(id)?.title ?? '';
+      const adding = !store.has(id);
+      const hiding = !adding && !!store.user && store.done(id) > 0;
+      const row = el.closest('li');
+      store.toggle(id);
+      announce(t(adding ? 'announceAdded' : hiding ? 'announceHid' : 'announceRemoved', { title }));
+      // The row that held focus is gone: hand focus to the plan.
+      if (row) this.querySelector<HTMLElement>('.yours h3')!.focus();
+    }
+
+    render() {
+      const { store, t } = this;
+      const ids = store.basket();
+      const tone = (id: string) => this.querySelector<HTMLElement>(`.pick[data-id="${CSS.escape(id)}"]`)?.classList[1];
+
+      this.querySelectorAll<HTMLElement>('.pick').forEach((b) =>
+        b.setAttribute('aria-pressed', String(store.has(b.dataset.id!))),
+      );
+
+      this.ref('list').innerHTML = ids
+        .map((id) => {
+          const item = store.get(id)!;
+          return (
+            `<li><span class="dot ${tone(id)}" aria-hidden="true"></span>` +
+            `<span class="yours-title">${esc(item.title)}</span>` +
+            `<span class="yours-time">${item.minutes ? formatMinutes(item.minutes) : ''}</span>` +
+            `<button type="button" class="yours-remove" data-id="${esc(id)}" aria-label="${esc(t('plan.remove', { title: item.title }))}">${icon('x', 16)}</button></li>`
+          );
+        })
+        .join('');
+      const minutes = ids.reduce((n, id) => n + store.get(id)!.minutes, 0);
+      this.ref('empty').hidden = !!ids.length;
+      this.ref('total').hidden = !ids.length;
+      this.ref('count').textContent = ids.length === 1 ? t('courseOne') : t('courses', { n: ids.length });
+      this.ref('time').textContent = formatMinutes(minutes);
+
+      this.ref('saved').hidden = !ids.length;
+      this.ref('saved-text').textContent = t(store.user ? 'savedAccount' : 'savedLocal');
+      const login = this.ref('login') as HTMLAnchorElement;
+      login.hidden = !!store.user || !loginEnabled;
+      login.href = loginHref();
+    }
+  }
+  customElements.define('nf-homepage', Homepage);
+</script>
+
+<style>
+  .home {
+    display: block;
+    color: var(--nf-ink);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .home :global(a) {
+    color: var(--nf-ink);
+  }
+  .home :global(a:hover) {
+    color: var(--nf-link);
+  }
+  .home :is(h1, h2, h3, p, ul, ol) {
+    margin: 0;
+  }
+  .home :is(ul, ol) {
+    padding: 0;
+    list-style: none;
+  }
+  .home button {
+    font: inherit;
+    color: inherit;
+  }
+  .home :focus-visible {
+    outline: 2px solid var(--nf-green);
+    outline-offset: 2px;
+  }
+  .home section {
+    scroll-margin-top: var(--sl-nav-height);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .home :is(h1, h2, h3) {
+    color: var(--nf-ink);
+  }
+  .home :is(h1, h2) {
+    font-family: var(--nf-font-display);
+  }
+  .home h2 {
+    font-size: 40px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .home .nf-btn {
+    color: var(--nf-on-mint);
+  }
+
+  /* Intro */
+  .intro {
+    padding: 56px 32px 40px;
+    text-align: center;
+  }
+  .intro h1 {
+    margin-bottom: 14px;
+    font-size: 56px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .intro p {
+    max-width: 820px;
+    margin: 0 auto;
+    color: var(--nf-muted);
+    font-size: 19px;
+    line-height: 1.55;
+  }
+  .intro :global(a) {
+    color: var(--sl-color-text-accent);
+  }
+
+  /* The two doors: users in mint, developers in blue */
+  .doors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .door {
+    display: grid;
+    grid-row: span calc(6 + var(--list-rows));
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    --tone-bg: var(--nf-mint-soft);
+    --tone-ink: var(--nf-deep);
+    --tone-pale: var(--nf-mint);
+    padding: 56px 56px 64px max(32px, calc(100% - 620px));
+    background: var(--tone-bg);
+  }
+  .door.write {
+    --tone-bg: var(--nf-dev-soft);
+    --tone-ink: var(--nf-dev-deep);
+    --tone-pale: var(--nf-dev-pale);
+    padding: 56px max(32px, calc(100% - 620px)) 64px 56px;
+  }
+  .door-label,
+  .box-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px !important;
+    color: var(--tone-ink);
+    font-weight: 600;
+  }
+  .door h2 {
+    margin-bottom: 6px;
+    line-height: 1.05;
+  }
+  .door-desc {
+    color: var(--nf-muted);
+    font-size: 17px;
+  }
+  .lead {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: 28px;
+    padding: 32px;
+    border-radius: 12px;
+    background: var(--nf-surface);
+    box-shadow: var(--nf-shadow-raised);
+  }
+  .pill {
+    padding: 2px 10px;
+    border: 1px solid var(--tone-pale);
+    border-radius: var(--nf-radius-pill);
+    background: var(--tone-bg);
+    color: var(--tone-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .lead h3 {
+    margin: 12px 0 10px;
+    font-family: var(--nf-font-display);
+    font-size: 48px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .lead p {
+    flex: 1;
+    margin-bottom: 24px;
+    color: var(--nf-muted);
+    font-size: 17px;
+  }
+  .home .write .nf-btn {
+    border-color: var(--nf-dev-accent);
+    background: var(--nf-dev-pale);
+  }
+  .home .write .nf-btn:hover {
+    background: var(--nf-dev-pale-hover);
+  }
+  .others {
+    margin: 32px 0 2px !important;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .others-desc {
+    margin-bottom: 12px !important;
+    color: var(--nf-muted);
+    font-size: 15px;
+  }
+
+  /* Course rows, in the doors and under Nextflow for Science */
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rows li {
+    margin: 0;
+  }
+  .door .rows {
+    display: grid;
+    grid-row: span var(--list-rows);
+    grid-template-rows: subgrid;
+    row-gap: 8px;
+  }
+  .door .rows li {
+    display: flex;
+  }
+  .door .row {
+    flex: 1;
+  }
+  .home .row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    border-radius: var(--nf-radius-lg);
+    background: var(--nf-row-bg);
+    color: var(--nf-ink);
+    text-decoration: none;
+  }
+  .home .row:hover {
+    box-shadow: inset 0 0 0 1px var(--tone-pale, var(--nf-line-3));
+    color: var(--nf-ink);
+  }
+  .home .row.deeper {
+    border: 1px dashed var(--tone-ink);
+    background: none;
+  }
+  .row-icon {
+    display: flex;
+    color: var(--tone-ink, var(--nf-muted));
+  }
+  .row-text {
+    flex: 1;
+  }
+  .row-title {
+    display: block;
+    font-weight: 600;
+  }
+  .row-desc {
+    display: block;
+    color: var(--nf-muted);
+    font-size: 14px;
+  }
+  .row :global(.row-go) {
+    flex: none;
+    color: var(--nf-muted);
+  }
+
+  /* Build on these foundations */
+  .more {
+    max-width: 1304px;
+    margin: 0 auto;
+    padding: 72px 32px 80px;
+  }
+  .more h2,
+  .plan h2 {
+    margin-bottom: 8px;
+  }
+  .more-lede {
+    margin-bottom: 32px !important;
+    color: var(--nf-muted);
+    font-size: 18px;
+    white-space: nowrap;
+  }
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    gap: 40px 64px;
+  }
+  .box {
+    --tone-ink: var(--nf-muted);
+    scroll-margin-top: calc(var(--sl-nav-height) + 24px);
+  }
+  .home .box .row {
+    border: 1px solid var(--nf-line);
+    background: var(--nf-surface);
+  }
+  .box h3 {
+    margin-bottom: 4px;
+    font-family: var(--nf-font-display);
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.1;
+  }
+  .box-desc {
+    margin-bottom: 20px !important;
+    color: var(--nf-muted);
+  }
+  /* Two columns, filled top to bottom */
+  .sq-cols {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    grid-template-rows: repeat(var(--rows), auto);
+    grid-auto-flow: column;
+    gap: 10px;
+    justify-items: start;
+  }
+  .sq-cols li {
+    margin: 0;
+  }
+  .home .sq {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 16px 8px 12px;
+    border: 1px solid var(--nf-line-3);
+    border-radius: var(--nf-radius-pill);
+    background: var(--nf-surface);
+    color: var(--nf-ink);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .home .sq:hover {
+    border-color: var(--nf-link);
+    color: var(--nf-ink);
+  }
+  .sq .dot {
+    width: 12px;
+    height: 12px;
+    border-width: 2px;
+  }
+  .home :global(.dot) {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 2.5px solid var(--nf-muted);
+    border-radius: 50%;
+    background: var(--nf-surface);
+  }
+  .home :global(.dot.run) {
+    border-color: var(--nf-green);
+  }
+  .home :global(.dot.write) {
+    border-color: var(--nf-dev-accent);
+  }
+
+  /* Create your own plan */
+  .plan {
+    padding: 80px 32px;
+    border-top: 1px solid var(--nf-line);
+    background: var(--nf-soft);
+  }
+  .plan-inner {
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  .plan-lede {
+    max-width: 640px;
+    margin-bottom: 32px !important;
+    color: var(--nf-muted);
+    font-size: 18px;
+  }
+  .plan-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .picker h3 {
+    margin-bottom: 10px;
+    color: var(--nf-muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 6px 12px 6px 10px;
+    border: 1px solid var(--nf-line-3);
+    border-radius: var(--nf-radius-pill);
+    background: var(--nf-surface);
+    font-size: 14px !important;
+    cursor: pointer;
+  }
+  .pick:hover {
+    border-color: var(--nf-green);
+  }
+  .pick[aria-pressed='true'] {
+    border-color: var(--nf-green);
+    background: var(--nf-on-bg);
+  }
+  .pick :global(.plus) {
+    color: var(--nf-muted);
+  }
+  .pick :global(.tick) {
+    display: none;
+    color: var(--nf-on-ink);
+  }
+  .pick[aria-pressed='true'] :global(.tick) {
+    display: block;
+  }
+  .pick[aria-pressed='true'] :global(.plus) {
+    display: none;
+  }
+  .pick.run .dot {
+    border-color: var(--nf-green);
+  }
+  .pick.write .dot {
+    border-color: var(--nf-dev-accent);
+  }
+  .yours {
+    padding: 24px;
+    border: 1px solid var(--nf-card-border);
+    border-radius: var(--nf-radius-lg);
+    background: var(--nf-surface);
+  }
+  .yours h3 {
+    margin-bottom: 6px;
+    font-family: var(--nf-font-display);
+    font-size: 24px;
+    font-weight: 600;
+  }
+  .yours h3:focus {
+    outline: none;
+  }
+  .yours-empty {
+    padding: 12px 0;
+    border-top: 1px solid var(--nf-line);
+    color: var(--nf-muted);
+    font-size: 14px;
+  }
+  .yours :global(li) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 10px 0;
+    border-top: 1px solid var(--nf-line);
+  }
+  .yours :global(.yours-title) {
+    flex: 1;
+    font-weight: 500;
+  }
+  .yours :global(.yours-time),
+  .yours-total span:last-child {
+    color: var(--nf-muted);
+    font-family: var(--nf-font-mono);
+    font-size: 12px;
+  }
+  .yours :global(.yours-remove) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--nf-radius-sm);
+    background: transparent;
+    color: var(--nf-muted);
+    cursor: pointer;
+  }
+  .yours :global(.yours-remove:hover) {
+    background: var(--nf-soft);
+    color: var(--nf-ink);
+  }
+  .yours-total {
+    display: flex !important;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid var(--nf-line);
+    color: var(--nf-muted);
+    font-size: 14px;
+  }
+  .yours-total span:last-child {
+    font-size: inherit;
+  }
+  .yours-saved {
+    margin-top: 18px !important;
+    color: var(--nf-muted);
+    font-size: 13px;
+  }
+  .home .yours-saved a {
+    color: inherit;
+  }
+
+  /* Train together */
+  .band {
+    padding: 88px 32px;
+    background: var(--nf-band-bg);
+    color: #fff;
+  }
+  .band-inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    gap: 48px;
+    align-items: center;
+    max-width: 1240px;
+    margin: 0 auto;
+  }
+  .home .band h2 {
+    margin-bottom: 20px;
+    color: #fff;
+    font-size: 64px;
+    font-weight: 600;
+    line-height: 0.95;
+  }
+  .band-lede {
+    max-width: 520px;
+    margin-bottom: 32px !important;
+    color: #e2f7f3;
+    font-size: 19px;
+    line-height: 1.55;
+  }
+  /* The band is dark in both themes, so its button keeps the light-theme mint. */
+  .home .band .nf-btn {
+    border-color: #0dc09d;
+    background: #86e0ce;
+    color: #160f26;
+  }
+  .home .band .nf-btn:hover {
+    background: #a2e8da;
+  }
+  .band-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .home .band-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    padding: 24px;
+    border: 1px solid rgba(182, 236, 226, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    text-decoration: none;
+  }
+  .home .band-card:hover {
+    border-color: #86e0ce;
+    color: #fff;
+  }
+  .band-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: var(--nf-radius-lg);
+    background: #86e0ce;
+    color: #065647;
+  }
+  .band-card > span:last-child {
+    flex: 1;
+  }
+  .band-title {
+    display: block;
+    font-family: var(--nf-font-display);
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .band-desc {
+    display: block;
+    margin-top: 6px;
+    color: #e2f7f3;
+  }
+
+  /* Setup and help */
+  .help {
+    max-width: 1304px;
+    margin: 0 auto;
+    padding: 48px 32px 56px;
+  }
+  .home .help h2 {
+    margin-bottom: 16px;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .help-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+  .home .help-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 4px 0;
+    text-decoration: none;
+  }
+  .help-icon {
+    display: flex;
+    flex: none;
+    margin-top: 2px;
+    color: var(--nf-link);
+  }
+  .help-title {
+    display: block;
+    font-weight: 600;
+  }
+  .help-desc {
+    display: block;
+    color: var(--nf-muted);
+    font-size: 14px;
+  }
+  .help-link:hover .help-title {
+    text-decoration: underline;
+    text-decoration-color: var(--nf-green);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  .site-foot {
+    padding: 40px 32px 32px;
+    background: var(--nf-footer-bg);
+    color: #fff;
+  }
+  .foot-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  .foot-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+  }
+  .foot-brand > img {
+    width: auto;
+    height: 22px;
+  }
+  .foot-brand > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #a7adb7;
+    font-size: 13px;
+  }
+  .foot-brand span img {
+    display: block;
+    width: auto;
+    height: 26px;
+    opacity: 0.9;
+  }
+  .foot-seqera:hover img {
+    opacity: 1;
+  }
+  .site-foot nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    font-size: 14px;
+  }
+  .home .site-foot nav a {
+    color: #fff;
+    text-decoration: none;
+  }
+  .home .site-foot nav a:hover {
+    color: #86e0ce;
+  }
+  .foot-legal {
+    max-width: 1180px;
+    margin: 24px auto 0 !important;
+    padding-top: 20px;
+    border-top: 1px solid #31353d;
+    color: #a7adb7;
+    font-size: 13px;
+  }
+
+  /* Narrow screens: proposed, not yet reviewed. The design was signed off at 1440px. */
+  @media (max-width: 1220px) {
+    .more-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 900px) {
+    .doors,
+    .plan-grid {
+      grid-template-columns: 1fr;
+    }
+    .door,
+    .door.write {
+      padding: 40px 24px 48px;
+    }
+    .help-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .more-lede {
+      white-space: normal;
+    }
+  }
+  @media (max-width: 640px) {
+    .site-foot {
+      padding: 32px 16px 24px;
+    }
+  }
+  @media (max-width: 560px) {
+    .intro h1 {
+      font-size: 40px;
+    }
+    .sq-cols {
+      grid-template-columns: 1fr;
+      grid-template-rows: none;
+      grid-auto-flow: row;
+    }
+    .help-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-has-hero] {
+      scroll-behavior: smooth;
+    }
+  }
+  /* The homepage runs edge to edge: drop Starlight's content panel padding and width. */
+  html[data-has-hero] .content-panel {
+    padding: 0;
+    border: 0;
+  }
+  html[data-has-hero] .content-panel > .sl-container {
+    max-width: none;
+  }
+  html[data-has-hero] .sl-container > .home {
+    margin: 0;
+  }
+  html[data-has-hero] main {
+    padding: 0;
+  }
+  /* The sidebar is only the phone menu here. */
+  @media (min-width: 50rem) {
+    html[data-has-hero][data-has-sidebar] {
+      --sl-content-inline-start: 0rem;
+    }
+    html[data-has-hero] .page > .sidebar {
+      display: none;
+    }
+  }
+  html[data-has-hero] .site-footer,
+  html[data-has-hero] .content-panel footer:not(.site-foot) {
+    display: none;
+  }
+</style>

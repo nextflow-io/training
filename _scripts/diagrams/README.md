@@ -15,7 +15,7 @@ The scripts here need only Python 3 (no extra packages).
 | `drawio.py`               | Read, edit, render and write `.drawio.svg` files from Python.                                  |
 
 ```bash
-python3 _scripts/diagrams/check.py docs/en/docs/hello_nextflow/img/
+python3 _scripts/diagrams/check.py docs/src/content/docs/hello_nextflow/img/
 python3 _scripts/diagrams/excalidraw_to_drawio.py old.svg new.drawio.svg
 ```
 

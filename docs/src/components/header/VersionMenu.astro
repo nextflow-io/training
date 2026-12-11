@@ -1,0 +1,139 @@
+---
+// Site version menu. Every version is a separate build under /<version>/, listed in /versions.json
+// (mike's schema, shared with the frozen MkDocs versions).
+import { icon } from '../../icons.mjs';
+import { uiStrings } from '../../strings';
+
+// `npm run dev` has no version (base `/`): it shows the menu as the development build, so the menu
+// can be worked on, with the list proxied from the live site (astro.config.mjs).
+const base = import.meta.env.BASE_URL.replace(/^\/|\/$/g, '');
+const current = base || (import.meta.env.DEV ? 'development' : '');
+const locale = Astro.locals.starlightRoute.locale ?? '';
+const t = uiStrings(Astro.locals.t.all(), 'nf.version.');
+const label = current === 'development' ? t.development : current === 'latest' ? t.latest : current;
+---
+
+{current && (
+  <nf-version-menu class="nf-menu" hidden data-current={current} data-locale={locale} data-t={JSON.stringify(t)}>
+    <button type="button" class="nf-menu-btn" aria-expanded="false" aria-haspopup="true">
+      <span class="nf-sr-only">{t.label}: </span>
+      <span class="vm-current">{label}</span>
+      <Fragment set:html={icon('chevronDown', 14, 2, 'nf-menu-chev')} />
+    </button>
+    <div class="nf-menu-panel vm-panel" hidden></div>
+  </nf-version-menu>
+)}
+
+<script>
+  import { icon } from '../../icons.mjs';
+  import { esc, menu, strings } from '../../scripts/ui';
+
+  type Version = { version: string; title: string; aliases: string[] };
+
+  const exists = (url: string) =>
+    fetch(url, { method: 'HEAD' }).then(
+      (r) => r.ok,
+      () => false,
+    );
+
+  class VersionMenu extends HTMLElement {
+    async connectedCallback() {
+      const t = strings(this);
+      const { current = '' } = this.dataset;
+      const versions: Version[] | undefined = await fetch('/versions.json')
+        .then((r) => (r.ok ? r.json() : undefined))
+        .catch(() => undefined);
+      if (!Array.isArray(versions) || !versions.length) return;
+
+      // versions.json is newest first, with `development` last.
+      const latest = versions.find((v) => v.aliases.includes('latest'));
+      const others = versions.filter((v) => v !== latest);
+      const isCurrent = (v: Version) => v.version === current || v.aliases.includes(current);
+      const here = versions.find(isCurrent);
+      if (here) this.querySelector('.vm-current')!.textContent = here.title;
+
+      const row = (v: Version) => {
+        const value = v === latest ? 'latest' : v.version;
+        const note =
+          v === latest
+            ? `<span class="vm-tag">${esc(t('latestTag'))}</span>`
+            : value === 'development'
+              ? `<span class="vm-note">${esc(t('devNote'))}</span>`
+              : '';
+        return (
+          `<li${value === 'development' ? ' class="vm-dev"' : ''}><a class="nf-menu-item" href="${esc(this.target(value))}" data-version="${esc(value)}"` +
+          `${isCurrent(v) ? ' aria-current="page"' : ''}>` +
+          `<span${/^\d/.test(v.title) ? ' class="vm-num"' : ''}>${esc(v.title)}</span>${note}` +
+          `${icon('check', 14, 2.5, 'nf-menu-tick')}</a></li>`
+        );
+      };
+      const group = (list: Version[], head = '', cls = '') =>
+        list.length
+          ? `<div class="nf-menu-group">${head && `<p class="nf-menu-head">${esc(head)}</p>`}` +
+            `<ul class="${cls}">${list.map(row).join('')}</ul></div>`
+          : '';
+      const panel = this.querySelector<HTMLElement>('.nf-menu-panel')!;
+      panel.innerHTML = group(latest ? [latest] : []) + group(others, t('others'), 'vm-others');
+      panel.addEventListener('click', (e) => this.go(e));
+      this.hidden = false;
+      this.menu = menu(this);
+    }
+
+    menu?: ReturnType<typeof menu>;
+
+    /** The same page in another version. `go` checks it exists before leaving. */
+    target(value: string) {
+      const current = this.dataset.current!;
+      const rest = location.pathname.startsWith(`/${current}/`) ? location.pathname.slice(current.length + 2) : '';
+      return `/${value}/${rest}`;
+    }
+
+    async go(e: MouseEvent) {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-version]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      if (a.hasAttribute('aria-current')) return this.menu?.close();
+      const root = `/${a.dataset.version}/`;
+      const { locale } = this.dataset;
+      const localeRoot = locale ? `${root}${locale}/` : '';
+      if (await exists(a.pathname)) location.href = a.pathname + location.hash;
+      else if (localeRoot && (await exists(localeRoot))) location.href = localeRoot;
+      else location.href = root;
+    }
+  }
+  customElements.define('nf-version-menu', VersionMenu);
+</script>
+
+<style>
+  .vm-panel {
+    width: 240px;
+  }
+  /* Filled by the script, so outside Astro's scoping. */
+  .vm-panel :global(.vm-others) {
+    max-height: 252px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Development is last in the scrolling list, set apart by a divider. */
+  .vm-panel :global(.vm-dev) {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--nf-line);
+  }
+  .vm-panel :global(.vm-num) {
+    font-family: var(--nf-font-mono);
+  }
+  .vm-panel :global(.vm-tag) {
+    padding: 1px 8px;
+    border-radius: var(--nf-radius-pill);
+    background: var(--nf-mint-soft);
+    color: var(--nf-link);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .vm-panel :global(.vm-note) {
+    color: var(--nf-muted);
+    font-size: 12px;
+    font-weight: 400;
+  }
+</style>

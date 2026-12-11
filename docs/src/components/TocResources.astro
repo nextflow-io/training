@@ -1,0 +1,57 @@
+---
+import Default from '@astrojs/starlight/components/PageSidebar.astro';
+import { icon } from '../icons.mjs';
+
+const { editUrl, toc } = Astro.locals.starlightRoute;
+const t = Astro.locals.t;
+---
+
+<Default>
+  <slot />
+</Default>
+{toc && (
+  <nav class="sl-hidden lg:sl-block" aria-label={t('nf.toc.help')}>
+    <ul>
+      <li>
+        <a href="https://community.seqera.io/c/training/39">
+          <Fragment set:html={icon('forum', 14)} />
+          {t('nf.toc.forum')}
+        </a>
+      </li>
+      {editUrl && (
+        <li>
+          <a href={editUrl.href}>
+            <Fragment set:html={icon('pencil', 14)} />
+            {t('nf.toc.edit')}
+          </a>
+        </li>
+      )}
+    </ul>
+  </nav>
+)}
+
+<style>
+  nav {
+    /* Starlight's .right-sidebar is position: fixed at 100% of the viewport width. */
+    width: calc(100% - 2 * var(--sl-sidebar-pad-x));
+    margin: 4px var(--sl-sidebar-pad-x) 0;
+    padding: 8px 0 16px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    color: var(--nf-muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--nf-link);
+  }
+</style>

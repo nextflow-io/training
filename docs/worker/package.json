@@ -1,0 +1,21 @@
+{
+  "name": "training-router",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dev": "wrangler d1 migrations apply DB --local -c ../wrangler.jsonc --persist-to .wrangler/state && wrangler dev -c ../wrangler.jsonc --persist-to .wrangler/state --port 8790 --local-upstream localhost:4321 --upstream-protocol http --var OIDC_ISSUER: --var AUTH_SECRET:local-development-only",
+    "deploy": "wrangler deploy -c ../wrangler.jsonc"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261127.1",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.168.0"
+  },
+  "dependencies": {
+    "jose": "6.2.18"
+  }
+}

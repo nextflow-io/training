@@ -193,7 +193,7 @@ class Diagram:
         maxx = max([b[0] + b[2] for b in boxes] + [p[0] for p in pts]) + pad
         maxy = max([b[1] + b[3] for b in boxes] + [p[1] for p in pts]) + pad
         W, H = maxx - minx, maxy - miny
-        o = [f'<rect x="{num(minx)}" y="{num(miny)}" width="{num(W)}" height="{num(H)}" fill="#ffffff"/>']
+        o = []
         # containers first so their contents draw on top
         depth = lambda c: 0 if c.get("parent") == "1" else 1 + depth(self.cells[c.get("parent")])
         for v in sorted(vs, key=depth):
