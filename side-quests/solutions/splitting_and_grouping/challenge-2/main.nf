@@ -9,12 +9,14 @@ workflow {
             [[id: row.id, version: row.version, type: row.type], row.introduction]
         }
 
+    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+
     ch_split_intros = ch_intros
         .branch { meta, intro ->
             original: meta.type == 'original'
-                return [meta.subMap(['id', 'version']), intro]
+                return getIdAndVersion.call(meta, intro)
             translation: meta.type == 'translation'
-                return [meta.subMap(['id', 'version']), intro]
+                return getIdAndVersion.call(meta, intro)
         }
 
     ch_pairs = ch_split_intros.original
@@ -33,15 +35,15 @@ workflow {
         }
     )
 
-    ch_grouped = ch_values
+    ch_per_intro = ch_values
         .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
         }
         .groupTuple()
 
-    ch_reports = ch_grouped
-        .map { key, versions, original_values, translation_values ->
-            [key.subMap(['id']), [key.metric, versions, original_values, translation_values]]
+    ch_per_person = ch_per_intro
+        .map { key, metrics, original_values, translation_values ->
+            [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
         }
         .groupTuple()
         .view()

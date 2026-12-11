@@ -31,15 +31,15 @@ workflow {
             [key, "${key.id}_rep${key.repeat}_${key.interval}.vcf"]
         }
 
-    ch_grouped = ch_variants
+    ch_per_pair = ch_variants
         .map { key, vcf ->
-            [key.subMap(['id', 'interval']), key.repeat, vcf]
+            [key.subMap(['id', 'repeat']), key.interval, vcf]
         }
         .groupTuple()
 
-    ch_gathered = ch_grouped
-        .map { key, repeats, vcfs ->
-            [key.subMap(['id']), [key.interval, repeats, vcfs]]
+    ch_per_patient = ch_per_pair
+        .map { key, intervals, vcfs ->
+            [key.subMap(['id']), [key.repeat, intervals, vcfs]]
         }
         .groupTuple()
         .view()

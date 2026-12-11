@@ -57,10 +57,12 @@ Change `splitting-challenge.nf` so that it:
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
 3. Spreads each pair over the intervals `chr1`, `chr2` and `chr3`
 4. Stands in for variant calling: instead of running `MEASURE`, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
-5. Groups the replicates of each patient and interval
-6. Gathers all the intervals of each patient into a single item
+5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
+6. Groups the pairs of each patient into a single item
 
 Since the workflow no longer runs `MEASURE`, remove its `include` line too.
+
+When you're done, the workflow should print one item per patient, with an entry for each replicate listing its intervals and VCF files; for patient B, that's `[[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]` (the order of the entries can vary).
 
 ??? tip "Hint 1"
 
@@ -79,6 +81,7 @@ Since the workflow no longer runs `MEASURE`, remove its `include` line too.
 
     The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
     After it, each item holds the key and a single value instead of two, so the grouping steps have one list of values instead of two.
+    Gathering per pair uses a key of `id` and `repeat`, as gathering per introduction used `id` and `version`.
 
 ??? solution
 
@@ -118,15 +121,15 @@ Since the workflow no longer runs `MEASURE`, remove its `include` line too.
                 [key, "${key.id}_rep${key.repeat}_${key.interval}.vcf"]
             }
 
-        ch_grouped = ch_variants
+        ch_per_pair = ch_variants
             .map { key, vcf ->
-                [key.subMap(['id', 'interval']), key.repeat, vcf]
+                [key.subMap(['id', 'repeat']), key.interval, vcf]
             }
             .groupTuple()
 
-        ch_gathered = ch_grouped
-            .map { key, repeats, vcfs ->
-                [key.subMap(['id']), [key.interval, repeats, vcfs]]
+        ch_per_patient = ch_per_pair
+            .map { key, intervals, vcfs ->
+                [key.subMap(['id']), [key.repeat, intervals, vcfs]]
             }
             .groupTuple()
             .view()
@@ -134,7 +137,7 @@ Since the workflow no longer runs `MEASURE`, remove its `include` line too.
     ```
 
     The steps are the same as in the side quest: `filter` separates the two types, `join` on a key of `id` and `repeat` pairs the samples, and `combine` spreads the pairs over the intervals.
-    A `map` stands in for variant calling, then two rounds of `groupTuple` group the replicates of each interval, and gather the intervals of each patient.
+    A `map` stands in for variant calling, then two rounds of `groupTuple` gather the intervals of each pair, and group the pairs of each patient.
 
     Run the workflow:
 
@@ -142,16 +145,16 @@ Since the workflow no longer runs `MEASURE`, remove its `include` line too.
     nextflow run splitting-challenge.nf
     ```
 
-    The output has one item per patient, with an entry for each interval, holding the interval's name, its replicates and their VCF files:
+    The output has one item per patient, with an entry for each replicate, holding the replicate number, its intervals and their VCF files:
 
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `splitting-challenge.nf` [maniac_jang] revision: 5fe9a73d23
+    Launching `splitting-challenge.nf` [hungry_allen] revision: 82f5eed441
 
-    [[id:patientA], [[chr1, [2, 1], [patientA_rep2_chr1.vcf, patientA_rep1_chr1.vcf]], [chr2, [2, 1], [patientA_rep2_chr2.vcf, patientA_rep1_chr2.vcf]], [chr3, [2, 1], [patientA_rep2_chr3.vcf, patientA_rep1_chr3.vcf]]]]
-    [[id:patientB], [[chr1, [1], [patientB_rep1_chr1.vcf]], [chr2, [1], [patientB_rep1_chr2.vcf]], [chr3, [1], [patientB_rep1_chr3.vcf]]]]
-    [[id:patientC], [[chr1, [1], [patientC_rep1_chr1.vcf]], [chr2, [1], [patientC_rep1_chr2.vcf]], [chr3, [1], [patientC_rep1_chr3.vcf]]]]
+    [[id:patientA], [[2, [chr1, chr2, chr3], [patientA_rep2_chr1.vcf, patientA_rep2_chr2.vcf, patientA_rep2_chr3.vcf]], [1, [chr1, chr2, chr3], [patientA_rep1_chr1.vcf, patientA_rep1_chr2.vcf, patientA_rep1_chr3.vcf]]]]
+    [[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]
+    [[id:patientC], [[1, [chr1, chr2, chr3], [patientC_rep1_chr1.vcf, patientC_rep1_chr2.vcf, patientC_rep1_chr3.vcf]]]]
     ```
 
     Patient A's tumor samples are listed in the opposite order from the normal samples in the datasheet, as Mateo's translations were.
@@ -173,8 +176,7 @@ The workflow goes through the introductions twice to separate them: one `filter`
 Change `splitting-challenge.nf` so that a single operator splits the introductions into original and translation channels in one pass, and reshapes them as it does.
 The rest of the workflow, and its output, should stay the same.
 
-In section 2.4, you used a named closure so that the two `map` steps share one definition.
-With a single operator, the reshaping is short enough to write once per output, so the closure is no longer needed.
+Keep the named closure from section 2.4, so the reshaping is still defined in one place.
 
 ??? tip "Hint 1"
 
@@ -184,20 +186,23 @@ With a single operator, the reshaping is short enough to write once per output, 
 ??? tip "Hint 2"
 
     A condition can be followed by a `return` statement that sets the value sent to that output, so you can reshape the items as you route them.
+    Inside `branch`, call the named closure with `.call()`: `getIdAndVersion.call(meta, intro)`.
 
 ??? solution
 
-    Replace the named closure and the two `filter` and `map` chains with a single `branch`:
+    Replace the two `filter` and `map` chains with a single `branch`, which calls the named closure for each output:
 
     === "After"
 
-        ```groovy title="splitting-challenge.nf" linenums="12" hl_lines="1-7 9-10"
+        ```groovy title="splitting-challenge.nf" linenums="12" hl_lines="3-9 11-12"
+            getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+
             ch_split_intros = ch_intros
                 .branch { meta, intro ->
                     original: meta.type == 'original'
-                        return [meta.subMap(['id', 'version']), intro]
+                        return getIdAndVersion.call(meta, intro)
                     translation: meta.type == 'translation'
-                        return [meta.subMap(['id', 'version']), intro]
+                        return getIdAndVersion.call(meta, intro)
                 }
 
             ch_pairs = ch_split_intros.original
@@ -206,7 +211,7 @@ With a single operator, the reshaping is short enough to write once per output, 
 
     === "Before"
 
-        ```groovy title="splitting-challenge.nf" linenums="12" hl_lines="1 3-8 10-11"
+        ```groovy title="splitting-challenge.nf" linenums="12" hl_lines="3-8 10-11"
             getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
 
             ch_originals = ch_intros
@@ -220,7 +225,8 @@ With a single operator, the reshaping is short enough to write once per output, 
                 .join(ch_translations)
         ```
 
-    The `original` and `translation` conditions route each introduction to an output, and the `return` after each condition reshapes it, so the separate `map` steps and the named closure are no longer needed.
+    The `original` and `translation` conditions route each introduction to an output, and the `return` after each condition reshapes it with the named closure, so the separate `map` steps are no longer needed.
+    Inside `branch`, the closure is called with `.call()`, which runs a closure stored in a variable.
     `ch_split_intros.original` and `ch_split_intros.translation` take the place of the two filtered channels.
 
     Run the workflow:
@@ -234,14 +240,14 @@ With a single operator, the reshaping is short enough to write once per output, 
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `splitting-challenge.nf` [shrivelled_mirzakhani] revision: e8fd814c16
+    Launching `splitting-challenge.nf` [tender_ritchie] revision: 9317af59bc
 
     executor >  local (12)
-    [db/929420] MEASURE (12) | 12 of 12 ✔
+    [d6/79cbf4] MEASURE (12) | 12 of 12 ✔
 
-    [[id:Mateo], [[characters, [1, 2], [28, 51], [27, 40]], [words, [2, 1], [11, 6], [8, 5]], [sentences, [1, 2], [1, 2], [1, 2]]]]
-    [[id:Raphael], [[sentences, [1], [1], [1]], [characters, [1], [28], [32]], [words, [1], [6], [5]]]]
-    [[id:Celine], [[words, [1], [6], [5]], [characters, [1], [26], [29]], [sentences, [1], [1], [1]]]]
+    [[id:Mateo], [[1, [words, sentences, characters], [6, 1, 28], [5, 1, 27]], [2, [characters, words, sentences], [51, 11, 2], [40, 8, 2]]]]
+    [[id:Celine], [[1, [characters, words, sentences], [26, 6, 1], [29, 5, 1]]]]
+    [[id:Raphael], [[1, [sentences, characters, words], [1, 28, 6], [1, 32, 5]]]]
     ```
 
     To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.md#51-routing-with-branch) in the Essential Scripting Patterns side quest.

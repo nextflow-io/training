@@ -171,7 +171,7 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 1. **Separate** the originals from the translations
 2. **Pair** each original with its own translation
 3. **Measure** each pair on several metrics, in parallel
-4. **Group** the measurements back together into one report per person
+4. **Gather** the measurements back together, then group them into one report per person
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
@@ -192,7 +192,8 @@ If you can check all the boxes, you're good to go.
 ## 1. Filter data into separate channels
 
 Each item in the channel holds a single file, either an original or a translation.
-To compare an original with its translation, we'll need both in the same item, and the first step toward that is to separate the two types.
+To compare an original with its translation, we'll need both in the same item.
+We'll get there by separating the two types first, then joining them back together as pairs: joining two separate channels puts the original first and its translation second in every pair, so the position of each file tells you which one it is.
 
 ### 1.1. Filter data with `filter`
 
@@ -372,7 +373,7 @@ The originals and translations are now in separate channels; next, you'll join t
 The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
 To do that, we need to join the two channels back together, making sure to match each original with the right translation.
 
-Nextflow includes many methods for combining channels, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like the `JOIN` operation, where we specify the key to join on and the type of join to perform.
+Nextflow includes many methods for combining channels, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out (the `remainder: true` option makes it behave like an outer join instead).
 
 ### 2.1. Use `map` and `join` to combine based on the person's ID
 
@@ -719,7 +720,8 @@ Each item still repeats information.
 The `id` and `version` fields appear three times: once in the joining key, and again in each of the two meta maps.
 The only other field in the meta maps is `type`, and we don't need it either: the `join` operator puts the elements from the left channel before those from the right channel, so with the originals on the left and the translations on the right, each item has this structure: `key, <original elements>, <translation elements>`.
 
-Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files:
+Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files.
+We can do this here because the meta maps hold nothing else; with richer metadata, you would keep the fields you still need:
 
 === "After"
 
@@ -938,13 +940,15 @@ process MEASURE {
 
 The `count` variable holds a map from each metric's name to the command that counts it, and `[key.metric]` looks up the command for this item's metric.
 The script runs that command on each of the two files, and the process outputs the key with the two counts.
-The `eval` outputs capture the result of a command as a value, so the counts come out as values rather than files.
+The `eval` outputs ([documentation](https://www.nextflow.io/docs/latest/process.html#outputs)) capture the result of a command as a value, so the counts come out as values rather than files.
+You don't need to follow every detail of the module: what matters for this side quest is the shape of what goes in and what comes out.
 The values are strings, which makes no difference here, but you would need to convert them to numbers (for example with `as Integer`) before doing arithmetic on them.
 
 The `introduction` column of the datasheet gives the files' paths as strings, relative to the project directory.
 A process `path` input doesn't accept a relative path string, so we convert the paths with `file()`, which turns each one into a file object with a full path.
 In the Metadata side quest, the datasheet held absolute paths, which a `path` input accepts as they are.
 We do the conversion as we pass the items to the process, rather than when reading the datasheet, so that the outputs earlier in this side quest show the short paths rather than full ones.
+In your own workflows, you would normally convert the paths with `file()` as you read the datasheet.
 
 Include the process at the top of `main.nf`:
 
@@ -987,7 +991,7 @@ Then call it on the measurements channel:
 
 === "Before"
 
-    ```groovy title="main.nf" linenums="23" hl_lines="6"
+    ```groovy title="main.nf" linenums="25" hl_lines="6"
         ch_measurements = ch_pairs
             .combine(ch_metrics)
             .map { key, original, translation, metric ->
@@ -1047,23 +1051,23 @@ Next, you'll gather the measurements back together, into one report per person.
 
 ---
 
-## 4. Group the measurements back together
+## 4. Gather the measurements back together
 
 Each measurement is now a separate item.
 To report on each person, we need to bring their measurements back together, and we'll do it in two steps:
 
-1. Group the versions of each measurement, so that a person with two versions gets both versions' values side by side.
-2. Gather all the metrics of each person into a single report.
+1. Gather the metrics of each introduction: the three measurements of one introduction and its translation, back in a single item. This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
+2. Group the introductions of each person into a single report, so that a person with two versions has both of them together.
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 ### 4.1. Isolate the grouping key
 
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
-To group the versions of each measurement, the key must keep the `id` and `metric` fields and drop the `version` field.
+To gather the metrics of each introduction, the key must keep the `id` and `version` fields, which identify an introduction, and drop the `metric` field.
 
-We still want to know which values come from which version, though, so we move the version out of the key and into the item, next to the values.
-We can reuse the `subMap` method from before to isolate our `id` and `metric` fields, using the `map` operator to rebuild each item:
+We still want to know which values come from which metric, though, so we move the metric out of the key and into the item, next to the values.
+We can reuse the `subMap` method from before to isolate our `id` and `version` fields, using the `map` operator to rebuild each item:
 
 === "After"
 
@@ -1074,9 +1078,9 @@ We can reuse the `subMap` method from before to isolate our `id` and `metric` fi
             }
         )
 
-        ch_grouped = ch_values
+        ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
-                [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+                [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
             }
             .view()
     ```
@@ -1103,42 +1107,42 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [gigantic_bell] revision: f2d8b899ae
+    Launching `main.nf` [nostalgic_curran] revision: 243522f546
 
     executor >  local (12)
-    [b0/61bae8] MEASURE (11) | 12 of 12 ✔
+    [ec/cd715d] MEASURE (11) | 12 of 12 ✔
 
-    [[id:Raphael, metric:words], 1, 6, 5]
-    [[id:Mateo, metric:sentences], 2, 2, 2]
-    [[id:Mateo, metric:sentences], 1, 1, 1]
-    [[id:Raphael, metric:sentences], 1, 1, 1]
-    [[id:Mateo, metric:characters], 1, 28, 27]
-    [[id:Mateo, metric:characters], 2, 51, 40]
-    [[id:Mateo, metric:words], 1, 6, 5]
-    [[id:Mateo, metric:words], 2, 11, 8]
-    [[id:Raphael, metric:characters], 1, 28, 32]
-    [[id:Celine, metric:sentences], 1, 1, 1]
-    [[id:Celine, metric:words], 1, 6, 5]
-    [[id:Celine, metric:characters], 1, 26, 29]
+    [[id:Mateo, version:2], characters, 51, 40]
+    [[id:Mateo, version:2], sentences, 2, 2]
+    [[id:Raphael, version:1], words, 6, 5]
+    [[id:Mateo, version:2], words, 11, 8]
+    [[id:Mateo, version:1], characters, 28, 27]
+    [[id:Raphael, version:1], sentences, 1, 1]
+    [[id:Celine, version:1], sentences, 1, 1]
+    [[id:Raphael, version:1], characters, 28, 32]
+    [[id:Mateo, version:1], sentences, 1, 1]
+    [[id:Mateo, version:1], words, 6, 5]
+    [[id:Celine, version:1], words, 6, 5]
+    [[id:Celine, version:1], characters, 26, 29]
     ```
 
-Each item now has the grouping key, then the version, then the two values.
-We have successfully isolated the `id` and `metric` fields, but not grouped the items yet.
+Each item now has the grouping key, then the metric, then the two values.
+We have successfully isolated the `id` and `version` fields, but not grouped the items yet.
 
 !!! note
 
-    The `version` field has to leave the key, because the next step groups the versions together. If it stayed in the key, each version would form its own group.
+    The `metric` field has to leave the key, because the next step gathers the metrics together. If it stayed in the key, each metric would form its own group.
 
-### 4.2. Group the versions with `groupTuple`
+### 4.2. Gather the metrics with `groupTuple`
 
 Let's now group the items by this new key, using the `groupTuple` operator.
 
 === "After"
 
     ```groovy title="main.nf" linenums="37" hl_lines="5"
-        ch_grouped = ch_values
+        ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
-                [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+                [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
             }
             .groupTuple()
             .view()
@@ -1147,9 +1151,9 @@ Let's now group the items by this new key, using the `groupTuple` operator.
 === "Before"
 
     ```groovy title="main.nf" linenums="37"
-        ch_grouped = ch_values
+        ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
-                [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+                [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
             }
             .view()
     ```
@@ -1165,55 +1169,50 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [chaotic_pauling] revision: 9c3c0d2e31
+    Launching `main.nf` [silly_linnaeus] revision: 2d2e2b995a
 
     executor >  local (12)
-    [43/d34373] MEASURE (12) | 12 of 12 ✔
+    [13/042cd5] MEASURE (12) | 12 of 12 ✔
 
-    [[id:Raphael, metric:words], [1], [6], [5]]
-    [[id:Celine, metric:words], [1], [6], [5]]
-    [[id:Mateo, metric:sentences], [2, 1], [2, 1], [2, 1]]
-    [[id:Mateo, metric:words], [1, 2], [6, 11], [5, 8]]
-    [[id:Raphael, metric:characters], [1], [28], [32]]
-    [[id:Mateo, metric:characters], [1, 2], [28, 51], [27, 40]]
-    [[id:Raphael, metric:sentences], [1], [1], [1]]
-    [[id:Celine, metric:characters], [1], [26], [29]]
-    [[id:Celine, metric:sentences], [1], [1], [1]]
+    [[id:Mateo, version:1], [words, sentences, characters], [6, 1, 28], [5, 1, 27]]
+    [[id:Raphael, version:1], [sentences, characters, words], [1, 28, 6], [1, 32, 5]]
+    [[id:Celine, version:1], [words, characters, sentences], [6, 26, 1], [5, 29, 1]]
+    [[id:Mateo, version:2], [characters, words, sentences], [51, 11, 2], [40, 8, 2]]
     ```
 
-Note our data has changed structure: within each channel element, the versions and values are now in lists.
+Note our data has changed structure: each introduction is back to a single item, and within it, the metrics and values are now in lists.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
-Mateo's items each hold two values per list, one per version; Raphael and Celine, with a single version, have one-value lists.
 This is important to remember when trying to handle the data downstream.
 
-The lists stay aligned: the first version, the first original value and the first translation value all come from the same item, and so on.
-For example, `[[id:Mateo, metric:words], [1, 2], [6, 11], [5, 8]]` reads as: version 1 has 6 words in the original and 5 in the translation, and version 2 has 11 and 8.
-The versions can come out in either order, since the tasks finish in any order, but the alignment always holds.
+The lists stay aligned: the first metric, the first original value and the first translation value all come from the same item, and so on.
+For example, `[[id:Mateo, version:1], [words, sentences, characters], [6, 1, 28], [5, 1, 27]]` reads as: 6 words in the original and 5 in the translation, 1 sentence in each, and 28 characters in the original and 27 in the translation.
+The metrics come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
 
 !!! note
 
     `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
     If you know how many items each group should have, the `size` option lets it emit each group as soon as it is full.
+    Its `sort` option, on the other hand, sorts each list on its own, which would break the alignment between them.
 
-### 4.3. Gather the metrics into one report per person
+### 4.3. Group the introductions into one report per person
 
-Gathering is grouping again, with a different key: to collect all the metrics of each person, the key must keep only the `id` field.
+Grouping again works the same way, with a different key: to collect the introductions of each person, the key must keep only the `id` field.
 
-The metric then moves out of the key, but we still need to know which values belong to which metric.
-So for each item, we pack the metric, its versions and its two lists of values into a single element, which keeps them together through the grouping:
+The version then moves out of the key, but we still need to know which metrics and values belong to which version.
+So for each item, we pack the version, its metrics and its two lists of values into a single element, which keeps them together through the grouping:
 
 === "After"
 
     ```groovy title="main.nf" linenums="37" hl_lines="7-12"
-        ch_grouped = ch_values
+        ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
-                [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+                [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
             }
             .groupTuple()
 
-        ch_reports = ch_grouped
-            .map { key, versions, original_values, translation_values ->
-                [key.subMap(['id']), [key.metric, versions, original_values, translation_values]]
+        ch_per_person = ch_per_intro
+            .map { key, metrics, original_values, translation_values ->
+                [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
             }
             .groupTuple()
             .view()
@@ -1222,9 +1221,9 @@ So for each item, we pack the metric, its versions and its two lists of values i
 === "Before"
 
     ```groovy title="main.nf" linenums="37"
-        ch_grouped = ch_values
+        ch_per_intro = ch_values
             .map { key, original_value, translation_value ->
-                [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+                [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
             }
             .groupTuple()
             .view()
@@ -1241,27 +1240,27 @@ nextflow run main.nf
     ```console
     N E X T F L O W   ~  version 26.10.7
 
-    Launching `main.nf` [scruffy_nobel] revision: 4feb3f6d4f
+    Launching `main.nf` [condescending_cray] revision: 416c87b922
 
     executor >  local (12)
-    [d0/14f1c7] MEASURE (12) | 12 of 12 ✔
+    [10/76e74d] MEASURE (12) | 12 of 12 ✔
 
-    [[id:Raphael], [[words, [1], [6], [5]], [sentences, [1], [1], [1]], [characters, [1], [28], [32]]]]
-    [[id:Celine], [[words, [1], [6], [5]], [characters, [1], [26], [29]], [sentences, [1], [1], [1]]]]
-    [[id:Mateo], [[sentences, [1, 2], [1, 2], [1, 2]], [words, [1, 2], [6, 11], [5, 8]], [characters, [1, 2], [28, 51], [27, 40]]]]
+    [[id:Mateo], [[2, [sentences, characters, words], [2, 51, 11], [2, 40, 8]], [1, [characters, words, sentences], [28, 6, 1], [27, 5, 1]]]]
+    [[id:Celine], [[1, [words, characters, sentences], [6, 26, 1], [5, 29, 1]]]]
+    [[id:Raphael], [[1, [sentences, characters, words], [1, 28, 6], [1, 32, 5]]]]
     ```
 
-Each person now has a single item: their ID, and a list with one entry per metric, holding the metric's name, the versions, the values for the original, and the values for the translation.
-This is the gather half of the scatter/gather pattern: the measurements that were spread out over separate tasks are back together, one report per person.
+Each person now has a single item: their ID, and a list with one entry per introduction, holding the version, the metrics, the values for the original, and the values for the translation.
+The measurements that were spread out over separate tasks are back together, as one report per person.
 
 ### Takeaway
 
 In this section, you've learned:
 
 - **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
-- **Grouping related items**: How to use `groupTuple` to aggregate items by common attributes
-- **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list
-- **Gathering results**: How to group again with a smaller key to bring everything back together
+- **Gathering results**: How to use `groupTuple` to bring the results of spread-out tasks back together
+- **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list, with the lists kept aligned
+- **Grouping again**: How to group again with a smaller key to collect related items into one
 
 ### What's next?
 
@@ -1312,10 +1311,16 @@ Mastering these channel operations will enable you to build flexible, scalable p
     - Join on multiple fields using `subMap`
 
     ```groovy
-    ch_originals.map { meta, intro -> [meta.subMap(['id', 'version']), intro] }
-        .join(
-          ch_translations.map { meta, intro -> [meta.subMap(['id', 'version']), intro] }
-        )
+    getIdAndVersion = { meta, intro -> [meta.subMap(['id', 'version']), intro] }
+
+    ch_originals = ch_intros
+        .filter { meta, intro -> meta.type == 'original' }
+        .map(getIdAndVersion)
+    ch_translations = ch_intros
+        .filter { meta, intro -> meta.type == 'translation' }
+        .map(getIdAndVersion)
+
+    ch_pairs = ch_originals.join(ch_translations)
     ```
 
 4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each metric, so each combination can be processed as its own task.
@@ -1324,11 +1329,11 @@ Mastering these channel operations will enable you to build flexible, scalable p
     ch_pairs.combine(ch_metrics)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, first collecting the versions of each measurement, then gathering all the measurements of each person.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, first gathering the metrics of each introduction, then grouping the introductions of each person.
 
     ```groovy
     ch_values.map { key, original_value, translation_value ->
-            [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
+            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
         }
         .groupTuple()
     ```
