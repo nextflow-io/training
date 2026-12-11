@@ -134,9 +134,9 @@ The report gives the average change over the sentences, so that introductions of
 
 The `modules` directory provides two processes that do this work: `COMPARE_WORD_COUNTS` compares one sentence at a time, and `REPORT` writes a single report for the whole cohort, with one line per person.
 You won't need to look at their code: what matters is the shape of their inputs, since that's what the workflow has to produce.
-`REPORT`, for example, takes a single item: a list with one entry per person, each made of the person's meta map, a list of sentence numbers, and the matching list of changes:
+`REPORT`, for example, takes a single item: a list with one entry per person, each made of the person's meta map and a map of their changes, keyed by sentence number:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per person. Mateo's entry holds his meta map, the sentence numbers 1, 2 and 3, and the changes -0.25, -0.25 and +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.txt, with one line per person." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per person. Mateo's entry holds his meta map and the map 1: -0.25, 2: -0.25, 3: +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.txt, with one line per person." />
 
 You'll build exactly this in section 4, so there's no need to memorize it now.
 
@@ -168,7 +168,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [shrivelled_mclean] revision: e685c6f24b
+Launching `main.nf` [irreverent_ekeblad] revision: e685c6f24b
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -268,7 +268,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [stupefied_pesquet] revision: ad2d0d8a48
+Launching `main.nf` [sad_plateau] revision: ad2d0d8a48
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -322,7 +322,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [voluminous_thompson] revision: b08848a9a2
+Launching `main.nf` [fabulous_hopper] revision: b08848a9a2
 
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -362,7 +362,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [curious_franklin] revision: 50420c566c
+Launching `main.nf` [amazing_magritte] revision: 50420c566c
 
 Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -456,14 +456,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [pensive_newton] revision: 7f2006ea2c
+Launching `main.nf` [maniac_tuckerman] revision: 7f2006ea2c
 
-Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
-Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
-Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
+Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
+Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
 Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
+Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Mateo's original goes from meta map and introduction to the key Mateo, a string, followed by the meta map and the introduction." />
@@ -511,7 +511,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [tender_hirsch] revision: d3abdf9b67
+Launching `main.nf` [admiring_mcnulty] revision: d3abdf9b67
 
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -575,7 +575,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [angry_stonebraker] revision: b642d374d5
+Launching `main.nf` [mad_noyce] revision: b642d374d5
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -648,7 +648,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sharp_wilson] revision: a658ce9d4b
+Launching `main.nf` [sad_sammet] revision: a658ce9d4b
 
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -688,7 +688,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [irreverent_mercator] revision: a0962565d2
+Launching `main.nf` [magical_lattes] revision: a0962565d2
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
@@ -761,7 +761,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [serene_pareto] revision: a07a01a7c8
+Launching `main.nf` [marvelous_noyce] revision: a07a01a7c8
 
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 1]
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt, 2]
@@ -826,7 +826,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [admiring_stonebraker] revision: e0ff58e9d0
+Launching `main.nf` [furious_leavitt] revision: e0ff58e9d0
 
 [[id:Mateo, seg:1], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Mateo, seg:2], data/Mateo_en.txt, data/Mateo_es.txt]
@@ -946,20 +946,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [boring_carlsson] revision: c93859a09f
+Launching `main.nf` [drunk_curry] revision: c93859a09f
 
 executor >  local (9)
-[2a/becbe8] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
+[ba/bce3f2] COMPARE_WORD_COUNTS (4) | 9 of 9 ✔
 
-[[id:Raphael, seg:3], +0.50]
-[[id:Celine, seg:1], +0.33]
-[[id:Celine, seg:2], 0.00]
 [[id:Raphael, seg:2], -0.25]
 [[id:Mateo, seg:2], -0.25]
 [[id:Mateo, seg:3], +0.33]
-[[id:Raphael, seg:1], -0.25]
-[[id:Celine, seg:3], -0.20]
 [[id:Mateo, seg:1], -0.25]
+[[id:Raphael, seg:3], +0.50]
+[[id:Celine, seg:3], -0.20]
+[[id:Celine, seg:2], 0.00]
+[[id:Celine, seg:1], +0.33]
+[[id:Raphael, seg:1], -0.25]
 ```
 
 The process ran 9 tasks, one per item, and each item now holds the key and the change.
@@ -989,10 +989,10 @@ Next, you'll gather the changes back together, into a single report.
 
 Each change is now a separate item.
 To write the report, we need to bring the changes back together into the shape `REPORT` expects (see section 0).
-That takes two steps: first one item per person, holding the sentence numbers and the list of changes, then a single item holding everyone.
+That takes two steps: first one item per person, holding a map of their changes by sentence number, then a single item holding everyone.
 This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_changes holds one item per sentence, such as Mateo, seg 1 with -0.25. Dropping the sentence number from the key and grouping gives one item per person in ch_per_person, such as Mateo with the sentence numbers and the list of changes. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Mateo, seg: 1 with -0.25. Moving the sentence number out of the key, grouping and merging gives one item per person in ch_per_person, such as id: Mateo with the map 1: -0.25, 2: -0.25, 3: +0.33. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.txt." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
@@ -1001,7 +1001,7 @@ Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflo
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
 To gather the sentences of each person, the key must keep the `id` field and drop the `seg` field: this undoes the step from section 3.2 that added it.
 
-We still want to know which change comes from which sentence, though, so we move the sentence number out of the key and into the item, next to the change.
+We still want to know which change comes from which sentence, though, so the sentence number moves out of the key and becomes the key of a small map, holding the change.
 We can reuse the `subMap` method from before to keep only the `id` field, using the `map` operator to rebuild each item:
 
 <CodeWalkthrough>
@@ -1022,7 +1022,7 @@ We can reuse the `subMap` method from before to keep only the `id` field, using 
 
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .view()
 ```
@@ -1036,29 +1036,30 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [pensive_kalam] revision: 080f3eafca
+Launching `main.nf` [insane_perlman] revision: 08591f60c6
 
 executor >  local (9)
-[81/c190e0] COMPARE_WORD_COUNTS (3) | 9 of 9 ✔
+[10/29c070] COMPARE_WORD_COUNTS (8) | 9 of 9 ✔
 
-[[id:Celine], 2, 0.00]
-[[id:Mateo], 2, -0.25]
-[[id:Raphael], 2, -0.25]
-[[id:Raphael], 1, -0.25]
-[[id:Celine], 1, +0.33]
-[[id:Celine], 3, -0.20]
-[[id:Raphael], 3, +0.50]
-[[id:Mateo], 1, -0.25]
-[[id:Mateo], 3, +0.33]
+[[id:Celine], [1:+0.33]]
+[[id:Mateo], [3:+0.33]]
+[[id:Mateo], [2:-0.25]]
+[[id:Raphael], [2:-0.25]]
+[[id:Mateo], [1:-0.25]]
+[[id:Celine], [3:-0.20]]
+[[id:Raphael], [1:-0.25]]
+[[id:Raphael], [3:+0.50]]
+[[id:Celine], [2:0.00]]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: the key id: Mateo, seg: 2 with its change becomes the key id: Mateo, the sentence number 2, and the change." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: the key id: Mateo, seg: 2 with its change becomes the key id: Mateo and a map from the sentence number to the change." />
 
-Each item now has the grouping key, then the sentence number, then the change.
-We have successfully isolated the `id` field, but not grouped the items yet.
+Each item now has the grouping key, then a map with a single entry: the sentence number and its change.
 
-:::note
-The `seg` field has to leave the key, because the next step gathers the sentences together. If it stayed in the key, each sentence would form its own group.
+:::caution
+The parentheses in `[(key.seg): change]` matter.
+In a map literal, Groovy reads a bare word before the colon as text, so `[key.seg: change]` would give every map the same key, the text `key.seg`.
+The parentheses tell it to use the value of `key.seg` instead.
 :::
 
 ### 4.2. Gather the sentences with `groupTuple`
@@ -1070,7 +1071,7 @@ Let's now group the items by this new key, using the `groupTuple` operator.
 ```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .view()
 ```
@@ -1078,7 +1079,7 @@ Let's now group the items by this new key, using the `groupTuple` operator.
 ```nextflow {5} title="main.nf" showLineNumbers startLineNumber=36 step="After"
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .groupTuple()
         .view()
@@ -1093,61 +1094,109 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distraught_stallman] revision: 9860c544b4
+Launching `main.nf` [thirsty_einstein] revision: a6cb4ff424
 
 executor >  local (9)
-[86/8c39db] COMPARE_WORD_COUNTS (4) | 9 of 9 ✔
+[61/051b27] COMPARE_WORD_COUNTS (8) | 9 of 9 ✔
 
-[[id:Mateo], [1, 3, 2], [-0.25, +0.33, -0.25]]
-[[id:Raphael], [2, 3, 1], [-0.25, +0.50, -0.25]]
-[[id:Celine], [1, 3, 2], [+0.33, -0.20, 0.00]]
+[[id:Raphael], [[2:-0.25], [1:-0.25], [3:+0.50]]]
+[[id:Celine], [[1:+0.33], [3:-0.20], [2:0.00]]]
+[[id:Mateo], [[3:+0.33], [2:-0.25], [1:-0.25]]]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Mateo's three items, one per sentence, become one item holding the key id: Mateo, the list of sentence numbers, and the matching list of changes, in the order the items arrived." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Mateo's three items, one per sentence, become one item holding the key id: Mateo and a list of his three one-entry maps, in the order the items arrived." />
 
-Note our data has changed structure: each person is back to a single item, and within it, the sentence numbers and changes are now in lists.
+Note our data has changed structure: each person is back to a single item, and their maps are now in a list.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
-This is important to remember when trying to handle the data downstream.
-
-The lists stay aligned: the first sentence number and the first change come from the same item, and so on.
-For example, `[[id:Mateo], [1, 3, 2], [-0.25, +0.33, -0.25]]` reads as: sentence 1 changes by -0.25, sentence 3 changes by +0.33, and sentence 2 by -0.25.
-The sentences come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
+The maps come out in a different order from one person to the next, since the tasks finish in any order; that doesn't matter here, since each change carries its sentence number with it.
 
 :::note
 `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
 If you know how many items each group should have, the `size` option lets it emit each group as soon as it is full.
-Its `sort` option, on the other hand, sorts each list on its own, which would break the alignment between them.
 :::
 
 :::tip
 This arrival order is also why section 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
 :::
 
-Each person now has a single item: their meta map, the sentence numbers, and the changes.
+### 4.3. Merge each person's maps
+
+A list of one-entry maps is awkward to work with; a single map holding all of a person's changes is much easier.
+The `sum()` method adds up the elements of a list, and for maps, adding means merging, with the same `+` you used in section 3.2 to add the `seg` field to the key:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
+    ch_per_person = ch_changes
+        .map { key, change ->
+            [key.subMap(['id']), [(key.seg): change]]
+        }
+        .groupTuple()
+        .view()
+```
+
+```nextflow {6-8} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+    ch_per_person = ch_changes
+        .map { key, change ->
+            [key.subMap(['id']), [(key.seg): change]]
+        }
+        .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [serene_ramanujan] revision: 39801646f5
+
+executor >  local (9)
+[ae/59285a] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
+
+[[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]]
+[[id:Mateo], [2:-0.25, 3:+0.33, 1:-0.25]]
+[[id:Raphael], [2:-0.25, 1:-0.25, 3:+0.50]]
+```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Mateo's list of three one-entry maps into a single map holding the changes of his three sentences." />
+
+Each person now has a single item: their meta map, and a map of their changes by sentence number.
 This is the shape of each entry in `REPORT`'s input; what's left is to gather all of them into one item.
 
-### 4.3. Gather everyone into one item
+### 4.4. Gather everyone into one item
 
 `REPORT` writes a single report for the whole cohort, so it runs as a single task, and needs everyone in one item.
 The [`toList` operator](https://www.nextflow.io/docs/latest/operator.html#tolist) does this: it waits for all the items of a channel, and emits them as one list.
 
 <CodeWalkthrough>
 
-```nextflow {6} title="main.nf" showLineNumbers startLineNumber=36 step="Before"
+```nextflow {9} title="main.nf" showLineNumbers startLineNumber=36 step="Before"
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
         .view()
 ```
 
-```nextflow {7-8} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+```nextflow {10-11} title="main.nf" showLineNumbers startLineNumber=36 step="After"
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
 
     ch_cohort = ch_per_person.toList()
     ch_cohort.view()
@@ -1160,15 +1209,15 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [special_shannon] revision: ee51d1bf6f
+Launching `main.nf` [condescending_wegener] revision: b79d5bb14b
 
 executor >  local (9)
-[cd/52aca5] COMPARE_WORD_COUNTS (6) | 9 of 9 ✔
+[7a/bb86d1] COMPARE_WORD_COUNTS (7) | 9 of 9 ✔
 
-[[[id:Celine], [3, 1, 2], [-0.20, +0.33, 0.00]], [[id:Mateo], [1, 2, 3], [-0.25, -0.25, +0.33]], [[id:Raphael], [2, 1, 3], [-0.25, -0.25, +0.50]]]
+[[[id:Raphael], [2:-0.25, 1:-0.25, 3:+0.50]], [[id:Mateo], [3:+0.33, 2:-0.25, 1:-0.25]], [[id:Celine], [3:-0.20, 2:0.00, 1:+0.33]]]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-person items, Raphael, Mateo and Celine, into a single item: a list with an entry per person." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-person items into a single item: a list with an entry per person." />
 
 The channel now holds a single item: a list with one entry per person, each exactly like the items of `ch_per_person`.
 This is the input `REPORT` expects.
@@ -1178,7 +1227,7 @@ The `collect` operator also gathers a whole channel into one item, but it flatte
 `toList` keeps each item intact.
 :::
 
-### 4.4. Write the report
+### 4.5. Write the report
 
 All that's left is to call `REPORT`.
 Include it at the top of `main.nf`:
@@ -1208,12 +1257,12 @@ Then call it on the cohort channel, and view the contents of the report file:
 
 <CodeWalkthrough>
 
-```nextflow {2} title="main.nf" showLineNumbers startLineNumber=43 step="Before"
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=46 step="Before"
     ch_cohort = ch_per_person.toList()
     ch_cohort.view()
 ```
 
-```nextflow {2-3} title="main.nf" showLineNumbers startLineNumber=43 step="After"
+```nextflow {2-3} title="main.nf" showLineNumbers startLineNumber=46 step="After"
     ch_cohort = ch_per_person.toList()
     ch_report = REPORT(ch_cohort)
     ch_report.view { report -> report.text }
@@ -1230,24 +1279,24 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [maniac_kalman] revision: 7e011e03c8
+Launching `main.nf` [jolly_mcclintock] revision: eee2a2fb52
 
 executor >  local (10)
-[19/1c905b] COMPARE_WORD_COUNTS (8) | 9 of 9 ✔
-[7d/57ee4d] REPORT                  | 1 of 1 ✔
+[ca/07f0ea] COMPARE_WORD_COUNTS (7) | 9 of 9 ✔
+[78/66812b] REPORT                  | 1 of 1 ✔
 
 Celine: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
 Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06
 Raphael: seg 1 -0.25, seg 2 -0.25, seg 3 +0.50, average 0.00
 ```
 
-The results that were spread out over separate tasks are back together, in a single report with one line per person.
+The results that were spread out over separate tasks are back together, in a single report with one line per person, with the sentences in order.
 Each line shows how the translation changes the length of each sentence, and on average: for example, Raphael's sentences change by `-0.25`, `-0.25` and `+0.50`, which averages out to `0.00`.
 With sentences this short, a single word more or less makes a big difference; you'll come back to that in section 5.
 
 The complete workflow, with the number of items at each step:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 6 items; filter splits them 3 and 3; join makes 3 pairs; combine makes 9 items, one per sentence; COMPARE_WORD_COUNTS gives 9 changes; groupTuple makes 3 people; toList makes 1 item; REPORT writes 1 cohort report." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 6 items; filter splits them 3 and 3; join makes 3 pairs; combine makes 9 items, one per sentence; COMPARE_WORD_COUNTS gives 9 changes; groupTuple and sum make 3 people; toList makes 1 item; REPORT writes 1 cohort report." />
 
 ### Takeaway {#takeaway_3}
 
@@ -1255,7 +1304,8 @@ In this section, you've learned:
 
 - **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
 - **Gathering results**: How to use `groupTuple` to bring the results of spread-out tasks back together
-- **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list, with the lists kept aligned
+- **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list
+- **Building maps from keys**: How to move a key field into a map with `[(key.seg): change]`, and merge maps with `sum()`
 - **Gathering a whole channel**: How to use `toList` to bring all the items of a channel together into one
 
 ### What's next? {#whats-next_3}
@@ -1329,20 +1379,25 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [voluminous_poincare] revision: cf11db44b8
+Launching `main.nf` [cranky_stonebraker] revision: 05846e1c90
 
 executor >  local (19)
-[b1/eaa6d9] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
-[f4/0818d2] REPORT                   | 1 of 1 ✔
+[17/283b27] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
+[9c/42e0c0] REPORT                   | 1 of 1 ✔
 
-Celine: seg 1 +5.00, seg 1 -0.79, seg 2 -0.83, seg 2 +5.25, seg 3 +2.60, seg 3 -0.79, average +1.74
-Mateo: seg 1 -0.85, seg 1 +4.25, seg 2 +4.00, seg 2 -0.86, seg 3 -0.78, seg 3 +5.00, average +1.79
-Raphael: seg 1 +3.00, seg 1 -0.82, seg 2 +4.25, seg 2 -0.86, seg 3 +4.00, seg 3 -0.73, average +1.47
+Celine: seg 1 -0.79, seg 2 -0.83, seg 3 -0.79, average -0.80
+Mateo: seg 1 -0.85, seg 2 +4.00, seg 3 -0.78, average +0.79
+Raphael: seg 1 +3.00, seg 2 -0.86, seg 3 -0.73, average +0.47
 ```
 
 The workflow runs without any error, and produces the cohort report.
-But look closer: each person's line lists every sentence twice, and the changes don't match either replicate.
-Sentence 1 of Mateo's first introduction is a quarter shorter in Spanish, yet his line shows `seg 1 -0.85` and `seg 1 +4.25`, and every average comes out above `+1.00`.
+But look closer at the changes, for example Mateo's line:
+
+```console
+Mateo: seg 1 -0.85, seg 2 +4.00, seg 3 -0.78, average +0.79
+```
+
+A sentence a few words long would have to lose most of its words, or gain several times as many, to change by that much.
 The numbers are obviously wrong once you look, but nothing stopped the run, and a step further down a pipeline, you might not be looking.
 
 ### 5.2. Find where the pairs go wrong
@@ -1371,11 +1426,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [exotic_colden] revision: c3a8fde5ca
+Launching `main.nf` [elated_celsius] revision: 11fb879fb5
 
 executor >  local (19)
-[ca/e66523] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
-[2c/bc43db] REPORT                   | 1 of 1 ✔
+[cb/b5ca7c] COMPARE_WORD_COUNTS (14) | 18 of 18 ✔
+[b2/70fbd4] REPORT                   | 1 of 1 ✔
 
 Pair: [[id:Mateo], data/Mateo_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
@@ -1383,9 +1438,9 @@ Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Raphael], data/Raphael_rep2_en.txt, data/Raphael_it.txt]
 Pair: [[id:Celine], data/Celine_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine], data/Celine_rep2_en.txt, data/Celine_fr.txt]
-Celine: seg 1 -0.79, seg 1 +5.00, seg 2 +5.25, seg 2 -0.83, seg 3 +2.60, seg 3 -0.79, average +1.74
-Mateo: seg 1 +4.25, seg 1 -0.85, seg 2 -0.86, seg 2 +4.00, seg 3 -0.78, seg 3 +5.00, average +1.79
-Raphael: seg 1 +3.00, seg 1 -0.82, seg 2 +4.25, seg 2 -0.86, seg 3 +4.00, seg 3 -0.73, average +1.47
+Celine: seg 1 -0.79, seg 2 +5.25, seg 3 -0.79, average +1.22
+Mateo: seg 1 -0.85, seg 2 +4.00, seg 3 +5.00, average +2.72
+Raphael: seg 1 -0.82, seg 2 -0.86, seg 3 -0.73, average -0.80
 ```
 
 Look at Mateo's two pairs: his first original (`Mateo_en.txt`) has been paired with the translation of his second one (`Mateo_rep2_es.txt`), and the other way around.
@@ -1423,21 +1478,21 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [awesome_northcutt] revision: 87e5724dfe
+Launching `main.nf` [lonely_knuth] revision: 4960d9b619
 
 executor >  local (19)
-[f6/77f3f8] COMPARE_WORD_COUNTS (16) | 18 of 18 ✔
-[0f/416ce4] REPORT                   | 1 of 1 ✔
+[01/9541c6] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
+[b6/ca8e58] REPORT                   | 1 of 1 ✔
 
-Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
 Pair: [[id:Mateo, replicate:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
-Pair: [[id:Raphael, replicate:R1], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
 Pair: [[id:Raphael, replicate:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
+Pair: [[id:Raphael, replicate:R1], data/Raphael_en.txt, data/Raphael_it.txt]
 Pair: [[id:Celine, replicate:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine, replicate:R1], data/Celine_en.txt, data/Celine_fr.txt]
-Celine: seg 1 -0.05, seg 1 +0.33, seg 2 +0.09, seg 2 0.00, seg 3 -0.20, seg 3 -0.05, average +0.02
-Mateo: seg 1 +0.05, seg 1 -0.25, seg 2 -0.25, seg 2 -0.09, seg 3 +0.33, seg 3 0.00, average -0.04
-Raphael: seg 1 -0.25, seg 1 -0.06, seg 2 -0.25, seg 2 -0.05, seg 3 +0.50, seg 3 -0.09, average -0.03
+Celine: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
+Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 0.00, average -0.17
+Raphael: seg 1 -0.06, seg 2 -0.25, seg 3 +0.50, average +0.06
 ```
 
 Each replicate is now paired with its own translation, and the keys carry both fields, such as `[id:Mateo, replicate:R2]`.
@@ -1446,18 +1501,31 @@ The scatter in section 3 needs no change at all.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Mateo, R1 and Mateo, R2, the join pairs each original with the translation of the same replicate." />
 
-The report is better: the changes are now right, but each person's line still lists every sentence twice, once per replicate.
-That's because the gather in section 4 groups by `id` alone, so it merges the results of both replicates into one item.
+The report looks plausible now, but it's still wrong, in a way that's much harder to spot.
+The gather in section 4 groups by `id` alone, so each person's item holds the maps of both replicates, and both replicates have a sentence 1, 2 and 3.
+When `sum()` merges two maps that share a key, the value from the second map replaces the first one, so each person ends up with three changes picked from either replicate, depending on which task finished last.
+For example, Mateo's line:
+
+```console
+Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 0.00, average -0.17
+```
+
+Its three changes don't come from a single replicate: sentence 1 from R1, sentence 2 from R1 and sentence 3 from R2.
+
+:::caution
+Merging maps never complains about duplicate keys: the last value wins.
+Make sure the key you group by identifies everything you want to keep apart.
+:::
 
 ### 5.4. Gather each replicate's sentences
 
 To keep the replicates apart, the gather needs two levels: first the sentences of each replicate, then the replicates of each person.
-Let's start with the first level: group by `id` and `replicate`, and take a look at the result.
+Let's start with the first level: the same map, group and merge steps as in section 4, but keeping `replicate` in the grouping key.
 We'll call the channel `ch_per_replicate`, and remove the `toList` and `REPORT` lines for now:
 
 <CodeWalkthrough>
 
-```nextflow {6,8,12-14} title="main.nf" showLineNumbers startLineNumber=33 step="Before"
+```nextflow {6,8,15-17} title="main.nf" showLineNumbers startLineNumber=33 step="Before"
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
@@ -1465,16 +1533,19 @@ We'll call the channel `ch_per_replicate`, and remove the `toList` and `REPORT` 
 
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
 
     ch_cohort = ch_per_person.toList()
     ch_report = REPORT(ch_cohort)
     ch_report.view { report -> report.text }
 ```
 
-```nextflow {6,8,11} title="main.nf" showLineNumbers startLineNumber=32 step="After"
+```nextflow {6,8,14} title="main.nf" showLineNumbers startLineNumber=32 step="After"
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
@@ -1482,9 +1553,12 @@ We'll call the channel `ch_per_replicate`, and remove the `toList` and `REPORT` 
 
     ch_per_replicate = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), key.seg, change]
+            [key.subMap(['id', 'replicate']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
         .view()
 ```
 
@@ -1495,34 +1569,31 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [lonely_boyd] revision: d5a4f57812
+Launching `main.nf` [elated_euclid] revision: 72c353b8fe
 
 executor >  local (18)
-[b6/b00b31] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
+[14/03c821] COMPARE_WORD_COUNTS (18) | 18 of 18 ✔
 
-[[id:Raphael, replicate:R1], [2, 1, 3], [-0.25, -0.25, +0.50]]
-[[id:Mateo, replicate:R1], [1, 2, 3], [-0.25, -0.25, +0.33]]
-[[id:Raphael, replicate:R2], [1, 3, 2], [-0.06, -0.09, -0.05]]
-[[id:Mateo, replicate:R2], [1, 3, 2], [+0.05, 0.00, -0.09]]
-[[id:Celine, replicate:R1], [3, 1, 2], [-0.20, +0.33, 0.00]]
-[[id:Celine, replicate:R2], [1, 2, 3], [-0.05, +0.09, -0.05]]
+[[id:Mateo, replicate:R1], [2:-0.25, 3:+0.33, 1:-0.25]]
+[[id:Raphael, replicate:R2], [1:-0.06, 2:-0.05, 3:-0.09]]
+[[id:Mateo, replicate:R2], [3:0.00, 2:-0.09, 1:+0.05]]
+[[id:Raphael, replicate:R1], [1:-0.25, 3:+0.50, 2:-0.25]]
+[[id:Celine, replicate:R2], [2:+0.09, 1:-0.05, 3:-0.05]]
+[[id:Celine, replicate:R1], [2:0.00, 1:+0.33, 3:-0.20]]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-replicate.drawio.svg" alt="The map drops the sentence number from the key and groupTuple merges the items with the same key: the three items of Mateo's replicate R1, one per sentence, become one item with the key id: Mateo, replicate: R1, the sentence numbers, and the changes." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-replicate.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Mateo's replicate R1, and sum merges them: one item with the key id: Mateo, replicate: R1 and a map of the three changes." />
 
-Each replicate is now a single item, with its sentence numbers and changes in lists, exactly like the per-person items of section 4.
+Each replicate is now a single item, with a map of its changes by sentence number, exactly like the per-person items of section 4.
 Each person has two items, one per replicate.
 
 ### 5.5. Group the replicates of each person
 
 The second level groups the replicates of each person, with a key that keeps only the `id` field.
-The report for data with replicates needs a different input: each person's entry holds a list with one entry per replicate, each holding the replicate label, its sentence numbers, and its changes.
-The `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes this input:
+It uses the same pattern one level up: the replicate label moves out of the key and becomes the key of a map holding that replicate's changes, then `groupTuple` and `sum()` merge each person's replicates into one map.
+The report for data with replicates needs this input, a map of maps for each person, and the `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes it:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per person. Mateo's entry holds his meta map and a list with one entry per replicate, each with the replicate label, the sentence numbers, and the changes. REPORT_REPLICATES turns it into cohort_report.txt, with a block per person." />
-
-So for each item, we pack these three elements into one before grouping.
-Without the packing, `groupTuple` would still keep everything aligned, but as three separate lists of lists, one for the replicate labels, one for the sentence numbers and so on, which is harder to read and to work with.
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per person. Mateo's entry holds his meta map and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.txt, with a block per person." />
 
 First, include `REPORT_REPLICATES` in place of `REPORT`:
 
@@ -1552,27 +1623,36 @@ Then add the second level of grouping, gather everyone with `toList` again, and 
 
 <CodeWalkthrough>
 
-```nextflow {6} title="main.nf" showLineNumbers startLineNumber=37 step="Before"
+```nextflow {9} title="main.nf" showLineNumbers startLineNumber=37 step="Before"
     ch_per_replicate = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), key.seg, change]
+            [key.subMap(['id', 'replicate']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
         .view()
 ```
 
-```nextflow {7-11,13-15} title="main.nf" showLineNumbers startLineNumber=37 step="After"
+```nextflow {10-17,19-21} title="main.nf" showLineNumbers startLineNumber=37 step="After"
     ch_per_replicate = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), key.seg, change]
+            [key.subMap(['id', 'replicate']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
 
     ch_per_person = ch_per_replicate
-        .map { key, sentences, changes ->
-            [key.subMap(['id']), [key.replicate, sentences, changes]]
+        .map { key, changes ->
+            [key.subMap(['id']), [(key.replicate): changes]]
         }
         .groupTuple()
+        .map { key, replicates ->
+            [key, replicates.sum()]
+        }
 
     ch_cohort = ch_per_person.toList()
     ch_report = REPORT_REPLICATES(ch_cohort)
@@ -1581,20 +1661,20 @@ Then add the second level of grouping, gather everyone with `toList` again, and 
 
 </CodeWalkthrough>
 
-For Mateo, the new step packs each replicate's elements together, and groups the two replicates into one item:
+For Mateo, the new step turns his two replicate items into one:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-pack.drawio.svg" alt="The map keeps only the id in the key and packs the replicate label, the sentence numbers and the changes together; groupTuple then merges Mateo, R1 and Mateo, R2 into one item: the key Mateo, and a list of the two packed replicates." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-pack.drawio.svg" alt="The map keeps only the id in the key and moves the replicate label into a one-entry map, R1 to its changes; groupTuple and sum then merge Mateo's two replicates into one item: the key id: Mateo and the map R1 and R2 to their changes." />
 
 ```bash
 nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [curious_einstein] revision: 815535e7ba
+Launching `main.nf` [scruffy_faggin] revision: 578bce7dba
 
 executor >  local (19)
-[48/bc3cba] COMPARE_WORD_COUNTS (17) | 18 of 18 ✔
-[36/28e150] REPORT_REPLICATES        | 1 of 1 ✔
+[1b/fb440d] COMPARE_WORD_COUNTS (16) | 18 of 18 ✔
+[d1/49c36d] REPORT_REPLICATES        | 1 of 1 ✔
 
 Celine
 R1: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
@@ -1614,7 +1694,7 @@ With longer sentences, `R2`, every change stays within 0.1 either way, consisten
 The averages hide this: both replicates average out close to zero, but only in `R2` do the individual sentences agree with each other.
 The large changes in `R1` were noise from having too few words, much as variant calls at low sequencing coverage are less reliable than at high coverage, where the statistics become consistent.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_changes holds one item per sentence, such as Mateo, R1, seg 1 with -0.25. Dropping the sentence number from the key and grouping gives one item per replicate. Dropping the replicate and grouping again gives one item per person, Mateo, holding both replicates. toList gathers everyone into a single item, which goes to REPORT_REPLICATES to write cohort_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Mateo, replicate: R1, seg: 1 with -0.25. Moving the sentence number out of the key, grouping and merging gives one item per replicate with a map of changes. Moving the replicate label out of the key, grouping and merging again gives one item per person, Mateo, holding a map of both replicates. toList gathers everyone into a single item, which goes to REPORT_REPLICATES to write cohort_report.txt." />
 
 To adapt the workflow to replicates, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
 The scatter didn't change at all.
@@ -1625,7 +1705,8 @@ In this section, you've learned:
 
 - **Unique joining keys**: Why the joining key must identify each item uniquely, and how `join` silently mispairs items when it doesn't
 - **Multiple field joining**: How to add a field to the joining key with `subMap`, so it identifies each replicate
-- **Gathering in two levels**: How to group again with a smaller key to collect related items, and how to pack elements together to match what a process expects
+- **Gathering in two levels**: How to group again with a smaller key, building a map of maps
+- **Duplicate map keys**: Why merging maps silently keeps only the last value for a key
 
 ### What's next? {#whats-next_4}
 
@@ -1688,13 +1769,16 @@ None of this needed loops: each step describes what should happen to every item,
     ch_pairs.combine(ch_sentences)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each person; with replicates, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each person, and `sum()` to merge their one-entry maps into one; with replicates, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
 
     ```nextflow
     ch_changes.map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
     ```
 
 6.  **The key defines the group:** A field in the key keeps items apart when grouping; dropping it with `subMap` merges them.
@@ -1705,10 +1789,10 @@ None of this needed loops: each step describes what should happen to every item,
     [key + [seg: sentence], original, translation]
     ```
 
-    - Drop it from the key, so `groupTuple` merges the items
+    - Drop it from the key, so `groupTuple` merges the items, and keep its value as the key of a map
 
     ```nextflow
-    [key.subMap(['id']), key.seg, change]
+    [key.subMap(['id']), [(key.seg): change]]
     ```
 
 ### Additional resources

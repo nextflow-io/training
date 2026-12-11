@@ -11,10 +11,9 @@ process REPORT_REPLICATES {
 
     script:
     def blocks = people.sort { entry -> entry[0].id }.collect { person, replicates ->
-        def lines = replicates.sort { rep -> rep[0] }.collect { replicate, sentences, changes ->
-            def per_sentence = [sentences, changes].transpose().sort { change -> change[0] }
-            def average = changes.sum { change -> change as Double } / changes.size()
-            def summary = per_sentence.collect { sentence, change -> "seg ${sentence} ${change}" }.join(', ')
+        def lines = replicates.sort { entry -> entry.key }.collect { replicate, changes ->
+            def summary = changes.sort { entry -> entry.key }.collect { seg, change -> "seg ${seg} ${change}" }.join(', ')
+            def average = changes.values().sum { change -> change as Double } / changes.size()
             "${replicate}: ${summary}, average ${Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)}"
         }
         ([person.id] + lines).join('\n')

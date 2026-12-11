@@ -36,9 +36,12 @@ workflow {
 
     ch_per_person = ch_changes
         .map { key, change ->
-            [key.subMap(['id']), key.seg, change]
+            [key.subMap(['id']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
 
     ch_cohort = ch_per_person.toList()
     ch_report = REPORT(ch_cohort)

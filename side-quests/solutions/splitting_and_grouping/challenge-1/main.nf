@@ -33,14 +33,20 @@ workflow {
 
     ch_per_pair = ch_variants
         .map { key, vcf ->
-            [key.subMap(['id', 'repeat']), key.interval, vcf]
+            [key.subMap(['id', 'repeat']), [(key.interval): vcf]]
         }
         .groupTuple()
+        .map { key, vcfs ->
+            [key, vcfs.sum()]
+        }
 
     ch_per_patient = ch_per_pair
-        .map { key, intervals, vcfs ->
-            [key.subMap(['id']), [key.repeat, intervals, vcfs]]
+        .map { key, vcfs ->
+            [key.subMap(['id']), [(key.repeat): vcfs]]
         }
         .groupTuple()
+        .map { key, repeats ->
+            [key, repeats.sum()]
+        }
         .view()
 }

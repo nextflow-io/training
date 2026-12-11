@@ -36,15 +36,21 @@ workflow {
 
     ch_per_replicate = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), key.seg, change]
+            [key.subMap(['id', 'replicate']), [(key.seg): change]]
         }
         .groupTuple()
+        .map { key, changes ->
+            [key, changes.sum()]
+        }
 
     ch_per_person = ch_per_replicate
-        .map { key, sentences, changes ->
-            [key.subMap(['id']), [key.replicate, sentences, changes]]
+        .map { key, changes ->
+            [key.subMap(['id']), [(key.replicate): changes]]
         }
         .groupTuple()
+        .map { key, replicates ->
+            [key, replicates.sum()]
+        }
 
     ch_cohort = ch_per_person.toList()
     ch_report = REPORT_REPLICATES(ch_cohort)

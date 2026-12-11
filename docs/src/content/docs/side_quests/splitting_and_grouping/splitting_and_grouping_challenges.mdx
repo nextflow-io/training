@@ -87,7 +87,7 @@ Each part of the side quest has a counterpart in this data:
 
 Like `COMPARE_WORD_COUNTS`, which outputs only the change between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
 The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
-After it, each item holds the key and a single value instead of two, so the grouping steps have one list of values instead of two.
+After it, each item holds the key and a single value, the VCF file name, which the grouping steps can put in a map keyed by interval, as section 4 did with the changes keyed by sentence number.
 Gathering per pair uses a key of `id` and `repeat`, as gathering per replicate used `id` and `replicate` in section 5.
 
 :::
@@ -132,21 +132,27 @@ workflow {
 
     ch_per_pair = ch_variants
         .map { key, vcf ->
-            [key.subMap(['id', 'repeat']), key.interval, vcf]
+            [key.subMap(['id', 'repeat']), [(key.interval): vcf]]
         }
         .groupTuple()
+        .map { key, vcfs ->
+            [key, vcfs.sum()]
+        }
 
     ch_per_patient = ch_per_pair
-        .map { key, intervals, vcfs ->
-            [key.subMap(['id']), [key.repeat, intervals, vcfs]]
+        .map { key, vcfs ->
+            [key.subMap(['id']), [(key.repeat): vcfs]]
         }
         .groupTuple()
+        .map { key, repeats ->
+            [key, repeats.sum()]
+        }
         .view()
 }
 ```
 
 The steps are the same as in the side quest: `filter` separates the two types, `join` on a key of `id` and `repeat` pairs the samples, and `combine` parallelizes the comparison by interval.
-A `map` stands in for variant calling, then two rounds of `groupTuple` gather the intervals of each pair, and group the pairs of each patient.
+A `map` stands in for variant calling, then two rounds of grouping and merging gather the VCF files of each pair into a map by interval, and the pairs of each patient into a map by repeat.
 
 Run the workflow:
 
@@ -154,16 +160,16 @@ Run the workflow:
 nextflow run splitting-challenge.nf
 ```
 
-The output has one item per patient, with an entry for each replicate, holding the replicate number, its intervals and their VCF files:
+The output has one item per patient, with a map from each repeat number to its VCF files by interval:
 
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [hungry_allen] revision: 82f5eed441
+Launching `splitting-challenge.nf` [magical_feynman] revision: 6c25fedeb1
 
-[[id:patientA], [[2, [chr1, chr2, chr3], [patientA_rep2_chr1.vcf, patientA_rep2_chr2.vcf, patientA_rep2_chr3.vcf]], [1, [chr1, chr2, chr3], [patientA_rep1_chr1.vcf, patientA_rep1_chr2.vcf, patientA_rep1_chr3.vcf]]]]
-[[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]
-[[id:patientC], [[1, [chr1, chr2, chr3], [patientC_rep1_chr1.vcf, patientC_rep1_chr2.vcf, patientC_rep1_chr3.vcf]]]]
+[[id:patientA], [2:[chr1:patientA_rep2_chr1.vcf, chr2:patientA_rep2_chr2.vcf, chr3:patientA_rep2_chr3.vcf], 1:[chr1:patientA_rep1_chr1.vcf, chr2:patientA_rep1_chr2.vcf, chr3:patientA_rep1_chr3.vcf]]]
+[[id:patientB], [1:[chr1:patientB_rep1_chr1.vcf, chr2:patientB_rep1_chr2.vcf, chr3:patientB_rep1_chr3.vcf]]]
+[[id:patientC], [1:[chr1:patientC_rep1_chr1.vcf, chr2:patientC_rep1_chr2.vcf, chr3:patientC_rep1_chr3.vcf]]]
 ```
 
 Patient A's tumor samples are listed in the opposite order from the normal samples in the datasheet, as Mateo's translations were.
@@ -259,11 +265,11 @@ The output is the same as at the end of section 4 (the order of the items can va
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [cheeky_torricelli] revision: c1c884c447
+Launching `splitting-challenge.nf` [angry_volhard] revision: 28b0ff2550
 
 executor >  local (10)
-[b9/076e15] COMPARE_WORD_COUNTS (5) | 9 of 9 ✔
-[5f/504598] REPORT                  | 1 of 1 ✔
+[8d/4fd87a] COMPARE_WORD_COUNTS (6) | 9 of 9 ✔
+[99/2fc72f] REPORT                  | 1 of 1 ✔
 
 Celine: seg 1 +0.33, seg 2 0.00, seg 3 -0.20, average +0.04
 Mateo: seg 1 -0.25, seg 2 -0.25, seg 3 +0.33, average -0.06
