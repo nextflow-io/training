@@ -26,15 +26,20 @@ workflow {
             [key + [interval: interval], normal, tumor]
         }
 
-    ch_grouped = ch_per_interval
+    ch_variants = ch_per_interval
         .map { key, normal, tumor ->
-            [key.subMap(['id', 'interval']), normal, tumor]
+            [key, "${key.id}_rep${key.repeat}_${key.interval}.vcf"]
+        }
+
+    ch_grouped = ch_variants
+        .map { key, vcf ->
+            [key.subMap(['id', 'interval']), key.repeat, vcf]
         }
         .groupTuple()
 
     ch_gathered = ch_grouped
-        .map { key, normals, tumors ->
-            [key.subMap(['id']), [key.interval, normals, tumors]]
+        .map { key, repeats, vcfs ->
+            [key.subMap(['id']), [key.interval, repeats, vcfs]]
         }
         .groupTuple()
         .view()

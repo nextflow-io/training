@@ -35,13 +35,13 @@ workflow {
 
     ch_grouped = ch_values
         .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'metric']), original_value, translation_value]
+            [key.subMap(['id', 'metric']), key.version, original_value, translation_value]
         }
         .groupTuple()
 
     ch_reports = ch_grouped
-        .map { key, original_values, translation_values ->
-            [key.subMap(['id']), [key.metric, original_values, translation_values]]
+        .map { key, versions, original_values, translation_values ->
+            [key.subMap(['id']), [key.metric, versions, original_values, translation_values]]
         }
         .groupTuple()
         .view()
