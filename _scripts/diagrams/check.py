@@ -73,7 +73,7 @@ def check(path):
     roles = {v.get("id"): role_of(d, v) for v in d.vertices()}
     boxes = {cid: d.box(cells[cid]) for cid in roles}
     palette_fills = {f for f, _, _ in S.ROLES.values()} | {"none"}
-    palette_strokes = {s for _, s, _ in S.ROLES.values()} | {S.INK, S.GROUP_STROKE}
+    palette_strokes = {s for _, s, _ in S.ROLES.values()} | {S.INK, S.GROUP_STROKE, "none"}  # none: a fill-only band inside a box
 
     # ---------------------------------------------------------------- cell styles
     for v in d.vertices():
@@ -165,7 +165,9 @@ def check(path):
             continue
         straight = len(pts) == 2
         (x1, y1), (x2, y2) = pts[0], pts[-1]
-        if straight and abs(y2 - y1) > 2 * abs(x2 - x1) and abs(y2 - y1) > 20:
+        # fan=1 marks one of several arrows deliberately fanning out of (or into) one box,
+        # e.g. one arrow per task into a process call; it is exempt from the centring rules
+        if straight and st.get("fan") != "1" and abs(y2 - y1) > 2 * abs(x2 - x1) and abs(y2 - y1) > 20:
             if abs(x2 - x1) > TOL:
                 r.error(f"{label}: vertical arrow is off by {x2 - x1:+.1f} px (move the downstream box, not the anchor)")
             if is_box(s) and is_box(t) and (st.get("exitX") != "0.5" or st.get("entryX") != "0.5"):

@@ -17,6 +17,10 @@ ROLES = {
     "channel": ("#76d2c8", "#018178", INK),
     "item": ("#ffffff", "#018178", INK),  # a value (not a file) inside a channel
     "key": ("#ade3dc", "#018178", INK),  # the key segment of a tuple item (bold text), so keys stand out
+    # symbolic items (small unlabelled boxes standing for channel items): two neutral shades tell
+    # two kinds of item apart, e.g. originals (light) and translations (dark)
+    "shade-light": ("#d9d9d9", "#018178", INK),
+    "shade-dark": ("#8c8c8c", "#018178", INK),
 }
 # project structure (code files and folders), kept neutral so it never reads as pipeline data
 CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
