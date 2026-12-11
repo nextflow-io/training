@@ -60,3 +60,9 @@ test('a part numbers its figures with the chapter, and the label names the cours
   const r = await markdownToHtml('### 1.1. One\n\n![x](./a.png)', { hastPlugins: [figures()], fileURL });
   assert.match(typeof r === 'string' ? r : r.html, />Hello Nextflow Figure 2-1\.1a<\/a>/);
 });
+
+test('translated pages use the translated word for Figure', async () => {
+  const fileURL = new URL('../content/docs/de/hello_nextflow/x.mdx', import.meta.url);
+  const r = await markdownToHtml('## 1. Eins\n\n![Bild](./a.png)', { hastPlugins: [figures()], fileURL });
+  assert.match(typeof r === 'string' ? r : r.html, />Abbildung 1a<\/a>/);
+});
