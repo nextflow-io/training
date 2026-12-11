@@ -10,6 +10,8 @@ interface Props {
   /** Path from `src/content/docs/`, e.g. `hello_nextflow/img/hello-world-process.drawio.svg`. */
   src: string;
   alt?: string;
+  /** Text after the figure number. src/markdown/figures.mjs moves it into the figcaption. */
+  caption?: string;
 }
 
 const { src, alt = '' } = Astro.props;

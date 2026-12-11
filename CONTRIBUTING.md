@@ -213,6 +213,32 @@ Save diagrams in the `img/` directory next to the page and embed them as Markdow
 The site inverts `.drawio.svg` images in dark mode.
 Mermaid code blocks do not render, so draw diagrams in draw.io.
 
+### Figure numbers
+
+Every `<Diagram>` and every image on a line of its own is a numbered figure (`docs/src/markdown/figures.mjs`).
+The label names the course and the part, then the closest numbered heading above the figure plus a letter.
+The first two figures after `### 1.4.` in Part 3 of Hello Nextflow are Hello Nextflow Figure 3-1.4a and 3-1.4b.
+Figures before the first numbered heading are 3-a, 3-b; a page with no numbered headings numbers them 3-1, 3-2.
+Pages that are not a numbered part (orientation, next steps) leave out the part and use Intro-a for intro figures.
+A Side Quest uses its own name, and its part number when it has several parts.
+The numbers change when figures or headings move, so check references after editing.
+
+Each figure has an id made from the page-local part of its number, so text can link to it: `[Figure 3-1.4b](#fig-1-4b)`, or `[Hello Nextflow Figure 2-1.1a](02_hello_channels.mdx#fig-1-1a)` on another page.
+The build fails on a link to a figure that does not exist.
+
+The zoomed view always shows the number under the image.
+The page shows it only when the figure has a caption, which goes after the number.
+Give a caption as the image title or the `caption` attribute:
+
+```mdx
+![The sayHello process](./img/hello-world-process.png "sayHello writes the greeting to a file.")
+
+<Diagram
+  src="hello_nextflow/img/hello-pipeline-channel.drawio.svg"
+  caption="A channel carries the input value to the process call."
+/>
+```
+
 ## Content style and formatting
 
 ### Pages

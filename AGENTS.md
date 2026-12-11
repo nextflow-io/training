@@ -160,8 +160,9 @@ The vendored `starlight-codeblocks` skill documents every code block feature.
 
 - **Links**: relative links to the `.mdx` file, `[Part 1](../hello_nextflow/01_hello_world.mdx#11-examine-the-code)`. The links validator fails the build on a missing page or anchor. Set a heading's ID with `{#id}` at the end of the heading
 - **Images**: Markdown images relative to the page. Diagrams are draw.io files saved as `img/name.drawio.svg`, in the house style from `_scripts/diagrams/README.md`, and embedded as `![Alt text](./img/name.drawio.svg)`; dark mode inverts them. Mermaid blocks do not render
+- **Figure numbers**: every `<Diagram>` and lone image is numbered from the course, part and heading above it (Part 3, `### 1.4.` → Hello Nextflow Figure 3-1.4a, 3-1.4b; intro figures: 3-a). Ids are page-local: link with `[Figure 3-1.4b](#fig-1-4b)`; the build validates it. Caption with the image title (`![alt](src "Caption")`) or `<Diagram caption="...">`; without one, the number shows only in the zoomed view. Numbers shift when figures or headings move
 - **Quizzes**: `<Quiz id="quiz-1">`, a blank line, the question, a `- [ ]` / `- [x]` list, a blank line, `</Quiz>`. IDs are unique per page
-- **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; captions as `<figure>` + `<figcaption>`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
+- **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
 - **MDX escaping in prose**: comments are `{/* ... */}` (HTML comments fail); write `\{` `\}` for braces and `&lt;` for a bare `<`; use `[https://x.org](https://x.org)` not `<https://x.org>`. Code spans and code blocks need no escaping
 
 ### Nextflow Scripts

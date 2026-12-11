@@ -24,6 +24,8 @@
   .nf-lightbox[open] {
     display: grid;
     place-items: center;
+    align-content: center;
+    gap: 60px;
   }
   .nf-lightbox {
     width: 100vw;
@@ -41,9 +43,17 @@
   }
   .nf-lightbox img {
     --gap: 4rem;
-    width: min(calc(100vw - var(--gap)), calc((100dvh - var(--gap)) * var(--ratio)));
+    width: min(calc(100vw - var(--gap)), calc((100dvh - var(--gap) - var(--caption, 0px)) * var(--ratio)));
     height: auto;
     aspect-ratio: var(--ratio);
+  }
+  .nf-lightbox:has(.nf-lightbox-caption:not([hidden])) img {
+    --caption: calc(60px + 1.5rem);
+  }
+  .nf-lightbox-caption {
+    max-width: min(40rem, calc(100vw - 2rem));
+    margin: 0;
+    text-align: center;
   }
   .nf-lightbox-close {
     position: absolute;
@@ -81,6 +91,8 @@
   // Out of the page content, so presenter mode's zoom doesn't enlarge it too.
   document.body.append(dialog);
   const big = dialog.appendChild(new Image());
+  const caption = dialog.appendChild(document.createElement('p'));
+  caption.className = 'nf-lightbox-caption';
   let source: HTMLImageElement | undefined;
 
   for (const img of document.querySelectorAll<HTMLImageElement>('.sl-markdown-content img')) {
@@ -114,6 +126,10 @@
     big.style.setProperty('--ratio', String(img.naturalWidth / img.naturalHeight || 1));
     // Bitmaps stop at their own size; SVGs scale up to fill the screen.
     big.style.maxWidth = /\.svg\b|^data:image\/svg/.test(big.src) ? '' : `${img.naturalWidth}px`;
+    // A numbered figure's caption (src/markdown/figures.mjs) shows under the zoomed image.
+    const figcaption = img.closest('figure')?.querySelector('figcaption');
+    caption.replaceChildren(...[...(figcaption?.childNodes ?? [])].map((n) => n.cloneNode(true)));
+    caption.hidden = !figcaption;
     swap(img, big, () => dialog.showModal());
   }
 

@@ -13,6 +13,7 @@ import fallbackMarkdown from './src/integrations/fallback-markdown.mjs';
 import stripDrawio from './src/integrations/strip-drawio.mjs';
 import { locales } from './src/locales.mjs';
 import { admonitions } from './src/markdown/admonitions.mjs';
+import { figures } from './src/markdown/figures.mjs';
 import links from './src/markdown/links.mjs';
 import { takeaways } from './src/markdown/takeaways.mjs';
 import { redirects } from './src/redirects.mjs';
@@ -47,7 +48,7 @@ export default defineConfig({
       features: { headingAttributes: true },
       // Runs before Starlight's aside plugin, which is appended after it.
       mdastPlugins: [admonitions()],
-      hastPlugins: [links({ base }), takeaways()],
+      hastPlugins: [links({ base }), figures(), takeaways()],
     }),
   },
   integrations: [
@@ -89,8 +90,8 @@ export default defineConfig({
             languages: { nextflow: { icon: 'nextflow', colour: '#31C9AC' } },
           },
           runnable: { outputDelay: 60 },
-          apiLinks: { adapters: [nextflow({ modules: nfCoreModule })] },
           walkthrough: { start: 'last' },
+          apiLinks: { adapters: [nextflow({ modules: nfCoreModule })] },
         }),
         starlightQuiz({ progressPosition: 'bottom' }),
         starlightLlmsTxt(),
