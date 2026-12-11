@@ -296,10 +296,21 @@ const allCoursesHref = `${prefix}courses/`;
   import { formatMinutes, loginEnabled, loginHref, myCourses } from '../../scripts/my-courses';
   import { announce, esc, strings } from '../../scripts/ui';
 
+  const KNOWN = 'nf-training-known';
+  const read = (key: string): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? '[]');
+    } catch {
+      return [];
+    }
+  };
+
   class Homepage extends HTMLElement {
     store = myCourses();
     t = strings(this);
     ref = (name: string) => this.querySelector<HTMLElement>(`[data-ref="${name}"]`)!;
+    // Kept in this browser only, unlike the plan itself, which follows a Seqera login.
+    known = new Set<string>(read(KNOWN));
 
     connectedCallback() {
       this.render();
@@ -308,6 +319,16 @@ const allCoursesHref = `${prefix}courses/`;
     }
 
     onClick(e: Event) {
+      const skip = (e.target as Element).closest<HTMLElement>('[data-known]');
+      if (skip) {
+        skip.dataset.known!.split(' ').forEach((id) => this.known.add(id));
+        try {
+          localStorage.setItem(KNOWN, JSON.stringify([...this.known]));
+        } catch {}
+        this.render();
+        this.querySelector<HTMLElement>('.yours h3')!.focus();
+        return;
+      }
       const el = (e.target as Element).closest<HTMLElement>('[data-id]');
       if (!el) return;
       const { store, t } = this;
@@ -334,11 +355,25 @@ const allCoursesHref = `${prefix}courses/`;
       this.ref('list').innerHTML = ids
         .map((id) => {
           const item = store.get(id)!;
+          const missing = (item.buildsOn ?? []).filter(
+            (b) => !store.has(b) && store.fraction(b) < 1 && !this.known.has(b),
+          );
+          const hint = missing.length
+            ? `<p class="yours-hint"><span class="yours-hint-label">${icon('warn', 14)}${esc(t('plan.first'))}</span>` +
+              missing
+                .map((b) => {
+                  const title = store.get(b)!.title;
+                  return `<button type="button" class="yours-add" data-id="${esc(b)}" aria-label="${esc(t('plan.add', { title }))}">${icon('plus', 14)}${esc(title)}</button>`;
+                })
+                .join('') +
+              `<button type="button" class="yours-known" data-known="${esc(missing.join(' '))}" aria-label="${esc(t('plan.known'))}" title="${esc(t('plan.known'))}">${icon('x', 14)}</button>` +
+              '</p>'
+            : '';
           return (
             `<li><span class="dot ${tone(id)}" aria-hidden="true"></span>` +
             `<span class="yours-title">${esc(item.title)}</span>` +
             `<span class="yours-time">${item.minutes ? formatMinutes(item.minutes) : ''}</span>` +
-            `<button type="button" class="yours-remove" data-id="${esc(id)}" aria-label="${esc(t('plan.remove', { title: item.title }))}">${icon('x', 16)}</button></li>`
+            `<button type="button" class="yours-remove" data-id="${esc(id)}" aria-label="${esc(t('plan.remove', { title: item.title }))}">${icon('x', 16)}</button>${hint}</li>`
           );
         })
         .join('');
@@ -766,6 +801,7 @@ const allCoursesHref = `${prefix}courses/`;
   }
   .yours :global(li) {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin: 0;
@@ -797,6 +833,61 @@ const allCoursesHref = `${prefix}courses/`;
   .yours :global(.yours-remove:hover) {
     background: var(--nf-soft);
     color: var(--nf-ink);
+  }
+  .yours :global(.yours-hint) {
+    position: relative;
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 32px 8px 10px;
+    border: 1px solid var(--nf-warn-border);
+    border-radius: var(--nf-radius-sm);
+    background: var(--nf-warn-bg);
+    color: var(--nf-warn-ink);
+    font-size: 13px;
+  }
+  .yours :global(.yours-add) {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .yours :global(.yours-hint-label) {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 6px;
+  }
+  .yours :global(.yours-known) {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nf-radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  .yours :global(.yours-known:hover) {
+    background: var(--nf-surface);
+  }
+  .yours :global(.yours-add:hover) {
+    background: var(--nf-surface);
   }
   .yours-total {
     display: flex !important;
