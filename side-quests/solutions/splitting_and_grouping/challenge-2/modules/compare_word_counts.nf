@@ -11,10 +11,9 @@ process COMPARE_WORD_COUNTS {
     tuple val(key), eval('cat change.txt')
 
     script:
-    def line = key.seg.replace('S', '')
     """
-    original_count=\$(awk 'NR == ${line} { print NF }' ${original})
-    translation_count=\$(awk 'NR == ${line} { print NF }' ${translation})
+    original_count=\$(awk 'NR == ${key.seg} { print NF }' ${original})
+    translation_count=\$(awk 'NR == ${key.seg} { print NF }' ${translation})
     awk -v o=\$original_count -v t=\$translation_count \\
         'BEGIN { change = (t - o) / o; printf (change > 0 ? "+%.2f" : "%.2f"), change }' > change.txt
     """

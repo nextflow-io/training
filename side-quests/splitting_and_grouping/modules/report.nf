@@ -13,7 +13,7 @@ process REPORT {
     def lines = people.sort { entry -> entry[0].id }.collect { person, sentences, changes ->
         def per_sentence = [sentences, changes].transpose().sort { change -> change[0] }
         def average = changes.sum { change -> change as Double } / changes.size()
-        def summary = per_sentence.collect { sentence, change -> "${sentence} ${change}" }.join(', ')
+        def summary = per_sentence.collect { sentence, change -> "seg ${sentence} ${change}" }.join(', ')
         "${person.id}: ${summary}, average ${Math.abs(average) < 0.005 ? '0.00' : String.format('%+.2f', average)}"
     }
     def report = lines.join('\n')
