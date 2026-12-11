@@ -1,25 +1,19 @@
 /*
- * Write a report comparing a person's introduction with its translation, sentence by sentence
+ * Write a one-line report of how a person's translation differs in length, sentence by sentence
  */
 process REPORT {
 
     input:
-    tuple val(person), val(sentences), val(original_counts), val(translation_counts)
+    tuple val(person), val(sentences), val(differences)
 
     output:
     path "${person.id}_report.txt"
 
     script:
-    def counts = [sentences, original_counts, translation_counts]
-        .transpose()
-        .sort { count -> count[0] }
-    def per_sentence = counts.collect { sentence, original_count, translation_count ->
-        "${sentence}: ${original_count} -> ${translation_count}"
-    }
-    def total_original = counts.sum { count -> count[1] as Integer }
-    def total_translation = counts.sum { count -> count[2] as Integer }
-    def report = "${person.id}\n${per_sentence.join(', ')}, total: ${total_original} -> ${total_translation}"
+    def changes = [sentences, differences].transpose().sort { change -> change[0] }
+    def total = changes.sum { change -> change[1] as Integer }
+    def summary = changes.collect { sentence, difference -> "${sentence} ${difference}" }.join(', ')
     """
-    echo '${report}' > ${person.id}_report.txt
+    echo '${person.id}: ${summary}, total ${total > 0 ? '+' : ''}${total}' > ${person.id}_report.txt
     """
 }

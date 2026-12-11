@@ -1,5 +1,5 @@
 /*
- * Write a report comparing each replicate introduction of a person with its translation, sentence by sentence
+ * Write a report of how a person's translations differ in length, one line per replicate
  */
 process REPORT_REPLICATES {
 
@@ -10,19 +10,12 @@ process REPORT_REPLICATES {
     path "${person.id}_report.txt"
 
     script:
-    def lines = replicates
-        .sort { rep -> rep[0] }
-        .collect { replicate, sentences, original_counts, translation_counts ->
-            def counts = [sentences, original_counts, translation_counts]
-                .transpose()
-                .sort { count -> count[0] }
-            def per_sentence = counts.collect { sentence, original_count, translation_count ->
-                "${sentence}: ${original_count} -> ${translation_count}"
-            }
-            def total_original = counts.sum { count -> count[1] as Integer }
-            def total_translation = counts.sum { count -> count[2] as Integer }
-            "replicate ${replicate}: ${per_sentence.join(', ')}, total: ${total_original} -> ${total_translation}"
-        }
+    def lines = replicates.sort { rep -> rep[0] }.collect { replicate, sentences, differences ->
+        def changes = [sentences, differences].transpose().sort { change -> change[0] }
+        def total = changes.sum { change -> change[1] as Integer }
+        def summary = changes.collect { sentence, difference -> "${sentence} ${difference}" }.join(', ')
+        "${replicate}: ${summary}, total ${total > 0 ? '+' : ''}${total}"
+    }
     def report = ([person.id] + lines).join('\n')
     """
     echo '${report}' > ${person.id}_report.txt

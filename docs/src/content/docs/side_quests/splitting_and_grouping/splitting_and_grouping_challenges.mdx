@@ -60,11 +60,11 @@ Change `splitting-challenge.nf` so that it:
 1. Reads `data/tumor_normal.csv` instead of the introductions
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
 3. Spreads each pair over the intervals `chr1`, `chr2` and `chr3`
-4. Stands in for variant calling: in place of the `file()` conversion and the `COUNT_WORDS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
+4. Stands in for variant calling: in place of the `file()` conversion and the `COMPARE_WORD_COUNTS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
 6. Groups the pairs of each patient into a single item, as a per-patient summary step would need
 
-Since the workflow no longer runs `COUNT_WORDS` or `REPORT_REPLICATES`, remove their `include` lines too.
+Since the workflow no longer runs `COMPARE_WORD_COUNTS` or `REPORT_REPLICATES`, remove their `include` lines too.
 
 When you're done, the workflow should print one item per patient, with an entry for each replicate listing its intervals and VCF files; for patient B, that's `[[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]` (the order of the entries can vary).
 
@@ -72,19 +72,20 @@ When you're done, the workflow should print one item per patient, with an entry 
 
 Each part of the side quest has a counterpart in this data:
 
-| In the side quest                    | In this challenge                         |
-| ------------------------------------ | ----------------------------------------- |
-| `id` (a person)                      | `id` (a patient)                          |
-| `replicate`                          | `repeat`                                  |
-| original                             | normal sample                             |
-| translation                          | tumor sample                              |
-| sentence label                       | interval                                  |
-| `COUNT_WORDS` (two counts per item)  | the stand-in step (one VCF name per item) |
+| In the side quest                               | In this challenge                         |
+| ----------------------------------------------- | ----------------------------------------- |
+| `id` (a person)                                 | `id` (a patient)                          |
+| `replicate`                                     | `repeat`                                  |
+| original                                        | normal sample                             |
+| translation                                     | tumor sample                              |
+| sentence label                                  | interval                                  |
+| `COMPARE_WORD_COUNTS` (one difference per item) | the stand-in step (one VCF name per item) |
 
 :::
 
 :::tip[Hint 2]{collapsed}
 
+Like `COMPARE_WORD_COUNTS`, which outputs only the difference between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
 The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
 After it, each item holds the key and a single value instead of two, so the grouping steps have one list of values instead of two.
 Gathering per pair uses a key of `id` and `repeat`, as gathering per replicate used `id` and `replicate` in section 5.
@@ -258,18 +259,15 @@ The output is the same as at the end of section 4 (the order of the items can va
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [adoring_blackwell] revision: 3e7da75f73
+Launching `splitting-challenge.nf` [sharp_agnesi] revision: 4f5de2c42f
 
 executor >  local (12)
-[67/18200c] COUNT_WORDS (7) | 9 of 9 ✔
-[89/8e62d8] REPORT (3)      | 3 of 3 ✔
+[fb/4d8de4] COMPARE_WORD_COUNTS (1) | 9 of 9 ✔
+[e7/065143] REPORT (2)              | 3 of 3 ✔
 
-Raphael
-S1: 4 -> 3, S2: 4 -> 3, S3: 6 -> 4, total: 14 -> 10
-Mateo
-S1: 4 -> 3, S2: 4 -> 3, S3: 3 -> 4, total: 11 -> 10
-Celine
-S1: 4 -> 4, S2: 4 -> 4, S3: 5 -> 4, total: 13 -> 12
+Raphael: S1 -1, S2 -1, S3 -2, total -4
+Mateo: S1 -1, S2 -1, S3 +1, total -1
+Celine: S1 0, S2 0, S3 -1, total -1
 ```
 
 To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.

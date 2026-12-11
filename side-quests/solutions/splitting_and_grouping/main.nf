@@ -1,6 +1,6 @@
 #!/usr/bin/env nextflow
 
-include { COUNT_WORDS } from './modules/count_words.nf'
+include { COMPARE_WORD_COUNTS } from './modules/compare_word_counts.nf'
 include { REPORT } from './modules/report.nf'
 
 workflow {
@@ -29,14 +29,14 @@ workflow {
             [key + [sentence: sentence], original, translation]
         }
 
-    ch_count_in = ch_by_sentence.map { key, original, translation ->
+    ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
-    ch_counts = COUNT_WORDS(ch_count_in)
+    ch_differences = COMPARE_WORD_COUNTS(ch_compare_in)
 
-    ch_per_person = ch_counts
-        .map { key, original_count, translation_count ->
-            [key.subMap(['id']), key.sentence, original_count, translation_count]
+    ch_per_person = ch_differences
+        .map { key, difference ->
+            [key.subMap(['id']), key.sentence, difference]
         }
         .groupTuple()
 
