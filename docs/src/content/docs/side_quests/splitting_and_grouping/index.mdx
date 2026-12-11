@@ -178,6 +178,8 @@ Launching `main.nf` [suspicious_babbage] revision: e685c6f24b
 [[id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Mateo, original, data/Mateo_en.txt), becomes one item: a meta map with id and type, and the introduction file." />
+
 Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
 This structure is what lets you split and group the items based on their metadata fields.
 
@@ -464,6 +466,8 @@ Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 ```
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Mateo's original goes from meta map and introduction to the key Mateo, a string, followed by the meta map and the introduction." />
+
 It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
 
 #### 2.1.3. Join the two channels
@@ -513,6 +517,8 @@ Launching `main.nf` [golden_khorana] revision: d3abdf9b67
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
 [Celine, [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-join.drawio.svg" alt="join merges the items with the same key: Mateo's original item and Mateo's translation item become one item holding the key, the original's meta map, the original, the translation's meta map, and the translation." />
 
 It's a little hard to tell because it's so wide, but each tuple now has the format:
 
@@ -575,6 +581,8 @@ Launching `main.nf` [jolly_faggin] revision: b642d374d5
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 ```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-submap.drawio.svg" alt="With subMap, the key is a map holding only the id, instead of a string; the meta map and the introduction are unchanged." />
 
 The joining key is now a map, `[id:Mateo]`, that keeps the field name, so we can access it later by name.
 A map works as a joining key whenever the maps are equal; the whole meta map wouldn't match in section 2.1 only because the `type` field differs between an original and its translation.
@@ -766,6 +774,8 @@ Launching `main.nf` [tiny_shockley] revision: ffe69d1239
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, S3]
 ```
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-combine.drawio.svg" alt="combine adds each sentence label to each pair: Mateo's pair (key, original, translation) and the label S1 give Mateo, Mateo_en.txt, Mateo_es.txt, S1, and the same for S2 and S3." />
+
 Success! We have repeated every pair for each of the 3 sentences: 3 pairs times 3 sentences gives 9 items.
 Note that `combine` adds the sentence label to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
 
@@ -827,6 +837,8 @@ Launching `main.nf` [high_picasso] revision: 29d1b0b263
 [[id:Celine, sentence:S2], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Celine, sentence:S3], data/Celine_en.txt, data/Celine_fr.txt]
 ```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-sentence-key.drawio.svg" alt="The map moves the sentence label into the key: Mateo with the two files and S1 becomes the key Mateo, S1, followed by the original and the translation." />
 
 Each item now has a key that identifies one task: which person and which sentence.
 Put together, `combine` and the `map` turn 3 pairs and 3 sentence labels into a grid of 9 items:
@@ -1034,6 +1046,8 @@ executor >  local (9)
 [[id:Raphael], S3, +0.50]
 ```
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence label out of the key: the key Mateo, S3 with the change +0.33 becomes the key Mateo, the sentence label S3, and the change." />
+
 Each item now has the grouping key, then the sentence label, then the change.
 We have successfully isolated the `id` field, but not grouped the items yet.
 
@@ -1082,6 +1096,8 @@ executor >  local (9)
 [[id:Raphael], [S3, S2, S1], [+0.50, -0.25, -0.25]]
 [[id:Celine], [S2, S3, S1], [0.00, -0.20, +0.33]]
 ```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Mateo with S3 and +0.33, Mateo with S1 and -0.25, and Mateo with S2 and -0.25 become Mateo, the list of sentence labels S3, S1, S2, and the matching list of changes +0.33, -0.25, -0.25." />
 
 Note our data has changed structure: each person is back to a single item, and within it, the sentence labels and changes are now in lists.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
@@ -1145,6 +1161,8 @@ executor >  local (9)
 
 [[[id:Raphael], [S3, S2, S1], [+0.50, -0.25, -0.25]], [[id:Mateo], [S1, S2, S3], [-0.25, -0.25, +0.33]], [[id:Celine], [S3, S1, S2], [-0.20, +0.33, 0.00]]]
 ```
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-person items, Raphael, Mateo and Celine, into a single item: a list with an entry per person." />
 
 The channel now holds a single item: a list with one entry per person, each exactly like the items of `ch_per_person`.
 This is the input `REPORT` expects.
@@ -1484,6 +1502,8 @@ executor >  local (18)
 [[id:Celine, replicate:R2], [S3, S2, S1], [-0.05, +0.09, -0.05]]
 ```
 
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-replicate.drawio.svg" alt="The map drops the sentence label from the key and groupTuple merges the items with the same key: Mateo, R1, S2, Mateo, R1, S1 and Mateo, R1, S3 become Mateo, R1 with the sentence labels and the changes." />
+
 Each replicate is now a single item, with its sentence labels and changes in lists, exactly like the per-person items of section 4.
 Each person has two items, one per replicate.
 
@@ -1554,6 +1574,10 @@ Then add the second level of grouping, gather everyone with `toList` again, and 
 ```
 
 </CodeWalkthrough>
+
+For Mateo, the new step packs each replicate's elements together, and groups the two replicates into one item:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-pack.drawio.svg" alt="The map keeps only the id in the key and packs the replicate label, the sentence labels and the changes together; groupTuple then merges Mateo, R1 and Mateo, R2 into one item: the key Mateo, and a list of the two packed replicates." />
 
 ```bash
 nextflow run main.nf
