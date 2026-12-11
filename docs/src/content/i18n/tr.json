@@ -10,5 +10,6 @@
   "courseInfo.viewPlaylist": "YouTube'da oynatma listesini görüntüle",
   "consent.title": "Çerez Onayı",
   "consent.description": "Tekrarlayan ziyaretlerinizi ve tercihlerinizi tanımak, dokümantasyonumuzun etkinliğini ölçmek ve kullanıcıların aradıklarını bulup bulmadığını belirlemek için çerezler kullanıyoruz. Onayınızla eğitim materyallerimizi geliştirmemize yardımcı oluyorsunuz. <a href=\"https://seqera.io/privacy-policy/#cookies\" target=\"_blank\" rel=\"noopener\">Çerezleri nasıl kullandığımız</a> hakkında daha fazla bilgi edinin.",
-  "consent.posthog": "PostHog Analytics"
+  "consent.posthog": "PostHog Analytics",
+  "nf.figure": "Şekil"
 }

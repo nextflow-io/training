@@ -173,6 +173,8 @@ Use for a tutorial that shows the same file several times, with changes each tim
 | `<CodeWalkthrough>` ... `</CodeWalkthrough>` | Around two or more code blocks, in an MDX file |
 | `step="<text>"` | Code block fence line of each step: the label of the step. Optional. |
 | `start="last"` or `start={N}` | On `<CodeWalkthrough>`: the step that it opens on, counted from 1. Optional. |
+| `controls="top"`, `controls="bottom"` or `controls="both"` | On `<CodeWalkthrough>`: the steps in the title bar, the Previous and Next row under the block, or both (default). Optional. |
+| `stepper="numbers"`, `stepper="labels"` or `stepper="auto"` | On `<CodeWalkthrough>`: numbers (default) or the `step` labels in the title bar. `labels` wraps the labels to a second row when they do not fit. `auto` shows the labels when every step has one, and numbers when the labels do not fit in the title bar. Optional. |
 
 ````mdx
 import { CodeWalkthrough } from 'starlight-codeblocks/components';
@@ -197,12 +199,13 @@ app.listen(3000);
 
 - Leave an empty line after `<CodeWalkthrough>` and before `</CodeWalkthrough>`. Each code block is one step, in order. Each keeps its other attributes, such as `title`.
 - The walkthrough opens on its first step. For a Before and After pair, put Before first and add `start="last"`: the reader sees and copies After, and **Next** animates the change. `start="2"` in quotes works too. Any other value, or a number outside the steps, logs a build warning and opens the first step.
+- For a Before and After pair, `controls="top" stepper="auto"` gives one set of controls, with the words Before and After in place of 1 and 2. A block without a title bar keeps the row under it.
 - The copy button copies the code of the current step.
 - Arrow keys move between steps when a numbered step has focus. Under reduced motion, steps change without the animation. A block in split diff view also changes without it.
 - A line that is new in a step flashes the theme's green, then fades out in 1 second. There is no flash under reduced motion.
 - Without JavaScript, and when the page prints, each step shows as a separate block with its label after the title.
 - The page loads the animation library, about 3 kB, only on pages with `<CodeWalkthrough>`.
-- Option: `walkthrough: { start: 'last' }` opens every walkthrough on its last step. `start` on a `<CodeWalkthrough>` overrides it. `walkthrough: false` shows each step as a separate block, with no script. The `codeblocksWalkthrough` style settings change the colours and `duration`.
+- Option: `walkthrough: { start: 'last' }` opens every walkthrough on its last step. `walkthrough.controls` and `walkthrough.stepper` set the defaults of the props. The props on a `<CodeWalkthrough>` override them. `walkthrough: false` shows each step as a separate block, with no script. The `codeblocksWalkthrough` style settings change the colours and `duration`.
 - Limits: MDX only. During the animation, only the syntax colours show. Line states, line numbers and other decorations come back at the end.
 
 ## Code mentions

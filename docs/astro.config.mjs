@@ -13,6 +13,7 @@ import fallbackMarkdown from './src/integrations/fallback-markdown.mjs';
 import stripDrawio from './src/integrations/strip-drawio.mjs';
 import { locales } from './src/locales.mjs';
 import { admonitions } from './src/markdown/admonitions.mjs';
+import { figures } from './src/markdown/figures.mjs';
 import links from './src/markdown/links.mjs';
 import { takeaways } from './src/markdown/takeaways.mjs';
 import { redirects } from './src/redirects.mjs';
@@ -47,7 +48,7 @@ export default defineConfig({
       features: { headingAttributes: true },
       // Runs before Starlight's aside plugin, which is appended after it.
       mdastPlugins: [admonitions()],
-      hastPlugins: [links({ base }), takeaways()],
+      hastPlugins: [links({ base }), figures(), takeaways()],
     }),
   },
   integrations: [
@@ -65,6 +66,8 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/nextflow-io/training' }],
       editLink: { baseUrl: 'https://github.com/nextflow-io/training/edit/master/docs/' },
       routeMiddleware: './src/routeData.ts',
+      // src/pages/404.astro draws the 404 in the normal page layout.
+      disable404Route: true,
       customCss: ['./src/styles/theme.css', './src/styles/custom.css', './src/styles/content.css'],
       components: {
         Head: './src/components/Head.astro',
@@ -88,13 +91,14 @@ export default defineConfig({
             files: { '.nf': 'nextflow', 'nextflow.config': 'nextflow' },
             languages: { nextflow: { icon: 'nextflow', colour: '#31C9AC' } },
           },
-          runnable: { outputDelay: 60 },
+          runnable: { outputDelay: 60, buttonStyle: 'link' },
+          walkthrough: { start: 'last', controls: 'top', stepper: 'auto' },
           apiLinks: { adapters: [nextflow({ modules: nfCoreModule })] },
         }),
         starlightQuiz({ progressPosition: 'bottom' }),
         starlightLlmsTxt(),
         // No baseUrl: page actions then leave llms.txt to starlight-llms-txt.
-        starlightPageActions({ position: 'table-of-contents' }),
+        starlightPageActions(),
         // Translated pages link to English fallback pages on purpose.
         starlightLinksValidator({
           // nf4_science/_template links to `{TOOL_A_URL}`-style placeholders on purpose.

@@ -94,9 +94,11 @@ if (course) {
   units = sideQuests.groups.flatMap((g) => g.quests.map((q): [string, string, number] => [q.slug, '', q.minutes ?? 0]));
 }
 
-// The step for this page: an exact match, or the step whose pages contain it.
+// The step for this page: an exact match, or the step whose pages contain it. Transcripts get none.
 const all = steps.flatMap((s) => [s, ...(s.children ?? [])]);
-const currentSlug = (all.find((s) => s.slug === slug) ?? all.filter((s) => within(s.slug)).at(-1))?.slug;
+const currentSlug = slug.includes('/transcripts/')
+  ? undefined
+  : (all.find((s) => s.slug === slug) ?? all.filter((s) => within(s.slug)).at(-1))?.slug;
 
 const setup = [
   ['nf.sb.env', 'envsetup'],
@@ -419,10 +421,13 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
 </script>
 
 <style>
+  :global(.sidebar-content) {
+    gap: 0;
+  }
   .nav {
     display: flex;
     flex-direction: column;
-    min-height: 100%;
+    flex-grow: 1;
     color: var(--nf-ink);
     font-size: 15px;
     line-height: 1.35;

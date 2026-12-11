@@ -10,5 +10,6 @@
   "courseInfo.viewPlaylist": "Ver la lista de reproducción en YouTube",
   "consent.title": "Consentimiento de cookies",
   "consent.description": "Utilizamos cookies para reconocer tus visitas repetidas y preferencias, así como para medir la efectividad de nuestra documentación y si los usuarios encuentran lo que buscan. Con tu consentimiento, nos ayudas a mejorar nuestros materiales de capacitación. Obtén más información sobre <a href=\"https://seqera.io/privacy-policy/#cookies\" target=\"_blank\" rel=\"noopener\">cómo usamos las cookies</a>.",
-  "consent.posthog": "PostHog Analytics"
+  "consent.posthog": "PostHog Analytics",
+  "nf.figure": "Figura"
 }

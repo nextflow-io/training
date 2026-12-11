@@ -10,5 +10,6 @@
   "courseInfo.viewPlaylist": "Zobacz playlistę na YouTube",
   "consent.title": "Zgoda na pliki cookie",
   "consent.description": "Używamy plików cookie, aby rozpoznawać Twoje powtórne wizyty i preferencje, a także mierzyć skuteczność naszej dokumentacji i sprawdzać, czy użytkownicy znajdują to, czego szukają. Wyrażając zgodę, pomagasz nam ulepszać nasze materiały szkoleniowe. Dowiedz się więcej o tym, <a href=\"https://seqera.io/privacy-policy/#cookies\" target=\"_blank\" rel=\"noopener\">jak używamy plików cookie</a>.",
-  "consent.posthog": "PostHog Analytics"
+  "consent.posthog": "PostHog Analytics",
+  "nf.figure": "Rysunek"
 }

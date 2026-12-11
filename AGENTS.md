@@ -81,6 +81,7 @@ uv run ./preview_release.py --version 4.0
 
 - Every page is `.mdx`. Frontmatter holds `title:` (no H1 in the body) and `description:` (one sentence, used for search, share cards and llms.txt)
 - `tableOfContents: false` hides the table of contents
+- `video:` (YouTube video ID), `video_playlist:` (playlist ID) and `video_transcript:` (page slug) put a lesson video in the right sidebar. IDs only, not URLs: the build validates them. Don't embed lesson videos in the body. Needs the table of contents
 - Components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`, `CodeWalkthrough`, `Quiz`, `CourseInfo`) are auto-imported. Don't add import lines, except `?raw` code includes
 - **Heading numbering**: Must use `## 1.`, `### 1.1.` with trailing periods
 - **One sentence per line**: For cleaner git diffs
@@ -114,7 +115,7 @@ uv run ./preview_release.py --version 4.0
   - Assuming highlight numbers match the displayed line numbers (they don't - always count from 1)
   - Highlighting structural keywords (`input:`, `output:`) instead of the meaningful content
 
-- **Before/After comparisons**: `<CodeWalkthrough>` with two blocks, `step="Before"` then `step="After"`, each keeping its title, line numbers and highlights. Blank line after the opening tag and before the closing tag. If a version needs prose or several blocks, use `<Tabs>` instead
+- **Before/After comparisons**: `<CodeWalkthrough>` with two blocks, `step="Before"` then `step="After"`, each keeping its title, line numbers and highlights. Blank line after the opening tag and before the closing tag. If a version needs prose or several blocks, use `<Tabs>` instead. Walkthroughs open on the After step and show the step labels as buttons in the title bar (`walkthrough` options in `astro.config.mjs`), so every block needs a `title`
 
   ````mdx
   <CodeWalkthrough>
@@ -159,8 +160,9 @@ The vendored `starlight-codeblocks` skill documents every code block feature.
 
 - **Links**: relative links to the `.mdx` file, `[Part 1](../hello_nextflow/01_hello_world.mdx#11-examine-the-code)`. The links validator fails the build on a missing page or anchor. Set a heading's ID with `{#id}` at the end of the heading
 - **Images**: Markdown images relative to the page. Diagrams are draw.io files saved as `img/name.drawio.svg`, in the house style from `_scripts/diagrams/README.md`, and embedded as `![Alt text](./img/name.drawio.svg)`; dark mode inverts them. Mermaid blocks do not render
+- **Figure numbers**: every `<Diagram>` and lone image is numbered from the course, part and heading above it (Part 3, `### 1.4.` → Hello Nextflow Figure 3-1.4a, 3-1.4b; intro figures: 3-a). Ids are page-local: link with `[Figure 3-1.4b](#fig-1-4b)`; the build validates it. Caption with the image title (`![alt](src "Caption")`) or `<Diagram caption="...">`; without one, the number shows only in the zoomed view. Numbers shift when figures or headings move
 - **Quizzes**: `<Quiz id="quiz-1">`, a blank line, the question, a `- [ ]` / `- [x]` list, a blank line, `</Quiz>`. IDs are unique per page
-- **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; captions as `<figure>` + `<figcaption>`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
+- **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
 - **MDX escaping in prose**: comments are `{/* ... */}` (HTML comments fail); write `\{` `\}` for braces and `&lt;` for a bare `<`; use `[https://x.org](https://x.org)` not `<https://x.org>`. Code spans and code blocks need no escaping
 
 ### Nextflow Scripts

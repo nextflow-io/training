@@ -213,6 +213,32 @@ Save diagrams in the `img/` directory next to the page and embed them as Markdow
 The site inverts `.drawio.svg` images in dark mode.
 Mermaid code blocks do not render, so draw diagrams in draw.io.
 
+### Figure numbers
+
+Every `<Diagram>` and every image on a line of its own is a numbered figure (`docs/src/markdown/figures.mjs`).
+The label names the course and the part, then the closest numbered heading above the figure plus a letter.
+The first two figures after `### 1.4.` in Part 3 of Hello Nextflow are Hello Nextflow Figure 3-1.4a and 3-1.4b.
+Figures before the first numbered heading are 3-a, 3-b; a page with no numbered headings numbers them 3-1, 3-2.
+Pages that are not a numbered part (orientation, next steps) leave out the part and use Intro-a for intro figures.
+A Side Quest uses its own name, and its part number when it has several parts.
+The numbers change when figures or headings move, so check references after editing.
+
+Each figure has an id made from the page-local part of its number, so text can link to it: `[Figure 3-1.4b](#fig-1-4b)`, or `[Hello Nextflow Figure 2-1.1a](02_hello_channels.mdx#fig-1-1a)` on another page.
+The build fails on a link to a figure that does not exist.
+
+The zoomed view always shows the number under the image.
+The page shows it only when the figure has a caption, which goes after the number.
+Give a caption as the image title or the `caption` attribute:
+
+```mdx
+![The sayHello process](./img/hello-world-process.png "sayHello writes the greeting to a file.")
+
+<Diagram
+  src="hello_nextflow/img/hello-pipeline-channel.drawio.svg"
+  caption="A channel carries the input value to the process call."
+/>
+```
+
 ## Content style and formatting
 
 ### Pages
@@ -235,6 +261,18 @@ Introduction paragraph.
 ```
 
 New pages must be added to the site navigation in `docs/src/sidebar.mjs`, as a slug without the extension (e.g. `"hello_nextflow/01_hello_world"`).
+
+A lesson with a video gives it in the frontmatter, not in the body.
+A thumbnail in the right sidebar (under the title on narrow screens) plays the video in a modal, with a button to open it in a pop-up window instead. The sidebar also links to the transcript and the playlist.
+`video` is the YouTube video ID (from `watch?v=`) and `video_playlist` the playlist ID (from `playlist?list=`); the build fails on anything else, such as a full URL.
+`video_transcript` is the transcript page's slug, and the build fails if that page does not exist.
+The playlist and transcript are optional:
+
+```yaml
+video: yDR66fzAMOg
+video_playlist: PLPZ8WHdZGxmWKozQuzr27jyMGqp9kElVK
+video_transcript: hello_nextflow/transcripts/02_hello_channels
+```
 
 Starlight components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`), `CodeWalkthrough`, `Quiz` and `CourseInfo` are auto-imported, so pages need no import lines for them.
 
@@ -353,7 +391,7 @@ The patterns this site uses:
 
 - **Language**: `nextflow` for Nextflow scripts and config, `groovy` only for real Groovy (plugin classes, `build.gradle`). Add `nextflow="config"` to a config snippet whose title does not end in `.config`.
 - **Attributes**: `title="main.nf"`, `showLineNumbers`, `startLineNumber=21` and line highlights such as `{1,3-5}`. Highlight numbers count from the first line of the block, blank lines included, whatever `startLineNumber` says.
-- **Before/After**: a `<CodeWalkthrough>` with the Before block then the After block, marked `step="Before"` and `step="After"`. Leave a blank line after the opening tag and before the closing tag.
+- **Before/After**: a `<CodeWalkthrough>` with the Before block then the After block, marked `step="Before"` and `step="After"`. Leave a blank line after the opening tag and before the closing tag. The walkthrough opens on After; **Previous** animates back to Before.
 - **Command output**: put the output in the same `bash` block as the command, after a `# [!output]` line. Readers click **Run code** to see it, and the copy button copies only the command. Start error output with `# [!output stderr]`, and highlight an output line with `# [!code highlight]` at its end.
 - **Annotations**: `// [!annotate] Explanation` at the end of a line adds a numbered popover note.
 - **Code tabs**: `:::code-tabs` around two or more code blocks, each with `label="..."`. For tabs that also hold prose, use `<Tabs>` and `<TabItem label="...">`.
