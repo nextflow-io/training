@@ -27,9 +27,9 @@ nextflow run ../solutions/splitting_and_grouping/challenge-1/main.nf
 
 This challenge uses only what the side quest covers, applied to a different kind of data.
 
-The `data/tumor_normal.csv` file describes sequencing data from three patients:
+The `data/challenges/tumor_normal.csv` file describes sequencing data from three patients:
 
-```console title="data/tumor_normal.csv"
+```console title="data/challenges/tumor_normal.csv"
 id,repeat,type,bam
 patientA,1,normal,patientA_rep1_normal.bam
 patientA,2,normal,patientA_rep2_normal.bam
@@ -57,7 +57,7 @@ cp ../solutions/splitting_and_grouping/replicates/main.nf splitting-challenge.nf
 
 Change `splitting-challenge.nf` so that it:
 
-1. Reads `data/tumor_normal.csv` instead of the introductions
+1. Reads `data/challenges/tumor_normal.csv` instead of the introductions
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
 3. Parallelizes the comparison by interval, over `chr1`, `chr2` and `chr3`
 4. Stands in for variant calling: in place of the `file()` conversion and the `COMPARE_WORD_COUNTS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
@@ -100,7 +100,7 @@ Here is the complete workflow:
 #!/usr/bin/env nextflow
 
 workflow {
-    ch_samples = channel.fromPath('./data/tumor_normal.csv')
+    ch_samples = channel.fromPath('./data/challenges/tumor_normal.csv')
         .splitCsv(header: true)
         .map { row ->
             [[id: row.id, repeat: row.repeat, type: row.type], row.bam]

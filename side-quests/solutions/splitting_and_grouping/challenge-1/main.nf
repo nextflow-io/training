@@ -1,7 +1,7 @@
 #!/usr/bin/env nextflow
 
 workflow {
-    ch_samples = channel.fromPath('./data/tumor_normal.csv')
+    ch_samples = channel.fromPath('./data/challenges/tumor_normal.csv')
         .splitCsv(header: true)
         .map { row ->
             [[id: row.id, repeat: row.repeat, type: row.type], row.bam]

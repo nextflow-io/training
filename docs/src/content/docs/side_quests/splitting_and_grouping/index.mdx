@@ -92,7 +92,7 @@ Celine,translation,data/Celine_fr.txt
 
 The `modules` directory holds the processes that do the computing: `compare_word_counts.nf` and `report.nf`, which section 4 introduces, and `report_replicates.nf`, a variant of `report.nf` for the last section of the hands-on part.
 
-The `data` directory also holds two datasheets for later: `introductions_replicates.csv` for the last section of the hands-on part, and `tumor_normal.csv` for the challenges.
+The `data` directory also holds datasheets for later: `introductions_replicates.csv` for the last section of the hands-on part, and, in the `challenges` subdirectory, `tumor_normal.csv` for the challenges.
 
 :::abstract[Directory contents]{collapsed}
 
@@ -103,6 +103,8 @@ The `data` directory also holds two datasheets for later: `introductions_replica
 │   ├── Celine_fr.txt
 │   ├── Celine_rep2_en.txt
 │   ├── Celine_rep2_fr.txt
+│   ├── challenges
+│   │   └── tumor_normal.csv
 │   ├── introductions.csv
 │   ├── introductions_replicates.csv
 │   ├── Mateo_en.txt
@@ -112,8 +114,7 @@ The `data` directory also holds two datasheets for later: `introductions_replica
 │   ├── Raphael_en.txt
 │   ├── Raphael_it.txt
 │   ├── Raphael_rep2_en.txt
-│   ├── Raphael_rep2_it.txt
-│   └── tumor_normal.csv
+│   └── Raphael_rep2_it.txt
 ├── main.nf
 └── modules
     ├── compare_word_counts.nf
