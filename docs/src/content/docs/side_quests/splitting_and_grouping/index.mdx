@@ -734,6 +734,10 @@ Let's start by creating a channel of sentence numbers. Every introduction has th
 
 Then, to make one item per pair and per sentence, we need the Cartesian product of the pairs and the sentence numbers: every pair repeated once for each sentence. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
 
+Given two channels, `combine` produces every combination of their items, like the cells of a table with one channel along each side:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="combine pairs every item of ch_pairs with every item of ch_sentences: the 3 pairs, for Mateo, Raphael and Celine, down the side, and the 3 sentence numbers across the top, give a 3 by 3 grid of 9 items in ch_by_sentence. Each item is the pair with the sentence number added at the end, such as id: Mateo, the pair's two files, and 1." />
+
 <CodeWalkthrough>
 
 ```nextflow {3} title="main.nf" showLineNumbers startLineNumber=19 step="Before"
@@ -842,9 +846,6 @@ Launching `main.nf` [furious_leavitt] revision: e0ff58e9d0
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-sentence-key.drawio.svg" alt="The map moves the sentence number into the key: Mateo with the two files and 1 becomes the key id: Mateo, seg: 1, followed by the original and the translation." />
 
 Each item now has a key that identifies one task: which person and which sentence.
-Put together, `combine` and the `map` turn 3 pairs and 3 sentence numbers into a grid of 9 items:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 3 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 9 items in ch_by_sentence, with keys from id: Mateo, seg: 1 to id: Celine, seg: 3; two small boxes in each item stand for the pair's two files." />
 
 ### 3.3. Compare the word counts with a process
 
