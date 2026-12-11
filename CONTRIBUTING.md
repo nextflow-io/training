@@ -353,7 +353,7 @@ The patterns this site uses:
 
 - **Language**: `nextflow` for Nextflow scripts and config, `groovy` only for real Groovy (plugin classes, `build.gradle`). Add `nextflow="config"` to a config snippet whose title does not end in `.config`.
 - **Attributes**: `title="main.nf"`, `showLineNumbers`, `startLineNumber=21` and line highlights such as `{1,3-5}`. Highlight numbers count from the first line of the block, blank lines included, whatever `startLineNumber` says.
-- **Before/After**: a `<CodeWalkthrough>` with the Before block then the After block, marked `step="Before"` and `step="After"`. Leave a blank line after the opening tag and before the closing tag.
+- **Before/After**: a `<CodeWalkthrough>` with the Before block then the After block, marked `step="Before"` and `step="After"`. Leave a blank line after the opening tag and before the closing tag. The walkthrough opens on After; **Previous** animates back to Before.
 - **Command output**: put the output in the same `bash` block as the command, after a `# [!output]` line. Readers click **Run code** to see it, and the copy button copies only the command. Start error output with `# [!output stderr]`, and highlight an output line with `# [!code highlight]` at its end.
 - **Annotations**: `// [!annotate] Explanation` at the end of a line adds a numbered popover note.
 - **Code tabs**: `:::code-tabs` around two or more code blocks, each with `label="..."`. For tabs that also hold prose, use `<Tabs>` and `<TabItem label="...">`.

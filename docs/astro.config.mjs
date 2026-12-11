@@ -90,6 +90,7 @@ export default defineConfig({
           },
           runnable: { outputDelay: 60 },
           apiLinks: { adapters: [nextflow({ modules: nfCoreModule })] },
+          walkthrough: { start: 'last' },
         }),
         starlightQuiz({ progressPosition: 'bottom' }),
         starlightLlmsTxt(),
