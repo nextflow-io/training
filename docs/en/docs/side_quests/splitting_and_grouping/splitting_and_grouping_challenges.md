@@ -177,6 +177,8 @@ The workflow goes through the introductions twice to separate them: one `filter`
 Change `splitting-challenge.nf` so that a single operator splits the introductions into original and translation channels in one pass, and reshapes them as it does.
 The rest of the workflow, and its output, should stay the same.
 
+Reading the channel twice doesn't cost much, but a single operator states all the routing in one place, and it scales to more types without one `filter` per type.
+
 Keep the named closure from section 2.4, so the reshaping is still defined in one place.
 
 ??? tip "Hint 1"

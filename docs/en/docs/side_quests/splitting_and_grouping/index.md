@@ -144,11 +144,29 @@ process REPORT {
 You don't need to follow how the script builds the report.
 What matters is its input: one item per person, made of the person's meta map and a list with one entry per introduction.
 Each entry holds the version, a list of metrics, and the matching lists of values for the original and for the translation.
-For Mateo, who has two versions, an input item looks like this:
+For Mateo, who has two versions, an input item looks like this (spread over several lines here to make it easier to read):
 
 ```console
-[[id:Mateo], [[1, [words, characters, sentences], [6, 28, 1], [5, 27, 1]], [2, [words, characters, sentences], [11, 51, 2], [8, 40, 2]]]]
+[
+    [id:Mateo],                          // the person
+    [
+        [
+            1,                               // the version
+            [words, characters, sentences],  // the metrics
+            [6, 28, 1],                      // the values for the original
+            [5, 27, 1]                       // the values for the translation
+        ],
+        [
+            2,
+            [words, characters, sentences],
+            [11, 51, 2],
+            [8, 40, 2]
+        ]
+    ]
+]
 ```
+
+You'll build exactly this in section 4.3, so there's no need to memorize it now.
 
 The datasheet gives us nothing like that: one item per file.
 This side quest is about getting from one shape to the other, by splitting, joining, spreading out and grouping the data.
@@ -240,8 +258,7 @@ If you can check all the boxes, you're good to go.
 
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
-We'll get there by separating the two types first, then joining them back together as pairs, with the original always first.
-That order is the reason for splitting and joining, rather than grouping the items directly: `join` always puts the item from its left channel first, whereas a grouping would collect each original and its translation in whatever order they arrive.
+We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the measuring step in section 3 takes them in that order.
 
 ### 1.1. Filter data with `filter`
 
@@ -574,6 +591,7 @@ Next, we'll fix the crossed pairs by joining on more than one field.
 
 To match each version of an introduction with the translation of that same version, we need to join on both the `id` and the `version` fields.
 There are actually multiple ways to achieve this but we are going to focus on creating a new joining key which includes both of them.
+We'll start with a plain list of the two values, to show that a key can be any value, then improve on it in the next section.
 
 Let's start by creating a new joining key. We can do this in the same way as before by using the [`map` operator](https://www.nextflow.io/docs/latest/operator.html#map) to create a new tuple with the `id` and `version` fields as the first element.
 
@@ -686,7 +704,7 @@ nextflow run main.nf
     ```
 
 Now we have a new joining key that not only includes the `id` and `version` fields but also retains the field names so we can access them later by name, such as `id` and `version`.
-A map works as a joining key whenever the maps are equal; the whole meta map didn't work in section 2.1 only because the `type` field differs between an original and its translation.
+A map works as a joining key whenever the maps are equal; the whole meta map wouldn't match in section 2.1 only because the `type` field differs between an original and its translation.
 
 ### 2.4. Use a named closure in map
 
@@ -771,7 +789,7 @@ The `id` and `version` fields appear three times: once in the joining key, and a
 The only other field in the meta maps is `type`, and we don't need it either: the `join` operator puts the elements from the left channel before those from the right channel, so with the originals on the left and the translations on the right, each item has this structure: `key, <original elements>, <translation elements>`.
 
 Since we know the position of each element, we can drop the meta maps from the items entirely, and keep just the joining key and the two files.
-We can do this here because the meta maps hold nothing else; with richer metadata, you would keep the fields you still need:
+We can do this here because the meta maps hold nothing else; with richer metadata, you would keep the fields you still need, for example by adding them to the `subMap` key:
 
 === "After"
 
@@ -892,11 +910,12 @@ nextflow run main.nf
     ```
 
 Success! We have repeated every pair for each of the 3 metrics: 4 pairs times 3 metrics gives 12 items.
+Note that `combine` adds the metric to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
 
 ### 3.2. Move the metric into the key
 
-The metric is now the last element of each item. It belongs with the key instead: together with the `id` and `version` fields, it identifies each measurement, and the process you'll use in section 3.3 reads it from there.
-This is the scatter in action: adding a field to the key splits each pair into separate measurements. In section 4, dropping that field from the key again is what lets `groupTuple` bring the measurements back together.
+The metric is now the last element of each item. It belongs with the key instead: `combine` made the 12 items, and putting the metric in the key records which measurement each one is, so every item has a key of its own.
+The process you'll use in section 3.3 reads the metric from the key, and in section 4, dropping it from the key again is what lets `groupTuple` merge the measurements back together.
 We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added:
 
 === "After"
@@ -1043,7 +1062,7 @@ Then prepare the input channel and call the process on it:
             .view()
     ```
 
-The `introduction` column of the datasheet gives the files' paths as strings, relative to the project directory, and a process `path` input doesn't accept a relative path string.
+The `introduction` column of the datasheet gives the files' paths as strings, relative to the project directory, and a process `path` input doesn't accept a relative path string (the Metadata side quest's datasheet used absolute paths, which is why it didn't need this).
 So before calling `MEASURE`, we use `map` to convert the two paths with `file()`, which turns each one into a file object.
 In your own workflows, you would normally do this when reading the datasheet; we do it here so that the outputs earlier in this side quest could show the short paths.
 
@@ -1236,6 +1255,10 @@ The metrics come out in a different order from one item to the next, since the t
     If you know how many items each group should have, the `size` option lets it emit each group as soon as it is full.
     Its `sort` option, on the other hand, sorts each list on its own, which would break the alignment between them.
 
+!!! tip
+
+    This arrival order is also why section 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
+
 ### 4.3. Group the introductions of each person
 
 `REPORT` takes one item per person, so we group again, with a key that keeps only the `id` field.
@@ -1396,17 +1419,10 @@ Review what you've learned in the summary, then put it to use in the challenges.
 
 ## Summary
 
-In this side quest, you've learned how to split and group data using channels.
+In this side quest, you reshaped a channel of single files into the input a reporting process needs.
+You split the introductions with `filter`, paired each original with its translation using `join` on a key that identifies each pair uniquely, spread every pair over the metrics with `combine` and a field added to the key, gathered the results with `groupTuple` (twice, with a smaller key each time), and passed them to `REPORT`.
 
-By modifying the data as it flows through the pipeline, you can construct a scalable pipeline without using loops or while statements, offering several advantages over more traditional approaches:
-
-- We can scale to as many or as few inputs as we want with no additional code
-- We focus on handling the flow of data through the pipeline, instead of iteration
-- We can be as complex or simple as required
-- The pipeline becomes more declarative, focusing on what should happen rather than how it should happen
-- Nextflow will optimize execution for us by running independent operations in parallel
-
-Mastering these channel operations will enable you to build flexible, scalable pipelines that handle complex data relationships without resorting to loops or iterative programming, allowing Nextflow to optimize execution and parallelize independent operations automatically.
+None of this needed loops: each step describes what should happen to every item, and the same workflow handles three people or three thousand, with Nextflow running the independent tasks in parallel.
 
 ### Key patterns
 
@@ -1464,15 +1480,15 @@ Mastering these channel operations will enable you to build flexible, scalable p
         .groupTuple()
     ```
 
-6.  **The key controls the grouping:** Adding a field to the key spreads items apart, and dropping it with `subMap` brings them back together.
+6.  **The key defines the group:** A field in the key keeps items apart when grouping; dropping it with `subMap` merges them.
 
-    - Add a field to spread the work out
+    - Add a field to the key, so each item has a key of its own
 
     ```groovy
     [key + [metric: metric], original, translation]
     ```
 
-    - Drop it to gather the results back
+    - Drop it from the key, so `groupTuple` merges the items
 
     ```groovy
     [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
