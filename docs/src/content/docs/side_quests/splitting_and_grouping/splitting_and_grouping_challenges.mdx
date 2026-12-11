@@ -1,6 +1,6 @@
 ---
 title: 'Splitting and Grouping: Challenges'
-description: 'The challenges on this page go beyond the Splitting and Grouping side quest, in one of two ways: either by applying its patterns to a real-world case, or by…'
+description: 'Two challenges that go beyond the Splitting and Grouping side quest: applying its patterns to tumor/normal sample pairs, and changing its workflow with a Nextflow feature it does not cover.'
 ---
 
 The challenges on this page go beyond the [Splitting and Grouping](index.mdx) side quest, in one of two ways: either by applying its patterns to a real-world case, or by changing its workflow with a Nextflow feature that the side quest does not cover.
@@ -64,7 +64,7 @@ Change `splitting-challenge.nf` so that it:
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
 6. Groups the pairs of each patient into a single item, as a per-patient summary step would need
 
-Since the workflow no longer runs `COMPARE_WORD_COUNTS` or `REPORT_REPLICATES`, remove their `include` lines too.
+Since the workflow no longer runs `COMPARE_WORD_COUNTS` or `REPORT_REPLICATES`, remove their `include` lines too, along with the `ch_cohort`, `REPORT_REPLICATES` and report `view` lines at the end of the workflow; end it with a `view` of the per-patient channel instead.
 
 When you're done, the workflow should print one item per patient, with a map from each repeat number to that repeat's VCF files by interval; for patient B, that's `[[id:patientB], [1:[chr1:patientB_rep1_chr1.vcf, chr2:patientB_rep1_chr2.vcf, chr3:patientB_rep1_chr3.vcf]]]` (the order of the entries can vary).
 
