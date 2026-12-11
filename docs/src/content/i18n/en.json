@@ -164,6 +164,7 @@
   "nf.video.popout": "Open in pop-up",
   "nf.video.close": "Close video",
   "nf.video.transcript": "Read the transcript",
+  "nf.video.material": "Go to the course material",
   "nf.video.playlist": "Whole playlist on YouTube",
   "nf.footer.content": "Content under CC BY-NC-SA 4.0 · © 2020–{{year}} Seqera",
   "nf.404.title": "Page not found",
