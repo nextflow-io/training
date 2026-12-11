@@ -1,1 +1,3 @@
-Hi, I am Mateo the squirrel.
+Hi, I am Mateo.
+I am a squirrel.
+I like nuts.

@@ -78,11 +78,11 @@ You'll find a main workflow file, a `modules` directory containing two processes
 │   └── tumor_normal.csv
 ├── main.nf
 └── modules
-    ├── measure.nf
+    ├── count_words.nf
     └── report.nf
 ```
 
-The `data` directory holds short self-introductions, in the style of the greetings from Hello Nextflow: each person says who they are and what kind of character they are.
+The `data` directory holds short self-introductions, in the style of the greetings from Hello Nextflow: each person says who they are, what kind of character they are, and one more thing about themselves, in three sentences.
 The datasheet `introductions.csv` lists them:
 
 ```console title="introductions.csv"
@@ -99,17 +99,22 @@ Celine,1,translation,data/Celine_v1_fr.txt
 
 For each person, there is an `original` introduction in English and a `translation` into the person's language: Spanish for Mateo, Italian for Raphael and French for Celine.
 Mateo has two versions of his introduction, a short one and a long one, and each version has its own translation.
+Each file holds one sentence per line, and every translation follows the same three sentences as its original.
 For example:
 
 ```console title="data/Mateo_v2_en.txt"
-Hello there! My name is Mateo, and I am a squirrel.
+Hello there, my name is Mateo.
+As you can probably tell, I am a squirrel.
+I spend most of my days collecting nuts in the park.
 ```
 
 ```console title="data/Mateo_v2_es.txt"
-¡Hola! Me llamo Mateo y soy una ardilla.
+Hola, me llamo Mateo.
+Como seguramente puedes ver, soy una ardilla.
+Paso casi todos los días recogiendo nueces en el parque.
 ```
 
-Our goal is a contrastive analysis: comparing each introduction with its own translation, to see how the translation differs.
+Our goal is a contrastive analysis: comparing each introduction with its own translation, sentence by sentence, to see how the translation differs in length.
 The `tumor_normal.csv` file is used in the challenges at the end; you won't need it until then.
 
 #### Review the target
@@ -118,7 +123,7 @@ The `modules/report.nf` file contains the process that writes the final reports,
 
 ```nextflow title="modules/report.nf" showLineNumbers
 /*
- * Write a report comparing each introduction of a person with its translation
+ * Write a report comparing each introduction of a person with its translation, sentence by sentence
  */
 process REPORT {
 
@@ -131,12 +136,16 @@ process REPORT {
     script:
     def lines = introductions
         .sort { intro -> intro[0] }
-        .collect { version, metrics, original_values, translation_values ->
-            def counts = [metrics, original_values, translation_values]
+        .collect { version, sentences, original_counts, translation_counts ->
+            def counts = [sentences, original_counts, translation_counts]
                 .transpose()
                 .sort { count -> count[0] }
-                .collect { metric, original_value, translation_value -> "${metric} ${original_value} -> ${translation_value}" }
-            "version ${version}: ${counts.join(', ')}"
+            def per_sentence = counts.collect { sentence, original_count, translation_count ->
+                "sentence ${sentence}: ${original_count} -> ${translation_count}"
+            }
+            def total_original = counts.sum { count -> count[1] as Integer }
+            def total_translation = counts.sum { count -> count[2] as Integer }
+            "version ${version}: ${per_sentence.join(', ')}, total: ${total_original} -> ${total_translation}"
         }
     def report = ([person.id] + lines).join('\n')
     """
@@ -147,10 +156,10 @@ process REPORT {
 
 You don't need to follow how the script builds the report.
 What matters is its input: one item per person, made of the person's meta map and a list with one entry per introduction.
-Each entry holds the version, a list of metrics, and the matching lists of values for the original and for the translation.
+Each entry holds the version, a list of sentence numbers, and the matching lists of word counts for the original and for the translation.
 For Mateo, who has two versions, the input and the report it produces look like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, and a list holding one entry per version, each with the version, the metrics, and the values for the original and the translation. REPORT turns it into Mateo_report.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, and a list holding one entry per version, each with the version, the sentence numbers, and the word counts for the original and the translation. REPORT turns it into Mateo_report.txt." />
 
 You'll build exactly this in section 4.3, so there's no need to memorize it now.
 
@@ -216,13 +225,13 @@ Starting from that channel of introductions, your challenge is to write a Nextfl
 
 1. **Separate** the originals from the translations
 2. **Pair** each original with its own translation
-3. **Measure** each pair on several metrics, in parallel
-4. **Gather** the measurements back together, and group them per person
+3. **Count** the words in each pair, sentence by sentence, in parallel
+4. **Gather** the counts back together, and group them per person
 5. **Report** on each person with the `REPORT` process
 
 Here is what happens to the data along the way, shown for Mateo's introductions:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-concept.drawio.svg" alt="The introductions are separated into originals and translations, then each original is paired with its translation. Every pair is measured on every metric, in parallel. The measurements are gathered back per introduction, then grouped per person, and each person gets one report." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-concept.drawio.svg" alt="The introductions are separated into originals and translations, then each original is paired with its translation. The words of every sentence of every pair are counted in parallel. The counts are gathered back per introduction, then grouped per person, and each person gets one report." />
 
 This pattern is common in data analysis: split the data, match up related items, spread the work out so it runs in parallel, then bring the results back together.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
@@ -799,26 +808,27 @@ This is a common pattern, where items processed independently need to be matched
 
 ### What's next? {#whats-next_1}
 
-Next, you'll measure each pair on several metrics, running every measurement in parallel.
+Next, you'll spread each pair over its sentences, counting the words in every sentence in parallel.
 
 ---
 
-## 3. Measure every pair on every metric
+## 3. Spread each pair over its sentences
 
-A contrastive analysis looks at several properties of each pair: here, we'll count the words, the characters and the sentences of each original and its translation.
-Each measurement is independent of the others, so they can all run at the same time, as separate tasks.
-Counting words is quick, but in real analyses each of these steps would typically run an expensive tool, which is where spreading the work out over many tasks pays off.
-The same pattern spreads a genome over intervals, or a dataset over a range of parameter values; the first challenge at the end does the former.
-To do that, we need one channel item per pair and per metric.
+Our contrastive analysis compares each introduction with its translation sentence by sentence, counting the words in each sentence.
+Each sentence can be counted independently of the others, so instead of processing a whole introduction in one task, we can give each sentence its own task and run them all at the same time.
+With three short sentences, that doesn't save much time, but it's the pattern real analyses use to spread large data over many tasks: a genome analysis, for example, splits the genome into intervals, such as chromosomes, and processes each interval as a separate task. The first challenge at the end does exactly that.
+
+Each task still receives the whole pair of files, along with the number of the sentence to work on, just as each interval task receives the whole data files along with the interval to process.
+To set that up, we need one channel item per pair and per sentence.
 
 This is the scatter half of the scatter/gather pattern: spreading the work out over many independent tasks.
 In section 4, you'll gather the results back together.
 
-### 3.1. Make every pair and metric combination using `combine`
+### 3.1. Make every pair and sentence combination using `combine`
 
-Let's start by creating a channel of metrics. We will just use the 3 metrics we define here; in a real workflow, they could come from a parameter or a file.
+Let's start by creating a channel of sentence numbers. Every introduction has three sentences, so we'll simply list the numbers 1 to 3; in a real workflow, the list of intervals would usually come from a file.
 
-Then, to make one item per pair and per metric, we need the Cartesian product of the pairs and the metrics: every pair repeated once for each metric. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
+Then, to make one item per pair and per sentence, we need the Cartesian product of the pairs and the sentence numbers: every pair repeated once for each sentence. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
 
 <CodeWalkthrough>
 
@@ -831,10 +841,10 @@ Then, to make one item per pair and per metric, we need the Cartesian product of
 ```nextflow {3,5-7} title="main.nf" showLineNumbers startLineNumber=19 step="After"
     ch_pairs = ch_originals
         .join(ch_translations)
-    ch_metrics = channel.of('words', 'characters', 'sentences')
+    ch_sentences = channel.of(1, 2, 3)
 
-    ch_measurements = ch_pairs
-        .combine(ch_metrics)
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
         .view()
 ```
 
@@ -847,44 +857,44 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [marvelous_torvalds] revision: ccd92561cf
+Launching `main.nf` [magical_brown] revision: cdcf6fe70f
 
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, words]
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, characters]
-[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, sentences]
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, words]
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, characters]
-[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, sentences]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, words]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, characters]
-[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, sentences]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, words]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, characters]
-[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, sentences]
+[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, 1]
+[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, 2]
+[[id:Mateo, version:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt, 3]
+[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, 1]
+[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, 2]
+[[id:Mateo, version:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt, 3]
+[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, 1]
+[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, 2]
+[[id:Raphael, version:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt, 3]
+[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, 1]
+[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, 2]
+[[id:Celine, version:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt, 3]
 ```
 
-Success! We have repeated every pair for each of the 3 metrics: 4 pairs times 3 metrics gives 12 items.
-Note that `combine` adds the metric to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
+Success! We have repeated every pair for each of the 3 sentences: 4 pairs times 3 sentences gives 12 items.
+Note that `combine` adds the sentence number to the end of each tuple, rather than nesting the pair inside a new tuple, so each item now has four elements.
 
-### 3.2. Move the metric into the key
+### 3.2. Move the sentence number into the key
 
-The metric is now the last element of each item. It belongs with the key instead: `combine` made the 12 items, and putting the metric in the key records which measurement each one is, so every item has a key of its own.
-The process you'll use in section 3.3 reads the metric from the key, and in section 4, dropping it from the key again is what lets `groupTuple` merge the measurements back together.
+The sentence number is now the last element of each item. It belongs with the key instead: `combine` made the 12 items, and putting the sentence number in the key records which sentence each one is for, so every item has a key of its own.
+The process you'll use in section 3.3 reads the sentence number from the key, and in section 4, dropping it from the key again is what lets `groupTuple` merge the counts back together.
 We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added:
 
 <CodeWalkthrough>
 
 ```nextflow title="main.nf" showLineNumbers startLineNumber=23 step="Before"
-    ch_measurements = ch_pairs
-        .combine(ch_metrics)
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
         .view()
 ```
 
 ```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=23 step="After"
-    ch_measurements = ch_pairs
-        .combine(ch_metrics)
-        .map { key, original, translation, metric ->
-            [key + [metric: metric], original, translation]
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
+        .map { key, original, translation, sentence ->
+            [key + [sentence: sentence], original, translation]
         }
         .view()
 ```
@@ -893,16 +903,16 @@ We can use the `map` operator to move it into the key, using the `+` operator on
 
 Let's break down what this `map` operation does step by step.
 
-First, we name each element of the item in the closure's parameters: the key, the original, the translation and the metric.
+First, we name each element of the item in the closure's parameters: the key, the original, the translation and the sentence number.
 
 ```nextflow
-.map { key, original, translation, metric ->
+.map { key, original, translation, sentence ->
 ```
 
-Second, we build a new tuple, with the metric added to the key using `+`:
+Second, we build a new tuple, with the sentence number added to the key using `+`:
 
 ```nextflow
-[key + [metric: metric], original, translation]
+[key + [sentence: sentence], original, translation]
 ```
 
 Let's run it again and check the channel contents:
@@ -912,39 +922,38 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [ecstatic_wescoff] revision: de1d1440d5
+Launching `main.nf` [admiring_swanson] revision: a4e1ecdc3b
 
-[[id:Mateo, version:1, metric:words], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Mateo, version:1, metric:characters], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Mateo, version:1, metric:sentences], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
-[[id:Mateo, version:2, metric:words], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Mateo, version:2, metric:characters], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Mateo, version:2, metric:sentences], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
-[[id:Raphael, version:1, metric:words], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Raphael, version:1, metric:characters], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Raphael, version:1, metric:sentences], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
-[[id:Celine, version:1, metric:words], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
-[[id:Celine, version:1, metric:characters], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
-[[id:Celine, version:1, metric:sentences], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+[[id:Mateo, version:2, sentence:1], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+[[id:Mateo, version:2, sentence:2], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+[[id:Mateo, version:2, sentence:3], data/Mateo_v2_en.txt, data/Mateo_v2_es.txt]
+[[id:Mateo, version:1, sentence:1], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+[[id:Mateo, version:1, sentence:2], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+[[id:Mateo, version:1, sentence:3], data/Mateo_v1_en.txt, data/Mateo_v1_es.txt]
+[[id:Raphael, version:1, sentence:1], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+[[id:Raphael, version:1, sentence:2], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+[[id:Raphael, version:1, sentence:3], data/Raphael_v1_en.txt, data/Raphael_v1_it.txt]
+[[id:Celine, version:1, sentence:1], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+[[id:Celine, version:1, sentence:2], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
+[[id:Celine, version:1, sentence:3], data/Celine_v1_en.txt, data/Celine_v1_fr.txt]
 ```
 
-Each item now has a key that identifies one measurement: which person, which version and which metric.
+Each item now has a key that identifies one task: which person, which version and which sentence.
+Put together, `combine` and the `map` turn 4 pairs and 3 sentence numbers into a grid of 12 items:
 
-Put together, `combine` and the `map` turn 4 pairs and 3 metrics into a grid of 12 measurements:
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 4 pairs in ch_pairs is combined with each of the 3 sentence numbers in ch_sentences, giving 12 items in ch_by_sentence, with keys from Mateo, 1, 1 to Celine, 1, 3." />
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="Each of the 4 items in ch_pairs is combined with each of the 3 metrics in ch_metrics, giving 12 items in ch_measurements, with keys from Mateo, 1, words to Celine, 1, sentences." />
+### 3.3. Count the words in each sentence with a process
 
-### 3.3. Measure each pair with a process
+The `modules/count_words.nf` file contains a process that takes one item and counts the words in its sentence, in the original and in the translation:
 
-The `modules/measure.nf` file contains a process that takes one item and measures its metric on the original and on the translation:
+<Diagram src="side_quests/splitting_and_grouping/img/sg-count-words-process.drawio.svg" alt="COUNT_WORDS takes one item, such as key Mateo, 2, 2 with Mateo_v2_en.txt and Mateo_v2_es.txt, and outputs the key with the word counts of the second sentence of each file, 9 and 7." />
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-measure-process.drawio.svg" alt="MEASURE takes one item, such as key Mateo, 2, words with Mateo_v2_en.txt and Mateo_v2_es.txt, and outputs the key with the two counts, 11 and 8." />
-
-```nextflow title="modules/measure.nf" showLineNumbers
+```nextflow title="modules/count_words.nf" showLineNumbers
 /*
- * Measure one metric on an introduction and on its translation
+ * Count the words in one sentence of an introduction and of its translation
  */
-process MEASURE {
+process COUNT_WORDS {
 
     input:
     tuple val(key), path(original), path(translation)
@@ -953,36 +962,31 @@ process MEASURE {
     tuple val(key), eval('cat original.count'), eval('cat translation.count')
 
     script:
-    def count = [
-        words: 'wc -w',
-        characters: "tr -d '\\n' | LC_ALL=C.UTF-8 wc -m",
-        sentences: "grep -o '[.!?]' | wc -l",
-    ][key.metric]
     """
-    cat ${original} | ${count} > original.count
-    cat ${translation} | ${count} > translation.count
+    sed -n '${key.sentence}p' ${original} | wc -w > original.count
+    sed -n '${key.sentence}p' ${translation} | wc -w > translation.count
     """
 }
 ```
 
-You don't need to follow every detail of the module: what matters for this side quest is the shape of what goes in and what comes out.
-Each input is a tuple of the key and the two files; each output is a tuple of the key and the two counts.
-In case you're curious, the `count` map holds the command that counts each metric, `[key.metric]` picks the one for this item, and the [`eval` outputs](https://www.nextflow.io/docs/latest/process.html#outputs) capture the result of a command as a value rather than a file.
+Each input is a tuple of the key and the two files; each output is a tuple of the key and the two word counts.
+The files hold one sentence per line, so the script picks the sentence out of each file by its line number with `sed`, and counts its words with `wc -w`.
+The [`eval` outputs](https://www.nextflow.io/docs/latest/process.html#outputs) capture the result of a command as a value rather than a file.
 
 Include the process at the top of `main.nf`:
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=1 step="Before"
 #!/usr/bin/env nextflow
 
 workflow {
 ```
 
-```nextflow {3} title="main.nf" showLineNumbers step="After"
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=1 step="After"
 #!/usr/bin/env nextflow
 
-include { MEASURE } from './modules/measure.nf'
+include { COUNT_WORDS } from './modules/count_words.nf'
 
 workflow {
 ```
@@ -994,32 +998,32 @@ Then prepare the input channel and call the process on it:
 <CodeWalkthrough>
 
 ```nextflow {6} title="main.nf" showLineNumbers startLineNumber=25 step="Before"
-    ch_measurements = ch_pairs
-        .combine(ch_metrics)
-        .map { key, original, translation, metric ->
-            [key + [metric: metric], original, translation]
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
+        .map { key, original, translation, sentence ->
+            [key + [sentence: sentence], original, translation]
         }
         .view()
 ```
 
 ```nextflow {7-11} title="main.nf" showLineNumbers startLineNumber=25 step="After"
-    ch_measurements = ch_pairs
-        .combine(ch_metrics)
-        .map { key, original, translation, metric ->
-            [key + [metric: metric], original, translation]
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
+        .map { key, original, translation, sentence ->
+            [key + [sentence: sentence], original, translation]
         }
 
-    ch_measure_in = ch_measurements.map { key, original, translation ->
+    ch_count_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
-    ch_values = MEASURE(ch_measure_in)
-    ch_values.view()
+    ch_counts = COUNT_WORDS(ch_count_in)
+    ch_counts.view()
 ```
 
 </CodeWalkthrough>
 
 The `introduction` column of the datasheet gives the files' paths as strings, relative to the project directory, and a process `path` input doesn't accept a relative path string (the Metadata side quest's datasheet used absolute paths, which is why it didn't need this).
-So before calling `MEASURE`, we use `map` to convert the two paths with `file()`, which turns each one into a file object.
+So before calling `COUNT_WORDS`, we use `map` to convert the two paths with `file()`, which turns each one into a file object.
 In your own workflows, you would normally do this when reading the datasheet; we do it here so that the outputs earlier in this side quest could show the short paths.
 
 Run the workflow:
@@ -1029,27 +1033,27 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jolly_murdock] revision: 47a03e99b7
+Launching `main.nf` [adoring_shaw] revision: c0502f60c6
 
 executor >  local (12)
-[c8/91d467] MEASURE (12) | 12 of 12 ✔
+[73/dc0f92] COUNT_WORDS (12) | 12 of 12 ✔
 
-[[id:Celine, version:1, metric:words], 6, 5]
-[[id:Mateo, version:2, metric:characters], 51, 40]
-[[id:Mateo, version:2, metric:sentences], 2, 2]
-[[id:Raphael, version:1, metric:characters], 28, 32]
-[[id:Mateo, version:2, metric:words], 11, 8]
-[[id:Mateo, version:1, metric:words], 6, 5]
-[[id:Raphael, version:1, metric:words], 6, 5]
-[[id:Mateo, version:1, metric:characters], 28, 27]
-[[id:Mateo, version:1, metric:sentences], 1, 1]
-[[id:Raphael, version:1, metric:sentences], 1, 1]
-[[id:Celine, version:1, metric:characters], 26, 29]
-[[id:Celine, version:1, metric:sentences], 1, 1]
+[[id:Mateo, version:2, sentence:2], 9, 7]
+[[id:Raphael, version:1, sentence:1], 4, 3]
+[[id:Mateo, version:1, sentence:1], 4, 3]
+[[id:Mateo, version:2, sentence:1], 6, 4]
+[[id:Celine, version:1, sentence:1], 4, 4]
+[[id:Raphael, version:1, sentence:3], 6, 4]
+[[id:Raphael, version:1, sentence:2], 4, 3]
+[[id:Mateo, version:1, sentence:2], 4, 3]
+[[id:Mateo, version:2, sentence:3], 11, 10]
+[[id:Mateo, version:1, sentence:3], 3, 4]
+[[id:Celine, version:1, sentence:2], 4, 4]
+[[id:Celine, version:1, sentence:3], 5, 4]
 ```
 
-The process ran 12 tasks, one per item, and each item now holds the key and the two counts.
-For example, the long version of Mateo's introduction has 11 words in English, and 8 in its Spanish translation.
+The process ran 12 tasks, one per item, and each item now holds the key and the two word counts.
+For example, the second sentence of the long version of Mateo's introduction has 9 words in English, and 7 in its Spanish translation.
 
 :::note
 The tasks run in parallel and finish in any order, so the order of the items varies from one run to the next.
@@ -1067,46 +1071,52 @@ In this section, you've learned:
 
 ### What's next? {#whats-next_2}
 
-Next, you'll gather the measurements back together, into one report per person.
+Next, you'll gather the word counts back together, into one report per person.
 
 ---
 
-## 4. Gather the measurements back together
+## 4. Gather the counts back together
 
-Each measurement is now a separate item.
-To write the reports, we need to bring the measurements back together into the shape `REPORT` expects (see section 0): one item per person, holding one entry per introduction.
+Each word count is now a separate item.
+To write the reports, we need to bring the counts back together into the shape `REPORT` expects (see section 0): one item per person, holding one entry per introduction.
 We'll do it in two steps:
 
-1. Gather the metrics of each introduction: the three measurements of one introduction and its translation, back in a single item. This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
+1. Gather the sentences of each introduction: the three counts of one introduction and its translation, back in a single item. This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 2. Group the introductions of each person into a single item, ready for `REPORT`.
 
-Here is what the two steps do to Mateo's measurements, from the values `MEASURE` produces to the item `REPORT` receives:
+Here is what the two steps do to Mateo's counts, from the values `COUNT_WORDS` produces to the item `REPORT` receives:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_values holds one item per measurement, such as Mateo, 1, words with 6 and 5. Dropping metric from the key and grouping gives one item per introduction, such as Mateo, 1 with the metrics and two lists of values. Dropping version and grouping again gives one item per person, Mateo, holding both introductions, which goes to REPORT." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_counts holds one item per sentence, such as Mateo, 1, 1 with 4 and 3. Dropping the sentence number from the key and grouping gives one item per introduction, such as Mateo, 1 with the sentence numbers and two lists of counts. Dropping the version and grouping again gives one item per person, Mateo, holding both introductions, which goes to REPORT." />
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 ### 4.1. Isolate the grouping key
 
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
-To gather the metrics of each introduction, the key must keep the `id` and `version` fields, which identify an introduction, and drop the `metric` field: this undoes the step from section 3.2 that added it.
+To gather the sentences of each introduction, the key must keep the `id` and `version` fields, which identify an introduction, and drop the `sentence` field: this undoes the step from section 3.2 that added it.
 
-We still want to know which values come from which metric, though, so we move the metric out of the key and into the item, next to the values.
+We still want to know which counts come from which sentence, though, so we move the sentence number out of the key and into the item, next to the counts.
 We can reuse the `subMap` method from before to isolate our `id` and `version` fields, using the `map` operator to rebuild each item:
 
 <CodeWalkthrough>
 
-```nextflow {2} title="main.nf" showLineNumbers startLineNumber=34 step="Before"
-    ch_values = MEASURE(ch_measure_in)
-    ch_values.view()
+```nextflow {5} title="main.nf" showLineNumbers startLineNumber=31 step="Before"
+    ch_count_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_counts = COUNT_WORDS(ch_count_in)
+    ch_counts.view()
 ```
 
-```nextflow {3-7} title="main.nf" showLineNumbers startLineNumber=34 step="After"
-    ch_values = MEASURE(ch_measure_in)
+```nextflow {6-10} title="main.nf" showLineNumbers startLineNumber=31 step="After"
+    ch_count_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_counts = COUNT_WORDS(ch_count_in)
 
-    ch_per_intro = ch_values
-        .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+    ch_per_intro = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .view()
 ```
@@ -1120,50 +1130,50 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [tiny_bhaskara] revision: dded5b8f45
+Launching `main.nf` [drunk_wiles] revision: bb16d29da2
 
 executor >  local (12)
-[1b/5d561b] MEASURE (12) | 12 of 12 ✔
+[53/ff6ae8] COUNT_WORDS (12) | 12 of 12 ✔
 
-[[id:Raphael, version:1], sentences, 1, 1]
-[[id:Mateo, version:1], words, 6, 5]
-[[id:Mateo, version:2], sentences, 2, 2]
-[[id:Mateo, version:2], words, 11, 8]
-[[id:Celine, version:1], words, 6, 5]
-[[id:Mateo, version:1], characters, 28, 27]
-[[id:Mateo, version:1], sentences, 1, 1]
-[[id:Raphael, version:1], words, 6, 5]
-[[id:Raphael, version:1], characters, 28, 32]
-[[id:Mateo, version:2], characters, 51, 40]
-[[id:Celine, version:1], characters, 26, 29]
-[[id:Celine, version:1], sentences, 1, 1]
+[[id:Mateo, version:2], 2, 9, 7]
+[[id:Mateo, version:1], 2, 4, 3]
+[[id:Mateo, version:1], 1, 4, 3]
+[[id:Mateo, version:2], 3, 11, 10]
+[[id:Mateo, version:1], 3, 3, 4]
+[[id:Raphael, version:1], 3, 6, 4]
+[[id:Raphael, version:1], 1, 4, 3]
+[[id:Mateo, version:2], 1, 6, 4]
+[[id:Raphael, version:1], 2, 4, 3]
+[[id:Celine, version:1], 1, 4, 4]
+[[id:Celine, version:1], 2, 4, 4]
+[[id:Celine, version:1], 3, 5, 4]
 ```
 
-Each item now has the grouping key, then the metric, then the two values.
+Each item now has the grouping key, then the sentence number, then the two counts.
 We have successfully isolated the `id` and `version` fields, but not grouped the items yet.
 
 :::note
-The `metric` field has to leave the key, because the next step gathers the metrics together. If it stayed in the key, each metric would form its own group.
+The `sentence` field has to leave the key, because the next step gathers the sentences together. If it stayed in the key, each sentence would form its own group.
 :::
 
-### 4.2. Gather the metrics with `groupTuple`
+### 4.2. Gather the sentences with `groupTuple`
 
 Let's now group the items by this new key, using the `groupTuple` operator.
 
 <CodeWalkthrough>
 
 ```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
-    ch_per_intro = ch_values
-        .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+    ch_per_intro = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .view()
 ```
 
 ```nextflow {5} title="main.nf" showLineNumbers startLineNumber=36 step="After"
-    ch_per_intro = ch_values
-        .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+    ch_per_intro = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
         .view()
@@ -1178,24 +1188,24 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [naughty_perlman] revision: a39a1496d8
+Launching `main.nf` [irreverent_goldberg] revision: c924c678cd
 
 executor >  local (12)
-[c0/cdb80c] MEASURE (12) | 12 of 12 ✔
+[7c/b5ee37] COUNT_WORDS (12) | 12 of 12 ✔
 
-[[id:Raphael, version:1], [words, sentences, characters], [6, 1, 28], [5, 1, 32]]
-[[id:Mateo, version:1], [words, sentences, characters], [6, 1, 28], [5, 1, 27]]
-[[id:Celine, version:1], [words, characters, sentences], [6, 26, 1], [5, 29, 1]]
-[[id:Mateo, version:2], [sentences, characters, words], [2, 51, 11], [2, 40, 8]]
+[[id:Celine, version:1], [1, 2, 3], [4, 4, 5], [4, 4, 4]]
+[[id:Mateo, version:2], [3, 2, 1], [11, 9, 6], [10, 7, 4]]
+[[id:Raphael, version:1], [2, 3, 1], [4, 6, 4], [3, 4, 3]]
+[[id:Mateo, version:1], [2, 1, 3], [4, 4, 3], [3, 3, 4]]
 ```
 
-Note our data has changed structure: each introduction is back to a single item, and within it, the metrics and values are now in lists.
+Note our data has changed structure: each introduction is back to a single item, and within it, the sentence numbers and counts are now in lists.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
 This is important to remember when trying to handle the data downstream.
 
-The lists stay aligned: the first metric, the first original value and the first translation value all come from the same item, and so on.
-For example, `[[id:Mateo, version:1], [words, sentences, characters], [6, 1, 28], [5, 1, 27]]` reads as: 6 words in the original and 5 in the translation, 1 sentence in each, and 28 characters in the original and 27 in the translation.
-The metrics come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
+The lists stay aligned: the first sentence number, the first original count and the first translation count all come from the same item, and so on.
+For example, `[[id:Mateo, version:1], [2, 1, 3], [4, 4, 3], [3, 3, 4]]` reads as: sentence 2 has 4 words in the original and 3 in the translation, sentence 1 also has 4 and 3, and sentence 3 has 3 and 4.
+The sentences come out in a different order from one item to the next, since the tasks finish in any order, but the alignment always holds.
 
 :::note
 `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
@@ -1211,31 +1221,31 @@ This arrival order is also why section 1 split the introductions and joined them
 
 `REPORT` takes one item per person, so we group again, with a key that keeps only the `id` field.
 
-`REPORT` also expects each introduction as a single entry: its version, its metrics, and its two lists of values.
+`REPORT` also expects each introduction as a single entry: its version, its sentence numbers, and its two lists of counts.
 So for each item, we pack these four elements into one before grouping.
-Without the packing, `groupTuple` would still keep everything aligned, but as four separate lists of lists, one for the versions, one for the metrics and so on, which is harder to read and to work with:
+Without the packing, `groupTuple` would still keep everything aligned, but as four separate lists of lists, one for the versions, one for the sentence numbers and so on, which is harder to read and to work with:
 
 <CodeWalkthrough>
 
-```nextflow {6} title="main.nf" showLineNumbers startLineNumber=36 step="Before"
-    ch_per_intro = ch_values
-        .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
+    ch_per_intro = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
         .view()
 ```
 
-```nextflow {7-12} title="main.nf" showLineNumbers startLineNumber=36 step="After"
-    ch_per_intro = ch_values
-        .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+```nextflow {7-11} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+    ch_per_intro = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
 
     ch_per_person = ch_per_intro
-        .map { key, metrics, original_values, translation_values ->
-            [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
+        .map { key, sentences, original_counts, translation_counts ->
+            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
         }
         .groupTuple()
         .view()
@@ -1250,17 +1260,17 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [special_pasteur] revision: 2a44aea9ab
+Launching `main.nf` [lonely_euclid] revision: eabbfc4c9d
 
 executor >  local (12)
-[40/8b7239] MEASURE (11) | 12 of 12 ✔
+[b6/60a82b] COUNT_WORDS (12) | 12 of 12 ✔
 
-[[id:Mateo], [[1, [characters, sentences, words], [28, 1, 6], [27, 1, 5]], [2, [characters, words, sentences], [51, 11, 2], [40, 8, 2]]]]
-[[id:Raphael], [[1, [sentences, words, characters], [1, 6, 28], [1, 5, 32]]]]
-[[id:Celine], [[1, [words, sentences, characters], [6, 1, 26], [5, 1, 29]]]]
+[[id:Raphael], [[1, [1, 2, 3], [4, 4, 6], [3, 3, 4]]]]
+[[id:Mateo], [[1, [3, 1, 2], [3, 4, 4], [4, 3, 3]], [2, [1, 2, 3], [6, 9, 11], [4, 7, 10]]]]
+[[id:Celine], [[1, [2, 1, 3], [4, 4, 5], [4, 4, 4]]]]
 ```
 
-Each person now has a single item: their ID, and a list with one entry per introduction, holding the version, the metrics, the values for the original, and the values for the translation.
+Each person now has a single item: their ID, and a list with one entry per introduction, holding the version, the sentence numbers, the word counts for the original, and the word counts for the translation.
 This is exactly the shape `REPORT` expects.
 
 ### 4.4. Write the reports
@@ -1270,18 +1280,18 @@ Include it at the top of `main.nf`:
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=1 step="Before"
 #!/usr/bin/env nextflow
 
-include { MEASURE } from './modules/measure.nf'
+include { COUNT_WORDS } from './modules/count_words.nf'
 
 workflow {
 ```
 
-```nextflow {4} title="main.nf" showLineNumbers step="After"
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=1 step="After"
 #!/usr/bin/env nextflow
 
-include { MEASURE } from './modules/measure.nf'
+include { COUNT_WORDS } from './modules/count_words.nf'
 include { REPORT } from './modules/report.nf'
 
 workflow {
@@ -1295,8 +1305,8 @@ Then call it on the per-person channel, and view the contents of each report fil
 
 ```nextflow {6} title="main.nf" showLineNumbers startLineNumber=43 step="Before"
     ch_per_person = ch_per_intro
-        .map { key, metrics, original_values, translation_values ->
-            [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
+        .map { key, sentences, original_counts, translation_counts ->
+            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
         }
         .groupTuple()
         .view()
@@ -1304,8 +1314,8 @@ Then call it on the per-person channel, and view the contents of each report fil
 
 ```nextflow {7-8} title="main.nf" showLineNumbers startLineNumber=43 step="After"
     ch_per_person = ch_per_intro
-        .map { key, metrics, original_values, translation_values ->
-            [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
+        .map { key, sentences, original_counts, translation_counts ->
+            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
         }
         .groupTuple()
 
@@ -1324,27 +1334,27 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nasty_euler] revision: 305af4a639
+Launching `main.nf` [distraught_celsius] revision: acb486f438
 
 executor >  local (15)
-[73/90d1d4] MEASURE (12) | 12 of 12 ✔
-[37/89a810] REPORT (3)   | 3 of 3 ✔
+[3b/e1698b] COUNT_WORDS (12) | 12 of 12 ✔
+[4b/ddb789] REPORT (3)       | 3 of 3 ✔
 
-Raphael
-version 1: characters 28 -> 32, sentences 1 -> 1, words 6 -> 5
-Mateo
-version 1: characters 28 -> 27, sentences 1 -> 1, words 6 -> 5
-version 2: characters 51 -> 40, sentences 2 -> 2, words 11 -> 8
 Celine
-version 1: characters 26 -> 29, sentences 1 -> 1, words 6 -> 5
+version 1: sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
+Raphael
+version 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
+Mateo
+version 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
+version 2: sentence 1: 6 -> 4, sentence 2: 9 -> 7, sentence 3: 11 -> 10, total: 26 -> 21
 ```
 
-The measurements that were spread out over separate tasks are back together, as one report per person.
+The counts that were spread out over separate tasks are back together, as one report per person.
+Each line compares an introduction with its translation, sentence by sentence: for example, the long version of Mateo's introduction has 26 words in English and 21 in Spanish, and each of its sentences is shorter in Spanish.
 
 The complete workflow, with the number of items at each step:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 8 items; filter splits them 4 and 4; join makes 4 pairs; combine makes 12 items; MEASURE gives 12 values; groupTuple makes 4 introductions, then 3 people; REPORT writes 3 reports." />
-Each line compares an introduction with its translation, metric by metric: for example, the long version of Mateo's introduction loses 3 words in Spanish, and 11 characters.
+<Diagram src="side_quests/splitting_and_grouping/img/sg-complete.drawio.svg" alt="introductions.csv gives 8 items; filter splits them 4 and 4; join makes 4 pairs; combine makes 12 items, one per sentence; COUNT_WORDS gives 12 counts; groupTuple makes 4 introductions, then 3 people; REPORT writes 3 reports." />
 
 ### Takeaway {#takeaway_3}
 
@@ -1364,7 +1374,7 @@ Review what you've learned in the summary, then put it to use in the challenges.
 ## Summary
 
 In this side quest, you reshaped a channel of single files into the input a reporting process needs.
-You split the introductions with `filter`, paired each original with its translation using `join` on a key that identifies each pair uniquely, spread every pair over the metrics with `combine` and a field added to the key, gathered the results with `groupTuple` (twice, with a smaller key each time), and passed them to `REPORT`.
+You split the introductions with `filter`, paired each original with its translation using `join` on a key that identifies each pair uniquely, spread every pair over its sentences with `combine` and a field added to the key, gathered the results with `groupTuple` (twice, with a smaller key each time), and passed them to `REPORT`.
 
 None of this needed loops: each step describes what should happen to every item, and the same workflow handles three people or three thousand, with Nextflow running the independent tasks in parallel.
 
@@ -1409,17 +1419,17 @@ None of this needed loops: each step describes what should happen to every item,
     ch_pairs = ch_originals.join(ch_translations)
     ```
 
-4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each metric, so each combination can be processed as its own task.
+4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each sentence number, so each sentence can be processed as its own task.
 
     ```nextflow
-    ch_pairs.combine(ch_metrics)
+    ch_pairs.combine(ch_sentences)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, first gathering the metrics of each introduction, then grouping the introductions of each person.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, first gathering the sentences of each introduction, then grouping the introductions of each person.
 
     ```nextflow
-    ch_values.map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+    ch_counts.map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
     ```
@@ -1429,13 +1439,13 @@ None of this needed loops: each step describes what should happen to every item,
     - Add a field to the key, so each item has a key of its own
 
     ```nextflow
-    [key + [metric: metric], original, translation]
+    [key + [sentence: sentence], original, translation]
     ```
 
     - Drop it from the key, so `groupTuple` merges the items
 
     ```nextflow
-    [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+    [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
     ```
 
 7.  **Optimizing the data structure:** We used `subMap` to extract specific fields and created a named closure for making transformations reusable.

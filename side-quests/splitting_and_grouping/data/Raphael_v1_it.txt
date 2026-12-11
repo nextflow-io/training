@@ -1,1 +1,3 @@
-Ciao, sono Raphael la tartaruga.
+Ciao, sono Raphael.
+Sono una tartaruga.
+Non ho mai fretta.

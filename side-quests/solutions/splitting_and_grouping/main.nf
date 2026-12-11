@@ -1,6 +1,6 @@
 #!/usr/bin/env nextflow
 
-include { MEASURE } from './modules/measure.nf'
+include { COUNT_WORDS } from './modules/count_words.nf'
 include { REPORT } from './modules/report.nf'
 
 workflow {
@@ -21,28 +21,28 @@ workflow {
 
     ch_pairs = ch_originals
         .join(ch_translations)
-    ch_metrics = channel.of('words', 'characters', 'sentences')
+    ch_sentences = channel.of(1, 2, 3)
 
-    ch_measurements = ch_pairs
-        .combine(ch_metrics)
-        .map { key, original, translation, metric ->
-            [key + [metric: metric], original, translation]
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
+        .map { key, original, translation, sentence ->
+            [key + [sentence: sentence], original, translation]
         }
 
-    ch_measure_in = ch_measurements.map { key, original, translation ->
+    ch_count_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
-    ch_values = MEASURE(ch_measure_in)
+    ch_counts = COUNT_WORDS(ch_count_in)
 
-    ch_per_intro = ch_values
-        .map { key, original_value, translation_value ->
-            [key.subMap(['id', 'version']), key.metric, original_value, translation_value]
+    ch_per_intro = ch_counts
+        .map { key, original_count, translation_count ->
+            [key.subMap(['id', 'version']), key.sentence, original_count, translation_count]
         }
         .groupTuple()
 
     ch_per_person = ch_per_intro
-        .map { key, metrics, original_values, translation_values ->
-            [key.subMap(['id']), [key.version, metrics, original_values, translation_values]]
+        .map { key, sentences, original_counts, translation_counts ->
+            [key.subMap(['id']), [key.version, sentences, original_counts, translation_counts]]
         }
         .groupTuple()
 

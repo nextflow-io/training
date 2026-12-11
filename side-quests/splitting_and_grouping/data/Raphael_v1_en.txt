@@ -1,1 +1,3 @@
-Hi, I am Raphael the turtle.
+Hi, I am Raphael.
+I am a turtle.
+I am never in a hurry.

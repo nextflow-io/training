@@ -60,11 +60,11 @@ Change `splitting-challenge.nf` so that it:
 1. Reads `data/tumor_normal.csv` instead of the introductions
 2. Pairs each normal sample with the tumor sample from the same patient and replicate
 3. Spreads each pair over the intervals `chr1`, `chr2` and `chr3`
-4. Stands in for variant calling: in place of the `file()` conversion and the `MEASURE` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
+4. Stands in for variant calling: in place of the `file()` conversion and the `COUNT_WORDS` call, turns each pair into the name of the VCF file a variant caller would produce for it, such as `patientA_rep1_chr1.vcf`
 5. Gathers the intervals of each tumor/normal pair back together, as a step that merges a pair's per-interval VCF files would need
 6. Groups the pairs of each patient into a single item, as a per-patient summary step would need
 
-Since the workflow no longer runs `MEASURE` or `REPORT`, remove their `include` lines too.
+Since the workflow no longer runs `COUNT_WORDS` or `REPORT`, remove their `include` lines too.
 
 When you're done, the workflow should print one item per patient, with an entry for each replicate listing its intervals and VCF files; for patient B, that's `[[id:patientB], [[1, [chr1, chr2, chr3], [patientB_rep1_chr1.vcf, patientB_rep1_chr2.vcf, patientB_rep1_chr3.vcf]]]]` (the order of the entries can vary).
 
@@ -72,14 +72,14 @@ When you're done, the workflow should print one item per patient, with an entry 
 
 Each part of the side quest has a counterpart in this data:
 
-| In the side quest                         | In this challenge                        |
-| ----------------------------------------- | ---------------------------------------- |
-| `id` (a person)                           | `id` (a patient)                         |
-| `version`                                 | `repeat`                                 |
-| original                                  | normal sample                            |
-| translation                               | tumor sample                             |
-| metric                                    | interval                                 |
-| `MEASURE` (two values per item)           | the stand-in step (one VCF name per item) |
+| In the side quest                    | In this challenge                         |
+| ------------------------------------ | ----------------------------------------- |
+| `id` (a person)                      | `id` (a patient)                          |
+| `version`                            | `repeat`                                  |
+| original                             | normal sample                             |
+| translation                          | tumor sample                              |
+| sentence number                      | interval                                  |
+| `COUNT_WORDS` (two counts per item)  | the stand-in step (one VCF name per item) |
 
 :::
 
@@ -258,19 +258,19 @@ The output is the same as at the end of the side quest (the order of the items c
 ```console
 N E X T F L O W   ~  version 26.10.7
 
-Launching `splitting-challenge.nf` [mighty_wing] revision: 37b4c02d04
+Launching `splitting-challenge.nf` [nostalgic_noether] revision: bb736ffb00
 
 executor >  local (15)
-[ad/7a3f59] MEASURE (3) | 12 of 12 ✔
-[ca/af15ef] REPORT (3)  | 3 of 3 ✔
+[87/0a1a0d] COUNT_WORDS (12) | 12 of 12 ✔
+[88/29baa6] REPORT (3)       | 3 of 3 ✔
 
 Mateo
-version 1: characters 28 -> 27, sentences 1 -> 1, words 6 -> 5
-version 2: characters 51 -> 40, sentences 2 -> 2, words 11 -> 8
+version 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 3 -> 4, total: 11 -> 10
+version 2: sentence 1: 6 -> 4, sentence 2: 9 -> 7, sentence 3: 11 -> 10, total: 26 -> 21
 Raphael
-version 1: characters 28 -> 32, sentences 1 -> 1, words 6 -> 5
+version 1: sentence 1: 4 -> 3, sentence 2: 4 -> 3, sentence 3: 6 -> 4, total: 14 -> 10
 Celine
-version 1: characters 26 -> 29, sentences 1 -> 1, words 6 -> 5
+version 1: sentence 1: 4 -> 4, sentence 2: 4 -> 4, sentence 3: 5 -> 4, total: 13 -> 12
 ```
 
 To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.

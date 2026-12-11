@@ -1,1 +1,3 @@
-Hola, soy Mateo la ardilla.
+Hola, soy Mateo.
+Soy una ardilla.
+Me gustan las nueces.
