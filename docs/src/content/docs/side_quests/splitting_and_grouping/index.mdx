@@ -118,35 +118,18 @@ Me gustan las nueces.
 Our goal is a contrastive analysis: comparing each introduction with its own translation, sentence by sentence, to see how the translation differs in length.
 The other datasheet, `introductions_replicates.csv`, is for section 5, and `tumor_normal.csv` is for the challenges at the end; you won't need them until then.
 
-#### Review the target
+#### Review the analysis
 
-The `modules/report.nf` file contains the process that writes the final reports, one per person:
+For each person, the analysis compares the introduction with its translation, sentence by sentence: it counts the words in each sentence of both files, and works out the difference, translation minus original.
+For Mateo, it looks like this:
 
-```nextflow title="modules/report.nf" showLineNumbers
-/*
- * Write a one-line report of how a person's translation differs in length, sentence by sentence
- */
-process REPORT {
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Mateo's three sentences in Mateo_en.txt and Mateo_es.txt, with their word counts: S1 has 4 and 3 words, S2 has 4 and 3, and S3 has 3 and 4. The differences, translation minus original, are -1, -1 and +1, and Mateo's report sums them up as: Mateo: S1 -1, S2 -1, S3 +1, total -1." />
 
-    input:
-    tuple val(person), val(sentences), val(differences)
+A negative difference means the translation uses fewer words than the original.
 
-    output:
-    path "${person.id}_report.txt"
-
-    script:
-    def changes = [sentences, differences].transpose().sort { change -> change[0] }
-    def total = changes.sum { change -> change[1] as Integer }
-    def summary = changes.collect { sentence, difference -> "${sentence} ${difference}" }.join(', ')
-    """
-    echo '${person.id}: ${summary}, total ${total > 0 ? '+' : ''}${total}' > ${person.id}_report.txt
-    """
-}
-```
-
-You don't need to follow how the script builds the report.
-What matters is its input: one item per person, made of the person's meta map, a list of sentence labels, and the matching list of differences in word count between each sentence of the translation and of the original (`-1` means the translation has one word fewer).
-For Mateo, the input and the report it produces look like this:
+The `modules` directory provides two processes that do this work: `COMPARE_WORD_COUNTS` compares one sentence at a time, and `REPORT` writes each person's summary.
+You won't need to look at their code: what matters is the shape of their inputs, since that's what the workflow has to produce.
+`REPORT`, for example, takes one item per person, made of the person's meta map, a list of sentence labels, and the matching list of differences:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="Mateo's REPORT input: his meta map, the sentence labels S1, S2 and S3, and the differences -1, -1 and +1. REPORT turns it into Mateo_report.txt." />
 
