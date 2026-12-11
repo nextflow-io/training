@@ -272,6 +272,14 @@ h1 {
 
 /* Figures and media. `figure.frame` is an Expressive Code block. */
 
+/* Collapsibles keep the tighter gap: a stack of closed ones reads as one list. */
+.sl-markdown-content > :is(img, aside.nf-admonition, .starlight-aside) {
+  margin-block: 32px;
+}
+.sl-markdown-content > figure:not(.frame) {
+  margin-block: 56px;
+}
+
 .sl-markdown-content figure:not(.frame) img {
   margin-inline: auto;
 }
