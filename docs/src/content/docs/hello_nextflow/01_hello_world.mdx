@@ -145,7 +145,7 @@ But we'll need it for taking advantage of workflow-level outputs, so we might as
 
 ### 1.2. Run the workflow
 
-In the terminal, run the following command:
+<Instruction terminal="nextflow run hello-world.nf">In the terminal, run the following command:</Instruction>
 
 ```bash
 nextflow run hello-world.nf
@@ -211,7 +211,7 @@ Start by publishing the output of `sayHello` with Nextflow's default settings.
 
 Give the output of the `sayHello` call a name, then add a `publish:` section to the workflow body (the same kind of code element as the `main:` section) and list that output.
 
-In the workflow script file `hello-world.nf`, make the following code changes:
+<Instruction file="hello-world.nf" line={21}>In the workflow script file `hello-world.nf`, make the following code changes:</Instruction>
 
 <CodeWalkthrough>
 
@@ -247,7 +247,7 @@ Existing pipelines often write `sayHello.out` instead, which refers to the same 
 Now add the `output` block, which describes how to publish each output listed in the `publish:` section.
 This block sits **outside** and **below** the `workflow` block.
 
-In the workflow script file `hello-world.nf`, add the following lines of code:
+<Instruction file="hello-world.nf" line={27}>In the workflow script file `hello-world.nf`, add the following lines of code:</Instruction>
 
 <CodeWalkthrough>
 
@@ -287,7 +287,7 @@ It is empty for now, so Nextflow publishes the output with its default settings.
 
 #### 2.1.3. Run the workflow
 
-Run the modified workflow script:
+<Instruction terminal="nextflow run hello-world.nf">Run the modified workflow script:</Instruction>
 
 ```bash
 nextflow run hello-world.nf
@@ -326,7 +326,7 @@ As the pipeline author, you can set where each output is published within the ou
 
 #### 2.2.1. Publish to a subdirectory
 
-In the workflow script file `hello-world.nf`, add a `path` to the `greetings` output:
+<Instruction file="hello-world.nf" line={29}>In the workflow script file `hello-world.nf`, add a `path` to the `greetings` output:</Instruction>
 
 <CodeWalkthrough>
 
@@ -351,7 +351,7 @@ The `path` sets where the files are published within the output directory, here 
 
 #### 2.2.2. Set the publish mode
 
-In the workflow script file `hello-world.nf`, add a `mode` to the `greetings` output:
+<Instruction file="hello-world.nf" line={30}>In the workflow script file `hello-world.nf`, add a `mode` to the `greetings` output:</Instruction>
 
 <CodeWalkthrough>
 
@@ -380,7 +380,7 @@ A mode set in the `output` block takes precedence over the default that users ca
 
 #### 2.2.3. Run the workflow
 
-Run the workflow again:
+<Instruction terminal="nextflow run hello-world.nf">Run the workflow again:</Instruction>
 
 ```bash
 nextflow run hello-world.nf
@@ -474,7 +474,7 @@ The process will take a name as input and use it in the greeting:
 
 First, let's adapt the process definition to accept an input called `name`.
 
-In the process block, make the following code change:
+<Instruction file="hello-world.nf" line={4}>In the process block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -510,7 +510,7 @@ We also update the comment above the process, since it will no longer always pri
 
 Now we insert the input variable into the greeting, in place of the hardcoded `World`.
 
-In the process block, make the following code change:
+<Instruction file="hello-world.nf" line={16}>In the process block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -552,7 +552,7 @@ The general syntax is to declare `params.<parameter_name>` to tell Nextflow to e
 Here, we want to create a parameter called `--who`, so we need to declare `params.who` somewhere in the workflow.
 In principle we can write it anywhere; but since we're going to want to give it to the `sayHello()` process call, we can plug it in there directly by writing `sayHello(params.who)`.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-world.nf" line={24}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -575,7 +575,7 @@ In effect, we've accomplished steps (2) and (3) outlined at the start of the sec
 
 ### 3.3. Run the workflow command
 
-Let's run it!
+<Instruction terminal="nextflow run hello-world.nf --who 'Earthlings'">Let's run it!</Instruction>
 
 ```bash
 nextflow run hello-world.nf --who 'Earthlings'
@@ -616,7 +616,7 @@ Ok, that was convenient, but in many cases, it makes sense to supply a default v
 
 Let's give the `who` parameter a default value by declaring it before the workflow definition.
 
-In the workflow script, make the following code change:
+<Instruction file="hello-world.nf" line={20}>In the workflow script, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -654,7 +654,7 @@ This will make it easy to find all configurable parameters at a glance.
 
 #### 3.4.2. Run the workflow again without specifying the parameter
 
-Now that you have a default value set, you can run the workflow again without having to specify a value in the command line.
+<Instruction terminal="nextflow run hello-world.nf">Now that you have a default value set, you can run the workflow again without having to specify a value in the command line.</Instruction>
 
 ```bash
 nextflow run hello-world.nf
@@ -720,7 +720,7 @@ Nextflow used the default value of the `who` parameter to create the output.
 
 If you provide the parameter on the command line, the CLI value will override the default value.
 
-Try it out:
+<Instruction terminal="nextflow run hello-world.nf --who 'Everyone'">Try it out:</Instruction>
 
 ```bash
 nextflow run hello-world.nf --who 'Everyone'

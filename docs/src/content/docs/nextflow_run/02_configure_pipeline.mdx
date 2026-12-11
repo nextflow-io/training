@@ -135,7 +135,7 @@ The `conda` profile switches software packaging from Docker to Conda.
 
 You activate a profile by passing `-profile <name>` on the command line.
 
-Let's put the `test` profile to use.
+<Instruction terminal="nextflow run main.nf -profile test">Let's put the `test` profile to use.</Instruction>
 
 ```bash
 nextflow run main.nf -profile test
@@ -198,7 +198,7 @@ In this section, you'll generate an execution report to see how the pipeline use
 
 ### 2.1. Generate an execution report
 
-Add `-with-report` to any `nextflow run` command to generate an HTML report after the pipeline completes:
+<Instruction terminal="nextflow run main.nf --input data/names.csv -with-report">Add `-with-report` to any `nextflow run` command to generate an HTML report after the pipeline completes:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv -with-report
@@ -262,7 +262,7 @@ docker.enabled = false
 conda.enabled = true
 ```
 
-Pass it alongside your main pipeline with `-c`, and generate a report again:
+<Instruction terminal="nextflow run main.nf -c custom.config --input data/names.csv -with-report">Pass it alongside your main pipeline with `-c`, and generate a report again:</Instruction>
 
 ```bash
 nextflow run main.nf -c custom.config --input data/names.csv -with-report
@@ -388,7 +388,7 @@ Besides the input, it sets a different batch name, language and character from t
 A JSON version, `test-params.json`, is also provided. Feel free to try it on your own; the syntax for passing it is identical.
 :::
 
-Pass the file with `-params-file`:
+<Instruction terminal="nextflow run main.nf -params-file test-params.yaml">Pass the file with `-params-file`:</Instruction>
 
 ```bash
 nextflow run main.nf -params-file test-params.yaml
@@ -460,7 +460,7 @@ You can now set parameters in several places: defaults in `nextflow.config`, a p
 When the same parameter is set in more than one place, Nextflow applies a fixed order of precedence.
 Values on the command line override values in a parameter file, which override values in configuration files.
 
-Run the pipeline with the same parameter file as before, and also set `--character` on the command line:
+<Instruction terminal="nextflow run main.nf -params-file test-params.yaml --character tux">Run the pipeline with the same parameter file as before, and also set `--character` on the command line:</Instruction>
 
 ```bash
 nextflow run main.nf -params-file test-params.yaml --character tux
@@ -532,7 +532,7 @@ nf-core pipelines follow this rule strictly: their [documentation](https://nf-co
 The pipeline declares the type of each parameter, such as a file path for `input`.
 Nextflow uses these declarations to check the values you supply before it runs anything.
 
-Try running the pipeline with an input file that doesn't exist:
+<Instruction terminal="nextflow run main.nf --input data/nonexistent.csv">Try running the pipeline with an input file that doesn't exist:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/nonexistent.csv
@@ -574,7 +574,8 @@ This pipeline does that with the `batch` parameter, which names the top-level su
 ### 4.1. Customize the output directory
 
 By default, Nextflow publishes outputs under `results/`.
-Point it elsewhere with `-output-dir` (or its short form, `-o`):
+
+<Instruction terminal="nextflow run main.nf --input data/names.csv -output-dir outputs">Point it elsewhere with `-output-dir` (or its short form, `-o`):</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv -output-dir outputs
@@ -656,7 +657,7 @@ This pipeline does exactly that: `batch_report` and `cowpy_art` are set to `mode
 That avoids duplicating data on disk, but it means you can't delete the task directories under `work/` without breaking the link, losing the ability to use `-resume`.
 If you want all output files to be properly copied instead, set [`workflow.output.mode`](https://nextflow.io/docs/latest/reference/config.html#workflow) to `'copy'` in your pipeline configuration. (Unlike `-output-dir`, there's no command-line flag for this; it's config-only.)
 
-Try setting it in `nextflow.config`:
+<Instruction file="nextflow.config" line={20}>Try setting it in `nextflow.config`:</Instruction>
 
 <CodeWalkthrough>
 
@@ -680,7 +681,7 @@ workflow.output.mode = 'copy'
 
 </CodeWalkthrough>
 
-Then run the pipeline, changing the batch name so that you can see the difference in the outputs:
+<Instruction terminal="nextflow run main.nf --input data/names.csv --batch withmode">Then run the pipeline, changing the batch name so that you can see the difference in the outputs:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv --batch withmode
@@ -716,7 +717,7 @@ Outputs:
   cowpy_art: withmode/cowpy-withmode-es-greetings.txt
 ```
 
-Have a look at one of the intermediate files like before:
+<Instruction terminal="ls -l results/withmode/intermediates/Mateo.txt">Have a look at one of the intermediate files like before:</Instruction>
 
 ```console
 $ ls -l results/withmode/intermediates/Mateo.txt

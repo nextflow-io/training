@@ -48,7 +48,7 @@ It passes the value of the `--who` parameter to the `sayHello` process, which wr
 
 <Diagram src="hello_nextflow/img/hello-channels-warmup.drawio.svg" />
 
-Just to make sure everything is working, run the script once before making any changes:
+<Instruction terminal="nextflow run hello-channels.nf --who 'Channels'">Just to make sure everything is working, run the script once before making any changes:</Instruction>
 
 ```bash
 nextflow run hello-channels.nf --who 'Channels'
@@ -116,7 +116,7 @@ This creates a channel called `name_ch` using the `channel.of()` channel factory
 We are temporarily switching back to hardcoded strings instead of using a CLI parameter for the sake of readability. We'll go back to using CLI parameters once we've covered what's happening at the level of the channel.
 :::
 
-In the workflow block, add the channel factory code:
+<Instruction file="hello-channels.nf" line={30}>In the workflow block, add the channel factory code:</Instruction>
 
 <CodeWalkthrough>
 
@@ -154,7 +154,7 @@ This is not yet functional since we haven't yet switched the input to the proces
 
 Now we need to actually plug our newly created channel into the `sayHello()` process call, replacing the CLI parameter which we were providing directly before.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-channels.nf" line={33}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -195,7 +195,7 @@ Now our workflow is properly functional; it is the explicit equivalent of writin
 
 ### 1.3. Run the workflow
 
-Let's run it!
+<Instruction terminal="nextflow run hello-channels.nf">Let's run it!</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -238,7 +238,7 @@ Nextflow channels are built in a way that allows us to operate on their contents
 For now, we're just going to show you how to use a super simple operator called [`view()`](https://www.nextflow.io/docs/latest/reference/operator.html#view) to inspect the contents of a channel.
 You can think of `view()` as a debugging tool, like a `print()` statement in Python, or its equivalent in other languages.
 
-Add this tiny line to the workflow block:
+<Instruction file="hello-channels.nf" line={32}>Add this tiny line to the workflow block:</Instruction>
 
 <CodeWalkthrough>
 
@@ -275,7 +275,7 @@ workflow {
 
 The exact amount of whitespace doesn't matter; we're just lining up the `.view()` statement under the channel construction to make the code easier to read.
 
-Now run the workflow again:
+<Instruction terminal="nextflow run hello-channels.nf">Now run the workflow again:</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -322,7 +322,7 @@ Let's make them `'Mateo'`, `'Raphael'` and `'Celine'`.
 
 #### 2.1.1. Add more names
 
-In the workflow block, make the following code change:
+<Instruction file="hello-channels.nf" line={31}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -344,7 +344,7 @@ The documentation tells us this should work. Can it really be so simple?
 
 #### 2.1.2. Run the command and look at the log output
 
-Let's try it.
+<Instruction terminal="nextflow run hello-channels.nf">Let's try it.</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -436,7 +436,7 @@ Fortunately, we can disable that behavior to see the full list of process calls.
 
 #### 2.1.3. Run the command again with the `-ansi-log false` option {#213-run-the-command-again-with-the-ansi-log-false-option}
 
-To expand the logging to display one line per process call, add `-ansi-log false` to the command.
+<Instruction terminal="nextflow run hello-channels.nf -ansi-log false">To expand the logging to display one line per process call, add `-ansi-log false` to the command.</Instruction>
 
 ```bash
 nextflow run hello-channels.nf -ansi-log false
@@ -554,7 +554,7 @@ Here, for convenience, we'll just use the name itself since it's just a short st
 
 #### 2.2.1. Construct a dynamic output file name
 
-In the process block, make the following code changes:
+<Instruction file="hello-channels.nf" line={12}>In the process block, make the following code changes:</Instruction>
 
 <CodeWalkthrough>
 
@@ -602,7 +602,7 @@ This should produce a unique output file name every time the process is called, 
 
 #### 2.2.2. Run the workflow
 
-Let's run it. Note that we're back to running with the default ANSI log settings.
+<Instruction terminal="nextflow run hello-channels.nf">Let's run it. Note that we're back to running with the default ANSI log settings.</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -682,7 +682,7 @@ Nextflow shows that label next to the process name in the console output, in the
 A directive is a setting in the process definition that controls how Nextflow runs its tasks.
 Directives go at the top of the process body, before the `input:` block.
 
-In the process block, make the following code change:
+<Instruction file="hello-channels.nf" line={8}>In the process block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -727,7 +727,7 @@ Like the output file name, it needs double quotes.
 
 #### 2.3.2. Run the workflow
 
-Run the workflow with `-ansi-log false` to see one line per task:
+<Instruction terminal="nextflow run hello-channels.nf -ansi-log false">Run the workflow with `-ansi-log false` to see one line per task:</Instruction>
 
 ```bash
 nextflow run hello-channels.nf -ansi-log false
@@ -789,7 +789,7 @@ Let's try it; we'll need to set up the input variable and load it into the chann
 
 #### 3.1.1. Set up the input variable
 
-Let's take the `names_array` variable we just imagined and make it a reality by adding it to the workflow block:
+<Instruction file="hello-channels.nf" line={32}>Let's take the `names_array` variable we just imagined and make it a reality by adding it to the workflow block:</Instruction>
 
 <CodeWalkthrough>
 
@@ -833,7 +833,7 @@ This is not yet functional, we've just added a declaration for the array.
 
 Now we're going to replace the values `'Mateo','Raphael','Celine'` currently hardcoded in the channel factory with the `names_array` we just created.
 
-In the workflow block, make the following change:
+<Instruction file="hello-channels.nf" line={35}>In the workflow block, make the following change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -877,7 +877,7 @@ This should be functional now.
 
 #### 3.1.3. Run the workflow
 
-Let's try running it:
+<Instruction terminal="nextflow run hello-channels.nf">Let's try running it:</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -938,7 +938,7 @@ If you skim through the [list of operators](https://nextflow.io/docs/latest/refe
 
 To apply the `flatten()` operator to our input channel, we append it to the channel factory declaration.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-channels.nf" line={37}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -990,7 +990,7 @@ We could run this right away to test if it works, but while we're at it, we're g
 
 We want to be able to contrast what the contents look like before and after the `flatten()` operator is applied, so we're going to add a second one, AND we're going to add a bit of code to get them labeled more clearly in the output.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-channels.nf" line={36}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1052,7 +1052,7 @@ We prefer to be explicit to aid code clarity, as such the `$it` syntax is discou
 
 #### 3.2.3. Run the workflow
 
-Finally, you can try running the workflow again!
+<Instruction terminal="nextflow run hello-channels.nf">Finally, you can try running the workflow again!</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -1136,7 +1136,7 @@ In Part 1, we set up a `who` parameter to provide a single name on the command l
 The names now come from a file, so instead of reusing `who` for something different, we replace it with a new parameter called `input`, of type `Path`, which points to the CSV file.
 That way, each parameter's name keeps describing what it holds.
 
-Make the following edit to the parameter declaration:
+<Instruction file="hello-channels.nf" line={26}>Make the following edit to the parameter declaration:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1168,7 +1168,7 @@ You'll learn how to deal with other data locations later in your Nextflow journe
 Since we now want to use a file instead of simple strings as the input, we can't use the `channel.of()` channel factory from before.
 We need to switch to using a new channel factory, [`channel.fromPath()`](https://nextflow.io/docs/latest/reference/channel.html#frompath), which has some built-in functionality for handling file paths.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-channels.nf" line={32}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1215,7 +1215,7 @@ We've also commented out the `flatten()` and the second `view()` statement.
 
 #### 4.1.3. Run the workflow
 
-Let's try running the workflow with the new channel factory and the input file.
+<Instruction terminal="nextflow run hello-channels.nf">Let's try running the workflow with the new channel factory and the input file.</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -1270,7 +1270,7 @@ Looking through the list of operators again, we find [`splitCsv()`](https://next
 
 To apply the operator, we append it to the channel factory line like previously.
 
-In the workflow block, make the following code change to replace `flatten()` with `splitCsv()` (uncommented):
+<Instruction file="hello-channels.nf" line={34}>In the workflow block, make the following code change to replace `flatten()` with `splitCsv()` (uncommented):</Instruction>
 
 <CodeWalkthrough>
 
@@ -1315,7 +1315,7 @@ The closure variables are renamed to describe what the channel contains at each 
 
 #### 4.2.2. Run the workflow again
 
-Let's try running the workflow with the added CSV-parsing logic.
+<Instruction terminal="nextflow run hello-channels.nf">Let's try running the workflow with the added CSV-parsing logic.</Instruction>
 
 ```bash
 nextflow run hello-channels.nf
@@ -1384,7 +1384,7 @@ So let's apply that to our CSV parsing.
 
 #### 4.3.1. Apply `map()` to the channel
 
-In the workflow block, make the following code change:
+<Instruction file="hello-channels.nf" line={37}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1430,7 +1430,7 @@ You see we added another `view()` call to confirm that the operator does what we
 
 #### 4.3.2. Run the workflow
 
-Let's run this one more time:
+<Instruction terminal="nextflow run hello-channels.nf">Let's run this one more time:</Instruction>
 
 ```bash
 nextflow run hello-channels.nf

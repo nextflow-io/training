@@ -50,7 +50,7 @@ Run without parameters, it uses the default batch name and language:
 
 <Diagram src="hello_nextflow/img/hello-containers-warmup.drawio.svg" />
 
-Just to make sure everything is working, run the script once before making any changes:
+<Instruction terminal="nextflow run hello-containers.nf">Just to make sure everything is working, run the script once before making any changes:</Instruction>
 
 ```bash
 nextflow run hello-containers.nf
@@ -152,7 +152,7 @@ As an example, let's pull a container image that contains [cowpy](https://github
 There are various repositories where you can find published containers.
 We used the [Seqera Containers](https://seqera.io/containers/) service to generate this Docker container image from the `cowpy` Conda package: `'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'`.
 
-Run the complete pull command:
+<Instruction terminal="docker pull 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'">Run the complete pull command:</Instruction>
 
 ```bash
 docker pull 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
@@ -196,7 +196,7 @@ The `--rm` flag tells the system to shut down the container instance after the c
 The `[tool command]` syntax depends on the tool you are using and how the container is set up.
 Let's just start with `cowpy`.
 
-Fully assembled, the container execution command looks like this; go ahead and run it.
+<Instruction terminal="docker run --rm 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273' cowpy">Fully assembled, the container execution command looks like this; go ahead and run it.</Instruction>
 
 ```bash
 docker run --rm 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273' cowpy
@@ -228,7 +228,7 @@ docker run --rm -it 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a
 
 Notice that your prompt changes to something like `(base) root@b645838b3314:/tmp#`, which indicates that you are now inside the container.
 
-You can verify this by running `ls /` to list directory contents from the root of the filesystem:
+<Instruction terminal="ls /">You can verify this by running `ls /` to list directory contents from the root of the filesystem:</Instruction>
 
 ```bash
 ls /
@@ -252,7 +252,8 @@ We'll show you how to do that in a minute.
 
 #### 1.3.2. Run the desired tool command(s)
 
-Now that you are inside the container, you can run the `cowpy` command directly and give it some parameters.
+<Instruction terminal='echo "Hello Containers" | cowpy -c tux'>Now that you are inside the container, you can run the `cowpy` command directly and give it some parameters.</Instruction>
+
 For example, the tool documentation says we can change the character ('cowacter') with `-c`.
 
 ```bash
@@ -288,7 +289,7 @@ Let's fix that.
 
 #### 1.3.3. Exit the container
 
-To exit the container, you can type `exit` at the prompt or use the <kbd>Ctrl</kbd>+<kbd>D</kbd> keyboard shortcut.
+<Instruction terminal="exit">To exit the container, you can type `exit` at the prompt or use the <kbd>Ctrl</kbd>+<kbd>D</kbd> keyboard shortcut.</Instruction>
 
 ```bash
 exit
@@ -308,7 +309,7 @@ To allow the container to access the host filesystem, you can **mount** a **volu
 
 In our case `<outside_path>` will be the current working directory, so we can just use a dot (`.`), and `<inside_path>` is just an alias we make up; let's call it `/my_project` (the inside path must be absolute).
 
-To mount a volume, we replace the paths and add the volume mounting argument to the `docker run` command as follows:
+<Instruction terminal="docker run --rm -it -v .:/my_project 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273' /bin/bash">To mount a volume, we replace the paths and add the volume mounting argument to the `docker run` command as follows:</Instruction>
 
 ```bash
 docker run --rm -it -v .:/my_project 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273' /bin/bash
@@ -316,7 +317,7 @@ docker run --rm -it -v .:/my_project 'community.wave.seqera.io/library/cowpy:1.1
 
 This mounts the current working directory as a volume that will be accessible under `/my_project` inside the container.
 
-You can check that it works by listing the contents of `/my_project`:
+<Instruction terminal="ls /my_project">You can check that it works by listing the contents of `/my_project`:</Instruction>
 
 ```bash
 ls /my_project
@@ -334,7 +335,7 @@ This effectively established a tunnel through the container wall that you can us
 
 Now that we have mounted the working directory into the container, we can use the `cowpy` command to display the contents of the `names.csv` file.
 
-To do this, we'll use `cat /my_project/data/names.csv | ` to pipe the contents of the CSV file into the `cowpy` command.
+<Instruction terminal="cat /my_project/data/names.csv | cowpy -c turkey">To do this, we'll use `cat /my_project/data/names.csv | ` to pipe the contents of the CSV file into the `cowpy` command.</Instruction>
 
 ```bash
 cat /my_project/data/names.csv | cowpy -c turkey
@@ -371,7 +372,8 @@ This produces ASCII art of a turkey reciting the contents of our names file.
 It repeats the full rows rather than greetings, but our Nextflow workflow will take care of that.
 
 Feel free to play around with this command.
-When you're done, exit the container as previously:
+
+<Instruction terminal="exit">When you're done, exit the container as previously:</Instruction>
 
 ```bash
 exit
@@ -405,7 +407,7 @@ The process will take the collected greetings and a character, and write the gre
 
 <Diagram src="hello_nextflow/img/hello-cowpy-process.drawio.svg" />
 
-Add the following process definition to the workflow script, right under the `collectGreetings` process:
+<Instruction file="hello-containers.nf" line={86}>Add the following process definition to the workflow script, right under the `collectGreetings` process:</Instruction>
 
 ```nextflow title="hello-containers.nf" showLineNumbers startLineNumber=86
 /*
@@ -445,7 +447,7 @@ Let's connect the `cowpy()` process to the output of the `collectGreetings()` pr
 - `collected_out.outfile` contains the output file &lt;--_what we want_
 - `collected_out.report` contains the report file with the count of greetings per batch
 
-In the workflow block, make the following code change:
+<Instruction file="hello-containers.nf" line={128}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -485,7 +487,7 @@ Notice that we used a new CLI parameter, `params.character`, in order to specify
 
 #### 2.2.2. Declare the `character` parameter with a default value
 
-Declare the new parameter in the `params` block of the workflow script, with a default value like the other parameters:
+<Instruction file="hello-containers.nf" line={113}>Declare the new parameter in the `params` block of the workflow script, with a default value like the other parameters:</Instruction>
 
 <CodeWalkthrough>
 
@@ -522,7 +524,7 @@ We need to update the workflow outputs to publish the output of the `cowpy` proc
 
 ##### 2.2.3.1. Update the `publish:` section
 
-In the `workflow` block, make the following code change:
+<Instruction file="hello-containers.nf" line={137}>In the `workflow` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -552,7 +554,7 @@ The `cowpy` process only produces one output, so its result `cowpy_ch` is a sing
 We need to add the final `cowpy_art` output to the `output` block.
 It is a final result, so we publish it at the top level of the batch directory, next to the report, and as a copy like the other outputs.
 
-In the `output` block, make the following code change:
+<Instruction file="hello-containers.nf" line={157}>In the `output` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -608,7 +610,7 @@ output {
 
 Do you think it's going to work?
 
-Let's delete the previous published outputs to have a clean slate, and run the workflow with the `-resume` flag.
+<Instruction terminal="rm -r results/batch/ && nextflow run hello-containers.nf -resume">Let's delete the previous published outputs to have a clean slate, and run the workflow with the `-resume` flag.</Instruction>
 
 ```bash
 rm -r results/batch/
@@ -664,7 +666,7 @@ We need to specify a container and tell Nextflow to use it for the `cowpy()` pro
 
 We can use the same image we were using directly in the first section of this tutorial.
 
-Edit the `cowpy` process definition in `hello-containers.nf` to add the `container` directive as follows:
+<Instruction file="hello-containers.nf" line={93}>Edit the `cowpy` process definition in `hello-containers.nf` to add the `container` directive as follows:</Instruction>
 
 <CodeWalkthrough>
 
@@ -719,7 +721,7 @@ We do that in the `nextflow.config` file, which Nextflow loads automatically whe
 
 The `nextflow.config` file we provided contains a single line, which explicitly disables Docker: `docker.enabled = false`.
 
-Now, let's switch that to `true` to enable Docker:
+<Instruction file="nextflow.config" line={1}>Now, let's switch that to `true` to enable Docker:</Instruction>
 
 <CodeWalkthrough>
 
@@ -741,7 +743,7 @@ This is better for modularity, code maintenance and reproducibility.
 
 #### 2.3.3. Run the workflow with Docker enabled
 
-Run the workflow with the `-resume` flag:
+<Instruction terminal="nextflow run hello-containers.nf -resume">Run the workflow with the `-resume` flag:</Instruction>
 
 ```bash
 nextflow run hello-containers.nf -resume
@@ -1048,7 +1050,8 @@ A pipeline can also supply its software through Conda instead, when the person r
 For that to work, the process needs to declare a Conda package as well as a container.
 
 The `cowpy` tool is available as the Conda package `conda-forge::cowpy==1.1.5`.
-Add it to the `cowpy` process with the `conda` directive:
+
+<Instruction file="hello-containers.nf" line={94}>Add it to the `cowpy` process with the `conda` directive:</Instruction>
 
 <CodeWalkthrough>
 

@@ -1,0 +1,90 @@
+{
+    "name": "nextflow-training",
+    "displayName": "Nextflow Training",
+    "description": "Step-by-step Nextflow training instructions in VS Code",
+    "version": "0.0.1",
+    "publisher": "nextflow",
+    "license": "Apache-2.0",
+    "repository": "https://github.com/nextflow-io/training",
+    "engines": {
+        "vscode": "^1.105.0"
+    },
+    "categories": [
+        "Education"
+    ],
+    "main": "./out/extension.js",
+    "activationEvents": [
+        "onStartupFinished",
+        "onWebviewPanel:nextflowTraining.web"
+    ],
+    "contributes": {
+        "commands": [
+            {
+                "command": "nextflowTraining.showStrip",
+                "title": "Show Training Strip",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.hideStrip",
+                "title": "Hide Training Strip",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.chooseCourse",
+                "title": "Choose Course",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.jumpTo",
+                "title": "Jump to Instruction",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.next",
+                "title": "Next Instruction",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.previous",
+                "title": "Previous Instruction",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.openWebPage",
+                "title": "Show Web Page",
+                "category": "Nextflow Training"
+            },
+            {
+                "command": "nextflowTraining.resetProgress",
+                "title": "Reset Progress",
+                "category": "Nextflow Training"
+            }
+        ],
+        "configuration": {
+            "title": "Nextflow Training",
+            "properties": {
+                "nextflowTraining.siteUrl": {
+                    "type": "string",
+                    "default": "https://training.nextflow.io/latest/",
+                    "markdownDescription": "Training website to load instructions from, such as `https://training.nextflow.io/latest/` or a release like `https://training.nextflow.io/4.0/`."
+                }
+            }
+        }
+    },
+    "scripts": {
+        "compile": "tsc -p .",
+        "watch": "tsc -w -p .",
+        "package": "npm run compile && vsce package --skip-license --allow-missing-repository"
+    },
+    "devDependencies": {
+        "@types/vscode": "^1.105.0",
+        "@vscode/vsce": "^4.1.1",
+        "typescript": "^7.0.2"
+    },
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": true
+        },
+        "virtualWorkspaces": true
+    }
+}

@@ -207,5 +207,7 @@
   "nf.version.latestTag": "latest",
   "nf.version.others": "Other versions",
   "nf.version.development": "Development",
-  "nf.version.devNote": "unreleased"
+  "nf.version.devNote": "unreleased",
+  "nf.step.done": "Done",
+  "nf.embed.run": "Send to VS Code terminal"
 }

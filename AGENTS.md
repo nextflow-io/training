@@ -46,6 +46,7 @@ find docs/src/content/docs -name '*.mdx' -print0 | xargs -0 uv run .github/check
 
 ```bash
 node docs/scripts/check-fences.mjs docs/src/content/docs   # code block meta; errors fail CI
+(cd docs && node scripts/check-steps.mjs)   # <Instruction> props; add --dist dist after a build
 nextflow lint .   # also runs in CI and posts results as a PR comment
 prek run --all-files   # Prettier, editorconfig and whitespace hooks from prek.toml; also runs in CI
 ```
@@ -81,7 +82,7 @@ uv run ./preview_release.py --version 4.0
 
 - Every page is `.mdx`. Frontmatter holds `title:` (no H1 in the body) and `description:` (one sentence, used for search, share cards and llms.txt)
 - `tableOfContents: false` hides the table of contents
-- Components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`, `CodeWalkthrough`, `Quiz`, `CourseInfo`) are auto-imported. Don't add import lines, except `?raw` code includes
+- Components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`, `CodeWalkthrough`, `Quiz`, `CourseInfo`, `Instruction`) are auto-imported. Don't add import lines, except `?raw` code includes
 - **Heading numbering**: Must use `## 1.`, `### 1.1.` with trailing periods
 - **One sentence per line**: For cleaner git diffs
 - **Takeaway sections**: Each major section ends with "### Takeaway" and "### What's next?"
@@ -159,6 +160,7 @@ The vendored `starlight-codeblocks` skill documents every code block feature.
 
 - **Links**: relative links to the `.mdx` file, `[Part 1](../hello_nextflow/01_hello_world.mdx#11-examine-the-code)`. The links validator fails the build on a missing page or anchor. Set a heading's ID with `{#id}` at the end of the heading
 - **Images**: Markdown images relative to the page. Diagrams are draw.io files saved as `img/name.drawio.svg`, in the house style from `_scripts/diagrams/README.md`, and embedded as `![Alt text](./img/name.drawio.svg)`; dark mode inverts them. Mermaid blocks do not render
+- **Instructions**: wrap an instruction sentence (a code change or a command to run) in `<Instruction>` on its own line, without rewording it: `<Instruction file="hello-channels.nf" line={33}>In the workflow block, make the following code change:</Instruction>`, `<Instruction terminal="nextflow run hello-channels.nf">Run the workflow:</Instruction>`. `file` is relative to the course's scripts folder (`hello-nextflow/`). The ID is the section anchor + position, so renaming a heading or inserting a step earlier in a section resets progress for that section; pin with `id="..."` (no `/`) when that matters. `/<page>/steps.json` lists them for the VS Code extension
 - **Quizzes**: `<Quiz id="quiz-1">`, a blank line, the question, a `- [ ]` / `- [x]` list, a blank line, `</Quiz>`. IDs are unique per page
 - **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; captions as `<figure>` + `<figcaption>`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
 - **MDX escaping in prose**: comments are `{/* ... */}` (HTML comments fail); write `\{` `\}` for braces and `&lt;` for a bare `<`; use `[https://x.org](https://x.org)` not `<https://x.org>`. Code spans and code blocks need no escaping

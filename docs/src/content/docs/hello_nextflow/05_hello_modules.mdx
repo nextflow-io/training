@@ -52,7 +52,7 @@ cp solutions/4-hello-containers/nextflow.config .
 We're going to use the workflow script `hello-modules.nf` as a starting point.
 It is equivalent to the script produced by working through Part 4 of this training course.
 
-Just to make sure everything is working, run the script once before making any changes:
+<Instruction terminal="nextflow run hello-modules.nf">Just to make sure everything is working, run the script once before making any changes:</Instruction>
 
 ```bash
 nextflow run hello-modules.nf
@@ -121,14 +121,15 @@ The first step is to give the code the standard file layout: an entry workflow f
 By convention, the workflow file that holds the entry workflow of a Nextflow project is called `main.nf`.
 It is the entry script of the finished Hello pipeline in Nextflow Run, and it is the file Nextflow looks for when you run a pipeline from a repository without naming a script.
 
-Rename `hello-modules.nf` to `main.nf`:
+<Instruction terminal="mv hello-modules.nf main.nf">Rename `hello-modules.nf` to `main.nf`:</Instruction>
 
 ```bash
 mv hello-modules.nf main.nf
 ```
 
 From now on, run the workflow with `nextflow run main.nf`.
-Run it now with the `-resume` flag:
+
+<Instruction terminal="nextflow run main.nf -resume">Run it now with the `-resume` flag:</Instruction>
 
 ```bash
 nextflow run main.nf -resume
@@ -183,7 +184,7 @@ Then all we'll need to do is add an `include` statement so that Nextflow will kn
 
 #### 1.3.1. Create a file stub for the new module
 
-Create an empty file for the module called `sayHello.nf`.
+<Instruction terminal="touch modules/sayHello.nf">Create an empty file for the module called `sayHello.nf`.</Instruction>
 
 ```bash
 touch modules/sayHello.nf
@@ -193,7 +194,7 @@ This gives us a place to put the process code.
 
 #### 1.3.2. Move the `sayHello` process code to the module file
 
-Copy the whole process definition over from the workflow file to the module file.
+<Instruction>Copy the whole process definition over from the workflow file to the module file.</Instruction>
 
 ```nextflow title="modules/sayHello.nf" showLineNumbers
 /*
@@ -216,7 +217,7 @@ process sayHello {
 }
 ```
 
-Once that is done, delete the process definition from the workflow file.
+<Instruction>Once that is done, delete the process definition from the workflow file.</Instruction>
 
 #### 1.3.3. Add an include declaration before the `params` block
 
@@ -226,7 +227,7 @@ The syntax for including a process from a module is fairly straightforward:
 include { <PROCESS_NAME> } from '<path_to_module>'
 ```
 
-Insert that above the `params` block and fill it out appropriately.
+<Instruction>Insert that above the `params` block and fill it out appropriately.</Instruction>
 
 <CodeWalkthrough>
 
@@ -267,7 +268,7 @@ Once all four processes are in modules, the workflow file will include each modu
 
 #### 1.3.4. Run the workflow
 
-We're running the workflow with essentially the same code and inputs as before, so run it with the `-resume` flag and see what happens.
+<Instruction terminal="nextflow run main.nf -resume">We're running the workflow with essentially the same code and inputs as before, so run it with the `-resume` flag and see what happens.</Instruction>
 
 ```bash
 nextflow run main.nf -resume
@@ -313,13 +314,13 @@ The `translateGreeting`, `collectGreetings` and `cowpy` processes follow exactly
 
 #### 1.4.1. Move the process code into module files
 
-Create an empty file for each of the three modules:
+<Instruction terminal="touch modules/translateGreeting.nf modules/collectGreetings.nf modules/cowpy.nf">Create an empty file for each of the three modules:</Instruction>
 
 ```bash
 touch modules/translateGreeting.nf modules/collectGreetings.nf modules/cowpy.nf
 ```
 
-Copy each process definition over from the workflow file to its module file:
+<Instruction>Copy each process definition over from the workflow file to its module file:</Instruction>
 
 ```nextflow title="modules/translateGreeting.nf" showLineNumbers
 /*
@@ -417,11 +418,11 @@ process cowpy {
 A module can hold a script block in any language: the Python code of `translateGreeting` moves over exactly as it was.
 The `container` and `conda` directives of `cowpy` move with the process, so the module carries its own software requirements.
 
-Once that is done, delete the three process definitions from the workflow file.
+<Instruction>Once that is done, delete the three process definitions from the workflow file.</Instruction>
 
 #### 1.4.2. Add the include declarations
 
-Add an include declaration for each of the new modules, under the one for `sayHello`:
+<Instruction>Add an include declaration for each of the new modules, under the one for `sayHello`:</Instruction>
 
 <CodeWalkthrough>
 
@@ -452,7 +453,7 @@ cp solutions/5-hello-modules/modules/*.nf modules/ && cp solutions/5-hello-modul
 
 #### 1.4.3. Run the workflow
 
-Run the workflow with the `-resume` flag:
+<Instruction terminal="nextflow run main.nf -resume">Run the workflow with the `-resume` flag:</Instruction>
 
 ```bash
 nextflow run main.nf -resume
@@ -536,7 +537,7 @@ The workflow script keeps the parameter declarations and their types, so it is s
 
 #### 2.1.1. Remove the values from the workflow script
 
-In the `params` block of the workflow script, make the following code change:
+<Instruction>In the `params` block of the workflow script, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -568,7 +569,7 @@ params {
 
 #### 2.1.2. Add the default values to `nextflow.config`
 
-Open `nextflow.config` and make the following change:
+<Instruction file="nextflow.config" line={3}>Open `nextflow.config` and make the following change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -596,7 +597,7 @@ There is no default value for `input`.
 
 #### 2.1.3. Run the workflow without an input file
 
-Try running the workflow the same way as before:
+<Instruction terminal="nextflow run main.nf -resume">Try running the workflow the same way as before:</Instruction>
 
 ```bash
 nextflow run main.nf -resume
@@ -616,7 +617,7 @@ No input file makes sense for every analysis, so whoever runs the pipeline has t
 
 #### 2.1.4. Provide the input file on the command line
 
-Provide the input file with `--input`:
+<Instruction terminal="nextflow run main.nf --input data/names.csv -resume">Provide the input file with `--input`:</Instruction>
 
 ```bash
 nextflow run main.nf --input data/names.csv -resume
@@ -661,7 +662,7 @@ A `test` profile solves both: it bundles a test input file with any other values
 
 #### 2.2.1. Add the profile to `nextflow.config`
 
-In `nextflow.config`, make the following change:
+<Instruction file="nextflow.config" line={12}>In `nextflow.config`, make the following change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -710,7 +711,7 @@ When you activate the profile, its values take precedence over the ones in the `
 
 #### 2.2.2. Run the workflow with the test profile
 
-Run the workflow with `-profile test`:
+<Instruction terminal="nextflow run main.nf -profile test -resume">Run the workflow with `-profile test`:</Instruction>
 
 ```bash
 nextflow run main.nf -profile test -resume
@@ -779,7 +780,7 @@ The finished Hello pipeline in Nextflow Run is set up the same way: it uses Dock
 
 #### 2.3.1. Add the profile to `nextflow.config`
 
-In the `profiles` section of `nextflow.config`, make the following change:
+<Instruction file="nextflow.config" line={21}>In the `profiles` section of `nextflow.config`, make the following change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -814,7 +815,7 @@ Docker stays enabled by default, since the settings in a profile only apply when
 
 #### 2.3.2. Run the workflow with the `conda` profile
 
-Activate both the `test` and `conda` profiles, separating their names with a comma:
+<Instruction terminal="nextflow run main.nf -profile test,conda -resume">Activate both the `test` and `conda` profiles, separating their names with a comma:</Instruction>
 
 ```bash
 nextflow run main.nf -profile test,conda -resume
@@ -871,7 +872,7 @@ Whoever runs the pipeline can still get copies by setting `workflow.output.mode 
 
 #### 2.4.1. Remove the publish mode from the intermediate outputs
 
-In the `output` block of `main.nf`, remove `mode 'copy'` from the three intermediate outputs:
+<Instruction>In the `output` block of `main.nf`, remove `mode 'copy'` from the three intermediate outputs:</Instruction>
 
 <CodeWalkthrough>
 
@@ -928,7 +929,7 @@ The final outputs, `batch_report` and `cowpy_art`, keep their mode.
 
 #### 2.4.2. Run the workflow
 
-Run the workflow with the `test` profile:
+<Instruction terminal="nextflow run main.nf -profile test -resume">Run the workflow with the `test` profile:</Instruction>
 
 ```bash
 nextflow run main.nf -profile test -resume
