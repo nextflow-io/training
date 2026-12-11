@@ -1,8 +1,14 @@
 ---
 import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { getCollection } from 'astro:content';
 import { icon } from '../icons.mjs';
+import { translatedLocales } from '../locales.mjs';
 
 const t = Astro.locals.t;
+// Translations share the English paths, so English slugs are enough to match any language.
+const slugs = (await getCollection('docs'))
+  .map((e) => e.id)
+  .filter((id) => id && !translatedLocales.some((l) => id === l || id.startsWith(`${l}/`)));
 ---
 
 <StarlightPage
@@ -18,9 +24,23 @@ const t = Astro.locals.t;
 >
   <div class="nf-404 not-content">
     <p class="lede">{t('nf.404.lede')}</p>
-    <p class="path">
-      <code id="nf-404-path"></code>
-    </p>
+    <pre
+      class="term"
+      aria-label="Nextflow error"
+      data-slugs={JSON.stringify(slugs)}
+      data-locales={JSON.stringify(translatedLocales)}
+    ><span class="err">ERROR ~ Error executing process &gt; 'FETCH_PAGE (<span data-name></span>)'</span>
+
+Caused by:
+  Process `FETCH_PAGE` terminated with an error exit status (22)
+
+Command error:
+  curl: (22) The requested URL returned error: 404
+<span data-match hidden>
+Did you mean one of these?
+  <a></a>
+</span>
+Tip: check the URL for typos, or search the training for the page you want</pre>
     <div class="actions">
       <button type="button" class="nf-btn" id="nf-404-search">
         <Fragment set:html={icon('search', 18)} />
@@ -34,8 +54,37 @@ const t = Astro.locals.t;
 </StarlightPage>
 
 <script>
-  const path = document.getElementById('nf-404-path')!;
-  path.textContent = location.pathname;
+  const name = location.pathname.split('/').filter(Boolean).pop() ?? '/';
+  document.querySelector('[data-name]')!.textContent = name;
+
+  const term = document.querySelector<HTMLElement>('.term')!;
+  const slugs: string[] = JSON.parse(term.dataset.slugs!);
+  const locales: string[] = JSON.parse(term.dataset.locales!);
+  const base = import.meta.env.BASE_URL;
+  const rest = location.pathname.startsWith(base) ? location.pathname.slice(base.length) : location.pathname.slice(1);
+  const [first, ...others] = rest.toLowerCase().replace(/\/+$/, '').split('/');
+  const lang = locales.includes(first) ? `${first}/` : '';
+  const wanted = (lang ? others : [first, ...others]).join('/');
+  const distance = (a: string, b: string) => {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j++)
+        row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = row;
+    }
+    return prev[b.length];
+  };
+  const best = slugs
+    .map((slug) => ({ slug, d: distance(wanted, slug) }))
+    .reduce((a, b) => (b.d < a.d ? b : a), { slug: '', d: Infinity });
+  // ponytail: plain edit distance over whole paths; catches typos, not pages that moved to a new folder.
+  if (wanted && best.d <= Math.floor(wanted.length / 3)) {
+    const link = term.querySelector<HTMLAnchorElement>('[data-match] a')!;
+    link.textContent = `${base}${lang}${best.slug}/`;
+    link.href = link.textContent + location.hash;
+    term.querySelector<HTMLElement>('[data-match]')!.hidden = false;
+  }
   document.getElementById('nf-404-search')!.addEventListener('click', (e) => {
     // Starlight's search closes its dialog on any click that reaches the window from outside it.
     e.stopPropagation();
@@ -51,7 +100,7 @@ const t = Astro.locals.t;
     border: 0;
   }
   main:has(.nf-404) .content-panel:first-of-type {
-    padding-top: clamp(3rem, 12vh, 8rem);
+    padding-top: clamp(2rem, 6vh, 4rem);
   }
   main:has(.nf-404) .content-panel + .content-panel {
     padding-top: 0;
@@ -61,7 +110,7 @@ const t = Astro.locals.t;
     display: block;
     margin-bottom: 0.5rem;
     font-family: var(--nf-font-mono);
-    font-size: clamp(4.5rem, 14vw, 8rem);
+    font-size: clamp(4rem, 12vw, 6.5rem);
     font-weight: 600;
     line-height: 1;
     letter-spacing: -0.04em;
@@ -77,26 +126,34 @@ const t = Astro.locals.t;
     line-height: 1.6;
     color: var(--nf-muted);
   }
-  .path {
-    margin-top: 0.75rem;
-  }
-  .path code {
-    font-family: var(--nf-font-mono);
-    font-size: 14px;
-    padding: 2px 6px;
+  .term {
+    max-width: 40rem;
+    margin: 1.5rem auto 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    border: 1px solid var(--nf-line);
     border-radius: var(--nf-radius-sm);
     background: var(--nf-soft);
+    font-family: var(--nf-font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    text-align: left;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
+    color: var(--nf-ink);
   }
-  .path:has(code:empty) {
-    display: none;
+  .term a {
+    color: var(--nf-link);
+  }
+  .err {
+    color: var(--sl-color-red-high);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: 12px;
-    margin-top: 2rem;
+    margin-top: 2.5rem;
   }
   .actions .nf-btn {
     font: inherit;
