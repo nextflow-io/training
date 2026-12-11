@@ -116,7 +116,7 @@ const { t } = Astro.locals;
 
   const consent = read();
   if (consent) start(consent);
-  else dialog.showPopover();
+  else if (!document.documentElement.dataset.embed) dialog.showPopover();
 </script>
 
 <style>

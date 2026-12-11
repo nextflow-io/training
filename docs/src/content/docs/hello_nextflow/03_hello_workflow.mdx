@@ -57,7 +57,7 @@ We're going to put that output channel to good use in a minute.
 
 <Diagram src="hello_nextflow/img/hello-workflow-channels.drawio.svg" />
 
-Just to make sure everything is working, run the script once before making any changes:
+<Instruction terminal="nextflow run hello-workflow.nf">Just to make sure everything is working, run the script once before making any changes:</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf
@@ -125,7 +125,7 @@ The process will take each greeting file and produce a translated file:
 
 <Diagram src="hello_nextflow/img/hello-translate-process.drawio.svg" />
 
-Add the following process definition to the workflow script, right under the `sayHello` process:
+<Instruction file="hello-workflow.nf" line={22}>Add the following process definition to the workflow script, right under the `sayHello` process:</Instruction>
 
 ```nextflow title="hello-workflow.nf" showLineNumbers startLineNumber=22
 /*
@@ -193,7 +193,7 @@ The call to `translateGreeting()` returns a channel in turn, which we assign to 
 
 <Diagram src="hello_nextflow/img/hello-multistep-connector.drawio.svg" />
 
-In the workflow block, make the following code change:
+<Instruction file="hello-workflow.nf" line={63}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -243,7 +243,7 @@ This is how Nextflow decides when to run every step in a workflow: a task runs a
 
 Finally, update the workflow outputs to publish the results from the second process too.
 
-In the `publish:` section of the `workflow` block, make the following code change:
+<Instruction file="hello-workflow.nf" line={68}>In the `publish:` section of the `workflow` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -262,7 +262,7 @@ In the `publish:` section of the `workflow` block, make the following code chang
 
 </CodeWalkthrough>
 
-Then, in the `output` block, make the following code change:
+<Instruction file="hello-workflow.nf" line={76}>Then, in the `output` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -295,7 +295,7 @@ For now they all go to the same `hello` subdirectory; in section 2.4, you'll org
 
 #### 1.2.3. Run the workflow
 
-Run the workflow with the `-resume` flag, which reuses the results of steps that already ran successfully ([Part 1 of Nextflow Run](../nextflow_run/01_run_nextflow.mdx) covers it in detail):
+<Instruction terminal="nextflow run hello-workflow.nf -resume">Run the workflow with the `-resume` flag, which reuses the results of steps that already ran successfully ([Part 1 of Nextflow Run](../nextflow_run/01_run_nextflow.mdx) covers it in detail):</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume
@@ -379,7 +379,7 @@ To make it translate into other languages, we'll give the process a second input
 
 Good news: we can declare as many inputs as we want in the process definition.
 
-In the `translateGreeting` process definition, make the following code changes:
+<Instruction file="hello-workflow.nf" line={23}>In the `translateGreeting` process definition, make the following code changes:</Instruction>
 
 <CodeWalkthrough>
 
@@ -469,7 +469,7 @@ The tag now includes the language code too, matching the output file name; the l
 You already know how to use the `params` system to declare CLI parameters.
 Declare a `language` parameter, with Spanish (`es`) as the default value.
 
-In the pipeline parameters section, make the following code change:
+<Instruction file="hello-workflow.nf" line={67}>In the pipeline parameters section, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -498,7 +498,7 @@ params {
 
 To provide the value of the parameter to the process, add it to the process call.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-workflow.nf" line={80}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -531,7 +531,7 @@ The workflow now looks like this:
 
 #### 1.3.4. Run the workflow in another language
 
-Run the workflow with `-resume`, this time setting the language to French:
+<Instruction terminal="nextflow run hello-workflow.nf -resume --language fr">Run the workflow with `-resume`, this time setting the language to French:</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume --language fr
@@ -571,7 +571,7 @@ Bonjour, Mateo!
 
 Without `--language`, the workflow uses the default, Spanish.
 
-Finally, try a language code that is not in the dictionary, such as `de` for German:
+<Instruction terminal="nextflow run hello-workflow.nf -resume --language de">Finally, try a language code that is not in the dictionary, such as `de` for German:</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume --language de
@@ -663,7 +663,7 @@ The process will take all the translated files, plus a batch name and a language
 
 <Diagram src="hello_nextflow/img/hello-collect-batch.drawio.svg" />
 
-Add the following process definition to the workflow script, right under the `translateGreeting` process:
+<Instruction file="hello-workflow.nf" line={62}>Add the following process definition to the workflow script, right under the `translateGreeting` process:</Instruction>
 
 ```nextflow title="hello-workflow.nf" showLineNumbers startLineNumber=62
 /*
@@ -719,7 +719,7 @@ That output is also a channel, `translated_ch`.
 
 #### 2.2.1. Add a `batch` parameter
 
-Declare a `batch` parameter, with a default value, in the pipeline parameters section:
+<Instruction file="hello-workflow.nf" line={89}>Declare a `batch` parameter, with a default value, in the pipeline parameters section:</Instruction>
 
 <CodeWalkthrough>
 
@@ -748,7 +748,7 @@ params {
 
 #### 2.2.2. Connect the process calls
 
-In the workflow block, make the following code change:
+<Instruction file="hello-workflow.nf" line={103}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -771,7 +771,7 @@ The language comes from the same `params.language` parameter as for `translateGr
 
 #### 2.2.3. Publish the outputs
 
-In the `publish:` section of the `workflow` block, make the following code change:
+<Instruction file="hello-workflow.nf" line={109}>In the `publish:` section of the `workflow` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -792,7 +792,7 @@ In the `publish:` section of the `workflow` block, make the following code chang
 
 </CodeWalkthrough>
 
-Then, in the `output` block, make the following code change:
+<Instruction file="hello-workflow.nf" line={121}>Then, in the `output` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -830,7 +830,7 @@ output {
 
 #### 2.2.4. Run the workflow
 
-Let's try it.
+<Instruction terminal="nextflow run hello-workflow.nf -resume --language fr">Let's try it.</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume --language fr
@@ -898,7 +898,7 @@ This time it's going to look a bit different because we're not adding the operat
 We take `translated_ch` and append the `collect()` operator, which gives us `translated_ch.collect()`.
 We can plug that directly into the `collectGreetings()` process call.
 
-In the workflow block, make the following code change:
+<Instruction file="hello-workflow.nf" line={104}>In the workflow block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -916,7 +916,7 @@ In the workflow block, make the following code change:
 
 #### 2.3.2. Add some `view()` statements
 
-Let's also include a couple of `view()` statements to visualize the before and after states of the channel contents.
+<Instruction file="hello-workflow.nf" line={106}>Let's also include a couple of `view()` statements to visualize the before and after states of the channel contents.</Instruction>
 
 <CodeWalkthrough>
 
@@ -941,7 +941,7 @@ As in Part 2, the closure variables are named after what the channel contains: o
 
 #### 2.3.3. Run the workflow
 
-Let's try it:
+<Instruction terminal="nextflow run hello-workflow.nf -resume --language fr">Let's try it:</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume --language fr
@@ -1009,7 +1009,7 @@ This shows you that the order in which elements flow through process calls is no
 
 #### 2.3.4. Remove `view()` statements for readability
 
-Before you move on to the next section, we recommend you delete the `view()` statements to avoid cluttering the console output.
+<Instruction file="hello-workflow.nf" line={106}>Before you move on to the next section, we recommend you delete the `view()` statements to avoid cluttering the console output.</Instruction>
 
 <CodeWalkthrough>
 
@@ -1038,7 +1038,7 @@ Each output's `path` can include parameter values, so you can publish each batch
 
 #### 2.4.1. Update the output paths
 
-In the `output` block, make the following code change:
+<Instruction file="hello-workflow.nf" line={114}>In the `output` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1089,7 +1089,7 @@ The workflow now looks like this:
 
 #### 2.4.2. Run the workflow with a batch name
 
-Run the workflow with a batch name on the command line:
+<Instruction terminal="nextflow run hello-workflow.nf -resume --language fr --batch trio">Run the workflow with a batch name on the command line:</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume --language fr --batch trio
@@ -1163,7 +1163,7 @@ Conveniently, Nextflow lets us add arbitrary code in the `script:` block of the 
 
 That means we can use Nextflow's built-in `size()` function to get the number of files in the `input_files` list, and write the result to file with an `echo` command.
 
-In the `collectGreetings` process block, make the following code changes:
+<Instruction file="hello-workflow.nf" line={78}>In the `collectGreetings` process block, make the following code changes:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1209,7 +1209,7 @@ In principle all we need to do is to add the report file to the `output:` block.
 
 However, while we're at it, we're also going to add some `emit:` labels to our output declarations. These will enable us to select the outputs by name instead of having to use positional indices.
 
-In the process block, make the following code change:
+<Instruction file="hello-workflow.nf" line={75}>In the process block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1253,7 +1253,7 @@ We need to update the workflow outputs accordingly.
 
 #### 3.2.1. Update the `publish:` section
 
-In the `workflow` block, rename the result of the `collectGreetings()` call and publish both outputs:
+<Instruction file="hello-workflow.nf" line={107}>In the `workflow` block, rename the result of the `collectGreetings()` call and publish both outputs:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1287,7 +1287,7 @@ But for now, let's finish updating the workflow-level outputs.
 
 #### 3.2.2. Update the `output` block
 
-In the `output` block, make the following code change:
+<Instruction file="hello-workflow.nf" line={129}>In the `output` block, make the following code change:</Instruction>
 
 <CodeWalkthrough>
 
@@ -1336,7 +1336,7 @@ We just need to add the new output, which we publish at the top level of the bat
 
 ### 3.3. Run the workflow
 
-Run the workflow with the same batch name as before:
+<Instruction terminal="nextflow run hello-workflow.nf -resume --language fr --batch trio">Run the workflow with the same batch name as before:</Instruction>
 
 ```bash
 nextflow run hello-workflow.nf -resume --language fr --batch trio

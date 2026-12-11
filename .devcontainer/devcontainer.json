@@ -31,7 +31,10 @@
             ],
             // Use Python from conda
             "settings": {
-                "python.defaultInterpreterPath": "/opt/conda/bin/python"
+                "python.defaultInterpreterPath": "/opt/conda/bin/python",
+                // Compact tabs leave more room in the training strip
+                "workbench.editor.showTabs": "multiple",
+                "workbench.editor.tabHeight": "compact"
             },
             // Use bash
             "terminal.integrated.defaultProfile.linux": "bash"

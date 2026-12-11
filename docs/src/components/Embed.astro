@@ -1,0 +1,119 @@
+---
+/**
+ * Embed mode for the VS Code extension's panel: `?embed=vscode` inside an iframe drops the site chrome
+ * and talks to the parent with postMessage.
+ *
+ *   parent → page  { type: 'nf-training:goto', stepId?, anchor? }   { type: 'nf-training:state', done: string[] }
+ *   page → parent  { type: 'nf-training:ready', page, url }         { type: 'nf-training:check', stepId, done }
+ *                  { type: 'nf-training:run', command }   (a "Run code" button: the command is typed in the VS Code terminal instead)
+ */
+import { translatedLocales } from '../locales.mjs';
+
+const page =
+  Astro.locals.starlightRoute.entry.id.replace(new RegExp(`^(${translatedLocales.join('|')})/`), '') || 'index';
+const runLabel = Astro.locals.t('nf.embed.run');
+---
+
+{/* Inline, so the chrome is hidden before the first paint. */}
+<script is:inline define:vars={{ page, runLabel }}>
+  if (window.parent !== window && new URLSearchParams(location.search).get('embed') === 'vscode') {
+    document.documentElement.dataset.embed = 'vscode';
+    document.documentElement.dataset.page = page;
+    document.documentElement.dataset.runLabel = runLabel;
+  }
+</script>
+
+<script>
+  const html = document.documentElement;
+  if (html.dataset.embed) {
+    // The parent is a vscode-webview:// or *.vscode-cdn.net page, so origins can't be pinned; the messages are harmless.
+    const post = (message: object) => window.parent.postMessage(message, '*');
+    const stepOf = (el: EventTarget | null) =>
+      el instanceof HTMLInputElement ? el.closest<HTMLElement>('.nf-step[data-step-id]') : null;
+
+    post({ type: 'nf-training:ready', page: html.dataset.page, url: location.pathname });
+
+    for (const run of document.querySelectorAll('.scb-run')) run.textContent = html.dataset.runLabel!;
+    // Capture phase, so starlight-codeblocks' own "Run code" animation never starts.
+    document.addEventListener(
+      'click',
+      (e) => {
+        const run = (e.target as Element).closest?.('.scb-run');
+        const code = run?.closest('.expressive-code')?.querySelector<HTMLElement>('.copy button[data-code]')
+          ?.dataset.code;
+        if (!code) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        // Expressive Code joins lines with U+007F.
+        post({ type: 'nf-training:run', command: code.replace(/\u007f/g, '\n') });
+      },
+      true,
+    );
+
+    addEventListener('message', ({ source, data }) => {
+      if (source !== window.parent) return;
+      if (data?.type === 'nf-training:goto') {
+        const target =
+          (typeof data.stepId === 'string' && document.querySelector(`[data-step-id="${CSS.escape(data.stepId)}"]`)) ||
+          (typeof data.anchor === 'string' && document.getElementById(data.anchor));
+        if (!target) return;
+        document.querySelector('.nf-current')?.classList.remove('nf-current');
+        if (target.matches('.nf-step')) target.classList.add('nf-current');
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (data?.type === 'nf-training:state' && Array.isArray(data.done)) {
+        const done = new Set(data.done);
+        for (const box of document.querySelectorAll<HTMLInputElement>('.nf-step[data-step-id] input')) {
+          box.checked = done.has(stepOf(box)!.dataset.stepId);
+        }
+      }
+    });
+
+    document.addEventListener('change', ({ target }) => {
+      const step = stepOf(target);
+      if (step)
+        post({ type: 'nf-training:check', stepId: step.dataset.stepId, done: (target as HTMLInputElement).checked });
+    });
+
+    // Keeps the flag across internal links, so the next page is embedded too.
+    document.addEventListener('click', ({ target }) => {
+      const a = (target as Element).closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+      const url = new URL(a.href);
+      if (url.searchParams.has('embed')) return;
+      url.searchParams.set('embed', 'vscode');
+      a.href = url.href;
+    });
+  }
+</script>
+
+<style is:global>
+  :root[data-embed] {
+    --sl-nav-height: 0px;
+    --sl-mobile-toc-height: 0px;
+    scroll-padding-top: 1rem;
+
+    .page > .header,
+    .sidebar,
+    .right-sidebar-container,
+    .page-actions-toc-fallback,
+    .nf-banner,
+    .content-panel footer,
+    .site-footer,
+    #consent {
+      display: none;
+    }
+    .page > .main-frame {
+      padding-top: 0;
+      padding-inline-start: 0;
+    }
+    .main-pane {
+      --sl-sidebar-width: 0px;
+      --sl-content-width: 100%;
+    }
+    .nf-step.nf-current {
+      border-radius: var(--nf-radius-sm);
+      background: var(--nf-mint-soft);
+      box-shadow: 0 0 0 0.375rem var(--nf-mint-soft);
+    }
+  }
+</style>
