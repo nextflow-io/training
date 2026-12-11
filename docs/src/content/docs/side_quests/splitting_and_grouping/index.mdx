@@ -2,8 +2,6 @@
 title: Splitting and Grouping
 description: Nextflow provides powerful tools for reshaping the data that flows through a workflow.
 duration: 90
-tableOfContents:
-  maxHeadingLevel: 4
 ---
 
 Nextflow provides powerful tools for reshaping the data that flows through a workflow. Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
@@ -13,7 +11,7 @@ Finally, you'll adapt the workflow to data with replicates, which is where these
 
 Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
-### Learning goals
+## Learning goals
 
 In this side quest, you'll learn to split and group data using Nextflow's channel operators.
 We'll start from a channel of files read from a CSV file, then manipulate and reorganize this data.
@@ -29,7 +27,7 @@ By the end of this side quest, you'll be able to separate and combine data strea
 
 These skills will help you build workflows that can handle multiple input files and different types of data efficiently, while maintaining clean, maintainable code structure.
 
-### Prerequisites
+## Prerequisites
 
 Before taking on this side quest, you should:
 
@@ -39,36 +37,7 @@ Before taking on this side quest, you should:
 
 ---
 
-## 0. Get started
-
-This section sets up your environment, introduces the data and the question the analysis answers, shows you the workflow you'll start from, and lays out your assignment.
-The hands-on part of the side quest then follows on its own page.
-
-### 0.1. Set up the environment
-
-#### 0.1.1. Open the training codespace
-
-If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
-
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nextflow-io/training?quickstart=1&ref=master)
-
-#### 0.1.2. Move into the project directory
-
-Let's move into the directory where the files for this tutorial are located.
-
-```bash
-cd side-quests/splitting_and_grouping
-```
-
-You can set VSCode to focus on this directory:
-
-```bash
-code .
-```
-
-The editor opens with the project directory in focus.
-
-### 0.2. Understand the question
+## 1. Understand the question
 
 Three characters, Mateo, Raphael and Celine, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: Spanish for Mateo, Italian for Raphael and French for Celine.
 
@@ -90,9 +59,9 @@ Raphael,-0.25,-0.25,+0.50,0.00
 ```
 
 The introductions are short, so a single word more or less makes a big difference to each sentence's change.
-In section 5, you'll adapt the workflow to take in a second set of introductions, where each character says much the same things in longer, wordier sentences, to see whether longer sentences give more consistent results.
+In the last section of the hands-on part, you'll adapt the workflow to take in a second set of introductions, where each character says much the same things in longer, wordier sentences, to see whether longer sentences give more consistent results.
 
-### 0.3. Explore the materials
+## 2. Explore the materials
 
 Each introduction is in its own file, with one sentence per line; every translation follows the same three sentences as its original.
 For example:
@@ -121,9 +90,9 @@ Raphael,translation,data/Raphael_it.txt
 Celine,translation,data/Celine_fr.txt
 ```
 
-The `modules` directory holds the processes that do the computing: `compare_word_counts.nf` and `report.nf`, which section 0.5 introduces, and `report_replicates.nf`, a variant of `report.nf` for section 5.
+The `modules` directory holds the processes that do the computing: `compare_word_counts.nf` and `report.nf`, which section 4 introduces, and `report_replicates.nf`, a variant of `report.nf` for the last section of the hands-on part.
 
-The `data` directory also holds two datasheets for later: `introductions_replicates.csv` for section 5, and `tumor_normal.csv` for the challenges.
+The `data` directory also holds two datasheets for later: `introductions_replicates.csv` for the last section of the hands-on part, and `tumor_normal.csv` for the challenges.
 
 :::abstract[Directory contents]{collapsed}
 
@@ -154,7 +123,7 @@ The `data` directory also holds two datasheets for later: `introductions_replica
 
 :::
 
-### 0.4. Examine the starting workflow
+## 3. Examine the starting workflow
 
 The `main.nf` file already reads the datasheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
 
@@ -172,7 +141,7 @@ workflow {
 ```
 
 If you completed the [Metadata in workflows](../metadata/index.mdx) side quest, you'll recognize this pattern.
-Run the workflow to see what the channel contains:
+When you run it, which you'll do once your environment is set up, it shows what the channel contains:
 
 ```bash
 nextflow run main.nf
@@ -198,13 +167,13 @@ This structure is what lets you split and group the items based on their metadat
 Throughout this tutorial, we'll use the `ch_` prefix for all channel variables to clearly indicate they are Nextflow channels.
 :::
 
-### 0.5. Your assignment
+## 4. Your assignment
 
-#### 0.5.1. The goal
+### 4.1. The goal
 
-Your goal is a workflow that produces the cohort report from section 0.2: for each character, the change in word count between the original and the translation of each sentence, plus the mean of those changes.
+Your goal is a workflow that produces the cohort report from section 1: for each character, the change in word count between the original and the translation of each sentence, plus the mean of those changes.
 
-#### 0.5.2. The stepping stones
+### 4.2. The stepping stones
 
 You won't need to write the computing parts yourself.
 The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
@@ -221,7 +190,7 @@ It expects a single item for the whole cohort: a list with one entry per charact
 
 You won't need to look at the processes' code: what matters is the shape of their inputs.
 
-#### 0.5.3. The gaps
+### 4.3. The gaps
 
 Neither process can take the data as it is at the point where it would reach it.
 
@@ -232,7 +201,7 @@ Neither process can take the data as it is at the point where it would reach it.
 
 Filling these gaps is what this side quest is about: splitting the data, matching up related items, spreading the work out so it runs in parallel, then bringing the results back together.
 
-#### 0.5.4. The roadmap
+### 4.4. The roadmap
 
 The workflow you'll write works in three phases, which match the sections of the hands-on page:
 
@@ -249,15 +218,8 @@ Then, in [section 5](hands_on.mdx#5-what-if-you-have-replicates), you'll adapt t
 This pattern is common in data analysis.
 In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
 
-### 0.6. Check that you're ready
+---
 
-Think you're ready to dive in?
+The hands-on part of the side quest starts by setting up your environment.
 
-- [ ] I understand the goal of this course and its prerequisites
-- [ ] My codespace is up and running
-- [ ] I've set my working directory appropriately
-- [ ] I understand the assignment
-
-If you can check all the boxes, you're good to go.
-
-<LinkButton href="hands_on.mdx" variant="primary" icon="right-arrow">Start the hands-on part</LinkButton>
+<LinkButton href="hands_on.mdx" variant="primary" icon="right-arrow">Get started</LinkButton>
