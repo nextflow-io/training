@@ -75,6 +75,8 @@ executor >  local (9)
 [[id:Raphael], [1:0.75]]
 ```
 
+Here's what that step did to the items in the channel:
+
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a ratio becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the ratio as its value." />
 
 Each item now has the grouping key, then a map with a single entry: the sentence number as its map key, and the ratio as its value.
@@ -126,6 +128,8 @@ executor >  local (9)
 [[id:Celine], [[2:1.00], [1:1.33], [3:1.00]]]
 [[id:Mateo], [[1:0.75], [3:1.33], [2:0.75]]]
 ```
+
+Here's what that step did to the items in the channel:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." />
 
@@ -188,6 +192,8 @@ executor >  local (9)
 [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]
 ```
 
+Here's what that step did to the items in the channel:
+
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Celine's list of three one-entry maps into a single map holding the ratios of her three sentences." />
 
 (The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
@@ -242,6 +248,8 @@ executor >  local (9)
 
 [[[id:Mateo], [2:0.75, 1:0.75, 3:1.33]], [[id:Raphael], [1:0.75, 2:0.75, 3:1.50]], [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]]
 ```
+
+Here's what that step did to the items in the channel:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." />
 
@@ -321,7 +329,7 @@ The results that were spread out over separate tasks are back together, in a sin
 Each row shows how much longer or shorter the translation makes each sentence, and the mean of those ratios: for example, Raphael's sentences have ratios of `0.75`, `0.75` and `1.50`, a mean of `1.00`.
 With sentences this short, a single word more or less makes a big difference; you'll come back to that in Part 4.
 
-`REPORT` turned the single cohort item into the CSV file:
+Here's what `REPORT` did with the cohort item:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
 
