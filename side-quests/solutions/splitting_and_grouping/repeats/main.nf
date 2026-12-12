@@ -32,20 +32,20 @@ workflow {
     ch_compare_in = ch_by_sentence.map { key, original, translation ->
         [key, file(original), file(translation)]
     }
-    ch_changes = COMPARE_COUNTS(ch_compare_in)
+    ch_ratios = COMPARE_COUNTS(ch_compare_in)
 
-    ch_per_repeat = ch_changes
-        .map { key, change ->
-            [key.subMap(['id', 'rep']), [(key.seg): change]]
+    ch_per_repeat = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id', 'rep']), [(key.seg): ratio]]
         }
         .groupTuple()
-        .map { key, changes ->
-            [key, changes.sum()]
+        .map { key, ratios ->
+            [key, ratios.sum()]
         }
 
     ch_per_character = ch_per_repeat
-        .map { key, changes ->
-            [key.subMap(['id']), [(key.rep): changes]]
+        .map { key, ratios ->
+            [key.subMap(['id']), [(key.rep): ratios]]
         }
         .groupTuple()
         .map { key, repeats ->

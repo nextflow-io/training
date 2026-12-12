@@ -46,23 +46,23 @@ Before taking on this side quest, you should:
 Three characters, Celine, Mateo and Raphael, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: French for Celine, Spanish for Mateo and Italian for Raphael.
 
 The question this side quest answers is: does the translation change how long the sentences are?
-To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and works out how much longer or shorter the translation is, as a fraction of the original's word count.
+To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and divides the translation's word count by the original's.
 For Celine, it looks like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 4. The changes, as a fraction of the original's word count, are +0.33, 0.00 and -0.20, and Celine's row in the cohort report lists them with their mean: +0.33, 0.00, -0.20, mean +0.04." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 4. The ratios of the translation's word count to the original's are 2.33, 2.00 and 1.80, and Celine's row in the cohort report lists them with their mean: 2.33, 2.00, 1.80, mean 2.04." />
 
-A negative change means the translation uses fewer words than the original: `-0.25` means a quarter fewer words, and `+0.50` would mean half as many again.
-The report also gives the mean of each character's changes, so that introductions of different lengths can be compared.
-The results for the whole cohort go in a CSV file with one row per character, the change for each sentence (`seg1` to `seg3`; `seg`, short for segment, here means a sentence), and the mean:
+A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` would mean half as many again.
+The report also gives the mean of each character's ratios, so that introductions of different lengths can be compared.
+The results for the whole cohort go in a CSV file with one row per character, the ratio for each sentence (`seg1` to `seg3`; `seg`, short for segment, here means a sentence), and the mean:
 
 ```console title="cohort_report.csv"
 id,seg1,seg2,seg3,mean
-Celine,+0.33,0.00,-0.20,+0.04
-Mateo,-0.25,-0.25,+0.33,-0.06
-Raphael,-0.25,-0.25,+0.50,0.00
+Celine,1.33,1.00,0.80,1.04
+Mateo,0.75,0.75,1.33,0.94
+Raphael,0.75,0.75,1.50,1.00
 ```
 
-The introductions are short, so a single word more or less makes a big difference to each sentence's change.
+The introductions are short, so a single word more or less makes a big difference to each sentence's ratio.
 In the last section of the hands-on part, you'll adapt the workflow to take in repeats: a second introduction for each character, three much longer sentences about other things, to see whether longer sentences give more consistent results.
 
 ## Explore the materials
@@ -153,7 +153,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [infallible_visvesvaraya] revision: e685c6f24b
+Launching `main.nf` [modest_ptolemy] revision: e685c6f24b
 
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -176,7 +176,7 @@ Throughout this tutorial, we'll use the `ch_` prefix for all channel variables t
 
 ### The goal
 
-Your goal is a workflow that produces the cohort report described in [The scenario](#the-scenario): for each character, the change in word count between the original and the translation of each sentence, plus the mean of those changes.
+Your goal is a workflow that produces the cohort report described in [The scenario](#the-scenario): for each character, the ratio of the translation's word count to the original's for each sentence, plus the mean of those ratios.
 
 ### The stepping stones
 
@@ -187,19 +187,19 @@ You don't need to read their code, since what matters is the shape of their inpu
 #### `COMPARE_COUNTS`: compare one sentence
 
 `COMPARE_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
-Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the change.
+Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the ratio.
 The datasheet has no sentence numbers: you'll create them yourself, in section 3 of the hands-on part.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 3 with Celine_en.txt and Celine_fr.txt, whose third sentences are I live in the forest. and J'habite dans la forêt. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.20." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 3 with Celine_en.txt and Celine_fr.txt, whose third sentences are I live in the forest. and J'habite dans la forêt. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio in word count, 0.80." />
 
-The output's [`eval`](https://www.nextflow.io/docs/latest/process.html#outputs) captures a value printed by a command rather than a file: here, the change that the script writes to `change.txt`.
+The output's [`eval`](https://www.nextflow.io/docs/latest/process.html#outputs) captures a value printed by a command rather than a file: here, the ratio that the script writes to `ratio.txt`.
 
 :::full-code[The COMPARE_COUNTS code]{collapsed}
 
 ```nextflow title="modules/compare_counts.nf" showLineNumbers
 /*
  * Compare the word counts of one sentence of an introduction and of its translation,
- * and output the change as a fraction of the original's count: -0.25 means a quarter fewer words
+ * and output their ratio, translation over original: 0.75 means a quarter fewer words
  */
 process COMPARE_COUNTS {
 
@@ -207,7 +207,7 @@ process COMPARE_COUNTS {
     tuple val(key), path(original), path(translation)
 
     output:
-    tuple val(key), eval('cat change.txt')
+    tuple val(key), eval('cat ratio.txt')
 
     script:
     """
@@ -219,12 +219,9 @@ process COMPARE_COUNTS {
     original_words=\$(echo "\$original_sentence" | awk '{ print NF }')
     translation_words=\$(echo "\$translation_sentence" | awk '{ print NF }')
 
-    # Work out the change as a fraction of the original's count, with two decimals and a + sign if positive
-    awk -v original=\$original_words -v translation=\$translation_words 'BEGIN {
-        change = (translation - original) / original
-        if (change > 0) printf "+%.2f", change
-        else printf "%.2f", change
-    }' > change.txt
+    # Divide the translation's word count by the original's, with two decimals
+    awk -v original=\$original_words -v translation=\$translation_words \\
+        'BEGIN { printf "%.2f", translation / original }' > ratio.txt
     """
 }
 ```
@@ -233,16 +230,16 @@ process COMPARE_COUNTS {
 
 #### `REPORT`: write the cohort report
 
-`REPORT` writes the cohort report from everyone's changes at once.
-It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Celine]`, and a map of their changes by sentence number:
+`REPORT` writes the cohort report from everyone's ratios at once.
+It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Celine]`, and a map of their ratios by sentence number:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: +0.33, 2: 0.00, 3: -0.20, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 0.80, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
 
 :::full-code[The REPORT code]{collapsed}
 
 ```nextflow title="modules/report.nf" showLineNumbers
 /*
- * Write a cohort report as CSV: one row per character, with how their translation changes the length of each sentence (seg), and their mean
+ * Write a cohort report as CSV: one row per character, with the ratio of the translation's word count to the original's for each sentence (seg), and their mean
  */
 process REPORT {
 
@@ -255,9 +252,9 @@ process REPORT {
     script:
     def segs = characters.collect { entry -> entry[1].keySet() }.flatten().unique().sort()
     def header = (['id'] + segs.collect { seg -> "seg${seg}" } + ['mean']).join(',')
-    def rows = characters.sort { entry -> entry[0].id }.collect { character, changes ->
-        def mean = changes.values().sum { change -> change as Double } / changes.size()
-        ([character.id] + segs.collect { seg -> changes[seg] } + [Math.abs(mean) < 0.005 ? '0.00' : String.format('%+.2f', mean)]).join(',')
+    def rows = characters.sort { entry -> entry[0].id }.collect { character, ratios ->
+        def mean = ratios.values().sum { ratio -> ratio as Double } / ratios.size()
+        ([character.id] + segs.collect { seg -> ratios[seg] } + [String.format('%.2f', mean)]).join(',')
     }
     def report = ([header] + rows).join('\n')
     """
@@ -281,7 +278,7 @@ The key changes too: `type` goes, since each item now holds both files, and the 
 
 The second gap is between `COMPARE_COUNTS` and `REPORT`.
 The comparison gives one item per sentence, nine in all, each on its own.
-`REPORT` needs them back together: each character's changes in a map by sentence number, and all the characters in a single item, as shown in the `REPORT` diagram above.
+`REPORT` needs them back together: each character's ratios in a map by sentence number, and all the characters in a single item, as shown in the `REPORT` diagram above.
 
 Filling these gaps is what this side quest is about: splitting the data, matching up related items, spreading the work out so it runs in parallel, then bringing the results back together.
 
@@ -291,7 +288,7 @@ The workflow you'll write works in three phases, which match the sections of the
 
 - **A. Set up the comparison** ([sections 1](hands_on.mdx#1-filter-data-into-separate-channels) and [2](hands_on.mdx#2-join-the-originals-with-their-translations)): separate the originals from the translations, and pair each original with its translation.
 - **B. Run the comparison in parallel** ([section 3](hands_on.mdx#3-parallelize-the-comparison-by-sentence)): make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
-- **C. Gather and report the results** ([section 4](hands_on.mdx#4-gather-the-results-back-together)): bring each character's changes back together, gather everyone into one item, and write the report with `REPORT`.
+- **C. Gather and report the results** ([section 4](hands_on.mdx#4-gather-the-results-back-together)): bring each character's ratios back together, gather everyone into one item, and write the report with `REPORT`.
 
 In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
 

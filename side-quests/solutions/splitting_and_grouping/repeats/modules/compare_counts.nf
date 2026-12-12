@@ -1,6 +1,6 @@
 /*
  * Compare the word counts of one sentence of an introduction and of its translation,
- * and output the change as a fraction of the original's count: -0.25 means a quarter fewer words
+ * and output their ratio, translation over original: 0.75 means a quarter fewer words
  */
 process COMPARE_COUNTS {
 
@@ -8,7 +8,7 @@ process COMPARE_COUNTS {
     tuple val(key), path(original), path(translation)
 
     output:
-    tuple val(key), eval('cat change.txt')
+    tuple val(key), eval('cat ratio.txt')
 
     script:
     """
@@ -20,11 +20,8 @@ process COMPARE_COUNTS {
     original_words=\$(echo "\$original_sentence" | awk '{ print NF }')
     translation_words=\$(echo "\$translation_sentence" | awk '{ print NF }')
 
-    # Work out the change as a fraction of the original's count, with two decimals and a + sign if positive
-    awk -v original=\$original_words -v translation=\$translation_words 'BEGIN {
-        change = (translation - original) / original
-        if (change > 0) printf "+%.2f", change
-        else printf "%.2f", change
-    }' > change.txt
+    # Divide the translation's word count by the original's, with two decimals
+    awk -v original=\$original_words -v translation=\$translation_words \\
+        'BEGIN { printf "%.2f", translation / original }' > ratio.txt
     """
 }

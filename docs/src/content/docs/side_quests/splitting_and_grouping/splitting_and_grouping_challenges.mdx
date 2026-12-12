@@ -6,7 +6,7 @@ description: 'Two challenges that go beyond the Splitting and Grouping side ques
 The challenges on this page go beyond the [Splitting and Grouping](index.mdx) side quest, in one of two ways: either by applying its patterns to a real-world case, or by changing its workflow with a Nextflow feature that the side quest does not cover.
 
 Each challenge starts from the workflow as it stands at the end of one of the side quest's sections.
-From the `side-quests/splitting_and_grouping` directory, copy the solution file to `splitting-challenge.nf`, as shown in each challenge, and make your changes in that file.
+From the `side-quests/splitting_and_grouping` directory, copy the solution file to `splitting-challenge.nf`, as shown in each challenge, and make your ratios in that file.
 Your own `main.nf` stays as it is.
 
 | Challenge                                                                                            | What it adds                                          | Covered in depth in                                                                             |
@@ -79,15 +79,15 @@ Each part of the side quest has a counterpart in this data:
 | original                                        | normal sample                             |
 | translation                                     | tumor sample                              |
 | `seg` (a sentence number)                       | `interval`                                |
-| `COMPARE_COUNTS` (one change per item)     | the stand-in step (one VCF name per item) |
+| `COMPARE_COUNTS` (one ratio per item)     | the stand-in step (one VCF name per item) |
 
 :::
 
 :::tip[Hint 2]{collapsed}
 
-Like `COMPARE_COUNTS`, which outputs only the change between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
+Like `COMPARE_COUNTS`, which outputs only the ratio between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
 The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
-After it, each item holds the key and a single value, the VCF file name, which the grouping steps can put in a map keyed by interval, as section 4 did with the changes keyed by sentence number.
+After it, each item holds the key and a single value, the VCF file name, which the grouping steps can put in a map keyed by interval, as section 4 did with the ratios keyed by sentence number.
 Gathering per pair uses a key of `id` and `repeat`, as gathering per repeat used `id` and `rep` in section 5.
 
 :::
@@ -272,9 +272,9 @@ executor >  local (10)
 [1e/bb7fcf] REPORT             | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
-Celine,+0.33,0.00,-0.20,+0.04
-Mateo,-0.25,-0.25,+0.33,-0.06
-Raphael,-0.25,-0.25,+0.50,0.00
+Celine,1.33,1.00,0.80,1.04
+Mateo,0.75,0.75,1.33,0.94
+Raphael,0.75,0.75,1.50,1.00
 ```
 
 To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.
