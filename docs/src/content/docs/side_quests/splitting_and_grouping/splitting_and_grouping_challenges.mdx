@@ -5,7 +5,7 @@ description: 'Two challenges that go beyond the Splitting and Grouping side ques
 
 The challenges on this page go beyond the [Splitting and Grouping](index.mdx) side quest, in one of two ways: either by applying its patterns to a real-world case, or by changing its workflow with a Nextflow feature that the side quest does not cover.
 
-Each challenge starts from the workflow as it stands at the end of one of the side quest's sections.
+Each challenge starts from the workflow as it stands at the end of one of the side quest's parts.
 From the `side-quests/splitting_and_grouping` directory, copy the solution file to `splitting-challenge.nf`, as shown in each challenge, and make your ratios in that file.
 Your own `main.nf` stays as it is.
 
@@ -49,7 +49,7 @@ The `bam` column names each sample's file of aligned sequencing reads; these are
 A common analysis on this kind of data, variant calling, compares each tumor sample with its normal sample and reports the differences in a VCF file.
 It is often parallelized by splitting the genome into intervals, such as chromosomes, and processing each interval as a separate task.
 
-Start from the workflow as it stands at the end of section 5, which handles repeats:
+Start from the workflow as it stands at the end of [Part 4](04_repeat_measurements.mdx), which handles repeat measurements:
 
 ```bash
 cp ../solutions/splitting_and_grouping/repeats/main.nf splitting-challenge.nf
@@ -87,8 +87,8 @@ Each part of the side quest has a counterpart in this data:
 
 Like `COMPARE_COUNTS`, which outputs only the ratio between an original and its translation, a variant caller compares a tumor sample with its normal sample and outputs only the variants found in the tumor.
 The stand-in step is a `map` that builds the file name from the fields of the key, with a string such as `"${key.id}_rep${key.repeat}_${key.interval}.vcf"`.
-After it, each item holds the key and a single value, the VCF file name, which the grouping steps can put in a map keyed by interval, as section 4 did with the ratios keyed by sentence number.
-Gathering per pair uses a key of `id` and `repeat`, as gathering per repeat used `id` and `rep` in section 5.
+After it, each item holds the key and a single value, the VCF file name, which the grouping steps can put in a map keyed by interval, as Part 3 did with the ratios keyed by sentence number.
+Gathering per pair uses a key of `id` and `repeat`, as gathering per repeat used `id` and `rep` in Part 4.
 
 :::
 
@@ -172,8 +172,8 @@ Launching `splitting-challenge.nf` [sick_bardeen] revision: 6c25fedeb1
 [[id:patientC], [1:[chr1:patientC_rep1_chr1.vcf, chr2:patientC_rep1_chr2.vcf, chr3:patientC_rep1_chr3.vcf]]]
 ```
 
-Patient A's tumor samples are listed in the opposite order from the normal samples in the datasheet, as each character's translations were in section 5.
-If you joined on `id` alone, the repeats would have been crossed, as in [section 5.2](hands_on.mdx#52-find-where-the-pairs-go-wrong) of the side quest.
+Patient A's tumor samples are listed in the opposite order from the normal samples in the datasheet, as each character's translations were in Part 4.
+If you joined on `id` alone, the repeats would have been crossed, as in [Part 4, section 2](04_repeat_measurements.mdx#2-find-where-the-pairs-go-wrong) of the side quest.
 
 To learn more about analyzing this kind of data with Nextflow, see the [Nextflow for Science](../../nf4_science/index.mdx) courses, such as Nextflow for Genomics.
 
@@ -183,7 +183,7 @@ To learn more about analyzing this kind of data with Nextflow, see the [Nextflow
 
 ## Challenge 2: Split the introductions in a single pass
 
-Start from the workflow as it stands at the end of section 4:
+Start from the workflow as it stands at the end of [Part 3](03_gather_and_report.mdx):
 
 ```bash
 cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
@@ -195,7 +195,7 @@ The rest of the workflow, and its output, should stay the same.
 
 Reading the channel twice doesn't cost much, but a single operator states all the routing in one place, and it scales to more types without one `filter` per type.
 
-Keep the named closure from section 2.3, so the reshaping is still defined in one place.
+Keep the named closure from [Part 1, section 2.3](01_set_up_the_comparison.mdx#23-use-a-named-closure-in-map), so the reshaping is still defined in one place.
 
 :::tip[Hint 1]{collapsed}
 
@@ -260,7 +260,7 @@ Run the workflow:
 nextflow run splitting-challenge.nf
 ```
 
-The output is the same as at the end of section 4 (the order of the items can vary):
+The output is the same as at the end of Part 3 (the order of the items can vary):
 
 ```console
 N E X T F L O W   ~  version 26.10.7

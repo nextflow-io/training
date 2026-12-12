@@ -63,7 +63,7 @@ Raphael,0.75,0.75,1.50,1.00
 ```
 
 The introductions are short, so a single word more or less makes a big difference to each sentence's ratio.
-In the last section of the hands-on part, you'll adapt the workflow to take in repeat measurements: a second introduction for each character, three much longer sentences about other things, to see whether longer sentences give more consistent results.
+In [Part 4](04_repeat_measurements.mdx), you'll adapt the workflow to take in repeat measurements: a second introduction for each character, three much longer sentences about other things, to see whether longer sentences give more consistent results.
 
 ## Explore the materials
 
@@ -94,9 +94,9 @@ Mateo,translation,data/Mateo_es.txt
 Raphael,translation,data/Raphael_it.txt
 ```
 
-The `modules` directory holds the processes that do the computing: `compare_counts.nf` and `report.nf`, which [Your assignment](#your-assignment) introduces, and `report_repeats.nf`, a variant of `report.nf` for the last section of the hands-on part.
+The `modules` directory holds the processes that do the computing: `compare_counts.nf` and `report.nf`, which [Your assignment](#your-assignment) introduces, and `report_repeats.nf`, a variant of `report.nf` for Part 4.
 
-The `data` directory also holds datasheets for later: `introductions_repeats.csv` for the last section of the hands-on part, and, in the `challenges` subdirectory, `tumor_normal.csv` for the challenges.
+The `data` directory also holds datasheets for later: `introductions_repeats.csv` for Part 4, and, in the `challenges` subdirectory, `tumor_normal.csv` for the challenges.
 
 :::abstract[Directory contents]{collapsed}
 
@@ -188,7 +188,7 @@ You don't need to read their code, since what matters is the shape of their inpu
 
 `COMPARE_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the ratio.
-The datasheet has no sentence numbers: you'll create them yourself, in section 3 of the hands-on part.
+The datasheet has no sentence numbers: you'll create them yourself, in Part 2.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_en.txt and Celine_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." />
 
@@ -283,20 +283,20 @@ Filling these gaps is what this side quest is about: splitting the data, matchin
 
 ### The roadmap
 
-The workflow you'll write works in three phases, which match the sections of the hands-on page:
+The workflow you'll write works in three phases, one per part of the side quest:
 
-- **A. Set up the comparison** ([sections 1](hands_on.mdx#1-filter-data-into-separate-channels) and [2](hands_on.mdx#2-join-the-originals-with-their-translations)): separate the originals from the translations, and pair each original with its translation.
-- **B. Run the comparison in parallel** ([section 3](hands_on.mdx#3-parallelize-the-comparison-by-sentence)): make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
-- **C. Gather and report the results** ([section 4](hands_on.mdx#4-gather-the-results-back-together)): bring each character's ratios back together, gather everyone into one item, and write the report with `REPORT`.
+- **A. Set up the comparison** ([Part 1](01_set_up_the_comparison.mdx)): separate the originals from the translations, and pair each original with its translation.
+- **B. Run the comparison in parallel** ([Part 2](02_run_in_parallel.mdx)): make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
+- **C. Gather and report the results** ([Part 3](03_gather_and_report.mdx)): bring each character's ratios back together, gather everyone into one item, and write the report with `REPORT`.
 
 In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, Part 1: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, Part 2: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, Part 3: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
 
-Then, in [section 5](hands_on.mdx#5-what-if-you-have-repeat-measurements), you'll adapt the workflow to repeat measurements, where each character has a second introduction with much longer sentences.
+Then, in [Part 4](04_repeat_measurements.mdx), you'll adapt the workflow to repeat measurements, where each character has a second introduction with much longer sentences.
 
 This pattern is common in data analysis, wherever related data has to be paired up, processed in parallel, then brought back together.
 
 ---
 
-The [hands-on part](hands_on.mdx), on the next page, starts by setting up your environment.
+[Part 1](01_set_up_the_comparison.mdx), on the next page, starts by setting up your environment.

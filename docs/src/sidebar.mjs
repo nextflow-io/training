@@ -282,10 +282,11 @@ export const sidebar = [
                 "collapsed": true,
                 "items": [
                   "side_quests/splitting_and_grouping",
-                  {
-                    "label": "Hands-on",
-                    "slug": "side_quests/splitting_and_grouping/hands_on"
-                  },
+                  "side_quests/splitting_and_grouping/01_set_up_the_comparison",
+                  "side_quests/splitting_and_grouping/02_run_in_parallel",
+                  "side_quests/splitting_and_grouping/03_gather_and_report",
+                  "side_quests/splitting_and_grouping/04_repeat_measurements",
+                  "side_quests/splitting_and_grouping/summary",
                   {
                     "label": "Challenges",
                     "slug": "side_quests/splitting_and_grouping/splitting_and_grouping_challenges"
