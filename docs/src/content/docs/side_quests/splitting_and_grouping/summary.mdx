@@ -59,13 +59,16 @@ None of this needed loops: each step describes what should happen to every item,
 5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeat measurements, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
 
     ```nextflow
-    ch_ratios.map { key, ratio ->
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
             [key.subMap(['id']), [(key.seg): ratio]]
         }
         .groupTuple()
         .map { key, ratios ->
             [key, ratios.sum()]
         }
+
+    ch_cohort = ch_per_character.toList()
     ```
 
 6.  **The key defines the group:** A field in the key keeps items apart when grouping; dropping it with `subMap` merges them.
@@ -80,6 +83,20 @@ None of this needed loops: each step describes what should happen to every item,
 
     ```nextflow
     [key.subMap(['id']), [(key.seg): ratio]]
+    ```
+
+7.  **Watching for silent failures:** Two steps go wrong without any error when keys aren't unique, as you saw with repeat measurements.
+
+    - `join` pairs items that share a key in the order they arrive: build the key so that it identifies each item, and add `failOnDuplicate: true` to make a duplicate key an error
+
+    ```nextflow
+    ch_originals.join(ch_translations, failOnDuplicate: true)
+    ```
+
+    - Merging maps with `sum()` keeps only the last value for a map key that appears more than once: group with a key that keeps those values apart, as the two-level gather does with `rep`
+
+    ```nextflow
+    [key.subMap(['id', 'rep']), [(key.seg): ratio]]
     ```
 
 ## Additional resources
