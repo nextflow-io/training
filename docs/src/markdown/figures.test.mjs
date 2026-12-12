@@ -37,12 +37,15 @@ test('lone images become numbered figures; inline images and badges do not', asy
     ].join('\n\n'),
   );
   assert.equal((out.match(/<figure/g) ?? []).length, 3);
-  // The label comes before the image, and shows even without caption text.
+  // The label follows the image, and shows even without caption text.
   assert.match(
     out,
-    /<figure id="fig-intro-a"[^>]*><figcaption><a href="#fig-intro-a"[^>]*>Figure Intro-a<\/a><\/figcaption><img/,
+    /<figure id="fig-intro-a"[^>]*><img[^>]*><figcaption><a href="#fig-intro-a"[^>]*>Figure Intro-a<\/a><\/figcaption>/,
   );
-  assert.match(out, /id="fig-1a"[^>]*><figcaption><a href="#fig-1a"[^>]*>Figure 1a<\/a> A caption<\/figcaption><img/);
+  assert.match(
+    out,
+    /id="fig-1a"[^>]*><img[^>]*><figcaption><a href="#fig-1a"[^>]*>Figure 1a<\/a> A caption<\/figcaption>/,
+  );
   assert.doesNotMatch(out, /<figcaption hidden/);
   assert.doesNotMatch(out, /title="A caption"/);
   // Takeaway is unnumbered, so the image after it is still in 1.4.
