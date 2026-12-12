@@ -130,7 +130,7 @@ The maps come out in a different order from one character to the next, since the
 
 :::note
 `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
-If you know how many items each group should have, the `size` option lets it emit each group as soon as it is full.
+[Challenge 3](splitting_and_grouping_challenges.mdx#challenge-3-emit-each-group-as-soon-as-it-is-complete) at the end shows how to make it emit each group as soon as it is full, and what can go wrong.
 :::
 
 :::tip
