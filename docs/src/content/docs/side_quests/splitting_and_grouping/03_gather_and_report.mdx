@@ -4,6 +4,9 @@ description: 'Bring the results back together with groupTuple, merge them into m
 ---
 
 This part covers phase C of the [roadmap](index.mdx#the-roadmap): gathering and reporting the results.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Phase C of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+
 Each ratio is now a separate item.
 To write the report, we need to bring the ratios back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
 That takes two steps: first one item per character, holding a map of their ratios by sentence number, then a single item holding everyone.
@@ -320,9 +323,9 @@ With sentences this short, a single word more or less makes a big difference; yo
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
 
-With that, you've built the whole workflow from the [roadmap](index.mdx#the-roadmap), all three phases:
+You've now built phase C of the roadmap, and with it the whole workflow:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, Part 1: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, Part 2: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, Part 3: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Phase C of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
 
 ## Takeaway
 

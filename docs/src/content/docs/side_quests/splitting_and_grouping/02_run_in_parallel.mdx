@@ -4,6 +4,9 @@ description: 'Spread the comparison over one task per sentence with combine, and
 ---
 
 This part covers phase B of the [roadmap](index.mdx#the-roadmap): running the comparison in parallel.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-b.drawio.svg" alt="Phase B of the roadmap, run the comparison in parallel: starting from the 3 pairs, parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results." />
+
 Our contrastive analysis compares each introduction with its translation sentence by sentence: for each sentence, how many more or fewer words does the translation use?
 Each sentence can be compared independently of the others, so instead of processing a whole introduction in one task, we can give each sentence its own task and run them all at the same time.
 With three short sentences, that doesn't save much time, but it's the pattern real analyses use to spread large data over many tasks.
@@ -262,6 +265,10 @@ For example, the first sentence of Celine's introduction has a third more words 
 :::note
 The tasks run in parallel and finish in any order, so the order of the items varies from one run to the next.
 :::
+
+You've now built phase B of the roadmap:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-b.drawio.svg" alt="Phase B of the roadmap, run the comparison in parallel: starting from the 3 pairs, parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results." />
 
 ## Takeaway
 

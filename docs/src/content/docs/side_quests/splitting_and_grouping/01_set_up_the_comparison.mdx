@@ -4,6 +4,9 @@ description: 'Set up the Splitting and Grouping environment, then separate the o
 ---
 
 This part covers phase A of the [roadmap](index.mdx#the-roadmap): setting up the comparison.
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Phase A of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." />
+
 It builds on the [overview page](index.mdx), which introduces the question, the materials, the starting workflow and [your assignment](index.mdx#your-assignment).
 
 ## Get started
@@ -544,6 +547,10 @@ Launching `main.nf` [lonely_turing] revision: a0962565d2
 Each tuple now contains just the joining key and the two file paths, with no repeated fields:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." />
+
+You've now built phase A of the roadmap:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Phase A of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." />
 
 ### Takeaway {#takeaway_1}
 
