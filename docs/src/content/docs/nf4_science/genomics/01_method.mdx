@@ -7,7 +7,7 @@ duration: 30
 Variant calling is a genomic analysis method that aims to identify variations in a genome sequence relative to a reference genome.
 Here we are going to use tools and methods designed for calling short germline variants, _i.e._ SNPs and indels, in whole-genome sequencing data.
 
-![GATK pipeline](./img/gatk-pipeline.png)
+![GATK pipeline](./img/gatk-pipeline.png "A typical GATK variant calling pipeline")
 
 A full variant calling pipeline typically involves a lot of steps, including mapping to the reference (sometimes referred to as genome alignment) and variant filtering and prioritization.
 For simplicity, in this course we are going to focus on just the variant calling part.
@@ -51,7 +51,7 @@ These are the commands we'll wrap into a Nextflow workflow in Part 2 of this cou
 1. Generate an index file for a BAM input file using [Samtools](https://www.htslib.org/)
 2. Run the GATK HaplotypeCaller on the indexed BAM file to generate per-sample variant calls in VCF (Variant Call Format)
 
-<Diagram src="nf4_science/genomics/img/hello-gatk-1.drawio.svg" />
+<Diagram src="nf4_science/genomics/img/hello-gatk-1.drawio.svg" caption="The per-sample variant calling steps" />
 
 We start by testing the two commands on just one sample.
 
@@ -401,7 +401,7 @@ GATK offers an alternative method called joint variant calling for this purpose.
 
 Joint variant calling involves generating a special kind of variant output called GVCF (for Genomic VCF) for each sample, then combining the GVCF data from all the samples and running a 'joint genotyping' statistical analysis.
 
-![Joint analysis](./img/joint-calling.png)
+![Joint analysis](./img/joint-calling.png "Per-sample GVCFs combined for joint genotyping")
 
 What's special about a sample's GVCF is that it contains records summarizing sequence data statistics about all positions in the targeted area of the genome, not just the positions where the program found evidence of variation.
 This is critical for the joint genotyping calculation ([further reading](https://gatk.broadinstitute.org/hc/en-us/articles/360035890431-The-logic-of-joint-calling-for-germline-short-variants)).
@@ -418,7 +418,7 @@ These are the commands we'll wrap into a Nextflow workflow in Part 3 of this cou
 3. Collect all the GVCFs and combine them into a GenomicsDB data store
 4. Run joint genotyping on the combined GVCF data store to produce a cohort-level VCF
 
-<Diagram src="nf4_science/genomics/img/hello-gatk-2.drawio.svg" />
+<Diagram src="nf4_science/genomics/img/hello-gatk-2.drawio.svg" caption="The joint variant calling steps" />
 
 We now need to test all of these commands, starting with indexing all three BAM files.
 
