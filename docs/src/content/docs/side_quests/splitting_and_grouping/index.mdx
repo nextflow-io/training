@@ -36,7 +36,7 @@ These skills will help you build workflows that can handle multiple input files 
 Before taking on this side quest, you should:
 
 - Have completed the [Hello Nextflow](../../hello_nextflow/index.mdx) tutorial or equivalent beginner's course.
-- Have completed the [Metadata in workflows](../metadata/index.mdx) side quest, or be comfortable with what it teaches: reading a CSV file with `splitCsv`, building meta maps, accessing their fields (`meta.type`), and closures that unpack each channel item into named parameters (`{ meta, intro -> ... }`).
+- Have completed the [Metadata and Meta Maps](../metadata/index.mdx) side quest, or be comfortable with what it teaches: reading a CSV file with `splitCsv`, building meta maps, accessing their fields (`meta.type`), and closures that unpack each channel item into named parameters (`{ meta, intro -> ... }`).
   This side quest uses all of these from the first section on.
 
 ---
@@ -117,7 +117,7 @@ workflow {
 }
 ```
 
-If you completed the [Metadata in workflows](../metadata/index.mdx) side quest, you'll recognize this pattern.
+If you completed the [Metadata and Meta Maps](../metadata/index.mdx) side quest, you'll recognize this pattern.
 When you run it, as you'll do in [Get started](#get-started) below, each row of the datasheet becomes one item in the channel:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_en.txt), becomes one item: a meta map with id and type, and the introduction file." caption="What the starting workflow does to each row of the datasheet" />
@@ -276,7 +276,7 @@ code .
 
 The editor opens with the project directory in focus.
 
-Besides the files described above, the `data` directory holds datasheets for later: `introductions_repeats.csv` for Part 4, and, in the `challenges` subdirectory, `tumor_normal.csv` for Challenge 3, the challenges.
+Besides the files described above, the `data` directory holds datasheets for later: `introductions_repeats.csv` for Part 4, and, in the `challenges` subdirectory, `tumor_normal.csv` for the third challenge, on the challenges.
 The `modules` directory also holds `report_repeats.nf`, a variant of `report.nf` for Part 4.
 
 :::abstract[Directory contents]{collapsed}

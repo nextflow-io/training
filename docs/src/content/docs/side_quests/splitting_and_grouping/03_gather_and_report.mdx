@@ -17,8 +17,6 @@ Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflo
 
 Each ratio is now a separate item.
 To write the report, we need to bring the ratios back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
-That takes two steps: first one item per character, holding a map of their ratios by sentence number, then a single item holding everyone.
-
 Here's what this part does to the channel contents, step by step:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." caption="What this part does to the channel contents" />
@@ -134,8 +132,8 @@ executor >  local (9)
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." caption="What groupTuple did to the items" />
 
-`groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
-The maps come out in a different order from one character to the next, since the tasks finish in any order; that doesn't matter here, since each ratio carries its sentence number with it.
+In general, `groupTuple` turns each element after the key into a list of the values from the grouped items.
+That order varies from one character to the next, but it doesn't matter here, since each ratio carries its sentence number with it.
 
 :::note
 `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
@@ -323,13 +321,13 @@ Mateo,0.75,0.75,1.33,0.94
 Raphael,0.75,0.75,1.50,1.00
 ```
 
-The results that were spread out over separate tasks are back together, in a single report with one row per character, and one column per sentence, in order.
-Each row shows how much longer or shorter the translation makes each sentence, and the mean of those ratios: for example, Raphael's sentences have ratios of `0.75`, `0.75` and `1.50`, a mean of `1.00`.
-With sentences this short, a single word more or less makes a big difference; you'll come back to that in Part 4.
-
 `REPORT` turned that single cohort item into the CSV file: one row per character, with each sentence's ratio and the mean:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." caption="What REPORT did with the cohort item" />
+
+The results that were spread out over separate tasks are back together, with the sentences in order.
+Each row shows how much longer or shorter the translation makes each sentence, and the mean of those ratios: for example, Raphael's sentences have ratios of `0.75`, `0.75` and `1.50`, a mean of `1.00`.
+With sentences this short, a single word more or less makes a big difference; you'll come back to that in Part 4.
 
 ## Takeaway
 

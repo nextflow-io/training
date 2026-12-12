@@ -83,7 +83,7 @@ Because `combine` adds the number to the end of the tuple, rather than nesting t
 The sentence number is now the last element of each item, but it belongs in the key: it records which sentence each item is for, so that every item has a key of its own.
 The process you'll use in section 3 reads it from the key.
 In Part 3, dropping it from the key again is what lets you gather the results back together per character.
-We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added: `[id: 'Celine'] + [seg: 1]` gives `[id: 'Celine', seg: 1]`.
+We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata and Meta Maps side quest), which returns a copy of the map with the new field added: `[id: 'Celine'] + [seg: 1]` gives `[id: 'Celine', seg: 1]`.
 We'll call the field `seg`, as in the report's columns.
 
 <CodeWalkthrough>
@@ -147,7 +147,7 @@ That makes every key unique: each one identifies a single task.
 
 ## 3. Compare the word counts with a process
 
-Each item now has the shape that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones), apart from one detail: the file paths are still strings.
+Each item now has the structure that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones): a key with the sentence number, and the two files.
 
 As a reminder, here is its interface:
 

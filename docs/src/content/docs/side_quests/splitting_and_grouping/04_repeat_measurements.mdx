@@ -93,7 +93,8 @@ Celine,7.67,5.25,4.40,5.77
 ```
 
 A sentence a few words long would have to lose most of its words, or gain several times as many, to get a ratio that far from 1.
-Your numbers will probably differ from these, and may even change from one run to the next; the same data should always give the same result, so that's a second warning sign.
+Your numbers will probably differ from these.
+Run the workflow again and compare the ratios: they may even change from one run to the next, and since the same data should always give the same result, that's a second warning sign.
 The numbers are obviously wrong once you look, but nothing stopped the run, and a step further down a pipeline, you might not be looking.
 
 ## 2. Find where the pairs go wrong
@@ -247,7 +248,7 @@ First, remove the `view` of the pairs that you added in section 2:
 
 </CodeWalkthrough>
 
-Then replace the gather. We'll call the channel `ch_per_repeat`, and remove the `toList` and `REPORT` lines for now:
+Then replace the gather. We'll call the channel `ch_per_repeat`, and remove the `toList` and `REPORT` lines for now (you'll replace the `REPORT` include in the next section):
 
 <CodeWalkthrough>
 
@@ -321,6 +322,38 @@ That's the input the report for data with repeat measurements needs: for each ch
 The `modules/report_repeats.nf` file contains a `REPORT_REPEATS` process that takes this input:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target-repeats.drawio.svg" alt="REPORT_REPEATS's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and a map from each repeat label, R1 and R2, to that repeat's map of ratios by sentence number. REPORT_REPEATS turns it into cohort_report.csv, with one row per character and repeat." caption="The REPORT_REPEATS interface" />
+
+:::full-code[The REPORT_REPEATS code]{collapsed}
+
+```nextflow title="modules/report_repeats.nf" showLineNumbers
+/*
+ * Write a cohort report as CSV: one row per character and repeat, with the ratio of the translation's word count to the original's for each sentence (seg), and their mean
+ */
+process REPORT_REPEATS {
+
+    input:
+    val characters
+
+    output:
+    path 'cohort_report.csv'
+
+    script:
+    def segs = characters.collect { entry -> entry[1].values()*.keySet() }.flatten().unique().sort()
+    def header = (['id', 'rep'] + segs.collect { seg -> "seg${seg}" } + ['mean']).join(',')
+    def rows = characters.sort { entry -> entry[0].id }.collectMany { character, repeats ->
+        repeats.sort { entry -> entry.key }.collect { rep, ratios ->
+            def mean = ratios.values().sum { ratio -> ratio as Double } / ratios.size()
+            ([character.id, rep] + segs.collect { seg -> ratios[seg] } + [String.format('%.2f', mean)]).join(',')
+        }
+    }
+    def report = ([header] + rows).join('\n')
+    """
+    echo '${report}' > cohort_report.csv
+    """
+}
+```
+
+:::
 
 First, include `REPORT_REPEATS` in place of `REPORT`:
 

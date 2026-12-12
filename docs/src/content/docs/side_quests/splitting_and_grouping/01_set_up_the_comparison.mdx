@@ -10,8 +10,6 @@ In this part, you'll separate the six introductions into originals and translati
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="Part 1 of the roadmap" />
 
-It builds on the [overview page](index.mdx), which introduces the question, the materials, the starting workflow and [your assignment](index.mdx#your-assignment).
-
 ## 1. Filter data into separate channels
 
 Each item in the channel holds a single file, either an original or a translation.
@@ -496,7 +494,7 @@ Launching `main.nf` [lonely_turing] revision: a0962565d2
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
 ```
 
-The new `getKey` swaps each meta map for a key that holds only the `id`, so `join` now pairs each key with just the two files, with no repeated fields:
+Each item now goes into `join` as just a key and a file, so each joined item has three elements: the key, the original and the translation:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." caption="What the new getKey and join did to the items" />
 

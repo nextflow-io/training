@@ -11,7 +11,7 @@ None of this needed loops: each step describes what should happen to every item,
 
 ## Key patterns
 
-1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, intro]` tuples read from a CSV file (the pattern from [Metadata in workflows](../metadata/index.mdx))
+1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, intro]` tuples read from a CSV file (the pattern from [Metadata and Meta Maps](../metadata/index.mdx))
 
     ```nextflow
     ch_intros = channel.fromPath('./data/introductions.csv')
