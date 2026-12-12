@@ -8,7 +8,7 @@ import CoursePicker from './CoursePicker.astro';
 import VersionMenu from '../header/VersionMenu.astro';
 
 type Step = {
-  kind: 'overview' | 'start' | 'part' | 'summary';
+  kind: 'overview' | 'start' | 'part' | 'summary' | 'challenges';
   slug: string;
   title: string;
   sub?: string;
@@ -68,17 +68,27 @@ if (course) {
     title: q.title,
     sub: q.minutes ? formatMinutes(q.minutes) : undefined,
     item: q.slug,
+    // Inside a multi-part quest: its overview, its numbered parts, then its other pages (summary, challenges)
     children:
       q.parts.length > 1 && within(q.slug)
-        ? q.parts.map((p, i) => ({
-            kind: 'part' as const,
-            slug: p.slug,
-            title: p.title,
-            sub: t('nf.sb.part', { n: i + 1 }),
-            num: i + 1,
-            item: q.slug,
-            part: p.slug,
-          }))
+        ? [
+            { kind: 'overview' as const, slug: q.slug, title: t('nf.sb.overview'), item: q.slug },
+            ...q.parts.map((p, i) => ({
+              kind: 'part' as const,
+              slug: p.slug,
+              title: p.title,
+              sub: t('nf.sb.part', { n: i + 1 }),
+              num: i + 1,
+              item: q.slug,
+              part: p.slug,
+            })),
+            ...q.extras.map((e) => ({
+              kind: /challenge/i.test(e.slug) ? ('challenges' as const) : ('summary' as const),
+              slug: e.slug,
+              title: e.title,
+              item: q.slug,
+            })),
+          ]
         : undefined,
   });
   const head = [fixed('overview', sideQuests.id), ...(sideQuests.start ? [fixed('start', sideQuests.start)] : [])];
@@ -106,7 +116,7 @@ const setup = [
   ['nf.sb.contributing', 'contributing'],
 ];
 const inSetup = setup.some(([, s]) => within(s));
-const stepIcon = { overview: 'bookmark', start: 'terminal', summary: 'flag' } as const;
+const stepIcon = { overview: 'bookmark', start: 'terminal', summary: 'flag', challenges: 'lightbulb' } as const;
 const strings = uiStrings(Astro.locals.t.all(), 'nf.sb.');
 const totalMinutes = units.reduce((n, [, , m]) => n + m, 0);
 const timed = !course?.partial && totalMinutes > 0;
@@ -168,8 +178,14 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
                     >
                       <a href={href(c.slug)} aria-current={c.slug === currentSlug ? 'page' : undefined}>
                         <span class="dot" aria-hidden="true">
-                          <span class="num">{c.num}</span>
-                          <Fragment set:html={icon('check', 12, 3, 'done-mark')} />
+                          {c.kind === 'part' ? (
+                            <>
+                              <span class="num">{c.num}</span>
+                              <Fragment set:html={icon('check', 12, 3, 'done-mark')} />
+                            </>
+                          ) : (
+                            <Fragment set:html={icon(stepIcon[c.kind], 12)} />
+                          )}
                         </span>
                         <span class="label">
                           <span class="title">{c.title}</span>

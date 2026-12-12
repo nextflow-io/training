@@ -24,7 +24,8 @@ export type Course = {
   /** Some parts have no `duration`, so `minutes` is a lower bound. */
   partial: boolean;
 };
-export type Quest = Part & { parts: Part[] };
+/** extras: a multi-part quest's other pages after its overview, such as a summary or challenges. */
+export type Quest = Part & { parts: Part[]; extras: Part[] };
 export type QuestGroup = { label: string; quests: Quest[] };
 export type SideQuests = {
   id: string;
@@ -114,7 +115,16 @@ async function build() {
     const slugs = typeof item === 'string' ? [item] : flatten(item.items ?? []);
     const main = part(slugs[0]);
     const parts = slugs.filter(isPart).map(part);
-    return { ...main, parts: parts.length ? parts : [main] };
+    // "Splitting and Grouping: Challenges" is listed as "Challenges"
+    const prefix = new RegExp(`^${main.title.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')}:\\s*`);
+    const extras =
+      parts.length > 1
+        ? slugs
+            .slice(1)
+            .filter((s) => !isPart(s))
+            .map((s) => ({ ...part(s), title: part(s).title.replace(prefix, '') }))
+        : [];
+    return { ...main, parts: parts.length ? parts : [main], extras };
   };
   const questGroups: QuestGroup[] = sqItems
     .filter((i): i is Exclude<SidebarItem, string> => typeof i !== 'string' && !!i.items)
