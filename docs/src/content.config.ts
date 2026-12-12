@@ -31,6 +31,17 @@ export const collections = {
         page_type: z.literal('index_page').optional(),
         index_type: z.enum(['course', 'module']).optional(),
         additional_information: additionalInformation.optional(),
+        // The lesson video, shown in the right sidebar
+        video: z
+          .string()
+          .regex(/^[\w-]{11}$/, 'video must be a YouTube video ID (11 characters, as in watch?v=...)')
+          .optional(),
+        video_playlist: z
+          .string()
+          .regex(/^PL[\w-]{16,32}$/, 'video_playlist must be a YouTube playlist ID (PL..., as in playlist?list=...)')
+          .optional(),
+        // A docs page id, checked when the page renders
+        video_transcript: z.string().optional(),
       }),
     }),
   }),

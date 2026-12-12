@@ -12,17 +12,26 @@ h1#_top {
   font-weight: 600;
   line-height: 1.05;
 }
+:root {
+  --sl-text-h4: 17px;
+  --sl-text-h5: 15px;
+}
+/* The `---` before each section */
+.sl-markdown-content hr {
+  margin-block: 48px;
+}
 .sl-markdown-content h2 {
-  margin-top: 48px;
   font-family: var(--nf-font-display);
   font-size: 32px;
   font-weight: 500;
   line-height: 1.15;
 }
-.sl-markdown-content h3 {
+.sl-markdown-content :is(h3, h4, h5) {
   font-family: var(--nf-font-body);
-  font-size: 20px;
   font-weight: 600;
+}
+.sl-markdown-content h3 {
+  font-size: 20px;
 }
 .sl-markdown-content :not(pre) > code {
   padding: 1px 5px;

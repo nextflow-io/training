@@ -10,7 +10,7 @@ const pick =
 
 export default defineEcConfig({
   plugins: [pluginLineNumbers(), pluginCodeblocks()],
-  defaultProps: { showLineNumbers: false },
+  defaultProps: { showLineNumbers: false, frame: 'code' },
   styleOverrides: {
     borderRadius: '6px',
     borderColor: pick('#31353d', '#dddede'),

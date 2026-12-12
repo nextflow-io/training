@@ -272,14 +272,39 @@ h1 {
 
 /* Figures and media. `figure.frame` is an Expressive Code block. */
 
+/* Collapsibles keep the tighter gap: a stack of closed ones reads as one list. */
+.sl-markdown-content > :is(img, aside.nf-admonition, .starlight-aside) {
+  margin-block: 32px;
+}
+.sl-markdown-content > figure:not(.frame) {
+  margin-block: 56px;
+}
+
 .sl-markdown-content figure:not(.frame) img {
   margin-inline: auto;
 }
 .sl-markdown-content figure:not(.frame) > figcaption {
   max-width: 30rem;
-  margin: 0.5rem auto 0;
+  margin: 1rem auto 0;
   text-align: center;
   font-style: italic;
+}
+/* Numbered figures (src/markdown/figures.mjs). The caption also shows in the lightbox. */
+:is(.sl-markdown-content figure, .nf-lightbox-caption) .nf-figure-number {
+  color: var(--nf-muted);
+  font-style: italic;
+  text-decoration: none;
+}
+:is(.sl-markdown-content figure, .nf-lightbox-caption) .nf-figure-number:hover {
+  color: var(--nf-link);
+}
+.nf-lightbox-caption {
+  color: var(--nf-muted);
+  font-size: 15px;
+  font-style: italic;
+}
+.sl-markdown-content .nf-figure:target > figcaption .nf-figure-number {
+  color: var(--nf-link);
 }
 .video-wrapper iframe {
   width: 100%;
@@ -383,6 +408,10 @@ h1 {
 }
 :root[data-presenter]:has(#starlight__sidebar:popover-open) :is(.page > .header, .sl-menu-button) {
   position: fixed;
+}
+/* Copy Markdown and Open (starlight-page-actions) */
+:root[data-presenter] .actions-container {
+  display: none;
 }
 @media (min-width: 72rem) {
   :root[data-presenter] .right-sidebar-container {
