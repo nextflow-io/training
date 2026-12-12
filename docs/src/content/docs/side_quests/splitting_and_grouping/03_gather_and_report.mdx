@@ -81,8 +81,8 @@ Each item now has the grouping key, then a map with a single entry: the sentence
 
 :::caution
 The parentheses in `[(key.seg): ratio]` matter.
-In a map literal, Groovy reads a bare word before the colon as text, so `[key.seg: ratio]` would give every map the same map key, the text `key.seg`.
-The parentheses tell it to use the value of `key.seg` instead.
+In a map literal, Groovy reads a bare word before the colon as text, so `[seg: ratio]` would give every map the same map key, the text `seg`.
+To use the value of an expression such as `key.seg` as the map key, put it in parentheses; without them, `[key.seg: ratio]` doesn't even compile.
 :::
 
 ## 2. Gather the sentences with `groupTuple`
@@ -192,7 +192,7 @@ executor >  local (9)
 
 (The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
 
-Each character now has a single item: their meta map, and a map of their ratios by sentence number.
+Each character now has a single item: their key, and a map of their ratios by sentence number.
 This is the shape of each entry in `REPORT`'s input; what's left is to gather all of them into one item.
 
 ## 4. Gather everyone into one item

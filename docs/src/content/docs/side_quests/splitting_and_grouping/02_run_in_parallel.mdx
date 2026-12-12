@@ -74,10 +74,11 @@ Note that `combine` adds the sentence number to the end of each tuple, rather th
 
 ## 2. Move the sentence number into the key
 
-The sentence number is now the last element of each item. It belongs with the key instead: `combine` made the 9 items, and putting the sentence number in the key records which sentence each one is for, so every item has a key of its own.
-The process you'll use in section 3 reads the sentence number from the key, and in Part 3, dropping it from the key again is what lets you gather the results back together per character.
+The sentence number is now the last element of each item, but it belongs in the key: it records which sentence each item is for, so that every item has a key of its own.
+The process you'll use in section 3 reads it from the key.
+In Part 3, dropping it from the key again is what lets you gather the results back together per character.
 We can use the `map` operator to move it into the key, using the `+` operator on maps (as in the Metadata side quest), which returns a copy of the map with the new field added.
-We'll call the field `seg`, short for segment: each sentence is one segment of the introduction, and a short name keeps the keys readable.
+We'll call the field `seg`, as in the report's columns.
 
 <CodeWalkthrough>
 
@@ -232,6 +233,7 @@ Then prepare the input channel and call the process on it:
 </CodeWalkthrough>
 
 The datasheet gives the files' paths as strings relative to the project directory, which a process `path` input doesn't accept, so the `map` converts each one into a file object with `file()`.
+You could also do this in the `map` that reads the datasheet; doing it here kept the earlier outputs short.
 
 Run the workflow:
 

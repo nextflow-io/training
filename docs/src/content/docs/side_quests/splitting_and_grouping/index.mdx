@@ -61,13 +61,14 @@ Je vis dans la forêt.
 ```
 
 The question this side quest answers is: does the translation change how long the sentences are?
-To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and divides the translation's word count by the original's.
+To find out, you'll run a contrastive analysis, one that compares two versions of the same thing: here, each introduction with its translation, sentence by sentence.
+For each sentence, it counts the words in both versions, and divides the translation's word count by the original's.
 For Celine, it looks like this:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 1.33, 1.00 and 1.00, and they go into the cohort report, cohort_report.csv." />
 
 A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` would mean half as many again.
-The report also gives the mean of each character's ratios, so that introductions of different lengths can be compared.
+The report also gives the mean of each character's ratios.
 The results for the whole cohort go in a CSV file with one row per character, the ratio for each sentence (`seg1` to `seg3`; `seg`, short for segment, here means a sentence), and the mean:
 
 ```console title="cohort_report.csv"
@@ -116,22 +117,7 @@ workflow {
 ```
 
 If you completed the [Metadata in workflows](../metadata/index.mdx) side quest, you'll recognize this pattern.
-When you run it, as you'll do in [Get started](#get-started) below, it shows what the channel contains:
-
-```bash
-nextflow run main.nf
-# [!output]
-N E X T F L O W   ~  version 26.10.7
-
-Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
-
-[[id:Celine, type:original], data/Celine_en.txt]
-[[id:Mateo, type:original], data/Mateo_en.txt]
-[[id:Raphael, type:original], data/Raphael_en.txt]
-[[id:Celine, type:translation], data/Celine_fr.txt]
-[[id:Mateo, type:translation], data/Mateo_es.txt]
-[[id:Raphael, type:translation], data/Raphael_it.txt]
-```
+When you run it, as you'll do in [Get started](#get-started) below, each row of the datasheet becomes one item in the channel:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_en.txt), becomes one item: a meta map with id and type, and the introduction file." />
 
