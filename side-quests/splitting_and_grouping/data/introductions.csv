@@ -1,7 +1,7 @@
 id,type,introduction
+Celine,original,data/Celine_en.txt
 Mateo,original,data/Mateo_en.txt
 Raphael,original,data/Raphael_en.txt
-Celine,original,data/Celine_en.txt
+Celine,translation,data/Celine_fr.txt
 Mateo,translation,data/Mateo_es.txt
 Raphael,translation,data/Raphael_it.txt
-Celine,translation,data/Celine_fr.txt

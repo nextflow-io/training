@@ -43,13 +43,13 @@ Before taking on this side quest, you should:
 
 ## The premise: lost in translation?
 
-Three characters, Mateo, Raphael and Celine, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: Spanish for Mateo, Italian for Raphael and French for Celine.
+Three characters, Celine, Mateo and Raphael, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: French for Celine, Spanish for Mateo and Italian for Raphael.
 
 The question this side quest answers is: does the translation change how long the sentences are?
 To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and works out how much longer or shorter the translation is, as a fraction of the original's word count.
-For Mateo, it looks like this:
+For Celine, it looks like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Mateo's three sentences in Mateo_en.txt and Mateo_es.txt, with their word counts: sentence 1 has 4 and 3 words, sentence 2 has 4 and 3, and sentence 3 has 3 and 4. The changes, as a fraction of the original's word count, are -0.25, -0.25 and +0.33, and Mateo's row in the cohort report lists them with their mean: -0.25, -0.25, +0.33, mean -0.06." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 4. The changes, as a fraction of the original's word count, are +0.33, 0.00 and -0.20, and Celine's row in the cohort report lists them with their mean: +0.33, 0.00, -0.20, mean +0.04." />
 
 A negative change means the translation uses fewer words than the original: `-0.25` means a quarter fewer words, and `+0.50` would mean half as many again.
 The report also gives the mean of each character's changes, so that introductions of different lengths can be compared.
@@ -70,28 +70,28 @@ In the last section of the hands-on part, you'll adapt the workflow to take in r
 Each introduction is in its own file, with one sentence per line; every translation follows the same three sentences as its original.
 For example:
 
-```console title="data/Mateo_en.txt"
-Hi, I am Mateo.
-I am a squirrel.
-I like nuts.
+```console title="data/Celine_en.txt"
+Hello, I'm Celine.
+I am a moose.
+I live in the forest.
 ```
 
-```console title="data/Mateo_es.txt"
-Hola, soy Mateo.
-Soy una ardilla.
-Me gustan las nueces.
+```console title="data/Celine_fr.txt"
+Bonjour, je suis Celine.
+Je suis un élan.
+J'habite dans la forêt.
 ```
 
 The datasheet `introductions.csv` lists the six files, with the character's `id` and whether each file is the `original` or the `translation`:
 
 ```console title="introductions.csv"
 id,type,introduction
+Celine,original,data/Celine_en.txt
 Mateo,original,data/Mateo_en.txt
 Raphael,original,data/Raphael_en.txt
-Celine,original,data/Celine_en.txt
+Celine,translation,data/Celine_fr.txt
 Mateo,translation,data/Mateo_es.txt
 Raphael,translation,data/Raphael_it.txt
-Celine,translation,data/Celine_fr.txt
 ```
 
 The `modules` directory holds the processes that do the computing: `compare_counts.nf` and `report.nf`, which [Your assignment](#your-assignment) introduces, and `report_replicates.nf`, a variant of `report.nf` for the last section of the hands-on part.
@@ -153,17 +153,17 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [clever_hypatia] revision: e685c6f24b
+Launching `main.nf` [loving_knuth] revision: e685c6f24b
 
+[[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
-[[id:Celine, type:original], data/Celine_en.txt]
+[[id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael, type:translation], data/Raphael_it.txt]
-[[id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Mateo, original, data/Mateo_en.txt), becomes one item: a meta map with id and type, and the introduction file." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_en.txt), becomes one item: a meta map with id and type, and the introduction file." />
 
 Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
 This structure is what lets you split and group the items based on their metadata fields.
@@ -190,7 +190,7 @@ You don't need to read their code, since what matters is the shape of their inpu
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the change.
 The datasheet has no sentence numbers: you'll create them yourself, in section 3 of the hands-on part.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Mateo, seg: 2 with Mateo_en.txt and Mateo_es.txt, whose second sentences are I am a squirrel. and Soy una ardilla. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.25." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 3 with Celine_en.txt and Celine_fr.txt, whose third sentences are I live in the forest. and J'habite dans la forêt. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.20." />
 
 The output's [`eval`](https://www.nextflow.io/docs/latest/process.html#outputs) captures a value printed by a command rather than a file: here, the change that the script writes to `change.txt`.
 
@@ -224,9 +224,9 @@ process COMPARE_COUNTS {
 #### `REPORT`: write the cohort report
 
 `REPORT` writes the cohort report from everyone's changes at once.
-It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
+It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Celine]`, and a map of their changes by sentence number:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds the key id: Mateo and the map 1: -0.25, 2: -0.25, 3: +0.33, followed by Raphael's and Celine's. REPORT turns it into cohort_report.csv, with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: +0.33, 2: 0.00, 3: -0.20, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
 
 :::full-code[The REPORT code]{collapsed}
 
@@ -267,7 +267,7 @@ The starting channel has one item per file, with each original and its translati
 `COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side.
 The key changes too: `type` goes, since each item now holds both files, and the sentence number, `seg`, comes in:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Mateo, type: original with its file, Mateo_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Mateo, seg: 1 with both files, Mateo_en.txt and Mateo_es.txt." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Celine, type: original with its file, Celine_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Celine, seg: 1 with both files, Celine_en.txt and Celine_fr.txt." />
 
 The second gap is between `COMPARE_COUNTS` and `REPORT`.
 The comparison gives one item per sentence, nine in all, each on its own.

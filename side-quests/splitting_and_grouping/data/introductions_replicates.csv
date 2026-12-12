@@ -1,13 +1,13 @@
 id,replicate,type,introduction
+Celine,R1,original,data/Celine_en.txt
+Celine,R2,original,data/Celine_rep2_en.txt
 Mateo,R1,original,data/Mateo_en.txt
 Mateo,R2,original,data/Mateo_rep2_en.txt
 Raphael,R1,original,data/Raphael_en.txt
 Raphael,R2,original,data/Raphael_rep2_en.txt
-Celine,R1,original,data/Celine_en.txt
-Celine,R2,original,data/Celine_rep2_en.txt
+Celine,R2,translation,data/Celine_rep2_fr.txt
+Celine,R1,translation,data/Celine_fr.txt
 Mateo,R2,translation,data/Mateo_rep2_es.txt
 Mateo,R1,translation,data/Mateo_es.txt
 Raphael,R2,translation,data/Raphael_rep2_it.txt
 Raphael,R1,translation,data/Raphael_it.txt
-Celine,R2,translation,data/Celine_rep2_fr.txt
-Celine,R1,translation,data/Celine_fr.txt
