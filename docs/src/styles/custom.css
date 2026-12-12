@@ -299,7 +299,7 @@ h1 {
 }
 /* The figure label sits above the figure: the number, then the caption, small and muted. */
 .sl-markdown-content figure:not(.frame) > figcaption {
-  margin: 0 0 16px;
+  margin: 0 0 24px;
   text-align: left;
   font-size: 14px;
   color: var(--nf-muted);
