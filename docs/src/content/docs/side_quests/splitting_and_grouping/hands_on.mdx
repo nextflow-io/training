@@ -4,7 +4,7 @@ description: 'Split, join, spread out and gather channel items to compare introd
 ---
 
 This page is the hands-on part of the [Splitting and Grouping](index.mdx) side quest.
-It builds on the overview page, which introduces the question, the materials, the starting workflow and [your assignment](index.mdx#4-your-assignment).
+It builds on the overview page, which introduces the question, the materials, the starting workflow and [your assignment](index.mdx#your-assignment).
 
 ## Get started
 
@@ -49,7 +49,7 @@ Launching `main.nf` [clever_hypatia] revision: e685c6f24b
 [[id:Celine, type:translation], data/Celine_fr.txt]
 ```
 
-You should see the six items described in [Examine the starting workflow](index.mdx#3-examine-the-starting-workflow).
+You should see the six items described in [Examine the starting workflow](index.mdx#examine-the-starting-workflow).
 
 ### Check that you're ready
 
@@ -66,7 +66,7 @@ If you can check all the boxes, you're good to go.
 
 ## 1. Filter data into separate channels
 
-Sections 1 and 2 cover phase A of the [roadmap](index.mdx#44-the-roadmap): setting up the comparison.
+Sections 1 and 2 cover phase A of the [roadmap](index.mdx#the-roadmap): setting up the comparison.
 Each item in the channel holds a single file, either an original or a translation.
 To compare an original with its translation, we'll need both in the same item.
 We'll get there by separating the two types first, then joining them back together as pairs, with the original always first, because the comparison in section 3 takes them in that order.
@@ -567,7 +567,7 @@ Next, you'll parallelize the comparison by sentence, so the word counts of every
 
 ## 3. Parallelize the comparison by sentence
 
-This section covers phase B of the [roadmap](index.mdx#44-the-roadmap): running the comparison in parallel.
+This section covers phase B of the [roadmap](index.mdx#the-roadmap): running the comparison in parallel.
 Our contrastive analysis compares each introduction with its translation sentence by sentence: for each sentence, how many more or fewer words does the translation use?
 Each sentence can be compared independently of the others, so instead of processing a whole introduction in one task, we can give each sentence its own task and run them all at the same time.
 With three short sentences, that doesn't save much time, but it's the pattern real analyses use to spread large data over many tasks: a genome analysis, for example, splits the genome into intervals, such as chromosomes, and processes each interval as a separate task. The first challenge at the end does exactly that.
@@ -699,7 +699,7 @@ Each item now has a key that identifies one task: which character and which sent
 
 ### 3.3. Compare the word counts with a process
 
-Each item is now in the shape that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#42-the-stepping-stones).
+Each item is now in the shape that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones).
 As a reminder, the process takes one item, counts the words in its sentence in the original and in the translation, and outputs only the change, as a fraction of the original's word count:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Mateo, seg: 2 with Mateo_en.txt and Mateo_es.txt, whose second sentences are I am a squirrel. and Soy una ardilla. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.25." />
@@ -839,9 +839,9 @@ Next, you'll gather the changes back together, into a single report.
 
 ## 4. Gather the results back together
 
-This section covers phase C of the [roadmap](index.mdx#44-the-roadmap): gathering and reporting the results.
+This section covers phase C of the [roadmap](index.mdx#the-roadmap): gathering and reporting the results.
 Each change is now a separate item.
-To write the report, we need to bring the changes back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#42-the-stepping-stones)).
+To write the report, we need to bring the changes back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
 That takes two steps: first one item per character, holding a map of their changes by sentence number, then a single item holding everyone.
 This is the gather half of the scatter/gather pattern, undoing the spreading from section 3.
 
