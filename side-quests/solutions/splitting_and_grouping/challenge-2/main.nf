@@ -12,16 +12,15 @@ workflow {
 
     getKey = { meta, intro -> [meta.subMap(['id']), intro] }
 
-    ch_split_intros = ch_intros
-        .branch { meta, intro ->
-            original: meta.type == 'original'
-                return getKey.call(meta, intro)
-            translation: meta.type == 'translation'
-                return getKey.call(meta, intro)
-        }
+    ch_originals = ch_intros
+        .filter { meta, intro -> meta.type == 'original' }
+        .map(getKey)
+    ch_translations = ch_intros
+        .filter { meta, intro -> meta.type == 'translation' }
+        .map(getKey)
 
-    ch_pairs = ch_split_intros.original
-        .join(ch_split_intros.translation)
+    ch_pairs = ch_originals
+        .join(ch_translations)
     ch_sentences = channel.of(1, 2, 3)
 
     ch_by_sentence = ch_pairs
@@ -39,7 +38,7 @@ workflow {
         .map { key, ratio ->
             [key.subMap(['id']), [(key.seg): ratio]]
         }
-        .groupTuple()
+        .groupTuple(size: 3)
         .map { key, ratios ->
             [key, ratios.sum()]
         }

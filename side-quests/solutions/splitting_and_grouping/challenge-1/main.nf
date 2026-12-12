@@ -1,52 +1,50 @@
 #!/usr/bin/env nextflow
 
+include { COMPARE_COUNTS } from './modules/compare_counts.nf'
+include { REPORT } from './modules/report.nf'
+
 workflow {
-    ch_samples = channel.fromPath('./data/challenges/tumor_normal.csv')
+    ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, repeat: row.repeat, type: row.type], row.bam]
+            [[id: row.id, type: row.type], row.introduction]
         }
 
-    getKey = { meta, bam -> [meta.subMap(['id', 'repeat']), bam] }
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
 
-    ch_normal_samples = ch_samples
-        .filter { meta, bam -> meta.type == 'normal' }
-        .map(getKey)
-    ch_tumor_samples = ch_samples
-        .filter { meta, bam -> meta.type == 'tumor' }
-        .map(getKey)
-
-    ch_pairs = ch_normal_samples
-        .join(ch_tumor_samples)
-    ch_intervals = channel.of('chr1', 'chr2', 'chr3')
-
-    ch_per_interval = ch_pairs
-        .combine(ch_intervals)
-        .map { key, normal, tumor, interval ->
-            [key + [interval: interval], normal, tumor]
+    ch_split_intros = ch_intros
+        .branch { meta, intro ->
+            original: meta.type == 'original'
+                return getKey.call(meta, intro)
+            translation: meta.type == 'translation'
+                return getKey.call(meta, intro)
         }
 
-    ch_variants = ch_per_interval
-        .map { key, normal, tumor ->
-            [key, "${key.id}_rep${key.repeat}_${key.interval}.vcf"]
+    ch_pairs = ch_split_intros.original
+        .join(ch_split_intros.translation)
+    ch_sentences = channel.of(1, 2, 3)
+
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
+        .map { key, original, translation, sentence ->
+            [key + [seg: sentence], original, translation]
         }
 
-    ch_per_pair = ch_variants
-        .map { key, vcf ->
-            [key.subMap(['id', 'repeat']), [(key.interval): vcf]]
-        }
-        .groupTuple()
-        .map { key, vcfs ->
-            [key, vcfs.sum()]
-        }
+    ch_compare_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_ratios = COMPARE_COUNTS(ch_compare_in)
 
-    ch_per_patient = ch_per_pair
-        .map { key, vcfs ->
-            [key.subMap(['id']), [(key.repeat): vcfs]]
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
         }
         .groupTuple()
-        .map { key, repeats ->
-            [key, repeats.sum()]
+        .map { key, ratios ->
+            [key, ratios.sum()]
         }
-        .view()
+
+    ch_cohort = ch_per_character.toList()
+    ch_report = REPORT(ch_cohort)
+    ch_report.view { report -> report.text }
 }

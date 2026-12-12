@@ -1,9 +1,9 @@
 ---
 title: 'Splitting and Grouping: Challenges'
-description: 'Three challenges that go beyond the Splitting and Grouping side quest: applying its patterns to tumor/normal sample pairs, and changing its workflow with Nextflow features it does not cover.'
+description: 'Three challenges that go beyond the Splitting and Grouping side quest: changing its workflow with Nextflow features it does not cover, and applying its patterns to tumor/normal sample pairs.'
 ---
 
-The challenges on this page go beyond the [Splitting and Grouping](index.mdx) side quest, in one of two ways: either by applying its patterns to a real-world case, or by changing its workflow with a Nextflow feature that the side quest does not cover.
+The challenges on this page go beyond the [Splitting and Grouping](index.mdx) side quest, in one of two ways: either by changing its workflow with a Nextflow feature that the side quest does not cover, or by applying its patterns to a real-world case.
 
 Each challenge starts from the workflow as it stands at the end of one of the side quest's parts.
 From the `side-quests/splitting_and_grouping` directory, copy the solution file to `splitting-challenge.nf`, as shown in each challenge, and make your changes in that file.
@@ -11,9 +11,9 @@ Your own `main.nf` stays as it is.
 
 | Challenge                                                                                            | What it adds                                          | Covered in depth in                                                                             |
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| [1. Pair tumor and normal samples](#challenge-1-pair-tumor-and-normal-samples)                       | Applying the side quest's patterns to sequencing data | [Nextflow for Science](../../nf4_science/index.mdx)                                              |
-| [2. Split the introductions in a single pass](#challenge-2-split-the-introductions-in-a-single-pass) | The `branch()` operator                               | [Essential Scripting Patterns](../essential_scripting_patterns/index.mdx#51-routing-with-branch) |
-| [3. Emit each group as soon as it is complete](#challenge-3-emit-each-group-as-soon-as-it-is-complete) | The `size` option of `groupTuple` | [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) |
+| [1. Split the introductions in a single pass](#challenge-1-split-the-introductions-in-a-single-pass) | The `branch()` operator                               | [Essential Scripting Patterns](../essential_scripting_patterns/index.mdx#51-routing-with-branch) |
+| [2. Emit each group as soon as it is complete](#challenge-2-emit-each-group-as-soon-as-it-is-complete) | The `size` option of `groupTuple` | [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) |
+| [3. Pair tumor and normal samples](#challenge-3-pair-tumor-and-normal-samples)                       | Applying the side quest's patterns to sequencing data | [Nextflow for Science](../../nf4_science/index.mdx)                                              |
 
 The solution files are in `../solutions/splitting_and_grouping/`, one directory per challenge.
 To run a solution directly, launch it from the `side-quests/splitting_and_grouping` directory:
@@ -24,7 +24,193 @@ nextflow run ../solutions/splitting_and_grouping/challenge-1/main.nf
 
 ---
 
-## Challenge 1: Pair tumor and normal samples
+## Challenge 1: Split the introductions in a single pass
+
+Start from the workflow as it stands at the end of [Part 3](03_gather_and_report.mdx):
+
+```bash
+cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
+```
+
+The workflow goes through the introductions twice to separate them: one `filter` keeps the originals, another keeps the translations, and each is followed by the same `map`.
+Change `splitting-challenge.nf` so that a single operator splits the introductions into original and translation channels in one pass, and reshapes them as it does.
+The rest of the workflow, and its output, should stay the same.
+
+Reading the channel twice doesn't cost much, but a single operator states all the routing in one place, and it scales to more types without one `filter` per type.
+
+Keep the named closure from [Part 1, section 2.3](01_set_up_the_comparison.mdx#23-use-a-named-closure-in-map), so the reshaping is still defined in one place.
+
+:::tip[Hint 1]{collapsed}
+
+The [`branch()`](https://www.nextflow.io/docs/latest/reference/operator.html#branch) operator sends each item of a channel to one of several named outputs, based on conditions you define.
+You can then use each output as a channel with a dot, as in `ch_split_intros.original`.
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+A condition can be followed by a `return` statement that sets the value sent to that output, so you can reshape the items as you route them.
+Inside `branch`, call the named closure with `.call()`: `getKey.call(meta, intro)`.
+Writing `getKey(meta, intro)` doesn't work, because Nextflow reads it as a call to a function of that name, and there isn't one.
+
+:::
+
+:::solution[Solution]{collapsed}
+
+Replace the two `filter` and `map` chains with a single `branch`, which calls the named closure for each output:
+
+<CodeWalkthrough>
+
+```nextflow {3-8,10-11} title="splitting-challenge.nf" showLineNumbers startLineNumber=13 step="Before"
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
+
+    ch_originals = ch_intros
+        .filter { meta, intro -> meta.type == 'original' }
+        .map(getKey)
+    ch_translations = ch_intros
+        .filter { meta, intro -> meta.type == 'translation' }
+        .map(getKey)
+
+    ch_pairs = ch_originals
+        .join(ch_translations)
+```
+
+```nextflow {3-9,11-12} title="splitting-challenge.nf" showLineNumbers startLineNumber=13 step="After"
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
+
+    ch_split_intros = ch_intros
+        .branch { meta, intro ->
+            original: meta.type == 'original'
+                return getKey.call(meta, intro)
+            translation: meta.type == 'translation'
+                return getKey.call(meta, intro)
+        }
+
+    ch_pairs = ch_split_intros.original
+        .join(ch_split_intros.translation)
+```
+
+</CodeWalkthrough>
+
+The `original` and `translation` conditions route each introduction to an output, and the `return` after each condition reshapes it with the named closure, so the separate `map` steps are no longer needed.
+Inside `branch`, the closure is called with `.call()`, which runs a closure stored in a variable; without it, Nextflow would look for a function named `getKey`.
+`ch_split_intros.original` and `ch_split_intros.translation` take the place of the two filtered channels.
+Like `filter`, `branch` drops any item that matches none of the conditions; here, every introduction is either an original or a translation.
+
+Run the workflow:
+
+```bash
+nextflow run splitting-challenge.nf
+```
+
+The output is the same as at the end of Part 3 (the order of the items can vary):
+
+```console
+N E X T F L O W   ~  version 26.10.7
+
+Launching `splitting-challenge.nf` [golden_golick] revision: cc3e999d24
+
+executor >  local (10)
+[7d/2a913d] COMPARE_COUNTS (3) | 9 of 9 ✔
+[1e/bb7fcf] REPORT             | 1 of 1 ✔
+
+id,seg1,seg2,seg3,mean
+Celine,1.33,1.00,1.00,1.11
+Mateo,0.75,0.75,1.33,0.94
+Raphael,0.75,0.75,1.50,1.00
+```
+
+To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.
+
+:::
+
+---
+
+## Challenge 2: Emit each group as soon as it is complete
+
+Start from the workflow as it stands at the end of [Part 3](03_gather_and_report.mdx):
+
+```bash
+cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
+```
+
+In Part 3, `groupTuple` waits until all nine ratios are in before it emits any group: it can't know that a character's group is complete until its input channel has ended.
+With three short introductions that costs nothing, but in a large analysis, every group would wait for the slowest task of the whole cohort, even when its own items arrived long before.
+
+Change `splitting-challenge.nf` so that `groupTuple` emits each character's group as soon as their three ratios are in.
+The report should stay the same.
+
+Then change the group size from 3 to 2, run the workflow again, and work out what happened to the report.
+
+:::tip[Hint 1]{collapsed}
+`groupTuple` takes options in parentheses, like `groupTuple(by: 1)`; the [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) lists them.
+:::
+
+:::tip[Hint 2]{collapsed}
+With a group size of 2, think about what happens to each character's third ratio, and look up the `remainder` option.
+:::
+
+:::solution[Solution]{collapsed}
+
+The `size` option tells `groupTuple` how many items make a complete group:
+
+```nextflow {5} title="splitting-challenge.nf" showLineNumbers startLineNumber=37
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple(size: 3)
+        .map { key, ratios ->
+            [key, ratios.sum()]
+        }
+```
+
+Run the workflow:
+
+```bash
+nextflow run splitting-challenge.nf
+```
+
+The report is the same as at the end of Part 3 (the order of the items can vary):
+
+```console
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `splitting-challenge.nf` [mighty_leakey] revision: fa76c30134
+
+executor >  local (10)
+[44/bf79ae] COMPARE_COUNTS (7) | 9 of 9 ✔
+[67/3926e1] REPORT             | 1 of 1 ✔
+
+id,seg1,seg2,seg3,mean
+Celine,1.33,1.00,1.00,1.11
+Mateo,0.75,0.75,1.33,0.94
+Raphael,0.75,0.75,1.50,1.00
+```
+
+With `size: 2`, the report runs without any error, but each character loses one sentence (which one varies from run to run):
+
+```console
+id,seg1,seg2,seg3,mean
+Celine,1.33,null,1.00,1.17
+Mateo,0.75,0.75,null,0.75
+Raphael,null,0.75,1.50,1.13
+```
+
+`groupTuple` emits each character's group as soon as two ratios are in.
+The third ratio starts a new group, which never fills, and when the channel ends, `groupTuple` drops incomplete groups without a warning.
+`REPORT` writes `null` for the missing sentence, and works out the mean from the other two.
+With `remainder: true`, the incomplete groups are emitted too, and each character gets two rows instead, one with two ratios and one with the third.
+
+So the `size` option is only safe when you know exactly how many items each group has: here, one per sentence number.
+If the number of sentences changed, you would have to change it too, or the results would silently go wrong.
+When groups have different sizes, the `groupKey` function attaches the size to each key instead; the [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) shows how.
+
+:::
+
+---
+
+## Challenge 3: Pair tumor and normal samples
 
 This challenge uses only what the side quest covers, applied to a different kind of data.
 
@@ -177,191 +363,5 @@ Patient A's tumor samples are listed in the opposite order from the normal sampl
 If you joined on `id` alone, the repeats would have been crossed, as in [Part 4, section 2](04_repeat_measurements.mdx#2-find-where-the-pairs-go-wrong) of the side quest.
 
 To learn more about analyzing this kind of data with Nextflow, see the [Nextflow for Science](../../nf4_science/index.mdx) courses, such as Nextflow for Genomics.
-
-:::
-
----
-
-## Challenge 2: Split the introductions in a single pass
-
-Start from the workflow as it stands at the end of [Part 3](03_gather_and_report.mdx):
-
-```bash
-cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
-```
-
-The workflow goes through the introductions twice to separate them: one `filter` keeps the originals, another keeps the translations, and each is followed by the same `map`.
-Change `splitting-challenge.nf` so that a single operator splits the introductions into original and translation channels in one pass, and reshapes them as it does.
-The rest of the workflow, and its output, should stay the same.
-
-Reading the channel twice doesn't cost much, but a single operator states all the routing in one place, and it scales to more types without one `filter` per type.
-
-Keep the named closure from [Part 1, section 2.3](01_set_up_the_comparison.mdx#23-use-a-named-closure-in-map), so the reshaping is still defined in one place.
-
-:::tip[Hint 1]{collapsed}
-
-The [`branch()`](https://www.nextflow.io/docs/latest/reference/operator.html#branch) operator sends each item of a channel to one of several named outputs, based on conditions you define.
-You can then use each output as a channel with a dot, as in `ch_split_intros.original`.
-
-:::
-
-:::tip[Hint 2]{collapsed}
-
-A condition can be followed by a `return` statement that sets the value sent to that output, so you can reshape the items as you route them.
-Inside `branch`, call the named closure with `.call()`: `getKey.call(meta, intro)`.
-Writing `getKey(meta, intro)` doesn't work, because Nextflow reads it as a call to a function of that name, and there isn't one.
-
-:::
-
-:::solution[Solution]{collapsed}
-
-Replace the two `filter` and `map` chains with a single `branch`, which calls the named closure for each output:
-
-<CodeWalkthrough>
-
-```nextflow {3-8,10-11} title="splitting-challenge.nf" showLineNumbers startLineNumber=13 step="Before"
-    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
-
-    ch_originals = ch_intros
-        .filter { meta, intro -> meta.type == 'original' }
-        .map(getKey)
-    ch_translations = ch_intros
-        .filter { meta, intro -> meta.type == 'translation' }
-        .map(getKey)
-
-    ch_pairs = ch_originals
-        .join(ch_translations)
-```
-
-```nextflow {3-9,11-12} title="splitting-challenge.nf" showLineNumbers startLineNumber=13 step="After"
-    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
-
-    ch_split_intros = ch_intros
-        .branch { meta, intro ->
-            original: meta.type == 'original'
-                return getKey.call(meta, intro)
-            translation: meta.type == 'translation'
-                return getKey.call(meta, intro)
-        }
-
-    ch_pairs = ch_split_intros.original
-        .join(ch_split_intros.translation)
-```
-
-</CodeWalkthrough>
-
-The `original` and `translation` conditions route each introduction to an output, and the `return` after each condition reshapes it with the named closure, so the separate `map` steps are no longer needed.
-Inside `branch`, the closure is called with `.call()`, which runs a closure stored in a variable; without it, Nextflow would look for a function named `getKey`.
-`ch_split_intros.original` and `ch_split_intros.translation` take the place of the two filtered channels.
-Like `filter`, `branch` drops any item that matches none of the conditions; here, every introduction is either an original or a translation.
-
-Run the workflow:
-
-```bash
-nextflow run splitting-challenge.nf
-```
-
-The output is the same as at the end of Part 3 (the order of the items can vary):
-
-```console
-N E X T F L O W   ~  version 26.10.7
-
-Launching `splitting-challenge.nf` [golden_golick] revision: cc3e999d24
-
-executor >  local (10)
-[7d/2a913d] COMPARE_COUNTS (3) | 9 of 9 ✔
-[1e/bb7fcf] REPORT             | 1 of 1 ✔
-
-id,seg1,seg2,seg3,mean
-Celine,1.33,1.00,1.00,1.11
-Mateo,0.75,0.75,1.33,0.94
-Raphael,0.75,0.75,1.50,1.00
-```
-
-To learn more about `branch()`, including how to route items to different processes, see [Routing with `.branch()`](../essential_scripting_patterns/index.mdx#51-routing-with-branch) in the Essential Scripting Patterns side quest.
-
-:::
-
----
-
-## Challenge 3: Emit each group as soon as it is complete
-
-Start from the workflow as it stands at the end of [Part 3](03_gather_and_report.mdx):
-
-```bash
-cp ../solutions/splitting_and_grouping/main.nf splitting-challenge.nf
-```
-
-In Part 3, `groupTuple` waits until all nine ratios are in before it emits any group: it can't know that a character's group is complete until its input channel has ended.
-With three short introductions that costs nothing, but in a large analysis, every group would wait for the slowest task of the whole cohort, even when its own items arrived long before.
-
-Change `splitting-challenge.nf` so that `groupTuple` emits each character's group as soon as their three ratios are in.
-The report should stay the same.
-
-Then change the group size from 3 to 2, run the workflow again, and work out what happened to the report.
-
-:::tip[Hint 1]{collapsed}
-`groupTuple` takes options in parentheses, like `groupTuple(by: 1)`; the [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) lists them.
-:::
-
-:::tip[Hint 2]{collapsed}
-With a group size of 2, think about what happens to each character's third ratio, and look up the `remainder` option.
-:::
-
-:::solution[Solution]{collapsed}
-
-The `size` option tells `groupTuple` how many items make a complete group:
-
-```nextflow {5} title="splitting-challenge.nf" showLineNumbers startLineNumber=37
-    ch_per_character = ch_ratios
-        .map { key, ratio ->
-            [key.subMap(['id']), [(key.seg): ratio]]
-        }
-        .groupTuple(size: 3)
-        .map { key, ratios ->
-            [key, ratios.sum()]
-        }
-```
-
-Run the workflow:
-
-```bash
-nextflow run splitting-challenge.nf
-```
-
-The report is the same as at the end of Part 3 (the order of the items can vary):
-
-```console
- N E X T F L O W   ~  version 26.10.7
-
-Launching `splitting-challenge.nf` [mighty_leakey] revision: fa76c30134
-
-executor >  local (10)
-[44/bf79ae] COMPARE_COUNTS (7) | 9 of 9 ✔
-[67/3926e1] REPORT             | 1 of 1 ✔
-
-id,seg1,seg2,seg3,mean
-Celine,1.33,1.00,1.00,1.11
-Mateo,0.75,0.75,1.33,0.94
-Raphael,0.75,0.75,1.50,1.00
-```
-
-With `size: 2`, the report runs without any error, but each character loses one sentence (which one varies from run to run):
-
-```console
-id,seg1,seg2,seg3,mean
-Celine,1.33,null,1.00,1.17
-Mateo,0.75,0.75,null,0.75
-Raphael,null,0.75,1.50,1.13
-```
-
-`groupTuple` emits each character's group as soon as two ratios are in.
-The third ratio starts a new group, which never fills, and when the channel ends, `groupTuple` drops incomplete groups without a warning.
-`REPORT` writes `null` for the missing sentence, and works out the mean from the other two.
-With `remainder: true`, the incomplete groups are emitted too, and each character gets two rows instead, one with two ratios and one with the third.
-
-So the `size` option is only safe when you know exactly how many items each group has: here, one per sentence number.
-If the number of sentences changed, you would have to change it too, or the results would silently go wrong.
-When groups have different sizes, the `groupKey` function attaches the size to each key instead; the [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) shows how.
 
 :::
