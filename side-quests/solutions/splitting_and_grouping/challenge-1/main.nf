@@ -1,38 +1,50 @@
+#!/usr/bin/env nextflow
+
+include { COMPARE_COUNTS } from './modules/compare_counts.nf'
+include { REPORT } from './modules/report.nf'
+
 workflow {
-    ch_samples = channel.fromPath("./data/samplesheet.csv")
+    ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, repeat: row.repeat, type: row.type], row.bam]
+            [[id: row.id, type: row.type], row.introduction]
         }
 
-    ch_split_samples = ch_samples
-        .branch { meta, file ->
-            normal: meta.type == 'normal'
-                return [meta.subMap(['id', 'repeat']), file]
-            tumor: meta.type == 'tumor'
-                return [meta.subMap(['id', 'repeat']), file]
-        }
-    ch_joined_samples = ch_split_samples.normal.join(ch_split_samples.tumor)
-    ch_intervals = channel.of('chr1', 'chr2', 'chr3')
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
 
-    ch_combined_samples = ch_joined_samples
-        .combine(ch_intervals)
-        .map { grouping_key, normal, tumor, interval ->
-            [
-                grouping_key + [interval: interval],
-                normal,
-                tumor,
-            ]
+    ch_split_intros = ch_intros
+        .branch { meta, intro ->
+            original: meta.type == 'original'
+                return getKey.call(meta, intro)
+            translation: meta.type == 'translation'
+                return getKey.call(meta, intro)
         }
 
-    ch_grouped_samples = ch_combined_samples
-        .map { grouping_key, normal, tumor ->
-            [
-                grouping_key.subMap(['id', 'interval']),
-                normal,
-                tumor,
-            ]
+    ch_pairs = ch_split_intros.original
+        .join(ch_split_intros.translation)
+    ch_sentences = channel.of(1, 2, 3)
+
+    ch_by_sentence = ch_pairs
+        .combine(ch_sentences)
+        .map { key, original, translation, sentence ->
+            [key + [seg: sentence], original, translation]
+        }
+
+    ch_compare_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_ratios = COMPARE_COUNTS(ch_compare_in)
+
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
         }
         .groupTuple()
-        .view()
+        .map { key, ratios ->
+            [key, ratios.sum()]
+        }
+
+    ch_cohort = ch_per_character.toList()
+    ch_report = REPORT(ch_cohort)
+    ch_report.view { report -> report.text }
 }

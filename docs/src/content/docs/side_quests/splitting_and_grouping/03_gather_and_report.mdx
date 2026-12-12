@@ -1,0 +1,348 @@
+---
+title: 'Part 3: Gather and report the results'
+description: 'Bring the results back together with groupTuple, merge them into maps, gather everyone with toList, and write the cohort report.'
+---
+
+This is the third and last part of the [roadmap](index.mdx#the-roadmap): gathering and reporting the results.
+
+In this part, you'll gather the nine ratios back together, first into one item per character, holding a map of ratios by sentence, then into a single item for the whole cohort, which `REPORT` turns into the CSV report:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="Part 3 of the roadmap" />
+
+This is the gather half of the scatter/gather pattern, undoing the spreading from Part 2.
+
+Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
+
+## 1. Isolate the grouping key
+
+Each ratio is now a separate item.
+To write the report, we need to bring the ratios back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
+Here's what this part does to the channel contents, step by step:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." caption="What this part does to the channel contents" />
+
+`groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
+To gather the sentences of each character, the key must keep the `id` field and drop the `seg` field: this undoes the step from Part 2, section 2 that added it.
+
+We still want to know which ratio comes from which sentence, though, so the sentence number moves out of the key and into a small map, with the ratio as its value.
+A Groovy map has keys of its own, so to keep the two apart, we'll call those *map keys*, and keep "key" for the grouping key at the front of each item.
+To build the one-entry map, write `[(key.seg): ratio]`: the parentheses make Groovy use the value of `key.seg`, such as `1`, as the map key.
+We can reuse the `subMap` method from before to keep only the `id` field, using the `map` operator to rebuild each item:
+
+<CodeWalkthrough>
+
+```nextflow {5} title="main.nf" showLineNumbers startLineNumber=31 step="Before"
+    ch_compare_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_ratios = COMPARE_COUNTS(ch_compare_in)
+    ch_ratios.view()
+```
+
+```nextflow {6-10} title="main.nf" showLineNumbers startLineNumber=31 step="After"
+    ch_compare_in = ch_by_sentence.map { key, original, translation ->
+        [key, file(original), file(translation)]
+    }
+    ch_ratios = COMPARE_COUNTS(ch_compare_in)
+
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+Let's run it again and check the channel contents:
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [jovial_lorenz] revision: 12c5b71174
+
+executor >  local (9)
+[9b/459b5b] COMPARE_COUNTS (7) | 9 of 9 ✔
+
+[[id:Celine], [3:1.00]]
+[[id:Celine], [2:1.00]]
+[[id:Mateo], [1:0.75]]
+[[id:Raphael], [3:1.50]]
+[[id:Mateo], [2:0.75]]
+[[id:Mateo], [3:1.33]]
+[[id:Raphael], [2:0.75]]
+[[id:Celine], [1:1.33]]
+[[id:Raphael], [1:0.75]]
+```
+
+The `map` took `seg` out of the key, so the key now names only the character, and put the sentence number and the ratio in a one-entry map, with the sentence number as its map key and the ratio as its value:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a ratio becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the ratio as its value." caption="What the map did to each item" />
+
+:::caution
+The parentheses in `[(key.seg): ratio]` matter.
+In a map literal, Groovy reads a bare word before the colon as text, so `[seg: ratio]` would give every map the same map key, the text `seg`, and `[key.seg: ratio]` doesn't even compile.
+:::
+
+## 2. Gather the sentences with `groupTuple`
+
+Let's now group the items by this new key, using the `groupTuple` operator.
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .view()
+```
+
+```nextflow {5} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple()
+        .view()
+```
+
+</CodeWalkthrough>
+
+That's all there is to it! We just added a single line of code. Let's see what happens when we run it:
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [jolly_ekeblad] revision: ec3f07cd45
+
+executor >  local (9)
+[b9/f473c1] COMPARE_COUNTS (5) | 9 of 9 ✔
+
+[[id:Raphael], [[1:0.75], [3:1.50], [2:0.75]]]
+[[id:Celine], [[2:1.00], [1:1.33], [3:1.00]]]
+[[id:Mateo], [[1:0.75], [3:1.33], [2:0.75]]]
+```
+
+`groupTuple` gathered the three items that share each character's key into one item: the key, and a list of the three one-entry maps, in the order the tasks finished:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." caption="What groupTuple did to the items" />
+
+In general, `groupTuple` turns each element after the key into a list of the values from the grouped items.
+The order of the maps varies from one character to the next, but it doesn't matter here, since each ratio carries its sentence number with it.
+
+:::note
+`groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.
+[Challenge 2](splitting_and_grouping_challenges.mdx#challenge-2-emit-each-group-as-soon-as-it-is-complete) at the end shows how to make it emit each group as soon as it is full, and what can go wrong.
+:::
+
+:::tip
+This arrival order is also why Part 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in whichever order they arrived, while `join` always puts the item from its left channel first.
+:::
+
+## 3. Merge each character's maps
+
+A list of one-entry maps is awkward to work with; a single map holding all of a character's ratios is much easier.
+The `sum()` method adds up the elements of a list, and for maps, adding means merging, with the same `+` you used in Part 2, section 2 to add the `seg` field to the key.
+Here, `sum()` is the Groovy method called on the list inside the closure, not Nextflow's `sum` channel operator, which adds up the items of a whole channel.
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=36 step="Before"
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple()
+        .view()
+```
+
+```nextflow {6-8} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple()
+        .map { key, ratios ->
+            [key, ratios.sum()]
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [amazing_mclean] revision: eb144752bc
+
+executor >  local (9)
+[e4/ce5d09] COMPARE_COUNTS (8) | 9 of 9 ✔
+
+[[id:Mateo], [3:1.33, 2:0.75, 1:0.75]]
+[[id:Raphael], [1:0.75, 3:1.50, 2:0.75]]
+[[id:Celine], [2:1.00, 3:1.00, 1:1.33]]
+```
+
+`sum()` merged each character's list of one-entry maps into a single map of ratios by sentence number; the key is unchanged:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Celine's list of three one-entry maps into a single map holding the ratios of her three sentences." caption="What sum() did to each character's maps" />
+
+(The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
+
+This is the shape of each entry in `REPORT`'s input; what's left is to gather all of them into one item.
+
+## 4. Gather everyone into one item
+
+`REPORT` writes a single report for the whole cohort, so it runs as a single task, and needs everyone in one item.
+The [`toList` operator](https://www.nextflow.io/docs/latest/operator.html#tolist) does this: it waits for all the items of a channel, and emits them as one list.
+
+<CodeWalkthrough>
+
+```nextflow {9} title="main.nf" showLineNumbers startLineNumber=36 step="Before"
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple()
+        .map { key, ratios ->
+            [key, ratios.sum()]
+        }
+        .view()
+```
+
+```nextflow {10-11} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple()
+        .map { key, ratios ->
+            [key, ratios.sum()]
+        }
+
+    ch_cohort = ch_per_character.toList()
+    ch_cohort.view()
+```
+
+</CodeWalkthrough>
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [gigantic_mclean] revision: 48ea34a056
+
+executor >  local (9)
+[67/aa34c4] COMPARE_COUNTS (1) | 9 of 9 ✔
+
+[[[id:Mateo], [2:0.75, 1:0.75, 3:1.33]], [[id:Raphael], [1:0.75, 2:0.75, 3:1.50]], [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]]
+```
+
+`toList` waited for all three characters' items, then emitted them together as a single item: one list, with an entry per character:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." caption="What toList did to the items" />
+
+Each entry is exactly like an item of `ch_per_character`, which makes this the input `REPORT` expects.
+
+:::note
+The `collect` operator also gathers a whole channel into one item, but it flattens the contents of the items into a single list, which would lose the per-character structure.
+`toList` keeps each item intact.
+:::
+
+## 5. Write the report
+
+All that's left is to call `REPORT`.
+Include it at the top of `main.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=1 step="Before"
+#!/usr/bin/env nextflow
+
+include { COMPARE_COUNTS } from './modules/compare_counts.nf'
+
+workflow {
+```
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=1 step="After"
+#!/usr/bin/env nextflow
+
+include { COMPARE_COUNTS } from './modules/compare_counts.nf'
+include { REPORT } from './modules/report.nf'
+
+workflow {
+```
+
+</CodeWalkthrough>
+
+Then call it on the cohort channel, and view the contents of the report file:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=46 step="Before"
+    ch_cohort = ch_per_character.toList()
+    ch_cohort.view()
+```
+
+```nextflow {2-3} title="main.nf" showLineNumbers startLineNumber=46 step="After"
+    ch_cohort = ch_per_character.toList()
+    ch_report = REPORT(ch_cohort)
+    ch_report.view { report -> report.text }
+```
+
+</CodeWalkthrough>
+
+`REPORT` outputs a single file, `cohort_report.csv`; `report.text` reads its contents, so `view` prints the report itself rather than its path.
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [jolly_mayer] revision: 6c32d9e12a
+
+executor >  local (10)
+[17/36927a] COMPARE_COUNTS (1) | 9 of 9 ✔
+[5f/5fcc3d] REPORT             | 1 of 1 ✔
+
+id,seg1,seg2,seg3,mean
+Celine,1.33,1.00,1.00,1.11
+Mateo,0.75,0.75,1.33,0.94
+Raphael,0.75,0.75,1.50,1.00
+```
+
+`REPORT` turned that single cohort item into the CSV file: one row per character, with each sentence's ratio and the mean:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." caption="What REPORT did with the cohort item" />
+
+The results that were spread out over separate tasks are back together, with the sentences in order.
+Each row shows how much longer or shorter the translation makes each sentence, and the mean of those ratios: for example, Raphael's sentences have ratios of `0.75`, `0.75` and `1.50`, a mean of `1.00`.
+With sentences this short, a single word more or less makes a big difference; you'll come back to that in Part 4.
+
+## Takeaway
+
+You've gathered the nine ratios back into one item per character, then into a single item for the whole cohort, and written the cohort report:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="What you built in Part 3" />
+
+In this part, you've learned:
+
+- **Isolating grouping keys**: How to use `subMap` to extract specific fields for grouping
+- **Gathering results**: How to use `groupTuple` to bring the results of spread-out tasks back together
+- **Understanding grouped data structures**: How `groupTuple` turns each non-key element into a list
+- **Building maps from keys**: How to move a key field into a map with `[(key.seg): ratio]`, and merge maps with `sum()`
+- **Gathering a whole channel**: How to use `toList` to bring all the items of a channel together into one
+
+## What's next?
+
+Your workflow works for one introduction per character. In [Part 4](04_repeat_measurements.mdx), you'll see what happens when each character has more than one.

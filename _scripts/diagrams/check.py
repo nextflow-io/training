@@ -41,6 +41,8 @@ def role_of(d, v):
         if st.get("fontFamily") == S.CODE_FONT:
             return "param" if any(e.get("source") == v.get("id") for e in d.edges()) else "code"
         return "note"
+    if "ellipse" in st and st.get("strokeColor", "").lower() == S.FAIL:
+        return "failmark"
     if st.get("container") == "1" and st.get("fillColor", "none") == "none":
         return "group" if st.get("dashed") == "1" else "frame"
     fill = st.get("fillColor", "").lower()
@@ -71,7 +73,7 @@ def check(path):
     roles = {v.get("id"): role_of(d, v) for v in d.vertices()}
     boxes = {cid: d.box(cells[cid]) for cid in roles}
     palette_fills = {f for f, _, _ in S.ROLES.values()} | {"none"}
-    palette_strokes = {s for _, s, _ in S.ROLES.values()} | {S.INK, S.GROUP_STROKE}
+    palette_strokes = {s for _, s, _ in S.ROLES.values()} | {S.INK, S.GROUP_STROKE, "none"}  # none: a fill-only band inside a box
 
     # ---------------------------------------------------------------- cell styles
     for v in d.vertices():
@@ -83,7 +85,7 @@ def check(path):
                 r.error(f"{n}: wrapped label (whiteSpace=wrap makes an HTML label; use explicit line breaks)")
             if st.get("fontFamily", S.LABEL_FONT) not in S.ALLOWED_FONTS:
                 r.error(f"{n}: font {st.get('fontFamily')} (use {S.LABEL_FONT} or {S.CODE_FONT})")
-        if role == "bracket":
+        if role in ("bracket", "failmark"):
             continue
         if role == "unknown":
             r.error(f"{n}: fill {st.get('fillColor')} is not a palette colour")
@@ -163,7 +165,9 @@ def check(path):
             continue
         straight = len(pts) == 2
         (x1, y1), (x2, y2) = pts[0], pts[-1]
-        if straight and abs(y2 - y1) > 2 * abs(x2 - x1) and abs(y2 - y1) > 20:
+        # fan=1 marks one of several arrows deliberately fanning out of (or into) one box,
+        # e.g. one arrow per task into a process call; it is exempt from the centring rules
+        if straight and st.get("fan") != "1" and abs(y2 - y1) > 2 * abs(x2 - x1) and abs(y2 - y1) > 20:
             if abs(x2 - x1) > TOL:
                 r.error(f"{label}: vertical arrow is off by {x2 - x1:+.1f} px (move the downstream box, not the anchor)")
             if is_box(s) and is_box(t) and (st.get("exitX") != "0.5" or st.get("entryX") != "0.5"):

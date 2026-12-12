@@ -16,6 +16,11 @@ ROLES = {
     "file": ("#f0f9fb", "#02899a", INK),
     "channel": ("#76d2c8", "#018178", INK),
     "item": ("#ffffff", "#018178", INK),  # a value (not a file) inside a channel
+    "key": ("#ade3dc", "#018178", INK),  # the key segment of a tuple item (bold text), so keys stand out
+    # symbolic items (small unlabelled boxes standing for channel items): two neutral shades tell
+    # two kinds of item apart, e.g. originals (light) and translations (dark)
+    "shade-light": ("#d9d9d9", "#018178", INK),
+    "shade-dark": ("#8c8c8c", "#018178", INK),
 }
 # project structure (code files and folders), kept neutral so it never reads as pipeline data
 CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
@@ -138,6 +143,8 @@ def vertex_style(role, size=None, code=False):
         if role == "channel":
             st += _s(container=1, collapsible=0, recursiveResize=0)
         return st
+    if role == "failmark":  # a ring around the part of a label that shows a failure (pair it with "X ..." text)
+        return "ellipse;" + _s(fillColor="none", strokeColor=FAIL, strokeWidth=W_BOX) + BASE_TEXT
     if role == "frame":
         return "rounded=1;" + _s(absoluteArcSize=1, arcSize=ARC_FRAME, fillColor="none", strokeColor=INK,
                                  strokeWidth=W_FRAME, container=1, collapsible=0, recursiveResize=0) + BASE_TEXT

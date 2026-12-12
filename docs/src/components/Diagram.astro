@@ -5,6 +5,15 @@ const diagrams = import.meta.glob<string>('/src/content/docs/**/*.drawio.svg', {
   import: 'default',
   eager: true,
 });
+// The source text, read at build time only for the diagram's drawn width.
+const sources = import.meta.glob<string>('/src/content/docs/**/*.drawio.svg', { query: '?raw', import: 'default' });
+
+/**
+ * Diagrams show at half their drawn size, so text is the same size in every diagram: a typical one
+ * (about 1,450 px drawn) just fills the column, a narrow one stays small instead of being enlarged to
+ * the column width, and a wider one still shrinks to fit (max-width: 100%).
+ */
+const SCALE = 0.5;
 
 interface Props {
   /** Path from `src/content/docs/`, e.g. `hello_nextflow/img/hello-world-process.drawio.svg`. */
@@ -15,8 +24,11 @@ interface Props {
 }
 
 const { src, alt = '' } = Astro.props;
-const url = diagrams[`/src/content/docs/${src}`];
+const key = `/src/content/docs/${src}`;
+const url = diagrams[key];
 if (!url) throw new Error(`Diagram not found: src/content/docs/${src}`);
+const drawn = Number((await sources[key]()).slice(0, 1000).match(/<svg[^>]*\swidth="([\d.]+)(?:px)?"/)?.[1]);
+const width = drawn ? Math.round(drawn * SCALE) : undefined;
 ---
 
-<img class="drawio" src={url} alt={alt} />
+<img class="drawio" src={url} alt={alt} width={width} />

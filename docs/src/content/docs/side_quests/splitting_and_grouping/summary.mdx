@@ -1,0 +1,118 @@
+---
+title: Summary
+description: 'A summary of the Splitting and Grouping side quest: the channel operations it covers and the patterns they make up.'
+---
+
+In this side quest, you reshaped a channel of single files into the input a reporting process needs.
+You split the introductions with `filter`, paired each original with its translation using `join`, parallelized the comparison by sentence with `combine` and a field added to the key, gathered the results with `groupTuple` and `toList`, and passed them to `REPORT`.
+Then you adapted the workflow to repeat measurements, by joining on a key that identifies each repeat and gathering in two levels.
+
+None of this needed loops: each step describes what should happen to every item, and the same workflow handles three characters or three thousand, with Nextflow running the independent tasks in parallel.
+
+## Key patterns
+
+1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, intro]` tuples read from a CSV file (the pattern from [Metadata and Meta Maps](../metadata/index.mdx))
+
+    ```nextflow
+    ch_intros = channel.fromPath('./data/introductions.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, type: row.type], row.introduction]
+        }
+    ```
+
+2.  **Splitting data into separate channels:** We used `filter` to divide data into independent streams based on the `type` field
+
+    ```nextflow
+    ch_intros.filter { meta, intro -> meta.type == 'original' }
+    ```
+
+3.  **Joining matched items:** We used `join` to recombine related items, using a joining key that identifies each item uniquely
+
+    - Join two channels by key (first element of tuple)
+
+    ```nextflow
+    ch_originals.join(ch_translations)
+    ```
+
+    - Build the key with `subMap` in a named closure, with as many fields as it takes to identify each item
+
+    ```nextflow
+    getKey = { meta, intro -> [meta.subMap(['id', 'rep']), intro] }
+
+    ch_originals = ch_intros
+        .filter { meta, intro -> meta.type == 'original' }
+        .map(getKey)
+    ch_translations = ch_intros
+        .filter { meta, intro -> meta.type == 'translation' }
+        .map(getKey)
+
+    ch_pairs = ch_originals.join(ch_translations)
+    ```
+
+4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each sentence number, so each sentence can be processed as its own task.
+
+    ```nextflow
+    ch_pairs.combine(ch_sentences)
+    ```
+
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeat measurements, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
+
+    ```nextflow
+    ch_per_character = ch_ratios
+        .map { key, ratio ->
+            [key.subMap(['id']), [(key.seg): ratio]]
+        }
+        .groupTuple()
+        .map { key, ratios ->
+            [key, ratios.sum()]
+        }
+
+    ch_cohort = ch_per_character.toList()
+    ```
+
+6.  **The key defines the group:** A field in the key keeps items apart when grouping; dropping it with `subMap` merges them.
+
+    - Add a field to the key, so each item has a key of its own
+
+    ```nextflow
+    [key + [seg: sentence], original, translation]
+    ```
+
+    - Drop it from the key, so `groupTuple` merges the items, and keep its value as the key of a map
+
+    ```nextflow
+    [key.subMap(['id']), [(key.seg): ratio]]
+    ```
+
+7.  **Watching for silent failures:** Two steps go wrong without any error when keys aren't unique, as you saw with repeat measurements.
+
+    - `join` pairs items that share a key in the order they arrive: build the key so that it identifies each item, and add `failOnDuplicate: true` to make a duplicate key an error
+
+    ```nextflow
+    ch_originals.join(ch_translations, failOnDuplicate: true)
+    ```
+
+    - Merging maps with `sum()` keeps only the last value for a map key that appears more than once: group with a key that keeps those values apart, as the two-level gather does with `rep`
+
+    ```nextflow
+    [key.subMap(['id', 'rep']), [(key.seg): ratio]]
+    ```
+
+## Additional resources
+
+- [filter](https://www.nextflow.io/docs/latest/operator.html#filter)
+- [map](https://www.nextflow.io/docs/latest/operator.html#map)
+- [join](https://www.nextflow.io/docs/latest/operator.html#join)
+- [groupTuple](https://www.nextflow.io/docs/latest/operator.html#grouptuple)
+- [combine](https://www.nextflow.io/docs/latest/operator.html#combine)
+- [toList](https://www.nextflow.io/docs/latest/operator.html#tolist)
+
+---
+
+## What's next?
+
+To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.mdx).
+The first two extend this workflow with Nextflow features this side quest doesn't cover; the third applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients, with repeat measurements.
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.
