@@ -1,6 +1,6 @@
 ---
 title: 'Splitting and Grouping: Hands-on'
-description: 'Split, join, spread out and gather channel items to compare introductions with their translations sentence by sentence, then adapt the workflow to repeats.'
+description: 'Split, join, spread out and gather channel items to compare introductions with their translations sentence by sentence, then adapt the workflow to repeat measurements.'
 ---
 
 This page is the hands-on part of the [Splitting and Grouping](index.mdx) side quest.
@@ -39,7 +39,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [berserk_legentil] revision: e685c6f24b
+Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
 
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -105,7 +105,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jolly_leakey] revision: ad2d0d8a48
+Launching `main.nf` [golden_ochoa] revision: ad2d0d8a48
 
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -163,7 +163,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [romantic_dijkstra] revision: b08848a9a2
+Launching `main.nf` [jovial_curie] revision: b08848a9a2
 
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -203,14 +203,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [confident_ride] revision: 50420c566c
+Launching `main.nf` [chaotic_moriondo] revision: 50420c566c
 
-Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
 Original: [[id:Celine, type:original], data/Celine_en.txt]
-Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
+Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
 Original: [[id:Mateo, type:original], data/Mateo_en.txt]
-Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
+Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
 Original: [[id:Raphael, type:original], data/Raphael_en.txt]
+Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
@@ -293,14 +293,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [extravagant_lumiere] revision: 7f2006ea2c
+Launching `main.nf` [peaceful_heyrovsky] revision: 7f2006ea2c
 
-Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
-Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
+Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
-Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
 Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
+Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
+Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Celine's original goes from meta map and introduction to the key Celine, a string, followed by the meta map and the introduction." />
@@ -357,7 +357,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [friendly_kowalevski] revision: d3abdf9b67
+Launching `main.nf` [tender_thompson] revision: d3abdf9b67
 
 [Celine, [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
@@ -421,7 +421,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [intergalactic_torvalds] revision: b642d374d5
+Launching `main.nf` [nice_murdock] revision: b642d374d5
 
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
@@ -494,7 +494,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [trusting_hopper] revision: a658ce9d4b
+Launching `main.nf` [compassionate_ekeblad] revision: a658ce9d4b
 
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
@@ -535,7 +535,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [focused_fermi] revision: a0962565d2
+Launching `main.nf` [lonely_turing] revision: a0962565d2
 
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
@@ -615,7 +615,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [amazing_wright] revision: a07a01a7c8
+Launching `main.nf` [sad_bose] revision: a07a01a7c8
 
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 1]
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 2]
@@ -680,7 +680,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sharp_bhabha] revision: e0ff58e9d0
+Launching `main.nf` [scruffy_hopper] revision: e0ff58e9d0
 
 [[id:Celine, seg:1], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Celine, seg:2], data/Celine_en.txt, data/Celine_fr.txt]
@@ -723,13 +723,12 @@ process COMPARE_COUNTS {
 
     script:
     """
-    # Each file has one sentence per line: take line ${key.seg} of each
-    original_sentence=\$(sed -n '${key.seg}p' ${original})
-    translation_sentence=\$(sed -n '${key.seg}p' ${translation})
+    # Read the text as UTF-8, so that words with accents, like "à", are counted too
+    export LC_ALL=C.UTF-8
 
-    # Count the words in each sentence
-    original_words=\$(echo "\$original_sentence" | awk '{ print NF }')
-    translation_words=\$(echo "\$translation_sentence" | awk '{ print NF }')
+    # Each file has one sentence per line: take line ${key.seg} of each, and count its words
+    original_words=\$(sed -n '${key.seg}p' ${original} | wc -w)
+    translation_words=\$(sed -n '${key.seg}p' ${translation} | wc -w)
 
     # Divide the translation's word count by the original's, with two decimals
     awk -v original=\$original_words -v translation=\$translation_words \\
@@ -738,7 +737,8 @@ process COMPARE_COUNTS {
 }
 ```
 
-The files hold one sentence per line, so the `seg` value is the line to read: `sed` takes that line from each file, `awk` counts its words, and a last `awk` command divides the translation's count by the original's, rounded to two decimals.
+The files hold one sentence per line, so the `seg` value is the line to read: `sed` takes that line from each file, `wc -w` counts its words, and `awk` divides the translation's count by the original's, rounded to two decimals.
+Setting `LC_ALL=C.UTF-8` makes `wc` read the text as UTF-8: without it, `wc` can skip words made only of accented letters, like the French "à".
 The [`eval` output](https://www.nextflow.io/docs/latest/process.html#outputs) captures the result of a command as a value rather than a file.
 
 :::
@@ -801,20 +801,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [happy_montalcini] revision: aa6a79ff74
+Launching `main.nf` [exotic_pike] revision: aa6a79ff74
 
 executor >  local (9)
-[bd/daa543] COMPARE_COUNTS (9) | 9 of 9 ✔
+[e9/296cb4] COMPARE_COUNTS (3) | 9 of 9 ✔
 
+[[id:Celine, seg:1], 1.33]
 [[id:Mateo, seg:3], 1.33]
-[[id:Celine, seg:3], 1.00]
-[[id:Celine, seg:2], 1.00]
 [[id:Raphael, seg:2], 0.75]
+[[id:Raphael, seg:1], 0.75]
+[[id:Celine, seg:2], 1.00]
 [[id:Mateo, seg:2], 0.75]
 [[id:Mateo, seg:1], 0.75]
-[[id:Raphael, seg:1], 0.75]
-[[id:Celine, seg:1], 1.33]
 [[id:Raphael, seg:3], 1.50]
+[[id:Celine, seg:3], 1.00]
 ```
 
 The process ran 9 tasks, one per item, and each item now holds the key and the ratio:
@@ -895,20 +895,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [goofy_torvalds] revision: 12c5b71174
+Launching `main.nf` [jovial_lorenz] revision: 12c5b71174
 
 executor >  local (9)
-[15/8fff26] COMPARE_COUNTS (6) | 9 of 9 ✔
+[9b/459b5b] COMPARE_COUNTS (7) | 9 of 9 ✔
 
 [[id:Celine], [3:1.00]]
 [[id:Celine], [2:1.00]]
-[[id:Celine], [1:1.33]]
 [[id:Mateo], [1:0.75]]
-[[id:Mateo], [2:0.75]]
-[[id:Raphael], [2:0.75]]
-[[id:Raphael], [1:0.75]]
 [[id:Raphael], [3:1.50]]
+[[id:Mateo], [2:0.75]]
 [[id:Mateo], [3:1.33]]
+[[id:Raphael], [2:0.75]]
+[[id:Celine], [1:1.33]]
+[[id:Raphael], [1:0.75]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a ratio becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the ratio as its value." />
@@ -953,14 +953,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distracted_boltzmann] revision: ec3f07cd45
+Launching `main.nf` [jolly_ekeblad] revision: ec3f07cd45
 
 executor >  local (9)
-[76/5667dc] COMPARE_COUNTS (2) | 9 of 9 ✔
+[b9/f473c1] COMPARE_COUNTS (5) | 9 of 9 ✔
 
-[[id:Mateo], [[1:0.75], [3:1.33], [2:0.75]]]
 [[id:Raphael], [[1:0.75], [3:1.50], [2:0.75]]]
-[[id:Celine], [[3:1.00], [1:1.33], [2:1.00]]]
+[[id:Celine], [[2:1.00], [1:1.33], [3:1.00]]]
+[[id:Mateo], [[1:0.75], [3:1.33], [2:0.75]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." />
@@ -1014,14 +1014,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [amazing_jones] revision: eb144752bc
+Launching `main.nf` [amazing_mclean] revision: eb144752bc
 
 executor >  local (9)
-[95/049449] COMPARE_COUNTS (5) | 9 of 9 ✔
+[e4/ce5d09] COMPARE_COUNTS (8) | 9 of 9 ✔
 
-[[id:Celine], [3:1.00, 2:1.00, 1:1.33]]
-[[id:Raphael], [2:0.75, 1:0.75, 3:1.50]]
-[[id:Mateo], [3:1.33, 1:0.75, 2:0.75]]
+[[id:Mateo], [3:1.33, 2:0.75, 1:0.75]]
+[[id:Raphael], [1:0.75, 3:1.50, 2:0.75]]
+[[id:Celine], [2:1.00, 3:1.00, 1:1.33]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Celine's list of three one-entry maps into a single map holding the ratios of her three sentences." />
@@ -1071,12 +1071,12 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [goofy_kalman] revision: 48ea34a056
+Launching `main.nf` [gigantic_mclean] revision: 48ea34a056
 
 executor >  local (9)
-[0b/d4350e] COMPARE_COUNTS (5) | 9 of 9 ✔
+[67/aa34c4] COMPARE_COUNTS (1) | 9 of 9 ✔
 
-[[[id:Mateo], [3:1.33, 1:0.75, 2:0.75]], [[id:Celine], [1:1.33, 2:1.00, 3:1.00]], [[id:Raphael], [1:0.75, 2:0.75, 3:1.50]]]
+[[[id:Mateo], [2:0.75, 1:0.75, 3:1.33]], [[id:Raphael], [1:0.75, 2:0.75, 3:1.50]], [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." />
@@ -1141,11 +1141,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [stoic_leavitt] revision: 6c32d9e12a
+Launching `main.nf` [jolly_mayer] revision: 6c32d9e12a
 
 executor >  local (10)
-[3e/75c1ba] COMPARE_COUNTS (2) | 9 of 9 ✔
-[09/aefd0c] REPORT             | 1 of 1 ✔
+[17/36927a] COMPARE_COUNTS (1) | 9 of 9 ✔
+[5f/5fcc3d] REPORT             | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
 Celine,1.33,1.00,1.00,1.11
@@ -1181,7 +1181,7 @@ Your workflow works for one introduction per character. Next, you'll see what ha
 
 ---
 
-## 5. What if you have repeats?
+## 5. What if you have repeat measurements?
 
 Real data often includes repeated measurements of the same thing.
 Here, everyone has written a second introduction, three much longer sentences about other things in their life, with its own translation.
@@ -1250,16 +1250,16 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [ridiculous_miescher] revision: cead3292fe
+Launching `main.nf` [stoic_noyce] revision: cead3292fe
 
 executor >  local (19)
-[d5/eb5cca] COMPARE_COUNTS (17) | 18 of 18 ✔
-[09/6401c8] REPORT              | 1 of 1 ✔
+[e0/821867] COMPARE_COUNTS (15) | 18 of 18 ✔
+[ad/2b00ac] REPORT              | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
 Celine,7.67,5.25,4.40,5.77
-Mateo,0.14,0.14,0.18,0.15
-Raphael,0.14,0.16,0.30,0.20
+Mateo,0.14,0.14,6.67,2.32
+Raphael,5.25,0.16,4.50,3.30
 ```
 
 The workflow runs without any error, and produces the cohort report.
@@ -1300,11 +1300,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [angry_curie] revision: 787c8e6554
+Launching `main.nf` [awesome_stallman] revision: 787c8e6554
 
 executor >  local (19)
-[3a/dfcd67] COMPARE_COUNTS (17) | 18 of 18 ✔
-[18/72c212] REPORT              | 1 of 1 ✔
+[14/1e983c] COMPARE_COUNTS (18) | 18 of 18 ✔
+[60/59dfc6] REPORT              | 1 of 1 ✔
 
 Pair: [[id:Celine], data/Celine_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine], data/Celine_rep2_en.txt, data/Celine_fr.txt]
@@ -1313,9 +1313,9 @@ Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
 Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Raphael], data/Raphael_rep2_en.txt, data/Raphael_it.txt]
 id,seg1,seg2,seg3,mean
-Celine,0.19,0.18,4.40,1.59
+Celine,0.19,5.25,0.24,1.89
 Mateo,0.14,0.14,0.18,0.15
-Raphael,0.14,0.16,4.50,1.60
+Raphael,0.14,4.75,0.30,1.73
 ```
 
 Look at Celine's two pairs: her first original (`Celine_en.txt`) has been paired with the translation of her second one (`Celine_rep2_fr.txt`), and the other way around.
@@ -1356,22 +1356,22 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [awesome_ramachandran] revision: a70a66b9ff
+Launching `main.nf` [chaotic_lorenz] revision: a70a66b9ff
 
 executor >  local (19)
-[f1/4d753c] COMPARE_COUNTS (18) | 18 of 18 ✔
-[ed/3057b0] REPORT              | 1 of 1 ✔
+[d2/af9ab3] COMPARE_COUNTS (18) | 18 of 18 ✔
+[fe/8945e8] REPORT              | 1 of 1 ✔
 
 Pair: [[id:Celine, rep:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine, rep:R1], data/Celine_en.txt, data/Celine_fr.txt]
 Pair: [[id:Mateo, rep:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Mateo, rep:R1], data/Mateo_en.txt, data/Mateo_es.txt]
-Pair: [[id:Raphael, rep:R1], data/Raphael_en.txt, data/Raphael_it.txt]
 Pair: [[id:Raphael, rep:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
+Pair: [[id:Raphael, rep:R1], data/Raphael_en.txt, data/Raphael_it.txt]
 id,seg1,seg2,seg3,mean
-Celine,1.33,0.95,1.00,1.09
-Mateo,0.75,0.75,1.33,0.94
-Raphael,1.00,1.00,0.90,0.97
+Celine,1.10,1.00,1.05,1.05
+Mateo,0.91,0.75,1.33,1.00
+Raphael,0.75,0.75,1.50,1.00
 ```
 
 Each repeat is now paired with its own translation, and the keys carry both fields, such as `[id:Celine, rep:R2]`.
@@ -1388,10 +1388,10 @@ For example, Celine's row:
 
 ```console
 id,seg1,seg2,seg3,mean
-Celine,1.33,0.95,1.00,1.09
+Celine,1.10,1.00,1.05,1.05
 ```
 
-Its three ratios don't come from a single repeat: sentence 1 from R1, sentence 2 from R2 and sentence 3 from R1.
+Its three ratios don't come from a single repeat: sentence 1 from R2, sentence 2 from R1 and sentence 3 from R2.
 For reference, Celine's correct ratios for sentences 1, 2 and 3, which you'll compute in sections 5.4 and 5.5, are `1.33, 1.00, 1.00` for R1 and `1.10, 0.95, 1.05` for R2.
 Your line will probably differ, since the mix depends on which tasks finish last; if your run happens to take all three ratios from the same repeat, run it again, and the mix will change.
 
@@ -1471,16 +1471,16 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [trusting_darwin] revision: cd99d58bb3
+Launching `main.nf` [stupefied_kowalevski] revision: cd99d58bb3
 
 executor >  local (18)
-[ae/b7c178] COMPARE_COUNTS (14) | 18 of 18 ✔
+[a8/35da09] COMPARE_COUNTS (17) | 18 of 18 ✔
 
-[[id:Celine, rep:R1], [1:1.33, 2:1.00, 3:1.00]]
-[[id:Mateo, rep:R1], [1:0.75, 2:0.75, 3:1.33]]
-[[id:Celine, rep:R2], [1:1.10, 2:0.95, 3:1.05]]
+[[id:Celine, rep:R2], [2:0.95, 1:1.10, 3:1.05]]
 [[id:Mateo, rep:R2], [1:0.91, 2:0.91, 3:0.91]]
-[[id:Raphael, rep:R2], [1:1.00, 3:0.90, 2:1.00]]
+[[id:Celine, rep:R1], [2:1.00, 1:1.33, 3:1.00]]
+[[id:Mateo, rep:R1], [1:0.75, 2:0.75, 3:1.33]]
+[[id:Raphael, rep:R2], [2:1.00, 3:0.90, 1:1.00]]
 [[id:Raphael, rep:R1], [3:1.50, 1:0.75, 2:0.75]]
 ```
 
@@ -1493,7 +1493,7 @@ Each character has two items, one per repeat.
 
 The second level groups the repeats of each character, with a key that keeps only the `id` field.
 It uses the same pattern one level up: the repeat label moves out of the key and becomes the map key of a map holding that repeat's ratios, then `groupTuple` and `sum()` merge each character's repeats into one map.
-The report for data with repeats needs this input, a map of maps for each character, and the `modules/report_repeats.nf` file contains a `REPORT_REPEATS` process that takes it:
+The report for data with repeat measurements needs this input, a map of maps for each character, and the `modules/report_repeats.nf` file contains a `REPORT_REPEATS` process that takes it:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target-repeats.drawio.svg" alt="REPORT_REPEATS's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and a map from each repeat label, R1 and R2, to that repeat's map of ratios by sentence number. REPORT_REPEATS turns it into cohort_report.csv, with one row per character and repeat." />
 
@@ -1565,14 +1565,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sick_knuth] revision: a33fff85bf
+Launching `main.nf` [zen_volta] revision: a33fff85bf
 
 executor >  local (18)
-[f2/e253d8] COMPARE_COUNTS (16) | 18 of 18 ✔
+[76/ef667e] COMPARE_COUNTS (15) | 18 of 18 ✔
 
-[[id:Celine], [R1:[1:1.33, 3:1.00, 2:1.00], R2:[1:1.10, 3:1.05, 2:0.95]]]
-[[id:Mateo], [R1:[1:0.75, 3:1.33, 2:0.75], R2:[2:0.91, 1:0.91, 3:0.91]]]
-[[id:Raphael], [R2:[2:1.00, 1:1.00, 3:0.90], R1:[2:0.75, 3:1.50, 1:0.75]]]
+[[id:Celine], [R1:[3:1.00, 2:1.00, 1:1.33], R2:[3:1.05, 1:1.10, 2:0.95]]]
+[[id:Mateo], [R1:[1:0.75, 3:1.33, 2:0.75], R2:[1:0.91, 2:0.91, 3:0.91]]]
+[[id:Raphael], [R2:[1:1.00, 2:1.00, 3:0.90], R1:[2:0.75, 3:1.50, 1:0.75]]]
 ```
 
 Each character now has a single item: their key, and a map from each repeat label to that repeat's ratios.
@@ -1618,11 +1618,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [happy_celsius] revision: cd54387931
+Launching `main.nf` [modest_bell] revision: cd54387931
 
 executor >  local (19)
-[6e/eb26e7] COMPARE_COUNTS (14) | 18 of 18 ✔
-[18/a647f7] REPORT_REPEATS      | 1 of 1 ✔
+[d1/cd34f9] COMPARE_COUNTS (15) | 18 of 18 ✔
+[c7/a5d812] REPORT_REPEATS      | 1 of 1 ✔
 
 id,rep,seg1,seg2,seg3,mean
 Celine,R1,1.33,1.00,1.00,1.11
@@ -1639,11 +1639,11 @@ With short sentences, `R1`, a single word more or less swings a sentence's ratio
 With longer sentences, `R2`, every ratio stays between 0.9 and 1.1, consistently in all three languages.
 The means hide this: both repeats have means close to 1, but only in `R2` do the individual sentences agree with each other.
 The large swings in `R1` were most likely noise from having too few words.
-With only two versions of three sentences each, that's an indication rather than proof, but it's the kind of question repeats let you ask.
+With only two versions of three sentences each, that's an indication rather than proof, but it's the kind of question repeat measurements let you ask.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-gather-repeats.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, rep: R1, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per repeat with a map of ratios. Moving the repeat label out of the key, grouping and merging again gives one item per character, Celine, holding a map of both repeats. toList gathers everyone into a single item, which goes to REPORT_REPEATS to write cohort_report.csv." />
 
-To adapt the workflow to repeats, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
+To adapt the workflow to repeat measurements, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
 The scatter didn't change at all.
 
 ### Takeaway {#takeaway_4}
@@ -1665,7 +1665,7 @@ Review what you've learned in the summary, then put it to use in the challenges.
 
 In this side quest, you reshaped a channel of single files into the input a reporting process needs.
 You split the introductions with `filter`, paired each original with its translation using `join`, parallelized the comparison by sentence with `combine` and a field added to the key, gathered the results with `groupTuple` and `toList`, and passed them to `REPORT`.
-Then you adapted the workflow to repeats, by joining on a key that identifies each repeat and gathering in two levels.
+Then you adapted the workflow to repeat measurements, by joining on a key that identifies each repeat and gathering in two levels.
 
 None of this needed loops: each step describes what should happen to every item, and the same workflow handles three characters or three thousand, with Nextflow running the independent tasks in parallel.
 
@@ -1716,7 +1716,7 @@ None of this needed loops: each step describes what should happen to every item,
     ch_pairs.combine(ch_sentences)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeats, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeat measurements, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
 
     ```nextflow
     ch_ratios.map { key, ratio ->
@@ -1756,6 +1756,6 @@ None of this needed loops: each step describes what should happen to every item,
 ## What's next? {#whats-next_5}
 
 To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.mdx).
-The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients, with repeats; the second extends this workflow with a Nextflow feature this side quest doesn't cover.
+The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients, with repeat measurements; the second extends this workflow with a Nextflow feature this side quest doesn't cover.
 
 Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

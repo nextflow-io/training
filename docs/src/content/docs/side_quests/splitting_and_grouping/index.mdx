@@ -11,7 +11,7 @@ Nextflow provides powerful tools for reshaping the data that flows through a wor
 In this side quest, you'll use channel operators to do all three.
 First, you'll split items apart and match them up into pairs.
 Then you'll parallelize the analysis using a scatter/gather pattern: scatter the data into small pieces that each run as a separate task, at the same time, then gather the results back together.
-Finally, you'll adapt the workflow to data with repeats, which is where these techniques need the most care.
+Finally, you'll adapt the workflow to data with repeat measurements, which is where these techniques need the most care.
 
 Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
@@ -27,7 +27,7 @@ By the end of this side quest, you'll be able to separate and combine data strea
 - Reshape channel items with `map`, `subMap` and named closures
 - Make every combination of two channels with `combine`, so the combinations can be processed in parallel
 - Bring results back together with `groupTuple`, merge them into maps with `sum()`, and gather a whole channel with `toList`
-- Adapt the joining and grouping keys to data with repeats
+- Adapt the joining and grouping keys to data with repeat measurements
 
 These skills will help you build workflows that can handle multiple input files and different types of data efficiently, while maintaining clean, maintainable code structure.
 
@@ -63,7 +63,7 @@ Raphael,0.75,0.75,1.50,1.00
 ```
 
 The introductions are short, so a single word more or less makes a big difference to each sentence's ratio.
-In the last section of the hands-on part, you'll adapt the workflow to take in repeats: a second introduction for each character, three much longer sentences about other things, to see whether longer sentences give more consistent results.
+In the last section of the hands-on part, you'll adapt the workflow to take in repeat measurements: a second introduction for each character, three much longer sentences about other things, to see whether longer sentences give more consistent results.
 
 ## Explore the materials
 
@@ -153,7 +153,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [berserk_legentil] revision: e685c6f24b
+Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
 
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -211,13 +211,12 @@ process COMPARE_COUNTS {
 
     script:
     """
-    # Each file has one sentence per line: take line ${key.seg} of each
-    original_sentence=\$(sed -n '${key.seg}p' ${original})
-    translation_sentence=\$(sed -n '${key.seg}p' ${translation})
+    # Read the text as UTF-8, so that words with accents, like "à", are counted too
+    export LC_ALL=C.UTF-8
 
-    # Count the words in each sentence
-    original_words=\$(echo "\$original_sentence" | awk '{ print NF }')
-    translation_words=\$(echo "\$translation_sentence" | awk '{ print NF }')
+    # Each file has one sentence per line: take line ${key.seg} of each, and count its words
+    original_words=\$(sed -n '${key.seg}p' ${original} | wc -w)
+    translation_words=\$(sed -n '${key.seg}p' ${translation} | wc -w)
 
     # Divide the translation's word count by the original's, with two decimals
     awk -v original=\$original_words -v translation=\$translation_words \\
@@ -294,7 +293,7 @@ In the diagram below, each teal channel shows its items as small boxes, so you c
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, sections 1 and 2: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, section 3: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, section 4: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
 
-Then, in [section 5](hands_on.mdx#5-what-if-you-have-repeats), you'll adapt the workflow to the repeats, where each character has a second introduction with much longer sentences.
+Then, in [section 5](hands_on.mdx#5-what-if-you-have-repeat-measurements), you'll adapt the workflow to repeat measurements, where each character has a second introduction with much longer sentences.
 
 This pattern is common in data analysis, wherever related data has to be paired up, processed in parallel, then brought back together.
 

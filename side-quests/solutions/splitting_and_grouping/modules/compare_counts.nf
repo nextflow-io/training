@@ -12,13 +12,12 @@ process COMPARE_COUNTS {
 
     script:
     """
-    # Each file has one sentence per line: take line ${key.seg} of each
-    original_sentence=\$(sed -n '${key.seg}p' ${original})
-    translation_sentence=\$(sed -n '${key.seg}p' ${translation})
+    # Read the text as UTF-8, so that words with accents, like "à", are counted too
+    export LC_ALL=C.UTF-8
 
-    # Count the words in each sentence
-    original_words=\$(echo "\$original_sentence" | awk '{ print NF }')
-    translation_words=\$(echo "\$translation_sentence" | awk '{ print NF }')
+    # Each file has one sentence per line: take line ${key.seg} of each, and count its words
+    original_words=\$(sed -n '${key.seg}p' ${original} | wc -w)
+    translation_words=\$(sed -n '${key.seg}p' ${translation} | wc -w)
 
     # Divide the translation's word count by the original's, with two decimals
     awk -v original=\$original_words -v translation=\$translation_words \\
