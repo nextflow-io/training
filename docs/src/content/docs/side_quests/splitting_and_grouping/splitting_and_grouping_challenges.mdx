@@ -13,7 +13,7 @@ Your own `main.nf` stays as it is.
 | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | [1. Split the introductions in a single pass](#challenge-1-split-the-introductions-in-a-single-pass) | The `branch()` operator                               | [Essential Scripting Patterns](../essential_scripting_patterns/index.mdx#51-routing-with-branch) |
 | [2. Emit each group as soon as it is complete](#challenge-2-emit-each-group-as-soon-as-it-is-complete) | The `size` option of `groupTuple` | [`groupTuple` reference](https://www.nextflow.io/docs/latest/reference/operator.html#grouptuple) |
-| [3. Pair tumor and normal samples](#challenge-3-pair-tumor-and-normal-samples)                       | Applying the side quest's patterns to sequencing data | [Nextflow for Science](../../nf4_science/index.mdx)                                              |
+| [3. Pair tumor and normal samples](#challenge-3-pair-tumor-and-normal-samples)                       | Applying the side quest's patterns to sequencing data | —                                              |
 
 The solution files are in `../solutions/splitting_and_grouping/`, one directory per challenge.
 To run a solution directly, launch it from the `side-quests/splitting_and_grouping` directory:
@@ -362,6 +362,6 @@ Launching `splitting-challenge.nf` [sick_bardeen] revision: 6c25fedeb1
 Patient A's tumor samples are listed in the opposite order from the normal samples in the datasheet, as each character's translations were in Part 4.
 If you joined on `id` alone, the repeats would have been crossed, as in [Part 4, section 2](04_repeat_measurements.mdx#2-find-where-the-pairs-go-wrong) of the side quest.
 
-To learn more about analyzing this kind of data with Nextflow, see the [Nextflow for Science](../../nf4_science/index.mdx) courses, such as Nextflow for Genomics.
+To see variant calling in a full Nextflow workflow, on germline data rather than tumor/normal pairs, see [Nextflow for Genomics](../../nf4_science/genomics/index.mdx).
 
 :::
