@@ -37,11 +37,10 @@ Check that everything is in place by running the starting workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [infallible_visvesvaraya] revision: e685c6f24b
 
-Launching `main.nf` [special_volhard] revision: e685c6f24b
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -104,17 +103,20 @@ Run the workflow again to see the filtered result:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [zen_fermat] revision: ad2d0d8a48
 
-Launching `main.nf` [thirsty_mercator] revision: ad2d0d8a48
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
 ```
 
-We have successfully filtered the data to only include the originals. Let's recap how this works.
+We have successfully filtered the data to only include the originals:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-filter.drawio.svg" alt="filter keeps the items whose meta map has type original: of Celine's original and translation, only the original, with Celine_en.txt, passes." />
+
+Let's recap how this works.
 
 The `filter` operator takes a closure that is applied to each element in the channel. If the closure returns `true`, the element is included; if it returns `false`, the element is excluded.
 
@@ -159,11 +161,10 @@ Run the pipeline to see the results:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [adoring_bell] revision: b08848a9a2
 
-Launching `main.nf` [goofy_edison] revision: b08848a9a2
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -200,16 +201,15 @@ Let's create a filtered channel for the translations as well:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [nauseous_wilson] revision: 50420c566c
 
-Launching `main.nf` [angry_cantor] revision: 50420c566c
 Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
-Original: [[id:Celine, type:original], data/Celine_en.txt]
 Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
-Original: [[id:Mateo, type:original], data/Mateo_en.txt]
 Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [[id:Celine, type:original], data/Celine_en.txt]
+Original: [[id:Mateo, type:original], data/Mateo_en.txt]
 Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 ```
 
@@ -291,16 +291,15 @@ To isolate the `id` field, we can use the [`map` operator](https://www.nextflow.
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [angry_heisenberg] revision: 7f2006ea2c
 
-Launching `main.nf` [grave_ride] revision: 7f2006ea2c
 Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
-Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
+Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
@@ -356,11 +355,10 @@ Once again, we will use `view` to print the joined outputs.
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [stoic_lorenz] revision: d3abdf9b67
 
-Launching `main.nf` [stoic_ochoa] revision: d3abdf9b67
 [Celine, [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -421,11 +419,10 @@ For that, the key should stay a map, with only the fields we want in it: the [`s
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [fervent_salas] revision: b642d374d5
 
-Launching `main.nf` [agitated_hamilton] revision: b642d374d5
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -495,11 +492,10 @@ Run the workflow once more to check everything is still working:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [nice_swirles] revision: a658ce9d4b
 
-Launching `main.nf` [awesome_ritchie] revision: a658ce9d4b
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -518,9 +514,7 @@ Since we know the position of each element, we can drop the meta maps from the i
 We can do this here because the meta maps hold nothing else.
 With richer metadata, you would keep the fields you still need, for example by adding them to the `subMap` key, as long as they have the same value on both sides: a field that differs between an original and its translation, like `type`, would stop them from matching.
 
-The new `getKey` drops the meta map from each item before the join, so the joined items hold just the key and the two files:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." />
+The new `getKey` drops the meta map from each item before the join, so the joined items hold just the key and the two files.
 
 <CodeWalkthrough>
 
@@ -539,17 +533,18 @@ Run again to see the result:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [thirsty_turing] revision: a0962565d2
 
-Launching `main.nf` [kickass_descartes] revision: a0962565d2
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
 ```
 
-Each tuple now contains just the joining key and the two file paths, with no repeated fields.
+Each tuple now contains just the joining key and the two file paths, with no repeated fields:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." />
 
 ### Takeaway {#takeaway_1}
 
@@ -618,11 +613,10 @@ Now let's run it and see what happens:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [disturbed_curie] revision: a07a01a7c8
 
-Launching `main.nf` [scruffy_celsius] revision: a07a01a7c8
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 1]
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 2]
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 3]
@@ -684,11 +678,10 @@ Let's run it again and check the channel contents:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [nauseous_swartz] revision: e0ff58e9d0
 
-Launching `main.nf` [thirsty_albattani] revision: e0ff58e9d0
 [[id:Celine, seg:1], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Celine, seg:2], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Celine, seg:3], data/Celine_en.txt, data/Celine_fr.txt]
@@ -809,25 +802,28 @@ Run the workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [maniac_aryabhata] revision: 5d280a462f
 
 executor >  local (9)
-[61/6174f4] COMPARE_COUNTS (3) | 9 of 9 ✔
+[49/c1f67a] COMPARE_COUNTS (3) | 9 of 9 ✔
 
-[[id:Mateo, seg:1], -0.25]
 [[id:Raphael, seg:3], +0.50]
+[[id:Celine, seg:1], +0.33]
+[[id:Celine, seg:2], 0.00]
 [[id:Raphael, seg:1], -0.25]
 [[id:Mateo, seg:3], +0.33]
+[[id:Mateo, seg:1], -0.25]
 [[id:Raphael, seg:2], -0.25]
-[[id:Celine, seg:2], 0.00]
-[[id:Celine, seg:1], +0.33]
 [[id:Mateo, seg:2], -0.25]
 [[id:Celine, seg:3], -0.20]
 ```
 
-The process ran 9 tasks, one per item, and each item now holds the key and the change.
+The process ran 9 tasks, one per item, and each item now holds the key and the change:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-compare.drawio.svg" alt="COMPARE_COUNTS runs one task per item of ch_compare_in: the item with the key id: Celine, seg: 1 and the two files becomes an item with the same key and the change, +0.33." />
+
 For example, the first sentence of Celine's introduction has a third more words in French than in English (`+0.33`), and the third sentence of Raphael's has half again as many in Italian (`+0.50`).
 
 :::note
@@ -900,22 +896,22 @@ Let's run it again and check the channel contents:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [small_ramachandran] revision: 222ebe7b8c
 
 executor >  local (9)
-[d9/ce9052] COMPARE_COUNTS (2) | 9 of 9 ✔
+[00/ed859a] COMPARE_COUNTS (5) | 9 of 9 ✔
 
-[[id:Raphael], [2:-0.25]]
+[[id:Celine], [2:0.00]]
 [[id:Raphael], [3:+0.50]]
+[[id:Raphael], [2:-0.25]]
 [[id:Mateo], [1:-0.25]]
 [[id:Raphael], [1:-0.25]]
+[[id:Celine], [3:-0.20]]
 [[id:Celine], [1:+0.33]]
 [[id:Mateo], [3:+0.33]]
-[[id:Celine], [3:-0.20]]
 [[id:Mateo], [2:-0.25]]
-[[id:Celine], [2:0.00]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a change becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the change as its value." />
@@ -958,16 +954,16 @@ That's all there is to it! We just added a single line of code. Let's see what h
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [berserk_leakey] revision: 23c4355bbc
 
 executor >  local (9)
-[42/60c56f] COMPARE_COUNTS (8) | 9 of 9 ✔
+[d6/1bd553] COMPARE_COUNTS (6) | 9 of 9 ✔
 
-[[id:Celine], [[1:+0.33], [2:0.00], [3:-0.20]]]
+[[id:Celine], [[3:-0.20], [2:0.00], [1:+0.33]]]
+[[id:Raphael], [[2:-0.25], [3:+0.50], [1:-0.25]]]
 [[id:Mateo], [[1:-0.25], [2:-0.25], [3:+0.33]]]
-[[id:Raphael], [[3:+0.50], [1:-0.25], [2:-0.25]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." />
@@ -1019,16 +1015,16 @@ Here, `sum()` is the Groovy method called on the list inside the closure, not Ne
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [silly_heyrovsky] revision: f5446f595a
 
 executor >  local (9)
-[a1/7c7890] COMPARE_COUNTS (3) | 9 of 9 ✔
+[ca/7562df] COMPARE_COUNTS (4) | 9 of 9 ✔
 
-[[id:Celine], [1:+0.33, 2:0.00, 3:-0.20]]
-[[id:Raphael], [3:+0.50, 1:-0.25, 2:-0.25]]
-[[id:Mateo], [1:-0.25, 3:+0.33, 2:-0.25]]
+[[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]]
+[[id:Raphael], [1:-0.25, 3:+0.50, 2:-0.25]]
+[[id:Mateo], [3:+0.33, 2:-0.25, 1:-0.25]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Celine's list of three one-entry maps into a single map holding the changes of her three sentences." />
@@ -1076,14 +1072,14 @@ The [`toList` operator](https://www.nextflow.io/docs/latest/operator.html#tolist
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [suspicious_avogadro] revision: d770b4c1d0
 
 executor >  local (9)
-[7b/ed95d0] COMPARE_COUNTS (9) | 9 of 9 ✔
+[9e/5037cc] COMPARE_COUNTS (3) | 9 of 9 ✔
 
-[[[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]], [[id:Mateo], [3:+0.33, 1:-0.25, 2:-0.25]], [[id:Raphael], [1:-0.25, 2:-0.25, 3:+0.50]]]
+[[[id:Raphael], [3:+0.50, 2:-0.25, 1:-0.25]], [[id:Mateo], [3:+0.33, 1:-0.25, 2:-0.25]], [[id:Celine], [1:+0.33, 2:0.00, 3:-0.20]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." />
@@ -1146,13 +1142,13 @@ Run the workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [cheeky_hypatia] revision: 102393e7a9
 
 executor >  local (10)
-[17/188649] COMPARE_COUNTS (8) | 9 of 9 ✔
-[83/bc8649] REPORT             | 1 of 1 ✔
+[c0/2534b3] COMPARE_COUNTS (2) | 9 of 9 ✔
+[a0/d505d4] REPORT             | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
 Celine,+0.33,0.00,-0.20,+0.04
@@ -1163,6 +1159,10 @@ Raphael,-0.25,-0.25,+0.50,0.00
 The results that were spread out over separate tasks are back together, in a single report with one row per character, and one column per sentence, in order.
 Each row shows how the translation changes the length of each sentence, and the mean of those changes: for example, Raphael's sentences change by `-0.25`, `-0.25` and `+0.50`, a mean of `0.00`.
 With sentences this short, a single word more or less makes a big difference; you'll come back to that in section 5.
+
+`REPORT` turned the single cohort item into the CSV file:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: +0.33, 2: 0.00, 3: -0.20, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
 
 The complete workflow, with the number of items at each step:
 
@@ -1242,23 +1242,27 @@ Let's start by simply pointing the workflow at the new datasheet, and adding the
 
 </CodeWalkthrough>
 
+Each item's meta map now holds the repeat label too:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start-repeat.drawio.svg" alt="Each row of introductions_repeats.csv, with its id, rep, type and introduction columns (Celine, R1, original, data/Celine_en.txt), becomes one item: a meta map with id, rep and type, and the introduction file." />
+
 Run the workflow:
 
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [admiring_ekeblad] revision: 5ddcf796d4
 
 executor >  local (19)
-[2c/274d6c] COMPARE_COUNTS (17) | 18 of 18 ✔
-[73/5eedd0] REPORT              | 1 of 1 ✔
+[36/8c213b] COMPARE_COUNTS (16) | 18 of 18 ✔
+[f0/e4440b] REPORT              | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
-Celine,+6.67,+4.25,-0.81,+3.37
-Mateo,-0.86,-0.86,-0.82,-0.85
-Raphael,-0.86,-0.84,+3.50,+0.60
+Celine,-0.81,-0.82,-0.81,-0.81
+Mateo,+4.00,-0.86,-0.82,+0.77
+Raphael,-0.86,-0.84,-0.70,-0.80
 ```
 
 The workflow runs without any error, and produces the cohort report.
@@ -1266,7 +1270,7 @@ But look closer at the changes, for example Celine's row:
 
 ```console
 id,seg1,seg2,seg3,mean
-Celine,+6.67,+4.25,-0.81,+3.37
+Celine,-0.81,-0.82,-0.81,-0.81
 ```
 
 A sentence a few words long would have to lose most of its words, or gain several times as many, to change by that much.
@@ -1297,13 +1301,13 @@ The changes look mixed up, so let's check the pairs that the join produces, with
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [furious_brenner] revision: 7127be1456
 
 executor >  local (19)
-[b9/3850f1] COMPARE_COUNTS (18) | 18 of 18 ✔
-[e7/b2ca7b] REPORT              | 1 of 1 ✔
+[24/b472bd] COMPARE_COUNTS (16) | 18 of 18 ✔
+[c6/b91706] REPORT              | 1 of 1 ✔
 
 Pair: [[id:Celine], data/Celine_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine], data/Celine_rep2_en.txt, data/Celine_fr.txt]
@@ -1312,9 +1316,9 @@ Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
 Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Raphael], data/Raphael_rep2_en.txt, data/Raphael_it.txt]
 id,seg1,seg2,seg3,mean
-Celine,+6.67,+4.25,+3.40,+4.77
-Mateo,+4.00,-0.86,-0.82,+0.77
-Raphael,-0.86,-0.84,-0.70,-0.80
+Celine,-0.81,-0.82,+3.40,+0.59
+Mateo,-0.86,-0.86,-0.82,-0.85
+Raphael,-0.86,+3.75,+3.50,+2.13
 ```
 
 Look at Celine's two pairs: her first original (`Celine_en.txt`) has been paired with the translation of her second one (`Celine_rep2_fr.txt`), and the other way around.
@@ -1353,24 +1357,24 @@ Because the key is built with `subMap` in one named closure, that's a one-line c
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [determined_visvesvaraya] revision: a2d297e586
 
 executor >  local (19)
-[b0/cf194e] COMPARE_COUNTS (17) | 18 of 18 ✔
-[c0/9d32bc] REPORT              | 1 of 1 ✔
+[17/7f8afc] COMPARE_COUNTS (17) | 18 of 18 ✔
+[0e/2fe0ca] REPORT              | 1 of 1 ✔
 
 Pair: [[id:Celine, rep:R1], data/Celine_en.txt, data/Celine_fr.txt]
 Pair: [[id:Celine, rep:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
-Pair: [[id:Mateo, rep:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Mateo, rep:R1], data/Mateo_en.txt, data/Mateo_es.txt]
-Pair: [[id:Raphael, rep:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
+Pair: [[id:Mateo, rep:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
 Pair: [[id:Raphael, rep:R1], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Raphael, rep:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
 id,seg1,seg2,seg3,mean
-Celine,+0.33,-0.05,+0.05,+0.11
-Mateo,-0.25,-0.25,+0.33,-0.06
-Raphael,0.00,-0.25,+0.50,+0.08
+Celine,+0.10,0.00,+0.05,+0.05
+Mateo,-0.25,-0.25,-0.09,-0.20
+Raphael,0.00,0.00,+0.50,+0.17
 ```
 
 Each repeat is now paired with its own translation, and the keys carry both fields, such as `[id:Celine, rep:R2]`.
@@ -1387,10 +1391,10 @@ For example, Celine's row:
 
 ```console
 id,seg1,seg2,seg3,mean
-Celine,+0.33,-0.05,+0.05,+0.11
+Celine,+0.10,0.00,+0.05,+0.05
 ```
 
-Its three changes don't come from a single repeat: sentence 1 from R1, sentence 2 from R2 and sentence 3 from R2.
+Its three changes don't come from a single repeat: sentence 1 from R2, sentence 2 from R1 and sentence 3 from R2.
 For reference, Celine's correct changes for sentences 1, 2 and 3, which you'll compute in sections 5.4 and 5.5, are `+0.33, 0.00, -0.20` for R1 and `+0.10, -0.05, +0.05` for R2.
 Your line will probably differ, since the mix depends on which tasks finish last; if your run happens to take all three changes from the same repeat, run it again, and the mix will change.
 
@@ -1468,19 +1472,19 @@ Then replace the gather. We'll call the channel `ch_per_repeat`, and remove the 
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [compassionate_mccarthy] revision: 7239d476d3
 
 executor >  local (18)
-[f1/e2fb8e] COMPARE_COUNTS (17) | 18 of 18 ✔
+[72/2518c6] COMPARE_COUNTS (18) | 18 of 18 ✔
 
-[[id:Celine, rep:R2], [2:-0.05, 3:+0.05, 1:+0.10]]
-[[id:Mateo, rep:R1], [3:+0.33, 2:-0.25, 1:-0.25]]
-[[id:Celine, rep:R1], [1:+0.33, 3:-0.20, 2:0.00]]
-[[id:Mateo, rep:R2], [2:-0.09, 1:-0.09, 3:-0.09]]
-[[id:Raphael, rep:R2], [1:0.00, 3:-0.10, 2:0.00]]
-[[id:Raphael, rep:R1], [1:-0.25, 3:+0.50, 2:-0.25]]
+[[id:Mateo, rep:R1], [2:-0.25, 1:-0.25, 3:+0.33]]
+[[id:Celine, rep:R1], [3:-0.20, 2:0.00, 1:+0.33]]
+[[id:Mateo, rep:R2], [1:-0.09, 3:-0.09, 2:-0.09]]
+[[id:Celine, rep:R2], [2:-0.05, 1:+0.10, 3:+0.05]]
+[[id:Raphael, rep:R2], [1:0.00, 2:0.00, 3:-0.10]]
+[[id:Raphael, rep:R1], [3:+0.50, 2:-0.25, 1:-0.25]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-repeat.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Celine's repeat R1, and sum merges them: one item with the key id: Celine, rep: R1 and a map of the three changes." />
@@ -1562,16 +1566,16 @@ Then add the second level of grouping, and view the result:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [evil_hawking] revision: ad88be0ec4
 
 executor >  local (18)
-[ee/6bb27f] COMPARE_COUNTS (14) | 18 of 18 ✔
+[fd/2a82ca] COMPARE_COUNTS (16) | 18 of 18 ✔
 
-[[id:Celine], [R1:[3:-0.20, 1:+0.33, 2:0.00], R2:[1:+0.10, 2:-0.05, 3:+0.05]]]
-[[id:Mateo], [R2:[1:-0.09, 2:-0.09, 3:-0.09], R1:[2:-0.25, 3:+0.33, 1:-0.25]]]
-[[id:Raphael], [R1:[1:-0.25, 3:+0.50, 2:-0.25], R2:[3:-0.10, 1:0.00, 2:0.00]]]
+[[id:Mateo], [R1:[3:+0.33, 1:-0.25, 2:-0.25], R2:[1:-0.09, 2:-0.09, 3:-0.09]]]
+[[id:Celine], [R1:[2:0.00, 3:-0.20, 1:+0.33], R2:[2:-0.05, 1:+0.10, 3:+0.05]]]
+[[id:Raphael], [R1:[1:-0.25, 2:-0.25, 3:+0.50], R2:[3:-0.10, 2:0.00, 1:0.00]]]
 ```
 
 Each character now has a single item: their key, and a map from each repeat label to that repeat's changes.
@@ -1615,13 +1619,13 @@ Finally, gather everyone with `toList` again, and call `REPORT_REPEATS`:
 ```bash
 nextflow run main.nf
 # [!output]
-Nextflow 26.10.8 is available - Please consider updating your version to it(B
+N E X T F L O W   ~  version 26.10.7
 
- N E X T F L O W   ~  version 26.10.7
+Launching `main.nf` [awesome_jennings] revision: 8edccf22cd
 
 executor >  local (19)
-[b4/e2f99f] COMPARE_COUNTS (17) | 18 of 18 ✔
-[95/0bfed6] REPORT_REPEATS      | 1 of 1 ✔
+[c5/c01621] COMPARE_COUNTS (16) | 18 of 18 ✔
+[3d/384b42] REPORT_REPEATS      | 1 of 1 ✔
 
 id,rep,seg1,seg2,seg3,mean
 Celine,R1,+0.33,0.00,-0.20,+0.04
