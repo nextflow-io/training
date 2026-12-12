@@ -146,7 +146,7 @@ workflow {
 ```
 
 If you completed the [Metadata in workflows](../metadata/index.mdx) side quest, you'll recognize this pattern.
-When you run it, which you'll do once your environment is set up, it shows what the channel contains:
+When you run it, as you'll do in [Get started](#get-started) below, it shows what the channel contains:
 
 ```bash
 nextflow run main.nf
@@ -283,15 +283,15 @@ Filling these gaps is what this side quest is about: splitting the data, matchin
 
 ### The roadmap
 
-The workflow you'll write works in three phases, one per part of the side quest:
+You'll build the workflow in three parts:
 
-- **A. Set up the comparison** ([Part 1](01_set_up_the_comparison.mdx)): separate the originals from the translations, and pair each original with its translation.
-- **B. Run the comparison in parallel** ([Part 2](02_run_in_parallel.mdx)): make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
-- **C. Gather and report the results** ([Part 3](03_gather_and_report.mdx)): bring each character's ratios back together, gather everyone into one item, and write the report with `REPORT`.
+- **[Part 1: Set up the comparison](01_set_up_the_comparison.mdx)**: separate the originals from the translations, and pair each original with its translation.
+- **[Part 2: Run the comparison in parallel](02_run_in_parallel.mdx)**: make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
+- **[Part 3: Gather and report the results](03_gather_and_report.mdx)**: bring each character's ratios back together, gather everyone into one item, and write the report with `REPORT`.
 
 In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three phases, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Phase A, set up the comparison, Part 1: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Phase B, run the comparison in parallel, Part 2: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Phase C, gather and report the results, Part 3: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three parts, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Part 1, set up the comparison: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Part 2, run the comparison in parallel: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Part 3, gather and report the results: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
 
 Then, in [Part 4](04_repeat_measurements.mdx), you'll adapt the workflow to repeat measurements, where each character has a second introduction with much longer sentences.
 
@@ -299,4 +299,60 @@ This pattern is common in data analysis, wherever related data has to be paired 
 
 ---
 
-[Part 1](01_set_up_the_comparison.mdx), on the next page, starts by setting up your environment.
+## Get started
+
+### Open the training codespace
+
+If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nextflow-io/training?quickstart=1&ref=master)
+
+### Move into the project directory
+
+Let's move into the directory where the files for this tutorial are located.
+
+```bash
+cd side-quests/splitting_and_grouping
+```
+
+You can set VSCode to focus on this directory:
+
+```bash
+code .
+```
+
+The editor opens with the project directory in focus.
+
+### Run the starting workflow
+
+Check that everything is in place by running the starting workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
+
+[[id:Celine, type:original], data/Celine_en.txt]
+[[id:Mateo, type:original], data/Mateo_en.txt]
+[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:translation], data/Celine_fr.txt]
+[[id:Mateo, type:translation], data/Mateo_es.txt]
+[[id:Raphael, type:translation], data/Raphael_it.txt]
+```
+
+You should see the six items described in [Examine the starting workflow](#examine-the-starting-workflow).
+
+### Check that you're ready
+
+Think you're ready to dive in?
+
+- [ ] I understand the goal of this course and its prerequisites
+- [ ] My codespace is up and running
+- [ ] I've set my working directory appropriately
+- [ ] I understand the assignment
+
+If you can check all the boxes, you're good to go.
+
+Start with [Part 1](01_set_up_the_comparison.mdx), on the next page.
