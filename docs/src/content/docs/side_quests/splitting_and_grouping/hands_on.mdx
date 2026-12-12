@@ -1,6 +1,6 @@
 ---
 title: 'Splitting and Grouping: Hands-on'
-description: 'Split, join, spread out and gather channel items to compare introductions with their translations sentence by sentence, then adapt the workflow to replicates.'
+description: 'Split, join, spread out and gather channel items to compare introductions with their translations sentence by sentence, then adapt the workflow to repeats.'
 ---
 
 This page is the hands-on part of the [Splitting and Grouping](index.mdx) side quest.
@@ -37,10 +37,11 @@ Check that everything is in place by running the starting workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [chaotic_pauling] revision: e685c6f24b
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [sad_celsius] revision: e685c6f24b
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -103,10 +104,11 @@ Run the workflow again to see the filtered result:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [naughty_swanson] revision: ad2d0d8a48
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [naughty_watson] revision: ad2d0d8a48
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -157,10 +159,11 @@ Run the pipeline to see the results:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [peaceful_lorenz] revision: b08848a9a2
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [small_ride] revision: b08848a9a2
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
 [[id:Raphael, type:original], data/Raphael_en.txt]
@@ -197,16 +200,17 @@ Let's create a filtered channel for the translations as well:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [prickly_jepsen] revision: 50420c566c
+ N E X T F L O W   ~  version 26.10.7
 
-Original: [[id:Celine, type:original], data/Celine_en.txt]
+Launching `main.nf` [suspicious_volhard] revision: 50420c566c
 Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
-Original: [[id:Mateo, type:original], data/Mateo_en.txt]
 Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
-Original: [[id:Raphael, type:original], data/Raphael_en.txt]
+Original: [[id:Celine, type:original], data/Celine_en.txt]
 Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [[id:Mateo, type:original], data/Mateo_en.txt]
+Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
@@ -291,10 +295,11 @@ To isolate the `id` field, we can use the [`map` operator](https://www.nextflow.
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [reverent_goodall] revision: 7f2006ea2c
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [sleepy_thompson] revision: 7f2006ea2c
 Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
 Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
 Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
@@ -355,10 +360,11 @@ Once again, we will use `view` to print the joined outputs.
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [mighty_faraday] revision: d3abdf9b67
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [happy_golick] revision: d3abdf9b67
 [Celine, [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -419,10 +425,11 @@ For that, the key should stay a map, with only the fields we want in it: the [`s
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [loquacious_venter] revision: b642d374d5
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [nauseous_mahavira] revision: b642d374d5
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -492,10 +499,11 @@ Run the workflow once more to check everything is still working:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [nostalgic_torricelli] revision: a658ce9d4b
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [dreamy_gates] revision: a658ce9d4b
 [[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
 [[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
@@ -535,10 +543,11 @@ Run again to see the result:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [evil_mccarthy] revision: a0962565d2
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [amazing_fermi] revision: a0962565d2
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
@@ -613,10 +622,11 @@ Now let's run it and see what happens:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [clever_bernard] revision: a07a01a7c8
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [sad_cuvier] revision: a07a01a7c8
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 1]
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 2]
 [[id:Celine], data/Celine_en.txt, data/Celine_fr.txt, 3]
@@ -678,10 +688,11 @@ Let's run it again and check the channel contents:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [voluminous_solvay] revision: e0ff58e9d0
+ N E X T F L O W   ~  version 26.10.7
 
+Launching `main.nf` [trusting_moriondo] revision: e0ff58e9d0
 [[id:Celine, seg:1], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Celine, seg:2], data/Celine_en.txt, data/Celine_fr.txt]
 [[id:Celine, seg:3], data/Celine_en.txt, data/Celine_fr.txt]
@@ -796,22 +807,22 @@ Run the workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [friendly_bhaskara] revision: 5d280a462f
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (9)
-[17/a74190] COMPARE_COUNTS (2) | 9 of 9 ✔
+[69/a895ca] COMPARE_COUNTS (7) | 9 of 9 ✔
 
-[[id:Celine, seg:1], +0.33]
-[[id:Mateo, seg:2], -0.25]
-[[id:Raphael, seg:2], -0.25]
-[[id:Mateo, seg:1], -0.25]
 [[id:Mateo, seg:3], +0.33]
-[[id:Celine, seg:3], -0.20]
-[[id:Raphael, seg:1], -0.25]
+[[id:Mateo, seg:2], -0.25]
+[[id:Mateo, seg:1], -0.25]
 [[id:Raphael, seg:3], +0.50]
 [[id:Celine, seg:2], 0.00]
+[[id:Celine, seg:1], +0.33]
+[[id:Celine, seg:3], -0.20]
+[[id:Raphael, seg:2], -0.25]
+[[id:Raphael, seg:1], -0.25]
 ```
 
 The process ran 9 tasks, one per item, and each item now holds the key and the change.
@@ -888,22 +899,22 @@ Let's run it again and check the channel contents:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [exotic_bhabha] revision: 222ebe7b8c
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (9)
-[7a/7e8005] COMPARE_COUNTS (3) | 9 of 9 ✔
+[eb/c255dc] COMPARE_COUNTS (1) | 9 of 9 ✔
 
-[[id:Mateo], [1:-0.25]]
 [[id:Celine], [2:0.00]]
-[[id:Raphael], [1:-0.25]]
-[[id:Mateo], [3:+0.33]]
-[[id:Celine], [1:+0.33]]
+[[id:Celine], [3:-0.20]]
+[[id:Raphael], [2:-0.25]]
 [[id:Mateo], [2:-0.25]]
 [[id:Raphael], [3:+0.50]]
-[[id:Raphael], [2:-0.25]]
-[[id:Celine], [3:-0.20]]
+[[id:Raphael], [1:-0.25]]
+[[id:Mateo], [1:-0.25]]
+[[id:Mateo], [3:+0.33]]
+[[id:Celine], [1:+0.33]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a change becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the change as its value." />
@@ -946,16 +957,16 @@ That's all there is to it! We just added a single line of code. Let's see what h
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [insane_jones] revision: 23c4355bbc
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (9)
-[ba/d5da58] COMPARE_COUNTS (4) | 9 of 9 ✔
+[38/3f436e] COMPARE_COUNTS (2) | 9 of 9 ✔
 
-[[id:Celine], [[3:-0.20], [2:0.00], [1:+0.33]]]
-[[id:Mateo], [[3:+0.33], [2:-0.25], [1:-0.25]]]
-[[id:Raphael], [[1:-0.25], [3:+0.50], [2:-0.25]]]
+[[id:Mateo], [[1:-0.25], [3:+0.33], [2:-0.25]]]
+[[id:Celine], [[3:-0.20], [1:+0.33], [2:0.00]]]
+[[id:Raphael], [[2:-0.25], [3:+0.50], [1:-0.25]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." />
@@ -1007,16 +1018,16 @@ Here, `sum()` is the Groovy method called on the list inside the closure, not Ne
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [mad_ekeblad] revision: f5446f595a
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (9)
-[76/e56d73] COMPARE_COUNTS (2) | 9 of 9 ✔
+[a3/e99336] COMPARE_COUNTS (7) | 9 of 9 ✔
 
-[[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]]
-[[id:Mateo], [1:-0.25, 2:-0.25, 3:+0.33]]
 [[id:Raphael], [3:+0.50, 2:-0.25, 1:-0.25]]
+[[id:Mateo], [1:-0.25, 3:+0.33, 2:-0.25]]
+[[id:Celine], [2:0.00, 3:-0.20, 1:+0.33]]
 ```
 
 (The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
@@ -1064,14 +1075,14 @@ The [`toList` operator](https://www.nextflow.io/docs/latest/operator.html#tolist
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [fabulous_bartik] revision: d770b4c1d0
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (9)
-[18/e0d304] COMPARE_COUNTS (7) | 9 of 9 ✔
+[bd/381d6e] COMPARE_COUNTS (2) | 9 of 9 ✔
 
-[[[id:Raphael], [2:-0.25, 3:+0.50, 1:-0.25]], [[id:Mateo], [3:+0.33, 2:-0.25, 1:-0.25]], [[id:Celine], [1:+0.33, 2:0.00, 3:-0.20]]]
+[[[id:Mateo], [2:-0.25, 1:-0.25, 3:+0.33]], [[id:Raphael], [2:-0.25, 1:-0.25, 3:+0.50]], [[id:Celine], [3:-0.20, 1:+0.33, 2:0.00]]]
 ```
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." />
@@ -1134,13 +1145,13 @@ Run the workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [mighty_baekeland] revision: 102393e7a9
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (10)
-[06/378b65] COMPARE_COUNTS (3) | 9 of 9 ✔
-[79/0b8286] REPORT             | 1 of 1 ✔
+[de/6a3616] COMPARE_COUNTS (3) | 9 of 9 ✔
+[3b/bdd0c5] REPORT             | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
 Celine,+0.33,0.00,-0.20,+0.04
@@ -1172,16 +1183,17 @@ Your workflow works for one introduction per character. Next, you'll see what ha
 
 ---
 
-## 5. What if you have replicates?
+## 5. What if you have repeats?
 
-Real data often includes replicates, and replication can take different forms: a technical replicate measures the same material again, such as sequencing the same tissue sample twice, while a biological replicate repeats the experiment on a different sample.
+Real data often includes replicates, repeated measurements of the same thing, and replication can take different forms: a technical replicate measures the same material again, such as sequencing the same tissue sample twice, while a biological replicate repeats the experiment on a different sample.
 Neither is a perfect match for this example; what matters is that each measurement is repeated: here, on a different text by the same character, translated into the same language.
 Here, everyone has written a second introduction, three much longer sentences about other things in their life, with its own translation.
 That's much like sequencing every sample a second time at higher coverage: with more data per measurement, you can check how much the first results were down to chance.
-The `introductions_replicates.csv` datasheet adds these second introductions, with a `replicate` column:
+We'll call the two versions of each character's introduction repeats: `R1`, the introduction you've used so far, and `R2`, the new one.
+The `introductions_repeats.csv` datasheet adds these second introductions, with a `rep` column:
 
-```console title="introductions_replicates.csv"
-id,replicate,type,introduction
+```console title="introductions_repeats.csv"
+id,rep,type,introduction
 Celine,R1,original,data/Celine_en.txt
 Celine,R2,original,data/Celine_rep2_en.txt
 Mateo,R1,original,data/Mateo_en.txt
@@ -1196,8 +1208,7 @@ Raphael,R2,translation,data/Raphael_rep2_it.txt
 Raphael,R1,translation,data/Raphael_it.txt
 ```
 
-Replicate `R1` of each character is the introduction you've used so far.
-Each replicate `R2` also has three sentences, but much longer ones, for example:
+Each character's `R2` has three sentences, like `R1`, but much longer ones, for example:
 
 ```console title="data/Celine_rep2_en.txt"
 In the summer, I spend my mornings wading through the lake to eat the water plants that grow along the shore.
@@ -1205,11 +1216,11 @@ My best friend is an old beaver who lives on the other side of the river and bui
 When winter comes and the snow gets deep, I walk slowly between the trees and look for young branches to eat.
 ```
 
-The goal stays the same, a single report for the whole cohort; each character's entry should now cover both of their replicates.
+The goal stays the same, a single report for the whole cohort; each character's entry should now cover both of their repeats.
 
 ### 5.1. Run the workflow on the new datasheet
 
-Let's start by simply pointing the workflow at the new datasheet, and adding the `replicate` field to the meta map:
+Let's start by simply pointing the workflow at the new datasheet, and adding the `rep` field to the meta map:
 
 <CodeWalkthrough>
 
@@ -1222,10 +1233,10 @@ Let's start by simply pointing the workflow at the new datasheet, and adding the
 ```
 
 ```nextflow {1,4} title="main.nf" showLineNumbers startLineNumber=7 step="After"
-    ch_intros = channel.fromPath('./data/introductions_replicates.csv')
+    ch_intros = channel.fromPath('./data/introductions_repeats.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, replicate: row.replicate, type: row.type], row.introduction]
+            [[id: row.id, rep: row.rep, type: row.type], row.introduction]
         }
 ```
 
@@ -1236,17 +1247,17 @@ Run the workflow:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [angry_fermi] revision: 9d5a390c51
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (19)
-[25/9e9e79] COMPARE_COUNTS (17) | 18 of 18 ✔
-[a7/a7c9f6] REPORT              | 1 of 1 ✔
+[74/9ab276] COMPARE_COUNTS (16) | 18 of 18 ✔
+[44/4c2187] REPORT              | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
-Celine,+6.67,-0.82,-0.81,+1.68
-Mateo,+4.00,-0.86,-0.82,+0.77
+Celine,-0.81,+4.25,-0.81,+0.88
+Mateo,-0.86,+4.00,-0.82,+0.77
 Raphael,-0.86,-0.84,-0.70,-0.80
 ```
 
@@ -1255,7 +1266,7 @@ But look closer at the changes, for example Celine's row:
 
 ```console
 id,seg1,seg2,seg3,mean
-Celine,+6.67,-0.82,-0.81,+1.68
+Celine,-0.81,+4.25,-0.81,+0.88
 ```
 
 A sentence a few words long would have to lose most of its words, or gain several times as many, to change by that much.
@@ -1286,13 +1297,13 @@ The changes look mixed up, so let's check the pairs that the join produces, with
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [pensive_liskov] revision: bc9a21e8be
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (19)
-[c3/b77298] COMPARE_COUNTS (17) | 18 of 18 ✔
-[98/ea2a31] REPORT              | 1 of 1 ✔
+[d4/c3b9b9] COMPARE_COUNTS (13) | 18 of 18 ✔
+[1e/526e4b] REPORT              | 1 of 1 ✔
 
 Pair: [[id:Celine], data/Celine_en.txt, data/Celine_rep2_fr.txt]
 Pair: [[id:Celine], data/Celine_rep2_en.txt, data/Celine_fr.txt]
@@ -1301,19 +1312,19 @@ Pair: [[id:Mateo], data/Mateo_rep2_en.txt, data/Mateo_es.txt]
 Pair: [[id:Raphael], data/Raphael_en.txt, data/Raphael_rep2_it.txt]
 Pair: [[id:Raphael], data/Raphael_rep2_en.txt, data/Raphael_it.txt]
 id,seg1,seg2,seg3,mean
-Celine,-0.81,+4.25,+3.40,+2.28
-Mateo,-0.86,-0.86,-0.82,-0.85
-Raphael,-0.86,-0.84,+3.50,+0.60
+Celine,-0.81,+4.25,-0.81,+0.88
+Mateo,+4.00,-0.86,-0.82,+0.77
+Raphael,+4.25,+3.75,-0.70,+2.43
 ```
 
 Look at Celine's two pairs: her first original (`Celine_en.txt`) has been paired with the translation of her second one (`Celine_rep2_fr.txt`), and the other way around.
 The same has happened to Mateo's and Raphael's pairs.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Celine alone pairs Celine_en.txt with Celine_rep2_fr.txt and Celine_rep2_en.txt with Celine_fr.txt: the replicates are crossed." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Celine alone pairs Celine_en.txt with Celine_rep2_fr.txt and Celine_rep2_en.txt with Celine_fr.txt: the repeats are crossed." />
 
-Each joining key, such as `[id:Celine]`, now appears twice in each channel, once per replicate, so it doesn't identify a single introduction.
+Each joining key, such as `[id:Celine]`, now appears twice in each channel, once per repeat, so it doesn't identify a single introduction.
 When a key appears more than once, `join` pairs the items in the order they arrive.
-In the datasheet, the translations are listed in the opposite replicate order from the originals, so the pairs came out crossed, and nothing warned us.
+In the datasheet, the translations are listed in the opposite repeat order from the originals, so the pairs came out crossed, and nothing warned us.
 The crossing explains the extreme values.
 It doesn't explain why the numbers change between runs, though: the pairs above come out the same every time, since the datasheet order is fixed.
 That's a second problem, which section 5.3 uncovers.
@@ -1322,9 +1333,9 @@ That's a second problem, which section 5.3 uncovers.
 Add `failOnDuplicate: true` to `join` to make the run fail with an error when a key appears more than once, instead of pairing the items silently.
 :::
 
-### 5.3. Join on the character and the replicate
+### 5.3. Join on the character and the repeat
 
-To match each replicate with its own translation, the joining key must identify a replicate, so it needs both the `id` and the `replicate` fields.
+To match each repeat with its own translation, the joining key must identify a repeat, so it needs both the `id` and the `rep` fields.
 Because the key is built with `subMap` in one named closure, that's a one-line change:
 
 <CodeWalkthrough>
@@ -1334,7 +1345,7 @@ Because the key is built with `subMap` in one named closure, that's a one-line c
 ```
 
 ```nextflow {1} title="main.nf" showLineNumbers startLineNumber=13 step="After"
-    getKey = { meta, intro -> [meta.subMap(['id', 'replicate']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id', 'rep']), intro] }
 ```
 
 </CodeWalkthrough>
@@ -1342,56 +1353,56 @@ Because the key is built with `subMap` in one named closure, that's a one-line c
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [big_lagrange] revision: 699e659052
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (19)
-[5c/3efe1e] COMPARE_COUNTS (18) | 18 of 18 ✔
-[e8/99bb42] REPORT              | 1 of 1 ✔
+[44/d17781] COMPARE_COUNTS (16) | 18 of 18 ✔
+[45/ace1d0] REPORT              | 1 of 1 ✔
 
-Pair: [[id:Celine, replicate:R1], data/Celine_en.txt, data/Celine_fr.txt]
-Pair: [[id:Celine, replicate:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
-Pair: [[id:Mateo, replicate:R1], data/Mateo_en.txt, data/Mateo_es.txt]
-Pair: [[id:Mateo, replicate:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
-Pair: [[id:Raphael, replicate:R1], data/Raphael_en.txt, data/Raphael_it.txt]
-Pair: [[id:Raphael, replicate:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
+Pair: [[id:Celine, rep:R1], data/Celine_en.txt, data/Celine_fr.txt]
+Pair: [[id:Celine, rep:R2], data/Celine_rep2_en.txt, data/Celine_rep2_fr.txt]
+Pair: [[id:Mateo, rep:R1], data/Mateo_en.txt, data/Mateo_es.txt]
+Pair: [[id:Mateo, rep:R2], data/Mateo_rep2_en.txt, data/Mateo_rep2_es.txt]
+Pair: [[id:Raphael, rep:R1], data/Raphael_en.txt, data/Raphael_it.txt]
+Pair: [[id:Raphael, rep:R2], data/Raphael_rep2_en.txt, data/Raphael_rep2_it.txt]
 id,seg1,seg2,seg3,mean
-Celine,+0.10,0.00,+0.05,+0.05
+Celine,+0.33,-0.05,+0.05,+0.11
 Mateo,-0.09,-0.09,-0.09,-0.09
-Raphael,-0.25,0.00,-0.10,-0.12
+Raphael,0.00,0.00,-0.10,-0.03
 ```
 
-Each replicate is now paired with its own translation, and the keys carry both fields, such as `[id:Celine, replicate:R2]`.
-The `replicate` field also flows into every later key automatically, since section 3.2 adds the sentence number to whatever the key holds.
+Each repeat is now paired with its own translation, and the keys carry both fields, such as `[id:Celine, rep:R2]`.
+The `rep` field also flows into every later key automatically, since section 3.2 adds the sentence number to whatever the key holds.
 The scatter in section 3 needs no change at all.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-replicate.drawio.svg" alt="With keys Celine, R1 and Celine, R2, the join pairs each original with the translation of the same replicate." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-repeat.drawio.svg" alt="With keys Celine, R1 and Celine, R2, the join pairs each original with the translation of the same repeat." />
 
 The report looks plausible now, but it's still wrong, in a way that's much harder to spot.
-The gather in section 4 groups by `id` alone, so each character's item holds the maps of both replicates, and both replicates have a sentence 1, 2 and 3.
-When `sum()` merges two maps that share a map key, the value from the second map replaces the first one, so each character ends up with three changes picked from either replicate, depending on which task finished last.
+The gather in section 4 groups by `id` alone, so each character's item holds the maps of both repeats, and both repeats have a sentence 1, 2 and 3.
+When `sum()` merges two maps that share a map key, the value from the second map replaces the first one, so each character ends up with three changes picked from either repeat, depending on which task finished last.
 This is also why the numbers in section 5.1 changed from one run to the next.
 For example, Celine's row:
 
 ```console
 id,seg1,seg2,seg3,mean
-Celine,+0.10,0.00,+0.05,+0.05
+Celine,+0.33,-0.05,+0.05,+0.11
 ```
 
-Its three changes don't come from a single replicate: sentence 1 from R2, sentence 2 from R1 and sentence 3 from R2.
+Its three changes don't come from a single repeat: sentence 1 from R1, sentence 2 from R2 and sentence 3 from R2.
 For reference, Celine's correct changes for sentences 1, 2 and 3, which you'll compute in section 5.5, are `+0.33, 0.00, -0.20` for R1 and `+0.10, -0.05, +0.05` for R2.
-Your line will probably differ, since the mix depends on which tasks finish last; if your run happens to take all three changes from the same replicate, run it again, and the mix will change.
+Your line will probably differ, since the mix depends on which tasks finish last; if your run happens to take all three changes from the same repeat, run it again, and the mix will change.
 
 :::caution
 Merging maps never complains about duplicate keys: the last value wins.
 Make sure the key you group by identifies everything you want to keep apart.
 :::
 
-### 5.4. Gather each replicate's sentences
+### 5.4. Gather each repeat's sentences
 
-To keep the replicates apart, the gather needs two levels: first the sentences of each replicate, then the replicates of each character.
-Let's start with the first level: the same map, group and merge steps as in section 4, but keeping `replicate` in the grouping key.
+To keep the repeats apart, the gather needs two levels: first the sentences of each repeat, then the repeats of each character.
+Let's start with the first level: the same map, group and merge steps as in section 4, but keeping `rep` in the grouping key.
 First, remove the `view` of the pairs that you added in section 5.2:
 
 <CodeWalkthrough>
@@ -1411,7 +1422,7 @@ First, remove the `view` of the pairs that you added in section 5.2:
 
 </CodeWalkthrough>
 
-Then replace the gather. We'll call the channel `ch_per_replicate`, and remove the `toList` and `REPORT` lines for now:
+Then replace the gather. We'll call the channel `ch_per_repeat`, and remove the `toList` and `REPORT` lines for now:
 
 <CodeWalkthrough>
 
@@ -1441,9 +1452,9 @@ Then replace the gather. We'll call the channel `ch_per_replicate`, and remove t
     }
     ch_changes = COMPARE_COUNTS(ch_compare_in)
 
-    ch_per_replicate = ch_changes
+    ch_per_repeat = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), [(key.seg): change]]
+            [key.subMap(['id', 'rep']), [(key.seg): change]]
         }
         .groupTuple()
         .map { key, changes ->
@@ -1457,35 +1468,35 @@ Then replace the gather. We'll call the channel `ch_per_replicate`, and remove t
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [grave_mcnulty] revision: 4e94878e2b
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (18)
-[8f/3cb98b] COMPARE_COUNTS (17) | 18 of 18 ✔
+[98/682189] COMPARE_COUNTS (13) | 18 of 18 ✔
 
-[[id:Celine, replicate:R2], [1:+0.10, 2:-0.05, 3:+0.05]]
-[[id:Celine, replicate:R1], [3:-0.20, 1:+0.33, 2:0.00]]
-[[id:Mateo, replicate:R1], [1:-0.25, 2:-0.25, 3:+0.33]]
-[[id:Mateo, replicate:R2], [1:-0.09, 3:-0.09, 2:-0.09]]
-[[id:Raphael, replicate:R1], [2:-0.25, 3:+0.50, 1:-0.25]]
-[[id:Raphael, replicate:R2], [1:0.00, 3:-0.10, 2:0.00]]
+[[id:Celine, rep:R2], [2:-0.05, 3:+0.05, 1:+0.10]]
+[[id:Mateo, rep:R1], [2:-0.25, 1:-0.25, 3:+0.33]]
+[[id:Celine, rep:R1], [1:+0.33, 3:-0.20, 2:0.00]]
+[[id:Mateo, rep:R2], [1:-0.09, 2:-0.09, 3:-0.09]]
+[[id:Raphael, rep:R2], [1:0.00, 2:0.00, 3:-0.10]]
+[[id:Raphael, rep:R1], [2:-0.25, 3:+0.50, 1:-0.25]]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-replicate.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Celine's replicate R1, and sum merges them: one item with the key id: Celine, replicate: R1 and a map of the three changes." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-repeat.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Celine's repeat R1, and sum merges them: one item with the key id: Celine, rep: R1 and a map of the three changes." />
 
-Each replicate is now a single item, with a map of its changes by sentence number, exactly like the per-character items of section 4.
-Each character has two items, one per replicate.
+Each repeat is now a single item, with a map of its changes by sentence number, exactly like the per-character items of section 4.
+Each character has two items, one per repeat.
 
-### 5.5. Group the replicates of each character
+### 5.5. Group the repeats of each character
 
-The second level groups the replicates of each character, with a key that keeps only the `id` field.
-It uses the same pattern one level up: the replicate label moves out of the key and becomes the map key of a map holding that replicate's changes, then `groupTuple` and `sum()` merge each character's replicates into one map.
-The report for data with replicates needs this input, a map of maps for each character, and the `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes it:
+The second level groups the repeats of each character, with a key that keeps only the `id` field.
+It uses the same pattern one level up: the repeat label moves out of the key and becomes the map key of a map holding that repeat's changes, then `groupTuple` and `sum()` merge each character's repeats into one map.
+The report for data with repeats needs this input, a map of maps for each character, and the `modules/report_repeats.nf` file contains a `REPORT_REPEATS` process that takes it:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.csv, with a block per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target-repeats.drawio.svg" alt="REPORT_REPEATS's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and a map from each repeat label, R1 and R2, to that repeat's map of changes by sentence number. REPORT_REPEATS turns it into cohort_report.csv, with a block per character." />
 
-First, include `REPORT_REPLICATES` in place of `REPORT`:
+First, include `REPORT_REPEATS` in place of `REPORT`:
 
 <CodeWalkthrough>
 
@@ -1502,7 +1513,7 @@ workflow {
 #!/usr/bin/env nextflow
 
 include { COMPARE_COUNTS } from './modules/compare_counts.nf'
-include { REPORT_REPLICATES } from './modules/report_replicates.nf'
+include { REPORT_REPEATS } from './modules/report_repeats.nf'
 
 workflow {
 ```
@@ -1514,9 +1525,9 @@ Then add the second level of grouping, and view the result:
 <CodeWalkthrough>
 
 ```nextflow title="main.nf" showLineNumbers startLineNumber=37 step="Before"
-    ch_per_replicate = ch_changes
+    ch_per_repeat = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), [(key.seg): change]]
+            [key.subMap(['id', 'rep']), [(key.seg): change]]
         }
         .groupTuple()
         .map { key, changes ->
@@ -1526,22 +1537,22 @@ Then add the second level of grouping, and view the result:
 ```
 
 ```nextflow {10-17} title="main.nf" showLineNumbers startLineNumber=37 step="After"
-    ch_per_replicate = ch_changes
+    ch_per_repeat = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), [(key.seg): change]]
+            [key.subMap(['id', 'rep']), [(key.seg): change]]
         }
         .groupTuple()
         .map { key, changes ->
             [key, changes.sum()]
         }
 
-    ch_per_character = ch_per_replicate
+    ch_per_character = ch_per_repeat
         .map { key, changes ->
-            [key.subMap(['id']), [(key.replicate): changes]]
+            [key.subMap(['id']), [(key.rep): changes]]
         }
         .groupTuple()
-        .map { key, replicates ->
-            [key, replicates.sum()]
+        .map { key, repeats ->
+            [key, repeats.sum()]
         }
         .view()
 ```
@@ -1551,51 +1562,51 @@ Then add the second level of grouping, and view the result:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [sharp_yonath] revision: a87dce81f4
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (18)
-[8b/5176b6] COMPARE_COUNTS (17) | 18 of 18 ✔
+[a1/db963a] COMPARE_COUNTS (14) | 18 of 18 ✔
 
-[[id:Celine], [R2:[2:-0.05, 1:+0.10, 3:+0.05], R1:[2:0.00, 3:-0.20, 1:+0.33]]]
-[[id:Mateo], [R1:[3:+0.33, 1:-0.25, 2:-0.25], R2:[2:-0.09, 1:-0.09, 3:-0.09]]]
-[[id:Raphael], [R2:[1:0.00, 3:-0.10, 2:0.00], R1:[1:-0.25, 3:+0.50, 2:-0.25]]]
+[[id:Celine], [R2:[3:+0.05, 2:-0.05, 1:+0.10], R1:[3:-0.20, 2:0.00, 1:+0.33]]]
+[[id:Mateo], [R2:[1:-0.09, 2:-0.09, 3:-0.09], R1:[3:+0.33, 1:-0.25, 2:-0.25]]]
+[[id:Raphael], [R1:[1:-0.25, 3:+0.50, 2:-0.25], R2:[3:-0.10, 2:0.00, 1:0.00]]]
 ```
 
-Each character now has a single item: their key, and a map from each replicate label to that replicate's changes.
-For Celine, the new step turns her two replicate items into one:
+Each character now has a single item: their key, and a map from each repeat label to that repeat's changes.
+For Celine, the new step turns her two repeat items into one:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-pack.drawio.svg" alt="The map keeps only the id in the key and moves the replicate label into a one-entry map, R1 to its changes; groupTuple and sum then merge Celine's two replicates into one item: the key id: Celine and the map R1 and R2 to their changes." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-pack.drawio.svg" alt="The map keeps only the id in the key and moves the repeat label into a one-entry map, R1 to its changes; groupTuple and sum then merge Celine's two repeats into one item: the key id: Celine and the map R1 and R2 to their changes." />
 
-Finally, gather everyone with `toList` again, and call `REPORT_REPLICATES`:
+Finally, gather everyone with `toList` again, and call `REPORT_REPEATS`:
 
 <CodeWalkthrough>
 
 ```nextflow {9} title="main.nf" showLineNumbers startLineNumber=46 step="Before"
-    ch_per_character = ch_per_replicate
+    ch_per_character = ch_per_repeat
         .map { key, changes ->
-            [key.subMap(['id']), [(key.replicate): changes]]
+            [key.subMap(['id']), [(key.rep): changes]]
         }
         .groupTuple()
-        .map { key, replicates ->
-            [key, replicates.sum()]
+        .map { key, repeats ->
+            [key, repeats.sum()]
         }
         .view()
 ```
 
 ```nextflow {10-12} title="main.nf" showLineNumbers startLineNumber=46 step="After"
-    ch_per_character = ch_per_replicate
+    ch_per_character = ch_per_repeat
         .map { key, changes ->
-            [key.subMap(['id']), [(key.replicate): changes]]
+            [key.subMap(['id']), [(key.rep): changes]]
         }
         .groupTuple()
-        .map { key, replicates ->
-            [key, replicates.sum()]
+        .map { key, repeats ->
+            [key, repeats.sum()]
         }
 
     ch_cohort = ch_per_character.toList()
-    ch_report = REPORT_REPLICATES(ch_cohort)
+    ch_report = REPORT_REPEATS(ch_cohort)
     ch_report.view { report -> report.text }
 ```
 
@@ -1604,15 +1615,15 @@ Finally, gather everyone with `toList` again, and call `REPORT_REPLICATES`:
 ```bash
 nextflow run main.nf
 # [!output]
-N E X T F L O W   ~  version 26.10.7
+Nextflow 26.10.8 is available - Please consider updating your version to it(B
 
-Launching `main.nf` [compassionate_boyd] revision: 5d45037bae
+ N E X T F L O W   ~  version 26.10.7
 
 executor >  local (19)
-[44/5a7e99] COMPARE_COUNTS (15) | 18 of 18 ✔
-[6e/e72c09] REPORT_REPLICATES   | 1 of 1 ✔
+[e1/8e44c5] COMPARE_COUNTS (14) | 18 of 18 ✔
+[30/4b5de3] REPORT_REPEATS      | 1 of 1 ✔
 
-id,replicate,seg1,seg2,seg3,mean
+id,rep,seg1,seg2,seg3,mean
 Celine,R1,+0.33,0.00,-0.20,+0.04
 Celine,R2,+0.10,-0.05,+0.05,+0.03
 Mateo,R1,-0.25,-0.25,+0.33,-0.06
@@ -1621,17 +1632,17 @@ Raphael,R1,-0.25,-0.25,+0.50,0.00
 Raphael,R2,0.00,0.00,-0.10,-0.03
 ```
 
-The report now has one row per character and replicate, each with its own changes and mean.
+The report now has one row per character and repeat, each with its own changes and mean.
 So, what do the longer sentences tell us?
 With short sentences, `R1`, a single word more or less swings a sentence's change to `-0.25`, `+0.33` or even `+0.50`, in both directions.
 With longer sentences, `R2`, every change stays within 0.1 either way, consistently in all three languages.
-The means hide this: both replicates have means close to zero, but only in `R2` do the individual sentences agree with each other.
+The means hide this: both repeats have means close to zero, but only in `R2` do the individual sentences agree with each other.
 The large changes in `R1` were most likely noise from having too few words, much as variant calls at low sequencing coverage are less reliable than at high coverage, where the statistics become consistent.
-With only two versions of three sentences each, that's an indication rather than proof, but it's the kind of question replicates let you ask.
+With only two versions of three sentences each, that's an indication rather than proof, but it's the kind of question repeats let you ask.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-replicates.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Celine, replicate: R1, seg: 1 with +0.33. Moving the sentence number out of the key, grouping and merging gives one item per replicate with a map of changes. Moving the replicate label out of the key, grouping and merging again gives one item per character, Celine, holding a map of both replicates. toList gathers everyone into a single item, which goes to REPORT_REPLICATES to write cohort_report.csv." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather-repeats.drawio.svg" alt="ch_changes holds one item per sentence, such as id: Celine, rep: R1, seg: 1 with +0.33. Moving the sentence number out of the key, grouping and merging gives one item per repeat with a map of changes. Moving the repeat label out of the key, grouping and merging again gives one item per character, Celine, holding a map of both repeats. toList gathers everyone into a single item, which goes to REPORT_REPEATS to write cohort_report.csv." />
 
-To adapt the workflow to replicates, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
+To adapt the workflow to repeats, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
 The scatter didn't change at all.
 
 ### Takeaway {#takeaway_4}
@@ -1639,7 +1650,7 @@ The scatter didn't change at all.
 In this section, you've learned:
 
 - **Unique joining keys**: Why the joining key must identify each item uniquely, and how `join` silently mispairs items when it doesn't
-- **Multiple field joining**: How to add a field to the joining key with `subMap`, so it identifies each replicate
+- **Multiple field joining**: How to add a field to the joining key with `subMap`, so it identifies each repeat
 - **Gathering in two levels**: How to group again with a smaller key, building a map of maps
 - **Duplicate map keys**: Why merging maps silently keeps only the last value for a key
 
@@ -1653,7 +1664,7 @@ Review what you've learned in the summary, then put it to use in the challenges.
 
 In this side quest, you reshaped a channel of single files into the input a reporting process needs.
 You split the introductions with `filter`, paired each original with its translation using `join`, parallelized the comparison by sentence with `combine` and a field added to the key, gathered the results with `groupTuple` and `toList`, and passed them to `REPORT`.
-Then you adapted the workflow to replicates, by joining on a key that identifies each replicate and gathering in two levels.
+Then you adapted the workflow to repeats, by joining on a key that identifies each repeat and gathering in two levels.
 
 None of this needed loops: each step describes what should happen to every item, and the same workflow handles three characters or three thousand, with Nextflow running the independent tasks in parallel.
 
@@ -1686,7 +1697,7 @@ None of this needed loops: each step describes what should happen to every item,
     - Build the key with `subMap` in a named closure, with as many fields as it takes to identify each item
 
     ```nextflow
-    getKey = { meta, intro -> [meta.subMap(['id', 'replicate']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id', 'rep']), intro] }
 
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }
@@ -1704,7 +1715,7 @@ None of this needed loops: each step describes what should happen to every item,
     ch_pairs.combine(ch_sentences)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with replicates, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeats, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
 
     ```nextflow
     ch_changes.map { key, change ->
@@ -1744,6 +1755,6 @@ None of this needed loops: each step describes what should happen to every item,
 ## What's next? {#whats-next_5}
 
 To go further, try the [Splitting and Grouping challenges](splitting_and_grouping_challenges.mdx).
-The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients, with replicates; the second extends this workflow with a Nextflow feature this side quest doesn't cover.
+The first one applies what you learned here to a bioinformatics case, pairing tumor samples with normal samples from the same patients, with repeats; the second extends this workflow with a Nextflow feature this side quest doesn't cover.
 
 Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

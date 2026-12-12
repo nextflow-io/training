@@ -1,4 +1,4 @@
-id,replicate,type,introduction
+id,rep,type,introduction
 Celine,R1,original,data/Celine_en.txt
 Celine,R2,original,data/Celine_rep2_en.txt
 Mateo,R1,original,data/Mateo_en.txt

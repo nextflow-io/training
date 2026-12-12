@@ -1,16 +1,16 @@
 #!/usr/bin/env nextflow
 
 include { COMPARE_COUNTS } from './modules/compare_counts.nf'
-include { REPORT_REPLICATES } from './modules/report_replicates.nf'
+include { REPORT_REPEATS } from './modules/report_repeats.nf'
 
 workflow {
-    ch_intros = channel.fromPath('./data/introductions_replicates.csv')
+    ch_intros = channel.fromPath('./data/introductions_repeats.csv')
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, replicate: row.replicate, type: row.type], row.introduction]
+            [[id: row.id, rep: row.rep, type: row.type], row.introduction]
         }
 
-    getKey = { meta, intro -> [meta.subMap(['id', 'replicate']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id', 'rep']), intro] }
 
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }
@@ -34,25 +34,25 @@ workflow {
     }
     ch_changes = COMPARE_COUNTS(ch_compare_in)
 
-    ch_per_replicate = ch_changes
+    ch_per_repeat = ch_changes
         .map { key, change ->
-            [key.subMap(['id', 'replicate']), [(key.seg): change]]
+            [key.subMap(['id', 'rep']), [(key.seg): change]]
         }
         .groupTuple()
         .map { key, changes ->
             [key, changes.sum()]
         }
 
-    ch_per_character = ch_per_replicate
+    ch_per_character = ch_per_repeat
         .map { key, changes ->
-            [key.subMap(['id']), [(key.replicate): changes]]
+            [key.subMap(['id']), [(key.rep): changes]]
         }
         .groupTuple()
-        .map { key, replicates ->
-            [key, replicates.sum()]
+        .map { key, repeats ->
+            [key, repeats.sum()]
         }
 
     ch_cohort = ch_per_character.toList()
-    ch_report = REPORT_REPLICATES(ch_cohort)
+    ch_report = REPORT_REPEATS(ch_cohort)
     ch_report.view { report -> report.text }
 }
