@@ -16,7 +16,7 @@ To learn how this pipeline is written, see [Hello Nextflow](../hello_nextflow/in
 
 The workflow `main.nf` reads names from the first column of a CSV file and runs them through four steps.
 
-<Diagram src="hello_nextflow/img/hello-pipeline-complete.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-complete.drawio.svg" caption="The four steps of the Hello pipeline" />
 
 `sayHello` writes a greeting for each name to a file, `translateGreeting` translates the greeting into another language with a short Python script, `collectGreetings` merges all results into one file, and `cowpy` generates ASCII art from the merged output using a containerized tool.
 Nextflow wires these steps together with channels: the output of one process becomes the input of the next, so the whole chain runs automatically as data becomes available, without you having to orchestrate each step by hand.
@@ -416,7 +416,7 @@ All 8 tasks ran, with no `cached` count.
 Nextflow writes the timeline to a file named `timeline-<timestamp>.html` in the working directory.
 Open it in a browser to see a bar for every task, positioned and sized by when it ran and how long it took:
 
-![Execution timeline](./img/execution_timeline.png)
+![Execution timeline](./img/execution_timeline.png "When each task ran")
 
 The timeline makes the fan-out-then-fan-in shape described in [2.1](#21-run-the-workflow-with-resume) visible at a glance: the three `sayHello` tasks run in parallel, then the three `translateGreeting` tasks, then `collectGreetings` and `cowpy` run one after the other since each depends on everything before it.
 Nextflow parallelized these tasks automatically; nothing in the command asked it to.

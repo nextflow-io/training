@@ -49,7 +49,7 @@ The nf-core project maintains a centralized catalog of modules at [https://nf-co
 
 Navigate to the modules page in your web browser and use the search bar to search for 'concatenate'.
 
-![module search results](./img/module-search-results.png)
+![module search results](./img/module-search-results.png "Module search results on the nf-core website")
 
 As you can see, there are quite a few results, many of them modules designed to concatenate very specific types of files.
 Among them, you should see one called `find_concatenate` that is general-purpose.
@@ -482,7 +482,7 @@ When we swap in the new module, the pipeline will no longer produce the report.
 
 This may seem like a lot to keep track of just looking at the code, so here's a diagram to help you visualize how everything fits together.
 
-<Diagram src="nfcore_build/img/module_comparison.drawio.svg" />
+<Diagram src="nfcore_build/img/module_comparison.drawio.svg" caption="The local module and FIND_CONCATENATE side by side" />
 
 You can see that the two modules have similar input requirements in terms of content (a set of input files plus some metadata) but very different expectations for how that content is packaged.
 Ignoring the versions output for now, their main output is equivalent too (a concatenated file), except `FIND_CONCATENATE` also emits the metamap in conjunction with the output file.

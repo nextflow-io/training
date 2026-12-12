@@ -22,7 +22,7 @@ Note that we'll be teaching this using [Docker](https://www.docker.com/get-start
 
 Here is where this part fits in the course:
 
-<Diagram src="hello_nextflow/img/hello-course-map-part4.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-course-map-part4.drawio.svg" caption="Part 4 of the course map" />
 
 :::info[How to begin from this section]{collapsed}
 
@@ -38,7 +38,7 @@ We're going to use the workflow script `hello-containers.nf` as a starting point
 It is equivalent to the script produced by working through Part 3 of this training course.
 Run without parameters, it uses the default batch name and language:
 
-<Diagram src="hello_nextflow/img/hello-containers-warmup.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-containers-warmup.drawio.svg" caption="The warmup workflow with the default batch and language" />
 
 Just to make sure everything is working, run the script once before making any changes:
 
@@ -386,14 +386,14 @@ This means that you can use any container image you like to run your processes, 
 
 To demonstrate this, we are going to add a `cowpy` step to the pipeline we've been developing, after the `collectGreetings` step.
 
-<Diagram src="hello_nextflow/img/hello-pipeline-cowpy.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-cowpy.drawio.svg" caption="A cowpy step after collectGreetings" />
 
 ### 2.1. Add a `cowpy` process to the workflow script
 
 We can model our `cowpy` process on the other processes we've written previously.
 The process will take the collected greetings and a character, and write the greetings as ASCII art to a new file:
 
-<Diagram src="hello_nextflow/img/hello-cowpy-process.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-cowpy-process.drawio.svg" caption="The cowpy process and its inputs" />
 
 Add the following process definition to the workflow script, right under the `collectGreetings` process:
 
@@ -1079,7 +1079,7 @@ You know how to use containers in Nextflow to run processes, and how to declare 
 
 The pipeline is now complete, with all four steps:
 
-<Diagram src="hello_nextflow/img/hello-pipeline-complete.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-complete.drawio.svg" caption="The complete pipeline with all four steps" />
 
 ### What's next? {#whats-next_1}
 
