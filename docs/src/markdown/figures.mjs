@@ -8,7 +8,7 @@
  * (or Side Quest) and the part: "Hello Nextflow Figure 2-1.4b", and "Hello Nextflow Figure 2-a" for the
  * first intro figure. Ids stay page-local. An image title
  * (`![alt](src "Caption")`) or a Diagram's `caption` becomes the caption after the number. Without one, the
- * caption is hidden on the page and only the lightbox shows the number.
+ * label sits above the figure and always shows; the caption text, if any, follows the number.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -166,8 +166,13 @@ export function figures() {
           {
             type: 'element',
             tagName: 'a',
-            properties: { href: `#${id}`, className: ['nf-figure-number'] },
-            children: [{ type: 'text', value: `${name ? `${name} ` : ''}${word} ${label}` }],
+            // The short label ("Figure 2-1a"); the full one, with the course, shows on hover.
+            properties: {
+              href: `#${id}`,
+              className: ['nf-figure-number'],
+              title: `${name ? `${name} ` : ''}${word} ${label}`,
+            },
+            children: [{ type: 'text', value: `${word} ${label}` }],
           },
         ];
         const hasText = typeof text === 'string' && text.trim() !== '';
@@ -176,11 +181,8 @@ export function figures() {
           type: 'element',
           tagName: 'figure',
           properties: { id, className: ['nf-figure'] },
-          children: [
-            content,
-            // Without caption text, only the lightbox shows the number.
-            { type: 'element', tagName: 'figcaption', properties: hasText ? {} : { hidden: true }, children: caption },
-          ],
+          // The label comes first, so it introduces the figure; every figure shows its number.
+          children: [{ type: 'element', tagName: 'figcaption', properties: {}, children: caption }, content],
         });
       });
     },

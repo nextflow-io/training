@@ -5,7 +5,7 @@ description: 'Bring the results back together with groupTuple, merge them into m
 
 This is the third and last part of the [roadmap](index.mdx#the-roadmap): gathering and reporting the results.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="Part 3 of the roadmap" />
 
 Each ratio is now a separate item.
 To write the report, we need to bring the ratios back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
@@ -18,7 +18,7 @@ Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflo
 
 Here is what this part does to the channel contents, in detail:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." caption="What this part does to the channel contents" />
 
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
 To gather the sentences of each character, the key must keep the `id` field and drop the `seg` field: this undoes the step from Part 2, section 2 that added it.
@@ -75,9 +75,7 @@ executor >  local (9)
 [[id:Raphael], [1:0.75]]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a ratio becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the ratio as its value." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a ratio becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the ratio as its value." caption="What the map did to each item" />
 
 Each item now has the grouping key, then a map with a single entry: the sentence number as its map key, and the ratio as its value.
 
@@ -129,9 +127,7 @@ executor >  local (9)
 [[id:Mateo], [[1:0.75], [3:1.33], [2:0.75]]]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." caption="What groupTuple did to the items" />
 
 Note our data has changed structure: each character is back to a single item, and their maps are now in a list.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
@@ -192,9 +188,7 @@ executor >  local (9)
 [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Celine's list of three one-entry maps into a single map holding the ratios of her three sentences." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-merge.drawio.svg" alt="sum() merges Celine's list of three one-entry maps into a single map holding the ratios of her three sentences." caption="What sum() did to each character's maps" />
 
 (The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
 
@@ -249,9 +243,7 @@ executor >  local (9)
 [[[id:Mateo], [2:0.75, 1:0.75, 3:1.33]], [[id:Raphael], [1:0.75, 2:0.75, 3:1.50]], [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." caption="What toList did to the items" />
 
 The channel now holds a single item: a list with one entry per character, each exactly like the items of `ch_per_character`.
 This is the input `REPORT` expects.
@@ -329,13 +321,11 @@ The results that were spread out over separate tasks are back together, in a sin
 Each row shows how much longer or shorter the translation makes each sentence, and the mean of those ratios: for example, Raphael's sentences have ratios of `0.75`, `0.75` and `1.50`, a mean of `1.00`.
 With sentences this short, a single word more or less makes a big difference; you'll come back to that in Part 4.
 
-Here's what `REPORT` did with the cohort item:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." caption="What REPORT did with the cohort item" />
 
 You've now built the last part of the roadmap, and with it the whole workflow:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="What you built in Part 3" />
 
 ## Takeaway
 

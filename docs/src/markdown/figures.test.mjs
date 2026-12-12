@@ -37,14 +37,19 @@ test('lone images become numbered figures; inline images and badges do not', asy
     ].join('\n\n'),
   );
   assert.equal((out.match(/<figure/g) ?? []).length, 3);
-  assert.match(out, /<figure id="fig-intro-a"[^>]*>.*<figcaption hidden[^>]*>.*Figure Intro-a<\/a><\/figcaption>/s);
-  assert.match(out, /id="fig-1a".*<figcaption><a href="#fig-1a"[^>]*>Figure 1a<\/a> A caption<\/figcaption>/s);
+  // The label comes before the image, and shows even without caption text.
+  assert.match(
+    out,
+    /<figure id="fig-intro-a"[^>]*><figcaption><a href="#fig-intro-a"[^>]*>Figure Intro-a<\/a><\/figcaption><img/,
+  );
+  assert.match(out, /id="fig-1a"[^>]*><figcaption><a href="#fig-1a"[^>]*>Figure 1a<\/a> A caption<\/figcaption><img/);
+  assert.doesNotMatch(out, /<figcaption hidden/);
   assert.doesNotMatch(out, /title="A caption"/);
   // Takeaway is unnumbered, so the image after it is still in 1.4.
   assert.match(out, /id="fig-1-4a"/);
 });
 
-test('a part numbers its figures with the chapter, and the label names the course', async () => {
+test('a part numbers its figures with the chapter, and the full label names the course', async () => {
   assert.deepEqual(figureContext('hello_nextflow/02_hello_channels'), { name: 'Hello Nextflow', chapter: '2' });
   assert.deepEqual(figureContext('hello_nextflow/00_orientation'), { name: 'Hello Nextflow', chapter: '' });
   assert.deepEqual(figureContext('side_quests/metadata', 'Metadata and meta maps'), {
@@ -58,7 +63,8 @@ test('a part numbers its figures with the chapter, and the label names the cours
   );
   const fileURL = new URL('../content/docs/hello_nextflow/02_hello_channels.mdx', import.meta.url);
   const r = await markdownToHtml('### 1.1. One\n\n![x](./a.png)', { hastPlugins: [figures()], fileURL });
-  assert.match(typeof r === 'string' ? r : r.html, />Hello Nextflow Figure 2-1\.1a<\/a>/);
+  // The page shows the short label; the full one, with the course, is the link's title.
+  assert.match(typeof r === 'string' ? r : r.html, /title="Hello Nextflow Figure 2-1\.1a">Figure 2-1\.1a<\/a>/);
 });
 
 test('translated pages use the translated word for Figure', async () => {

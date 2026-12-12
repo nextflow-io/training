@@ -6,7 +6,7 @@ description: 'Separate the originals from the translations with filter, and pair
 This is the first part of the [roadmap](index.mdx#the-roadmap): setting up the comparison.
 If you haven't yet, work through [Get started](index.mdx#get-started) on the overview page first.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="Part 1 of the roadmap" />
 
 It builds on the [overview page](index.mdx), which introduces the question, the materials, the starting workflow and [your assignment](index.mdx#your-assignment).
 
@@ -59,9 +59,7 @@ Launching `main.nf` [golden_ochoa] revision: ad2d0d8a48
 
 We have successfully filtered the data to only include the originals.
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-filter.drawio.svg" alt="filter keeps the items whose meta map has type original: of Celine's original and translation, only the original, with Celine_en.txt, passes." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-filter.drawio.svg" alt="filter keeps the items whose meta map has type original: of Celine's original and translation, only the original, with Celine_en.txt, passes." caption="What filter did to the items" />
 
 Let's recap how this works.
 
@@ -160,7 +158,7 @@ Original: [[id:Raphael, type:original], data/Raphael_en.txt]
 Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-split.drawio.svg" alt="ch_intros holds items of both types. One filter keeps the originals in ch_originals, the other keeps the translations in ch_translations." caption="The originals and the translations in separate channels" />
 
 We've separated out the originals and the translations into two different channels, and used a closure supplied to `view()` to label them differently in the output: `ch_translations.view { item -> 'Translation: ' + item }{:nextflow}`.
 
@@ -250,9 +248,7 @@ Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
 Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Celine's original goes from meta map and introduction to the key Celine, a string, followed by the meta map and the introduction." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Celine's original goes from meta map and introduction to the key Celine, a string, followed by the meta map and the introduction." caption="What the map did to each item" />
 
 It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
 
@@ -313,9 +309,7 @@ Launching `main.nf` [tender_thompson] revision: d3abdf9b67
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-join.drawio.svg" alt="join merges the items with the same key: Celine's original item and Celine's translation item become one item holding the key, the original's meta map, the original, the translation's meta map, and the translation." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-join.drawio.svg" alt="join merges the items with the same key: Celine's original item and Celine's translation item become one item holding the key, the original's meta map, the original, the translation's meta map, and the translation." caption="What join did to the items" />
 
 It's a little hard to tell because it's so wide, but each tuple now has the format:
 
@@ -379,9 +373,7 @@ Launching `main.nf` [nice_murdock] revision: b642d374d5
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-submap.drawio.svg" alt="With subMap, the key is a map holding only the id (id: Celine), instead of the string Celine; the meta map and the introduction are unchanged." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-submap.drawio.svg" alt="With subMap, the key is a map holding only the id (id: Celine), instead of the string Celine; the meta map and the introduction are unchanged." caption="What subMap did to the key" />
 
 The joining key is now a map, `[id:Celine]`, that keeps the field name, so we can access it later by name.
 A map works as a joining key whenever the maps are equal; the whole meta map wouldn't match in section 2.1 only because the `type` field differs between an original and its translation.
@@ -497,13 +489,11 @@ Launching `main.nf` [lonely_turing] revision: a0962565d2
 
 Each tuple now contains just the joining key and the two file paths, with no repeated fields.
 
-Here's what that step did to the items in the channel:
-
-<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." caption="What the new getKey and join did to the items" />
 
 You've now built this part of the roadmap:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="What you built in Part 1" />
 
 ### Takeaway {#takeaway_1}
 
