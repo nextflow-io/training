@@ -187,7 +187,7 @@ Each input is a tuple of a key, which says whose introduction and which sentence
 `REPORT` writes the cohort report from everyone's changes at once.
 It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds his meta map and the map 1: -0.25, 2: -0.25, 3: +0.33; Raphael's follows, and so on. REPORT turns it into cohort_report.csv, with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds the key id: Mateo and the map 1: -0.25, 2: -0.25, 3: +0.33, followed by Raphael's and Celine's. REPORT turns it into cohort_report.csv, with one row per character." />
 
 You won't need to look at the processes' code: what matters is the shape of their inputs.
 
@@ -195,10 +195,17 @@ You won't need to look at the processes' code: what matters is the shape of thei
 
 Neither process can take the data as it is at the point where it would reach it.
 
-- **From the starting channel to `COMPARE_COUNTS`**: the starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
-  `COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side, and the sentence number in the key.
-- **From `COMPARE_COUNTS` to `REPORT`**: the comparison gives one item per sentence, nine in all, each on its own.
-  `REPORT` needs them back together: each character's changes in a map by sentence number, and all the characters in a single item.
+The first gap is between the starting channel and `COMPARE_COUNTS`.
+The starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
+`COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side, and the sentence number in the key:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: ch_intros, 6 items, one per file, each a meta map such as id: Mateo, type: original with its file, Mateo_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Mateo, seg: 1 with both files, Mateo_en.txt and Mateo_es.txt. Sections 1 to 3 get from one to the other." />
+
+The second gap is between `COMPARE_COUNTS` and `REPORT`.
+The comparison gives one item per sentence, nine in all, each on its own.
+`REPORT` needs them back together: each character's changes in a map by sentence number, and all the characters in a single item:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-report.drawio.svg" alt="What COMPARE_COUNTS gives: 9 items, one per character and sentence, each a key such as id: Mateo, seg: 1 with a change, -0.25. What REPORT needs: 1 item, a list with one entry per character, such as id: Mateo with the map 1: -0.25, 2: -0.25, 3: +0.33. Section 4 gets from one to the other." />
 
 Filling these gaps is what this side quest is about: splitting the data, matching up related items, spreading the work out so it runs in parallel, then bringing the results back together.
 

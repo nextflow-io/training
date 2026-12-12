@@ -1483,7 +1483,7 @@ The second level groups the replicates of each character, with a key that keeps 
 It uses the same pattern one level up: the replicate label moves out of the key and becomes the map key of a map holding that replicate's changes, then `groupTuple` and `sum()` merge each character's replicates into one map.
 The report for data with replicates needs this input, a map of maps for each character, and the `modules/report_replicates.nf` file contains a `REPORT_REPLICATES` process that takes it:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per character. Mateo's entry holds his meta map and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.csv, with a block per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target-replicates.drawio.svg" alt="REPORT_REPLICATES's input: one item, a list with an entry per character. Mateo's entry holds the key id: Mateo and a map from each replicate label, R1 and R2, to that replicate's map of changes by sentence number. REPORT_REPLICATES turns it into cohort_report.csv, with a block per character." />
 
 First, include `REPORT_REPLICATES` in place of `REPORT`:
 
