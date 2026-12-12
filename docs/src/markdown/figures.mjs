@@ -8,7 +8,7 @@
  * (or Side Quest) and the part: "Hello Nextflow Figure 2-1.4b", and "Hello Nextflow Figure 2-a" for the
  * first intro figure. Ids stay page-local. An image title
  * (`![alt](src "Caption")`) or a Diagram's `caption` becomes the caption after the number. Without one, the
- * label sits above the figure and always shows; the caption text, if any, follows the number.
+ * label sits below the figure and always shows; the caption text, if any, follows the number.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -181,8 +181,8 @@ export function figures() {
           type: 'element',
           tagName: 'figure',
           properties: { id, className: ['nf-figure'] },
-          // The label comes first, so it introduces the figure; every figure shows its number.
-          children: [{ type: 'element', tagName: 'figcaption', properties: {}, children: caption }, content],
+          // The label follows the figure, so the text before it can introduce the figure; every figure shows its number.
+          children: [content, { type: 'element', tagName: 'figcaption', properties: {}, children: caption }],
         });
       });
     },
