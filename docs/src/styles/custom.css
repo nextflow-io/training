@@ -292,13 +292,14 @@ h1 {
   border-bottom: none;
 }
 
+/* Figures sit at the left edge of the text column, like the text around them. */
 .sl-markdown-content figure:not(.frame) img {
-  margin-inline: auto;
+  margin-inline: 0;
 }
 .sl-markdown-content figure:not(.frame) > figcaption {
   max-width: 30rem;
-  margin: 1rem auto 0;
-  text-align: center;
+  margin: 1rem 0 0;
+  text-align: left;
   font-style: italic;
 }
 /* Numbered figures (src/markdown/figures.mjs). The caption also shows in the lightbox. */
