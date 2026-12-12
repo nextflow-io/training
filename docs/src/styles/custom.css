@@ -297,16 +297,18 @@ h1 {
 .sl-markdown-content figure:not(.frame) img {
   margin-inline: 0;
 }
+/* The figure label sits above the figure: the number, then the caption, small and muted. */
 .sl-markdown-content figure:not(.frame) > figcaption {
-  max-width: 30rem;
-  margin: 1rem 0 0;
+  margin: 0 0 32px;
   text-align: left;
-  font-style: italic;
+  font-size: 14px;
+  color: var(--nf-muted);
 }
 /* Numbered figures (src/markdown/figures.mjs). The caption also shows in the lightbox. */
 :is(.sl-markdown-content figure, .nf-lightbox-caption) .nf-figure-number {
   color: var(--nf-muted);
-  font-style: italic;
+  font-weight: 600;
+  margin-right: 0.4em;
   text-decoration: none;
 }
 :is(.sl-markdown-content figure, .nf-lightbox-caption) .nf-figure-number:hover {
