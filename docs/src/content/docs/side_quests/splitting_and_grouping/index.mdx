@@ -53,7 +53,7 @@ For Celine, it looks like this:
 
 A negative change means the translation uses fewer words than the original: `-0.25` means a quarter fewer words, and `+0.50` would mean half as many again.
 The report also gives the mean of each character's changes, so that introductions of different lengths can be compared.
-The results for the whole cohort go in a CSV file with one row per character, the change for each sentence (`seg1` to `seg3`), and the mean:
+The results for the whole cohort go in a CSV file with one row per character, the change for each sentence (`seg1` to `seg3`; `seg`, short for segment, here means a sentence), and the mean:
 
 ```console title="cohort_report.csv"
 id,seg1,seg2,seg3,mean
@@ -274,7 +274,6 @@ The second gap is between `COMPARE_COUNTS` and `REPORT`.
 The comparison gives one item per sentence, nine in all, each on its own.
 `REPORT` needs them back together: each character's changes in a map by sentence number, and all the characters in a single item, as shown in the `REPORT` diagram above.
 
-
 Filling these gaps is what this side quest is about: splitting the data, matching up related items, spreading the work out so it runs in parallel, then bringing the results back together.
 
 ### The roadmap
@@ -291,8 +290,7 @@ In the diagram below, each teal channel shows its items as small boxes, so you c
 
 Then, in [section 5](hands_on.mdx#5-what-if-you-have-repeats), you'll adapt the workflow to the repeats, where each character has a second introduction with much longer sentences.
 
-This pattern is common in data analysis.
-In bioinformatics, for example, the same steps pair tumor samples with normal samples from the same patient; the challenges at the end apply what you learn here to that case.
+This pattern is common in data analysis, wherever related data has to be paired up, processed in parallel, then brought back together.
 
 ---
 
