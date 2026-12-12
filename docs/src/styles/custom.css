@@ -317,7 +317,6 @@ h1 {
 .nf-lightbox-caption {
   color: var(--nf-muted);
   font-size: 15px;
-  font-style: italic;
 }
 .sl-markdown-content .nf-figure:target > figcaption .nf-figure-number {
   color: var(--nf-link);
