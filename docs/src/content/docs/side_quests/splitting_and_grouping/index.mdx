@@ -182,6 +182,8 @@ You won't need to write the computing parts yourself.
 The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
 You don't need to read their code, since what matters is the shape of their inputs, but it's there under each diagram if you want to take a look.
 
+#### 4.2.1. `COMPARE_COUNTS`: compare one sentence
+
 `COMPARE_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the change:
 
@@ -213,6 +215,8 @@ process COMPARE_COUNTS {
 ```
 
 :::
+
+#### 4.2.2. `REPORT`: write the cohort report
 
 `REPORT` writes the cohort report from everyone's changes at once.
 It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
