@@ -41,7 +41,7 @@ Before taking on this side quest, you should:
 
 ---
 
-## The premise: lost in translation?
+## The scenario
 
 Three characters, Celine, Mateo and Raphael, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: French for Celine, Spanish for Mateo and Italian for Raphael.
 
@@ -77,7 +77,7 @@ I live in the forest.
 ```
 
 ```console title="data/Celine_fr.txt"
-Bonjour, je suis Celine.
+Bonjour, je m'appelle Celine.
 Je suis un élan.
 J'habite dans la forêt.
 ```
@@ -176,7 +176,7 @@ Throughout this tutorial, we'll use the `ch_` prefix for all channel variables t
 
 ### The goal
 
-Your goal is a workflow that produces the cohort report described in [The premise](#the-premise-lost-in-translation): for each character, the change in word count between the original and the translation of each sentence, plus the mean of those changes.
+Your goal is a workflow that produces the cohort report described in [The scenario](#the-scenario): for each character, the change in word count between the original and the translation of each sentence, plus the mean of those changes.
 
 ### The stepping stones
 
