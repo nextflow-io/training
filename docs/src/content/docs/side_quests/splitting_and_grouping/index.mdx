@@ -45,6 +45,21 @@ Before taking on this side quest, you should:
 
 Three characters, Celine, Mateo and Raphael, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: French for Celine, Spanish for Mateo and Italian for Raphael.
 
+Each introduction is in its own file, with one sentence per line, and every translation follows the same three sentences as its original.
+Here are Celine's introduction and its translation:
+
+```console title="data/Celine_en.txt"
+Hello, I'm Celine.
+I am a moose.
+I live in the forest.
+```
+
+```console title="data/Celine_fr.txt"
+Bonjour, je m'appelle Celine.
+Je suis un orignal.
+Je vis dans la forêt.
+```
+
 The question this side quest answers is: does the translation change how long the sentences are?
 To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and divides the translation's word count by the original's.
 For Celine, it looks like this:
@@ -65,24 +80,15 @@ Raphael,0.75,0.75,1.50,1.00
 The introductions are short, so a single word more or less makes a big difference to each sentence's ratio.
 In [Part 4](04_repeat_measurements.mdx), you'll adapt the workflow to take in repeat measurements: a second introduction for each character, three much longer sentences about other things, to see whether longer sentences give more consistent results.
 
-## Explore the materials
+## Your assignment
 
-Each introduction is in its own file, with one sentence per line; every translation follows the same three sentences as its original.
-For example:
+### The goal
 
-```console title="data/Celine_en.txt"
-Hello, I'm Celine.
-I am a moose.
-I live in the forest.
-```
+Your goal is a workflow that produces the cohort report described in [The scenario](#the-scenario): for each character, the ratio of the translation's word count to the original's for each sentence, plus the mean of those ratios.
 
-```console title="data/Celine_fr.txt"
-Bonjour, je m'appelle Celine.
-Je suis un orignal.
-Je vis dans la forêt.
-```
+### The starting point
 
-The datasheet `introductions.csv` lists the six files, with the character's `id` and whether each file is the `original` or the `translation`:
+You start from a datasheet, `introductions.csv`, which lists the six files, with the character's `id` and whether each file is the `original` or the `translation`:
 
 ```console title="introductions.csv"
 id,type,introduction
@@ -94,43 +100,7 @@ Mateo,translation,data/Mateo_es.txt
 Raphael,translation,data/Raphael_it.txt
 ```
 
-The `modules` directory holds the processes that do the computing: `compare_counts.nf` and `report.nf`, which [Your assignment](#your-assignment) introduces, and `report_repeats.nf`, a variant of `report.nf` for Part 4.
-
-The `data` directory also holds datasheets for later: `introductions_repeats.csv` for Part 4, and, in the `challenges` subdirectory, `tumor_normal.csv` for the challenges.
-
-:::abstract[Directory contents]{collapsed}
-
-```console
-.
-├── data
-│   ├── Celine_en.txt
-│   ├── Celine_fr.txt
-│   ├── Celine_rep2_en.txt
-│   ├── Celine_rep2_fr.txt
-│   ├── challenges
-│   │   └── tumor_normal.csv
-│   ├── introductions.csv
-│   ├── introductions_repeats.csv
-│   ├── Mateo_en.txt
-│   ├── Mateo_es.txt
-│   ├── Mateo_rep2_en.txt
-│   ├── Mateo_rep2_es.txt
-│   ├── Raphael_en.txt
-│   ├── Raphael_it.txt
-│   ├── Raphael_rep2_en.txt
-│   └── Raphael_rep2_it.txt
-├── main.nf
-└── modules
-    ├── compare_counts.nf
-    ├── report.nf
-    └── report_repeats.nf
-```
-
-:::
-
-## Examine the starting workflow
-
-The `main.nf` file already reads the datasheet into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
+The `main.nf` file already reads it into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
 
 ```nextflow title="main.nf" showLineNumbers
 #!/usr/bin/env nextflow
@@ -171,12 +141,6 @@ This structure is what lets you split and group the items based on their metadat
 :::note
 Throughout this tutorial, we'll use the `ch_` prefix for all channel variables to clearly indicate they are Nextflow channels.
 :::
-
-## Your assignment
-
-### The goal
-
-Your goal is a workflow that produces the cohort report described in [The scenario](#the-scenario): for each character, the ratio of the translation's word count to the original's for each sentence, plus the mean of those ratios.
 
 ### The stepping stones
 
@@ -323,6 +287,39 @@ code .
 
 The editor opens with the project directory in focus.
 
+Besides the files described above, the `data` directory holds datasheets for later: `introductions_repeats.csv` for Part 4, and, in the `challenges` subdirectory, `tumor_normal.csv` for the challenges.
+The `modules` directory also holds `report_repeats.nf`, a variant of `report.nf` for Part 4.
+
+:::abstract[Directory contents]{collapsed}
+
+```console
+.
+├── data
+│   ├── Celine_en.txt
+│   ├── Celine_fr.txt
+│   ├── Celine_rep2_en.txt
+│   ├── Celine_rep2_fr.txt
+│   ├── challenges
+│   │   └── tumor_normal.csv
+│   ├── introductions.csv
+│   ├── introductions_repeats.csv
+│   ├── Mateo_en.txt
+│   ├── Mateo_es.txt
+│   ├── Mateo_rep2_en.txt
+│   ├── Mateo_rep2_es.txt
+│   ├── Raphael_en.txt
+│   ├── Raphael_it.txt
+│   ├── Raphael_rep2_en.txt
+│   └── Raphael_rep2_it.txt
+├── main.nf
+└── modules
+    ├── compare_counts.nf
+    ├── report.nf
+    └── report_repeats.nf
+```
+
+:::
+
 ### Run the starting workflow
 
 Check that everything is in place by running the starting workflow:
@@ -342,7 +339,7 @@ Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
 [[id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-You should see the six items described in [Examine the starting workflow](#examine-the-starting-workflow).
+You should see the six items described in [The starting point](#the-starting-point).
 
 ### Check that you're ready
 
