@@ -12,9 +12,19 @@ process COMPARE_COUNTS {
 
     script:
     """
-    original_count=\$(awk 'NR == ${key.seg} { print NF }' ${original})
-    translation_count=\$(awk 'NR == ${key.seg} { print NF }' ${translation})
-    awk -v o=\$original_count -v t=\$translation_count \\
-        'BEGIN { change = (t - o) / o; printf (change > 0 ? "+%.2f" : "%.2f"), change }' > change.txt
+    # Each file has one sentence per line: take line ${key.seg} of each
+    original_sentence=\$(sed -n '${key.seg}p' ${original})
+    translation_sentence=\$(sed -n '${key.seg}p' ${translation})
+
+    # Count the words in each sentence
+    original_words=\$(echo "\$original_sentence" | awk '{ print NF }')
+    translation_words=\$(echo "\$translation_sentence" | awk '{ print NF }')
+
+    # Work out the change as a fraction of the original's count, with two decimals and a + sign if positive
+    awk -v original=\$original_words -v translation=\$translation_words 'BEGIN {
+        change = (translation - original) / original
+        if (change > 0) printf "+%.2f", change
+        else printf "%.2f", change
+    }' > change.txt
     """
 }
