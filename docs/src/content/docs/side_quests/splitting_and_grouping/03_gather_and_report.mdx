@@ -28,6 +28,7 @@ To gather the sentences of each character, the key must keep the `id` field and 
 
 We still want to know which ratio comes from which sentence, though, so the sentence number moves out of the key and into a small map, with the ratio as its value.
 A Groovy map has keys of its own, so to keep the two apart, we'll call those *map keys*, and keep "key" for the grouping key at the front of each item.
+To build the one-entry map, write `[(key.seg): ratio]`: the parentheses make Groovy use the value of `key.seg`, such as `1`, as the map key.
 We can reuse the `subMap` method from before to keep only the `id` field, using the `map` operator to rebuild each item:
 
 <CodeWalkthrough>
@@ -78,16 +79,13 @@ executor >  local (9)
 [[id:Raphael], [1:0.75]]
 ```
 
-The `map` took `seg` out of the key and turned the sentence number and the ratio into a one-entry map, so the key now names only the character:
+The `map` took `seg` out of the key, so the key now names only the character, and put the sentence number and the ratio in a one-entry map, with the sentence number as its map key and the ratio as its value:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-regroup-key.drawio.svg" alt="The map moves the sentence number out of the key: Celine's key with the seg field and a ratio becomes the key id: Celine and a one-entry map, with the sentence number as its map key and the ratio as its value." caption="What the map did to each item" />
 
-Each item now has the grouping key, then a map with a single entry: the sentence number as its map key, and the ratio as its value.
-
 :::caution
 The parentheses in `[(key.seg): ratio]` matter.
-In a map literal, Groovy reads a bare word before the colon as text, so `[seg: ratio]` would give every map the same map key, the text `seg`.
-To use the value of an expression such as `key.seg` as the map key, put it in parentheses; without them, `[key.seg: ratio]` doesn't even compile.
+In a map literal, Groovy reads a bare word before the colon as text, so `[seg: ratio]` would give every map the same map key, the text `seg`, and `[key.seg: ratio]` doesn't even compile.
 :::
 
 ## 2. Gather the sentences with `groupTuple`
@@ -136,7 +134,6 @@ executor >  local (9)
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." caption="What groupTuple did to the items" />
 
-Note our data has changed structure: each character is back to a single item, and their maps are now in a list.
 `groupTuple` collects all the items that share the same key, and turns each of the other elements into a list of the values from those items.
 The maps come out in a different order from one character to the next, since the tasks finish in any order; that doesn't matter here, since each ratio carries its sentence number with it.
 
@@ -201,7 +198,6 @@ executor >  local (9)
 
 (The order of the entries in your output can differ from the diagram, since it follows the order the tasks finished in.)
 
-Each character now has a single item: their key, and a map of their ratios by sentence number.
 This is the shape of each entry in `REPORT`'s input; what's left is to gather all of them into one item.
 
 ## 4. Gather everyone into one item
@@ -256,8 +252,7 @@ executor >  local (9)
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." caption="What toList did to the items" />
 
-The channel now holds a single item: a list with one entry per character, each exactly like the items of `ch_per_character`.
-This is the input `REPORT` expects.
+Each entry is exactly like an item of `ch_per_character`, which makes this the input `REPORT` expects.
 
 :::note
 The `collect` operator also gathers a whole channel into one item, but it flattens the contents of the items into a single list, which would lose the per-character structure.

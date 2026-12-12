@@ -3,7 +3,7 @@ title: 'Part 4: Handle repeat measurements'
 description: 'Adapt the workflow to repeat measurements: fix a silently crossed join and a silent map merge, and gather in two levels.'
 ---
 
-In this part, you'll adapt the workflow to data with repeat measurements.
+The workflow from Parts 1 to 3 is complete. This part goes beyond the roadmap: you'll adapt it to data with repeat measurements.
 
 Real data often includes repeated measurements of the same thing.
 Here, everyone has written a second introduction, three much longer sentences about other things in their life, with its own translation.
@@ -143,12 +143,11 @@ Raphael,0.14,4.75,0.30,1.73
 Look at Celine's two pairs: her first original (`Celine_en.txt`) has been paired with the translation of her second one (`Celine_rep2_fr.txt`), and the other way around.
 The same has happened to Mateo's and Raphael's pairs.
 
-With only `id` in the key, each key appears twice on each side, so `join` paired Celine's items in the order they arrived and crossed her repeats:
+With only `id` in the key, each key, such as `[id:Celine]`, appears twice on each side, once per repeat, so it no longer identifies a single introduction.
+When a key appears more than once, `join` pairs the items in the order they arrive, which crossed Celine's repeats:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Celine alone pairs Celine_en.txt with Celine_rep2_fr.txt and Celine_rep2_en.txt with Celine_fr.txt: the repeats are crossed." caption="What the join did to Celine's items: the repeats are crossed" />
 
-Each joining key, such as `[id:Celine]`, now appears twice in each channel, once per repeat, so it doesn't identify a single introduction.
-When a key appears more than once, `join` pairs the items in the order they arrive.
 In the datasheet, the translations are listed in the opposite repeat order from the originals, so the pairs came out crossed, and nothing warned us.
 The crossing explains the extreme values.
 It doesn't explain why the numbers change between runs, though: the pairs above come out the same every time, since the datasheet order is fixed.
@@ -198,13 +197,12 @@ Mateo,0.91,0.75,1.33,1.00
 Raphael,0.75,0.75,1.50,1.00
 ```
 
-Each repeat is now paired with its own translation, and the keys carry both fields, such as `[id:Celine, rep:R2]`.
-The `rep` field also flows into every later key automatically, since Part 2, section 2 adds the sentence number to whatever the key holds.
-The scatter from Part 2 needs no change at all.
-
-With `id` and `rep` in the key, each key is unique again, and `join` pairs each original with the translation of the same repeat:
+With `id` and `rep` in the key, such as `[id:Celine, rep:R2]`, each key is unique again, and `join` pairs each original with the translation of the same repeat:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-repeat.drawio.svg" alt="With keys Celine, R1 and Celine, R2, the join pairs each original with the translation of the same repeat." caption="What the join now does to Celine's items" />
+
+The `rep` field also flows into every later key automatically, since Part 2, section 2 adds the sentence number to whatever the key holds.
+The scatter from Part 2 needs no change at all.
 
 The report looks plausible now, but it's still wrong, in a way that's much harder to spot.
 The gather from Part 3 groups by `id` alone, so each character's item holds the maps of both repeats, and both repeats have a sentence 1, 2 and 3.
@@ -314,14 +312,13 @@ Keeping `rep` in the key, the `map`, `groupTuple` and `sum()` steps gathered eac
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-repeat.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Celine's repeat R1, and sum merges them: one item with the key id: Celine, rep: R1 and a map of the three ratios." caption="What the first level of gathering did to each repeat" />
 
-Each repeat is now a single item, with a map of its ratios by sentence number, exactly like the per-character items of Part 3.
-Each character has two items, one per repeat.
+Each of these items looks exactly like a per-character item from Part 3, but for a single repeat.
 
 ## 5. Group the repeats of each character
 
-The second level groups the repeats of each character, with a key that keeps only the `id` field.
-It uses the same pattern one level up: the repeat label moves out of the key and becomes the map key of a map holding that repeat's ratios, then `groupTuple` and `sum()` merge each character's repeats into one map.
-The report for data with repeat measurements needs this input, a map of maps for each character, and the `modules/report_repeats.nf` file contains a `REPORT_REPEATS` process that takes it:
+The second level gathers the repeats of each character into one item.
+That's the input the report for data with repeat measurements needs: for each character, a map of maps, from each repeat label to that repeat's ratios.
+The `modules/report_repeats.nf` file contains a `REPORT_REPEATS` process that takes this input:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target-repeats.drawio.svg" alt="REPORT_REPEATS's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and a map from each repeat label, R1 and R2, to that repeat's map of ratios by sentence number. REPORT_REPEATS turns it into cohort_report.csv, with one row per character and repeat." caption="The REPORT_REPEATS interface" />
 
@@ -349,11 +346,12 @@ workflow {
 
 </CodeWalkthrough>
 
-Then add the second level of grouping, and view the result:
+The second level uses the same pattern as the first, one level up, with a key that keeps only the `id` field: the repeat label moves out of the key and becomes the map key of a map holding that repeat's ratios, then `groupTuple` and `sum()` merge each character's repeats into one map.
+Add it after `ch_per_repeat`, and move the `view` to the new channel:
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers startLineNumber=37 step="Before"
+```nextflow {9} title="main.nf" showLineNumbers startLineNumber=37 step="Before"
     ch_per_repeat = ch_ratios
         .map { key, ratio ->
             [key.subMap(['id', 'rep']), [(key.seg): ratio]]
@@ -365,7 +363,7 @@ Then add the second level of grouping, and view the result:
         .view()
 ```
 
-```nextflow {10-17} title="main.nf" showLineNumbers startLineNumber=37 step="After"
+```nextflow {10-18} title="main.nf" showLineNumbers startLineNumber=37 step="After"
     ch_per_repeat = ch_ratios
         .map { key, ratio ->
             [key.subMap(['id', 'rep']), [(key.seg): ratio]]
@@ -402,8 +400,6 @@ executor >  local (18)
 [[id:Mateo], [R1:[1:0.75, 3:1.33, 2:0.75], R2:[1:0.91, 2:0.91, 3:0.91]]]
 [[id:Raphael], [R2:[1:1.00, 2:1.00, 3:0.90], R1:[2:0.75, 3:1.50, 1:0.75]]]
 ```
-
-Each character now has a single item: their key, and a map from each repeat label to that repeat's ratios.
 
 The `map` moved the repeat label out of the key and into a one-entry map, then `groupTuple` and `sum()` merged each character's two repeats into one map of maps:
 

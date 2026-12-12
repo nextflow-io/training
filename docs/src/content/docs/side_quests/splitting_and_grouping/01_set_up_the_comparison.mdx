@@ -80,7 +80,7 @@ A channel can feed several operators: each one receives every item, so `ch_intro
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers startLineNumber=4 step="Before"
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=4 step="Before"
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
@@ -90,7 +90,7 @@ A channel can feed several operators: each one receives every item, so `ch_intro
         .view()
 ```
 
-```nextflow {7,9} title="main.nf" showLineNumbers startLineNumber=4 step="After"
+```nextflow {7,9-10} title="main.nf" showLineNumbers startLineNumber=4 step="After"
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
@@ -175,7 +175,7 @@ The relative order of `Original:` and `Translation:` lines can vary between runs
 Separating the two types also gives you a place to treat them differently before they are paired up.
 For example, you could send only `ch_translations` through a process that normalises punctuation, and `ch_originals` would pass through untouched.
 
-### Takeaway
+### Takeaway {#takeaway-split}
 
 In this section, you've learned:
 
@@ -258,8 +258,6 @@ The `map` put a copy of the character's `id` at the front of each item, as a pla
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Celine's original goes from meta map and introduction to the key Celine, a string, followed by the meta map and the introduction." caption="What the map did to each item" />
 
-It might be subtle, but you should be able to see the first element in each tuple is now the `id` field.
-
 :::note
 We'll encounter two different concepts called `map` in this training:
 
@@ -329,7 +327,6 @@ It's a little hard to tell because it's so wide, but each tuple now has the form
 - `translation_meta_map`: The translation's meta map
 - `translation_intro`: The translation's file
 
-Each original is paired with its own translation, matched by the character's ID.
 
 :::caution
 The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true you must use the parameter `remainder: true` to keep the unmatched tuples. Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
@@ -387,7 +384,7 @@ With `subMap`, the key is now a map that keeps only the `id` field, `[id:Celine]
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-submap.drawio.svg" alt="With subMap, the key is a map holding only the id (id: Celine), instead of the string Celine; the meta map and the introduction are unchanged." caption="What subMap did to the key" />
 
-The joining key is now a map, `[id:Celine]`, that keeps the field name, so we can access it later by name.
+Keeping the field name means later steps can read it from the key by name, as `key.id`.
 A map works as a joining key whenever the maps are equal; the whole meta map wouldn't match in section 2.1 only because the `type` field differs between an original and its translation.
 
 ### 2.3. Use a named closure in map
@@ -503,13 +500,13 @@ The new `getKey` swaps each meta map for a key that holds only the `id`, so `joi
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." caption="What the new getKey and join did to the items" />
 
-### Takeaway {#takeaway_1}
+### Takeaway {#takeaway-join}
 
 You've separated the originals from the translations and paired them back up, one item per character, each holding an original and its translation:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="What you built in Part 1" />
 
-In this section, you've learned:
+In this part, you've learned the skills from the [first takeaway](#takeaway-split), plus:
 
 - **Manipulating Tuples**: How to use `map` to isolate a field in a tuple
 - **Joining Tuples**: How to use `join` to combine tuples based on the first field
