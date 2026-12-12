@@ -64,6 +64,8 @@ The question this side quest answers is: does the translation change how long th
 To find out, you'll run a contrastive analysis, one that compares two versions of the same thing: here, each introduction with its translation, sentence by sentence.
 For each sentence, it counts the words in both versions, and divides the translation's word count by the original's.
 
+For Celine, it looks like this:
+
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 1.33, 1.00 and 1.00, and they go into the cohort report, cohort_report.csv." caption="How the comparison works, on Celine's introduction" />
 
 A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` would mean half as many again.
@@ -138,6 +140,8 @@ You don't need to read their code, since what matters is the shape of their inpu
 `COMPARE_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the ratio.
 The datasheet has no sentence numbers: you'll create them yourself, in Part 2.
+
+Here is its interface, with an example item:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_en.txt and Celine_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." caption="The COMPARE_COUNTS interface" />
 
