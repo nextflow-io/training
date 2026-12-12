@@ -277,14 +277,14 @@ h1 {
   margin-block: 32px;
 }
 .sl-markdown-content > figure:not(.frame) {
-  margin-block: 56px;
+  margin-block: 40px;
 }
 /* A thin full-width line above and below each numbered figure (src/markdown/figures.mjs) frames it, */
 /* except where a section rule already sits next to it, or another figure already has a line there. */
 .sl-markdown-content > figure.nf-figure {
   /* Barely there: the hairline colour at 40% */
   border-block: 1px solid color-mix(in srgb, var(--sl-color-hairline) 40%, transparent);
-  padding-block: 32px;
+  padding-block: 24px;
 }
 .sl-markdown-content > :is(hr, figure.nf-figure) + figure.nf-figure {
   border-top: none;
