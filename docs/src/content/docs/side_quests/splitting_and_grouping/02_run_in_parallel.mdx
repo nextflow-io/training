@@ -5,7 +5,7 @@ description: 'Spread the comparison over one task per sentence with combine, and
 
 This is the second part of the [roadmap](index.mdx#the-roadmap): running the comparison in parallel.
 
-Here's what you'll build in this part:
+In this part, you'll combine each of the three pairs with the three sentence numbers, making nine items, one per character and sentence, and run `COMPARE_COUNTS` on each of them as its own task:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-b.drawio.svg" alt="Part 2 of the roadmap, run the comparison in parallel: starting from the 3 pairs, parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results." caption="Part 2 of the roadmap" />
 
@@ -277,7 +277,7 @@ The tasks run in parallel and finish in any order, so the order of the items var
 
 ## Takeaway
 
-Here's the part of the roadmap you've built:
+You've turned the three pairs into nine sentence pairs, and run the comparison on each of them as its own task, giving nine ratios:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-b.drawio.svg" alt="Part 2 of the roadmap, run the comparison in parallel: starting from the 3 pairs, parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results." caption="What you built in Part 2" />
 
