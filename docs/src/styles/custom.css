@@ -293,14 +293,14 @@ h1 {
   border-bottom: none;
 }
 
-/* Figures sit at the left edge of the text column, like the text around them. */
+/* Figures are centred between their lines, so a narrow diagram doesn't leave the band lopsided. */
 .sl-markdown-content figure:not(.frame) img {
-  margin-inline: 0;
+  margin-inline: auto;
 }
-/* The figure label sits below the figure: the number, then the caption, small and muted. */
+/* The figure label sits below the figure, centred under it: the number, then the caption, small and muted. */
 .sl-markdown-content figure:not(.frame) > figcaption {
   margin: 24px 0 0;
-  text-align: left;
+  text-align: center;
   font-size: 14px;
   color: var(--nf-muted);
 }
