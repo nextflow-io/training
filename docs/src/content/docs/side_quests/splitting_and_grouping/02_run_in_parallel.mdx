@@ -140,7 +140,6 @@ Each item now has a key that identifies one task: which character and which sent
 ## 3. Compare the word counts with a process
 
 Each item is now in the shape that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones).
-As a reminder, here is its interface:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_en.txt and Celine_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." caption="The COMPARE_COUNTS interface, as a reminder" />
 
@@ -268,7 +267,7 @@ For example, the first sentence of Celine's introduction has a third more words 
 The tasks run in parallel and finish in any order, so the order of the items varies from one run to the next.
 :::
 
-You've now built this part of the roadmap:
+Each sentence pair has run as its own task, and each result carries its key, ready to be gathered back together.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-b.drawio.svg" alt="Part 2 of the roadmap, run the comparison in parallel: starting from the 3 pairs, parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results." caption="What you built in Part 2" />
 

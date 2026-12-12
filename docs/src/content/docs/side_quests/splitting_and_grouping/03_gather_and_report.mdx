@@ -7,16 +7,15 @@ This is the third and last part of the [roadmap](index.mdx#the-roadmap): gatheri
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="Part 3 of the roadmap" />
 
-Each ratio is now a separate item.
-To write the report, we need to bring the ratios back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
-That takes two steps: first one item per character, holding a map of their ratios by sentence number, then a single item holding everyone.
 This is the gather half of the scatter/gather pattern, undoing the spreading from Part 2.
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 ## 1. Isolate the grouping key
 
-Here is what this part does to the channel contents, in detail:
+Each ratio is now a separate item.
+To write the report, we need to bring the ratios back together into the shape `REPORT` expects (see [The stepping stones](index.mdx#the-stepping-stones)).
+That takes two steps: first one item per character, holding a map of their ratios by sentence number, then a single item holding everyone.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." caption="What this part does to the channel contents" />
 
@@ -323,7 +322,7 @@ With sentences this short, a single word more or less makes a big difference; yo
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." caption="What REPORT did with the cohort item" />
 
-You've now built the last part of the roadmap, and with it the whole workflow:
+The workflow now runs all the way from the datasheet to the cohort report.
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-c.drawio.svg" alt="Part 3 of the roadmap, gather and report the results: starting from the 9 comparison results, gathering each character's results gives 3 items; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="What you built in Part 3" />
 
