@@ -279,6 +279,18 @@ h1 {
 .sl-markdown-content > figure:not(.frame) {
   margin-block: 56px;
 }
+/* A thin full-width line above and below each numbered figure (src/markdown/figures.mjs) frames it, */
+/* except where a section rule already sits next to it, or another figure already has a line there. */
+.sl-markdown-content > figure.nf-figure {
+  border-block: 1px solid var(--sl-color-hairline);
+  padding-block: 32px;
+}
+.sl-markdown-content > :is(hr, figure.nf-figure) + figure.nf-figure {
+  border-top: none;
+}
+.sl-markdown-content > figure.nf-figure:has(+ hr) {
+  border-bottom: none;
+}
 
 .sl-markdown-content figure:not(.frame) img {
   margin-inline: auto;
