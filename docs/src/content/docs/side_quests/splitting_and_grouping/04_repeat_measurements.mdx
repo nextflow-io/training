@@ -61,9 +61,7 @@ Let's start by simply pointing the workflow at the new datasheet, and adding the
 
 </CodeWalkthrough>
 
-Each item's meta map now holds the repeat label too.
-
-Here's what reading the new datasheet now does to each row:
+Reading the new datasheet now puts the `rep` column into each item's meta map, alongside `id` and `type`:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-start-repeat.drawio.svg" alt="Each row of introductions_repeats.csv, with its id, rep, type and introduction columns (Celine, R1, original, data/Celine_en.txt), becomes one item: a meta map with id, rep and type, and the introduction file." caption="What reading the new datasheet does to each row" />
 
@@ -145,7 +143,7 @@ Raphael,0.14,4.75,0.30,1.73
 Look at Celine's two pairs: her first original (`Celine_en.txt`) has been paired with the translation of her second one (`Celine_rep2_fr.txt`), and the other way around.
 The same has happened to Mateo's and Raphael's pairs.
 
-Here's what the join did to Celine's items:
+With only `id` in the key, each key appears twice on each side, so `join` paired Celine's items in the order they arrived and crossed her repeats:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id.drawio.svg" alt="Joining ch_originals and ch_translations on the key Celine alone pairs Celine_en.txt with Celine_rep2_fr.txt and Celine_rep2_en.txt with Celine_fr.txt: the repeats are crossed." caption="What the join did to Celine's items: the repeats are crossed" />
 
@@ -204,7 +202,7 @@ Each repeat is now paired with its own translation, and the keys carry both fiel
 The `rep` field also flows into every later key automatically, since Part 2, section 2 adds the sentence number to whatever the key holds.
 The scatter from Part 2 needs no change at all.
 
-Here's what the join now does to Celine's items:
+With `id` and `rep` in the key, each key is unique again, and `join` pairs each original with the translation of the same repeat:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-join-id-repeat.drawio.svg" alt="With keys Celine, R1 and Celine, R2, the join pairs each original with the translation of the same repeat." caption="What the join now does to Celine's items" />
 
@@ -312,7 +310,7 @@ executor >  local (18)
 [[id:Raphael, rep:R1], [3:1.50, 1:0.75, 2:0.75]]
 ```
 
-Here's what that step did to the items in the channel:
+Keeping `rep` in the key, the `map`, `groupTuple` and `sum()` steps gathered each repeat's three sentences into one map, so each character now has one item per repeat:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group-repeat.drawio.svg" alt="The map moves the sentence number out of the key into a one-entry map, groupTuple gathers the three maps of Celine's repeat R1, and sum merges them: one item with the key id: Celine, rep: R1 and a map of the three ratios." caption="What the first level of gathering did to each repeat" />
 
@@ -406,9 +404,8 @@ executor >  local (18)
 ```
 
 Each character now has a single item: their key, and a map from each repeat label to that repeat's ratios.
-For Celine, the new step turns her two repeat items into one.
 
-Here's what that step did to the items in the channel:
+The `map` moved the repeat label out of the key and into a one-entry map, then `groupTuple` and `sum()` merged each character's two repeats into one map of maps:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-pack.drawio.svg" alt="The map keeps only the id in the key and moves the repeat label into a one-entry map, R1 to its ratios; groupTuple and sum then merge Celine's two repeats into one item: the key id: Celine and the map R1 and R2 to their ratios." caption="What the second level of gathering did to each character" />
 

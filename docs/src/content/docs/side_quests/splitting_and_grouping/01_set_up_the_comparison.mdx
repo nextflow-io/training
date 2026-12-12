@@ -61,7 +61,7 @@ Launching `main.nf` [golden_ochoa] revision: ad2d0d8a48
 
 We have successfully filtered the data to only include the originals.
 
-Here's what that step did to the items in the channel:
+Each item went through the `filter` unchanged if its meta map's `type` is `original`; the three translations were dropped:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-filter.drawio.svg" alt="filter keeps the items whose meta map has type original: of Celine's original and translation, only the original, with Celine_en.txt, passes." caption="What filter did to the items" />
 
@@ -254,7 +254,7 @@ Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
 Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-Here's what that step did to the items in the channel:
+The `map` put a copy of the character's `id` at the front of each item, as a plain string, followed by the meta map and the file, unchanged:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-key.drawio.svg" alt="The map puts the id in front of each item: Celine's original goes from meta map and introduction to the key Celine, a string, followed by the meta map and the introduction." caption="What the map did to each item" />
 
@@ -317,7 +317,7 @@ Launching `main.nf` [tender_thompson] revision: d3abdf9b67
 [Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-Here's what that step did to the items in the channel:
+`join` matched each original with the translation that has the same key, and merged the two items into one, keeping the key only once:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-join.drawio.svg" alt="join merges the items with the same key: Celine's original item and Celine's translation item become one item holding the key, the original's meta map, the original, the translation's meta map, and the translation." caption="What join did to the items" />
 
@@ -383,7 +383,7 @@ Launching `main.nf` [nice_murdock] revision: b642d374d5
 [[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
 ```
 
-Here's what that step did to the items in the channel:
+With `subMap`, the key is now a map that keeps only the `id` field, `[id:Celine]`, instead of the plain string `Celine`; the rest of each item is unchanged:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-submap.drawio.svg" alt="With subMap, the key is a map holding only the id (id: Celine), instead of the string Celine; the meta map and the introduction are unchanged." caption="What subMap did to the key" />
 
@@ -499,9 +499,7 @@ Launching `main.nf` [lonely_turing] revision: a0962565d2
 [[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
 ```
 
-Each tuple now contains just the joining key and the two file paths, with no repeated fields.
-
-Here's what that step did to the items in the channel:
+The new `getKey` swaps each meta map for a key that holds only the `id`, so `join` now pairs each key with just the two files, with no repeated fields:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-item-anatomy.drawio.svg" alt="The new getKey turns each original and each translation, a meta map and a file, into a key and a file, before the join. join then pairs Celine's two items into one: the key, the original, and the translation." caption="What the new getKey and join did to the items" />
 
