@@ -133,7 +133,7 @@ executor >  local (9)
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-group.drawio.svg" alt="groupTuple merges the items with the same key: Celine's three items, one per sentence, become one item holding the key id: Celine and a list of her three one-entry maps, in the order the items arrived." caption="What groupTuple did to the items" />
 
 In general, `groupTuple` turns each element after the key into a list of the values from the grouped items.
-That order varies from one character to the next, but it doesn't matter here, since each ratio carries its sentence number with it.
+The order of the maps varies from one character to the next, but it doesn't matter here, since each ratio carries its sentence number with it.
 
 :::note
 `groupTuple` can't know that a group is complete until its input channel has ended, so it waits for all the items before emitting any groups.

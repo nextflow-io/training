@@ -78,7 +78,7 @@ A channel can feed several operators: each one receives every item, so `ch_intro
 
 <CodeWalkthrough>
 
-```nextflow {7} title="main.nf" showLineNumbers startLineNumber=4 step="Before"
+```nextflow {6-7} title="main.nf" showLineNumbers startLineNumber=4 step="Before"
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
@@ -88,7 +88,7 @@ A channel can feed several operators: each one receives every item, so `ch_intro
         .view()
 ```
 
-```nextflow {7,9-10} title="main.nf" showLineNumbers startLineNumber=4 step="After"
+```nextflow {7-10} title="main.nf" showLineNumbers startLineNumber=4 step="After"
     ch_intros = channel.fromPath('./data/introductions.csv')
         .splitCsv(header: true)
         .map { row ->
