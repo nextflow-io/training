@@ -49,7 +49,7 @@ The question this side quest answers is: does the translation change how long th
 To find out, the analysis compares each introduction with its translation, sentence by sentence: it counts the words in each sentence of both versions, and divides the translation's word count by the original's.
 For Celine, it looks like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 4. The ratios of the translation's word count to the original's are 2.33, 2.00 and 1.80, and Celine's row in the cohort report lists them with their mean: 2.33, 2.00, 1.80, mean 2.04." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 2.33, 2.00 and 1.80, and Celine's row in the cohort report lists them with their mean: 2.33, 2.00, 1.80, mean 2.04." />
 
 A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` would mean half as many again.
 The report also gives the mean of each character's ratios, so that introductions of different lengths can be compared.
@@ -57,7 +57,7 @@ The results for the whole cohort go in a CSV file with one row per character, th
 
 ```console title="cohort_report.csv"
 id,seg1,seg2,seg3,mean
-Celine,1.33,1.00,0.80,1.04
+Celine,1.33,1.00,1.00,1.11
 Mateo,0.75,0.75,1.33,0.94
 Raphael,0.75,0.75,1.50,1.00
 ```
@@ -78,8 +78,8 @@ I live in the forest.
 
 ```console title="data/Celine_fr.txt"
 Bonjour, je m'appelle Celine.
-Je suis un élan.
-J'habite dans la forêt.
+Je suis un orignal.
+Je vis dans la forêt.
 ```
 
 The datasheet `introductions.csv` lists the six files, with the character's `id` and whether each file is the `original` or the `translation`:
@@ -153,7 +153,7 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [modest_ptolemy] revision: e685c6f24b
+Launching `main.nf` [berserk_legentil] revision: e685c6f24b
 
 [[id:Celine, type:original], data/Celine_en.txt]
 [[id:Mateo, type:original], data/Mateo_en.txt]
@@ -190,7 +190,7 @@ You don't need to read their code, since what matters is the shape of their inpu
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the ratio.
 The datasheet has no sentence numbers: you'll create them yourself, in section 3 of the hands-on part.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 3 with Celine_en.txt and Celine_fr.txt, whose third sentences are I live in the forest. and J'habite dans la forêt. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio in word count, 0.80." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_en.txt and Celine_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." />
 
 The output's [`eval`](https://www.nextflow.io/docs/latest/process.html#outputs) captures a value printed by a command rather than a file: here, the ratio that the script writes to `ratio.txt`.
 
@@ -233,7 +233,7 @@ process COMPARE_COUNTS {
 `REPORT` writes the cohort report from everyone's ratios at once.
 It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Celine]`, and a map of their ratios by sentence number:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 0.80, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Celine's entry holds the key id: Celine and the map 1: 1.33, 2: 1.00, 3: 1.00, followed by Mateo's and Raphael's. REPORT turns it into cohort_report.csv, with one row per character." />
 
 :::full-code[The REPORT code]{collapsed}
 
