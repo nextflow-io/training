@@ -593,9 +593,9 @@ Let's start by creating a channel of sentence numbers. Every introduction has th
 
 Then, to make one item per pair and per sentence, we need the Cartesian product of the pairs and the sentence numbers: every pair repeated once for each sentence. We can achieve this by using the [`combine` operator](https://www.nextflow.io/docs/latest/operator.html#combine). It takes every item from one channel and repeats it for each item in the other channel.
 
-Given two channels, `combine` produces every combination of their items, like the cells of a table with one channel along each side:
+Given two channels, `combine` produces every combination of their items, like the cells of a table with one row per item of the first channel and one column per item of the second:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="combine pairs every item of ch_pairs with every item of ch_sentences: the 3 pairs, for Celine, Mateo and Raphael, down the side, and the 3 sentence numbers across the top, give a 3 by 3 grid of 9 items in ch_by_sentence. Each item is the pair with the sentence number added at the end, such as id: Celine, the pair's two files, and 1." />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-combine.drawio.svg" alt="ch_pairs, with 3 pairs for Celine, Mateo and Raphael, and ch_sentences, with the sentence numbers 1, 2 and 3, both feed into one combine operation, ch_pairs.combine(ch_sentences), which pairs every pair with every sentence number: a 3 by 3 grid of 9 items in ch_by_sentence, one row per pair and one column per sentence number. Each item is the pair with the sentence number added at the end, such as id: Celine, the pair's two files, and 1." />
 
 <CodeWalkthrough>
 
