@@ -24,7 +24,7 @@ export type Course = {
   /** Some parts have no `duration`, so `minutes` is a lower bound. */
   partial: boolean;
 };
-export type Quest = Part & { parts: Part[] };
+export type Quest = Part & { parts: Part[]; buildsOn: string[] };
 export type QuestGroup = { label: string; quests: Quest[] };
 export type SideQuests = {
   id: string;
@@ -43,6 +43,7 @@ export type ClientItem = {
   minutes: number;
   partial?: boolean;
   sq?: boolean;
+  buildsOn?: string[];
 };
 
 type SidebarItem = string | { slug?: string; label?: string; link?: string; items?: SidebarItem[] };
@@ -76,7 +77,7 @@ async function build() {
   const page = (slug: string) => {
     const entry = entries.get(slug);
     if (!entry) throw new Error(`courses.mjs: no page for "${slug}"`);
-    return entry.data as { title: string; description?: string; duration?: number };
+    return entry.data as { title: string; description?: string; duration?: number; builds_on?: string[] };
   };
   const part = (slug: string): Part => ({
     slug,
@@ -114,7 +115,7 @@ async function build() {
     const slugs = typeof item === 'string' ? [item] : flatten(item.items ?? []);
     const main = part(slugs[0]);
     const parts = slugs.filter(isPart).map(part);
-    return { ...main, parts: parts.length ? parts : [main] };
+    return { ...main, parts: parts.length ? parts : [main], buildsOn: page(slugs[0]).builds_on ?? [] };
   };
   const questGroups: QuestGroup[] = sqItems
     .filter((i): i is Exclude<SidebarItem, string> => typeof i !== 'string' && !!i.items)
@@ -134,13 +135,14 @@ async function build() {
 /** Courses then Side Quests, in canonical order: the shape the client store uses. */
 export async function clientItems(): Promise<ClientItem[]> {
   const { courses, sideQuests } = await getCatalog();
-  return [
+  const items: ClientItem[] = [
     ...courses.map((c) => ({
       id: c.id,
       title: c.title,
       parts: c.parts.map((p) => p.slug),
       minutes: c.minutes,
       ...(c.partial && { partial: true }),
+      ...(c.buildsOn.length > 0 && { buildsOn: c.buildsOn }),
     })),
     ...sideQuests.groups.flatMap((g) =>
       g.quests.map((q) => ({
@@ -149,9 +151,14 @@ export async function clientItems(): Promise<ClientItem[]> {
         parts: q.parts.map((p) => p.slug),
         minutes: q.minutes ?? 0,
         sq: true,
+        ...(q.buildsOn.length > 0 && { buildsOn: q.buildsOn }),
       })),
     ),
   ];
+  const ids = new Set(items.map((i) => i.id));
+  for (const i of items)
+    for (const b of i.buildsOn ?? []) if (!ids.has(b)) throw new Error(`"${i.id}" builds on unknown "${b}"`);
+  return items;
 }
 
 export { formatMinutes } from './scripts/my-courses';
