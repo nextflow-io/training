@@ -12,11 +12,13 @@ To write the report, we need to bring the ratios back together into the shape `R
 That takes two steps: first one item per character, holding a map of their ratios by sentence number, then a single item holding everyone.
 This is the gather half of the scatter/gather pattern, undoing the spreading from Part 2.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." />
-
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
 ## 1. Isolate the grouping key
+
+Here is what this part does to the channel contents, in detail:
+
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gather.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per character in ch_per_character, such as id: Celine with the map 1: 1.33, 2: 1.00, 3: 1.00. toList then gathers everyone into a single item, which goes to REPORT to write cohort_report.csv." />
 
 `groupTuple` groups items by their first element, so we first need to build a key with just the fields to group by.
 To gather the sentences of each character, the key must keep the `id` field and drop the `seg` field: this undoes the step from Part 2, section 2 that added it.
