@@ -180,18 +180,74 @@ Your goal is a workflow that produces the cohort report from section 1: for each
 
 You won't need to write the computing parts yourself.
 The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
+You don't need to read their code, since what matters is the shape of their inputs, but it's there under each diagram if you want to take a look.
 
 `COMPARE_COUNTS` compares one sentence of an introduction with the same sentence of its translation.
 Each input is a tuple of a key, which says whose introduction and which sentence (`seg`), and the two files; each output is a tuple of the same key and the change:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Mateo, seg: 2 with Mateo_en.txt and Mateo_es.txt, whose second sentences are I am a squirrel. and Soy una ardilla. Its output is a tuple of val(key) and eval('cat change.txt'): the same key, and the change in word count, -0.25." />
 
+:::full-code[The COMPARE_COUNTS code]{collapsed}
+
+```nextflow title="modules/compare_counts.nf" showLineNumbers
+/*
+ * Compare the word counts of one sentence of an introduction and of its translation,
+ * and output the change as a fraction of the original's count: -0.25 means a quarter fewer words
+ */
+process COMPARE_COUNTS {
+
+    input:
+    tuple val(key), path(original), path(translation)
+
+    output:
+    tuple val(key), eval('cat change.txt')
+
+    script:
+    """
+    original_count=\$(awk 'NR == ${key.seg} { print NF }' ${original})
+    translation_count=\$(awk 'NR == ${key.seg} { print NF }' ${translation})
+    awk -v o=\$original_count -v t=\$translation_count \\
+        'BEGIN { change = (t - o) / o; printf (change > 0 ? "+%.2f" : "%.2f"), change }' > change.txt
+    """
+}
+```
+
+:::
+
 `REPORT` writes the cohort report from everyone's changes at once.
 It expects a single item for the whole cohort: a list with one entry per character, each made of the character's key, such as `[id:Mateo]`, and a map of their changes by sentence number:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-target.drawio.svg" alt="REPORT's input: one item, a list with an entry per character. Mateo's entry holds the key id: Mateo and the map 1: -0.25, 2: -0.25, 3: +0.33, followed by Raphael's and Celine's. REPORT turns it into cohort_report.csv, with one row per character." />
 
-You won't need to look at the processes' code: what matters is the shape of their inputs.
+:::full-code[The REPORT code]{collapsed}
+
+```nextflow title="modules/report.nf" showLineNumbers
+/*
+ * Write a cohort report as CSV: one row per character, with how their translation changes the length of each sentence (seg), and their mean
+ */
+process REPORT {
+
+    input:
+    val characters
+
+    output:
+    path 'cohort_report.csv'
+
+    script:
+    def segs = characters.collect { entry -> entry[1].keySet() }.flatten().unique().sort()
+    def header = (['id'] + segs.collect { seg -> "seg${seg}" } + ['mean']).join(',')
+    def rows = characters.sort { entry -> entry[0].id }.collect { character, changes ->
+        def mean = changes.values().sum { change -> change as Double } / changes.size()
+        ([character.id] + segs.collect { seg -> changes[seg] } + [Math.abs(mean) < 0.005 ? '0.00' : String.format('%+.2f', mean)]).join(',')
+    }
+    def report = ([header] + rows).join('\n')
+    """
+    echo '${report}' > cohort_report.csv
+    """
+}
+```
+
+:::
 
 ### 4.3. The gaps
 
