@@ -12,10 +12,10 @@ FAIL = "#c92a2a"  # the "X" and "fails" marker on a step that fails (never the o
 
 # role: (fill, stroke, text)
 ROLES = {
-    "process": ("#2d799b", "#055672", "#ffffff"),
-    "file": ("#f0f9fb", "#02899a", INK),
-    "channel": ("#76d2c8", "#018178", INK),
-    "item": ("#ffffff", "#018178", INK),  # a value (not a file) inside a channel
+    "process": ("#087f68", "#065647", "#ffffff"),  # Nextflow green: the only colour in a pipeline diagram
+    "file": ("#f5f6f7", "#495057", INK),  # not CODE_FILL: check.py tells roles apart by fill
+    "channel": ("#ced4da", "#495057", INK),
+    "item": ("#ffffff", "#495057", INK),  # a value (not a file) inside a channel
 }
 # project structure (code files and folders), kept neutral so it never reads as pipeline data
 CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
