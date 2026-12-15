@@ -94,6 +94,7 @@ export default defineConfig({
           },
           runnable: { outputDelay: 60, buttonStyle: 'link' },
           walkthrough: { start: 'last', controls: 'top', stepper: 'auto' },
+          markCopy: { auto: true },
           apiLinks: { adapters: [nextflow({ modules: nfCoreModule })] },
         }),
         starlightQuiz({ progressPosition: 'bottom' }),
