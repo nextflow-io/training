@@ -92,7 +92,7 @@ mobile-starlight-toc h2 {
   font-weight: 600;
 }
 starlight-toc nav > ul {
-  border-left: 2px solid var(--nf-line);
+  border-left: 1px solid var(--nf-line);
 }
 starlight-toc a {
   color: var(--nf-muted);
@@ -101,9 +101,19 @@ starlight-toc a {
 starlight-toc a:hover {
   color: var(--nf-link);
 }
-starlight-toc a[aria-current='true'] {
-  margin-left: -2px;
-  border-left: 2px solid var(--nf-green);
+/* Sections already scrolled past: every link before the current one, at any depth. */
+starlight-toc :is(li:has(~ li [aria-current='true']) a, li:has(ul [aria-current='true']) > a) {
+  margin-left: -1px;
+  border-left: 1px solid color-mix(in srgb, var(--nf-green) 35%, transparent);
   border-radius: 0;
+}
+/* 3px, centred on the 1px line: the border covers the line and a shadow each side widens it, so the text doesn't move. */
+starlight-toc a[aria-current='true'] {
+  margin-left: -1px;
+  border-left: 1px solid var(--nf-green);
+  border-radius: 0;
+  box-shadow:
+    -1px 0 var(--nf-green),
+    inset 1px 0 var(--nf-green);
   color: var(--nf-link);
 }
