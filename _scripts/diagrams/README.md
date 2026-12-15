@@ -49,7 +49,7 @@ Helvetica for labels (boxes 28 px, items in channels 22, notes 22, captions 28 b
 No handwritten fonts.
 
 **Lines** (diagrams are shown at under half size, so they are drawn heavy):
-data arrows 3 px with filled arrowheads (size 12);
+data arrows 3 px with filled arrowheads (size 12), stopping 6 px short of the box they point at (`targetPerimeterSpacing`; `check.py --fix` sets it);
 parameter arrows 2.5 px, black, dashed `4 2`, open arrowheads;
 box outlines 2.5; frames 2.
 

@@ -70,6 +70,7 @@ W_PARAM_ARROW = 2.5
 W_BOX = 2.5
 W_FRAME = 2
 ARROW_SIZE = 12
+ARROW_GAP = 6  # an arrowhead stops this far short of the box it points at
 PARAM_DASH = "4 2"
 GROUP_DASH = "6 4"  # dashed group outline (e.g. "process calls")
 GROUP_STROKE = "#868e96"
@@ -173,7 +174,8 @@ def code_link_style():
 
 
 def edge_style(kind="data", orthogonal=False):
-    st = _s(edgeStyle="orthogonalEdgeStyle" if orthogonal else "none", html=0, strokeColor=INK, endSize=ARROW_SIZE)
+    st = _s(edgeStyle="orthogonalEdgeStyle" if orthogonal else "none", html=0, strokeColor=INK, endSize=ARROW_SIZE,
+            targetPerimeterSpacing=ARROW_GAP)
     if orthogonal:
         st += _s(rounded=1, arcSize=40)
     if kind == "param":

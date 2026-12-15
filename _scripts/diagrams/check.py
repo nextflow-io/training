@@ -7,7 +7,7 @@ Usage:
 With a directory, checks every *.drawio.svg below it. Errors (missing editable model,
 fonts, HTML labels, colours, line weights, grid, crooked or off-centre arrows) make the
 exit status 1. Spacing findings are warnings; --strict makes them fail too.
---fix makes nested corners concentric, saving each file before checking it.
+--fix makes nested corners concentric and spaces arrowheads from their boxes, saving each file before checking it.
 """
 import os
 import sys
@@ -15,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import house_style as S  # noqa: E402
-from drawio import Diagram  # noqa: E402
+from drawio import Diagram, num  # noqa: E402
 
 TOL = 0.6  # px
 
@@ -168,6 +168,8 @@ def check(path):
             r.error(f"{label}: dash pattern {st.get('dashPattern')} (want {S.PARAM_DASH})")
         if float(st.get("endSize", 6)) != S.ARROW_SIZE:
             r.error(f"{label}: arrowhead size {st.get('endSize', 6)} (want {S.ARROW_SIZE})")
+        if float(st.get("targetPerimeterSpacing", 0)) != S.ARROW_GAP:
+            r.error(f"{label}: arrowhead gap {st.get('targetPerimeterSpacing', 0)} (want {S.ARROW_GAP}; --fix)")
         pts = d.endpoints(e)
         if None in pts:
             r.error(f"{label}: dangling end")
@@ -360,6 +362,9 @@ def main(argv):
             d = Diagram(f)
             before = [c.get("style") for c in d.cells.values()]
             d.fit_corners()
+            for e in d.edges():
+                if d.style(e).get("endArrow") != "none":
+                    d.set_style(e, targetPerimeterSpacing=num(S.ARROW_GAP))
             if before != [c.get("style") for c in d.cells.values()]:
                 d.save()
         r = check(f)

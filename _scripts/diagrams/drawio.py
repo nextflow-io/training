@@ -296,6 +296,13 @@ class Diagram:
             p = self.endpoints(e)
             if None in p:
                 continue
+            for i, k in ((0, "source"), (-1, "target")):  # gap between a connected end and its box
+                cell = self.cells.get(e.get(k))
+                gap = float(st.get(f"{k}PerimeterSpacing", 0)) + (float(self.style(cell).get("perimeterSpacing", 0)) if cell is not None else 0)
+                if gap:
+                    (ex, ey), (tx, ty) = p[i], p[1 if i == 0 else -2]
+                    dl = math.hypot(tx - ex, ty - ey) or 1
+                    p[i] = (ex + (tx - ex) / dl * gap, ey + (ty - ey) / dl * gap)
             sw = float(st.get("strokeWidth", 1))
             L = float(st.get("endSize", 6)) * 1.1 + sw
             (ax, ay), (bx, by) = p[-2], p[-1]
