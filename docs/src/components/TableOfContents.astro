@@ -1,8 +1,11 @@
 ---
-import Default from '@astrojs/starlight/components/TableOfContents.astro';
+// starlight-quiz's override: Starlight's table of contents plus the quiz progress under it.
+import Default from 'starlight-quiz/overrides/TableOfContents.astro';
 ---
 
-<Default />
+<Default>
+  <slot />
+</Default>
 
 <script>
   // The line beside the table follows each heading's indent. It is one SVG path, drawn three times:
