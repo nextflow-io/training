@@ -435,6 +435,17 @@ h1 {
 :root[data-presenter] .main-pane .sl-container {
   max-width: none;
 }
+/* No quiz in presenter mode: its questions, progress, and the heading and rule before them. */
+:root[data-presenter]
+  :is(
+    sl-quiz,
+    sl-quiz-progress,
+    sl-quiz-progress-badge,
+    .sl-heading-wrapper:has(+ sl-quiz),
+    hr:has(+ .sl-heading-wrapper + sl-quiz)
+  ) {
+  display: none;
+}
 @media (min-width: 50rem) {
   :root[data-presenter] .main-pane {
     zoom: 1.25;
