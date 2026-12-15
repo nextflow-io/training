@@ -52,6 +52,11 @@ test('lone images become numbered figures; inline images and badges do not', asy
   assert.match(out, /id="fig-1-4a"/);
 });
 
+test('a draw.io diagram as a Markdown image fails, lone or inline', async () => {
+  await assert.rejects(html('![Map](./img/map.drawio.svg)'), /Use <Diagram/);
+  await assert.rejects(html('See [![map](./img/map.drawio.svg)](https://x.org) here.'), /Use <Diagram/);
+});
+
 test('a part numbers its figures with the chapter, and the full label names the course', async () => {
   assert.deepEqual(figureContext('hello_nextflow/02_hello_channels'), { name: 'Hello Nextflow', chapter: '2' });
   assert.deepEqual(figureContext('hello_nextflow/00_orientation'), { name: 'Hello Nextflow', chapter: '' });

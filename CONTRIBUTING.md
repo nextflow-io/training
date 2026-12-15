@@ -204,13 +204,17 @@ Check a diagram before committing it:
 python3 _scripts/diagrams/check.py docs/src/content/docs/<course>/img/
 ```
 
-Save diagrams in the `img/` directory next to the page and embed them as Markdown images:
+Save diagrams in the `img/` directory next to the page and embed them with `<Diagram>`, whose `src` is the path from `docs/src/content/docs/`:
 
 ```mdx
-![The sayHello process](./img/hello-world-process.drawio.svg)
+<Diagram
+  src="hello_nextflow/img/hello-world-process.drawio.svg"
+  caption="The sayHello process"
+/>
 ```
 
-The site inverts `.drawio.svg` images in dark mode.
+`<Diagram>` shows every diagram at half its drawn size, so text is the same size in all of them, and inverts it in dark mode.
+The build fails on a `.drawio.svg` embedded as a Markdown image.
 Mermaid code blocks do not render, so draw diagrams in draw.io.
 
 ### Figure numbers
