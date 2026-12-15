@@ -312,6 +312,11 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
       const tocBtn = this.querySelector<HTMLButtonElement>('.toc-btn');
       const tocPanel = this.querySelector<HTMLElement>('.toc-panel');
       if (tocBtn && tocPanel) {
+        // Presenter mode hides the quiz, so its heading leaves this list too.
+        for (const a of tocPanel.querySelectorAll('a')) {
+          const h = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+          if (h?.parentElement?.nextElementSibling?.localName === 'sl-quiz') a.parentElement!.remove();
+        }
         let timer = 0;
         const open = () => {
           clearTimeout(timer);
