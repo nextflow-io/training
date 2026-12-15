@@ -2,7 +2,15 @@
 // course pages. Everything is keyed by content slug. The browser copy lives in localStorage;
 // when the learner is logged in with Seqera it mirrors their account through the Router Worker's /api.
 
-export type Item = { id: string; title: string; parts: string[]; minutes: number; partial?: boolean; sq?: boolean };
+export type Item = {
+  id: string;
+  title: string;
+  parts: string[];
+  minutes: number;
+  partial?: boolean;
+  sq?: boolean;
+  buildsOn?: string[];
+};
 export type Goal = 'run' | 'write' | 'custom';
 export type State = {
   /** 1 here; a later version may write a higher one, which is kept. */
