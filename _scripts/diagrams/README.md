@@ -19,6 +19,10 @@ python3 _scripts/diagrams/check.py docs/src/content/docs/hello_nextflow/img/
 python3 _scripts/diagrams/excalidraw_to_drawio.py old.svg new.drawio.svg
 ```
 
+`check.py --fix` also runs as a `prek` hook on changed diagrams, like Prettier: it fixes corners and arrowhead gaps and stops the commit, so you can stage its changes and commit again.
+What it can't fix fails the hook, and CI; warnings don't.
+If the diagram is open in VS Code, reopen its tab before saving again, or the editor saves its older copy over the fix.
+
 ## Workflow
 
 1. Generate a starting file (convert an old export, or build one with `drawio.py`).

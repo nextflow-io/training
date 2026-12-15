@@ -42,3 +42,15 @@ hooks = [
     exclude = "(^hello-nf-core/solutions/core-hello-.*/)|(side-quests/plugin_development/.*/COPYING$)"
   }
 ]
+
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "check-diagrams",
+    name = "check diagram house style",
+    entry = "python3 _scripts/diagrams/check.py --fix",
+    language = "system",
+    files = '\.drawio\.svg$'
+  }
+]
