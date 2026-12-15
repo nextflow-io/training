@@ -529,11 +529,29 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   .step:global(.is-done) > a > .dot :global(.done-mark) {
     display: block;
   }
+  /* The ring fills clockwise as the page scrolls. Without scroll timelines, or on a page too short to scroll, it is full. */
+  @property --nf-read {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 100%;
+  }
+  @keyframes nf-read {
+    from {
+      --nf-read: 0%;
+    }
+    to {
+      --nf-read: 100%;
+    }
+  }
   .step.is-current > a > .dot {
-    border: 2px solid var(--nf-green);
-    background: var(--nf-mint-soft);
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--nf-mint-soft) 0 0) padding-box,
+      conic-gradient(var(--nf-green) var(--nf-read), var(--nf-bg) 0) border-box;
     box-shadow: 0 0 0 4px var(--nf-on-bg);
     color: var(--nf-deep);
+    animation: nf-read linear both;
+    animation-timeline: scroll(root);
   }
   .label {
     display: flex;
