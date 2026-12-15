@@ -5,7 +5,7 @@ session:
   description: "Nextflow training materials development environment"
   template:
     kind: "registry"
-    registry: "public.cr.seqera.io/platform/data-studio-vscode:1.101.2-0.12"
+    registry: "public.cr.seqera.io/platform/data-studio-vscode:1.105.1-0.16"
   clone:
     enabled: true
     path: "/workspace/training"
@@ -17,6 +17,6 @@ session:
     - name: NXF_EDGE
       value: "0"
     - name: NXF_VER
-      value: "25.10.2"
+      value: "26.04.4"
     - name: NXF_SYNTAX_PARSER
       value: "v2"

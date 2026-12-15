@@ -4,10 +4,8 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - nextflow=25.10.2
-  # TODO: nf-test from conda lacks v2 parser support until next release
-  # See: https://github.com/askimed/nf-test/pull/336
-  - nf-test
+  - nextflow=26.04.4
+  - nf-test>=0.9.5
   - nf-core
   - pre-commit
   - mkdocs-quiz>=1.5.2
