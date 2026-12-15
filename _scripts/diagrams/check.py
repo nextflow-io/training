@@ -67,6 +67,9 @@ def check(path):
     for f in S.FORBIDDEN_FONTS:
         if f in raw:
             r.error(f"uses forbidden font {f}")
+    ids = [c.get("id") for c in d.model.iter("mxCell")]
+    for cid in sorted({i for i in ids if ids.count(i) > 1}):
+        r.error(f"id {cid!r} is used by {ids.count(cid)} cells (draw.io needs unique ids)")
     cells = d.cells
     roles = {v.get("id"): role_of(d, v) for v in d.vertices()}
     boxes = {cid: d.box(cells[cid]) for cid in roles}
