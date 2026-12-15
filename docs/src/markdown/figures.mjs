@@ -8,7 +8,7 @@
  * (or Side Quest) and the part: "Hello Nextflow Figure 2-1.4b", and "Hello Nextflow Figure 2-a" for the
  * first intro figure. Ids stay page-local. An image title
  * (`![alt](src "Caption")`) or a Diagram's `caption` becomes the caption after the number. Without one, the
- * caption is hidden on the page and only the lightbox shows the number.
+ * label sits below the figure and always shows; the caption text, if any, follows the number.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +20,8 @@ const HEADING = /^h[1-6]$/;
 const NUMBER = /^\s*(\d+(?:\.\d+)*)\.?\s/;
 const isElement = (node, tag) => node?.type === 'element' && (!tag || node.tagName === tag);
 const isBlank = (node) => node.type === 'text' && !node.value.trim();
+// Astro may already have moved the src into its image marker.
+const imageSrc = (img) => String(img.properties?.src ?? img.properties?.__ASTRO_IMAGE_ ?? '');
 
 /** 0 → a, 25 → z, 26 → aa */
 export function letters(n) {
@@ -141,13 +143,18 @@ export function figures() {
           found.push({ node, content: { ...node, attributes }, caption: attr?.value, section });
           return;
         }
+        if (isElement(node, 'img') && /\.drawio\.svg\b/.test(imageSrc(node))) {
+          const page = ctx.fileURL ? fileURLToPath(ctx.fileURL) : 'a page';
+          throw new Error(
+            `${page}: draw.io diagram as a Markdown image (${imageSrc(node)}). Use <Diagram src="<course>/img/<name>.drawio.svg" />, which sizes it and inverts it in dark mode.`,
+          );
+        }
         if (isElement(node, 'p')) {
           const kids = node.children.filter((c) => !isBlank(c));
           if (kids.length === 1 && isElement(kids[0], 'img')) {
             const { title, ...properties } = kids[0].properties ?? {};
             found.push({ node, content: { ...kids[0], properties }, caption: title, section });
           }
-          return;
         }
         for (const child of node.children ?? []) walk(child);
       };
@@ -166,8 +173,13 @@ export function figures() {
           {
             type: 'element',
             tagName: 'a',
-            properties: { href: `#${id}`, className: ['nf-figure-number'] },
-            children: [{ type: 'text', value: `${name ? `${name} ` : ''}${word} ${label}` }],
+            // The short label ("Figure 2-1a"); the full one, with the course, shows on hover.
+            properties: {
+              href: `#${id}`,
+              className: ['nf-figure-number'],
+              title: `${name ? `${name} ` : ''}${word} ${label}`,
+            },
+            children: [{ type: 'text', value: `${word} ${label}` }],
           },
         ];
         const hasText = typeof text === 'string' && text.trim() !== '';
@@ -176,11 +188,8 @@ export function figures() {
           type: 'element',
           tagName: 'figure',
           properties: { id, className: ['nf-figure'] },
-          children: [
-            content,
-            // Without caption text, only the lightbox shows the number.
-            { type: 'element', tagName: 'figcaption', properties: hasText ? {} : { hidden: true }, children: caption },
-          ],
+          // The label follows the figure, so the text before it can introduce the figure; every figure shows its number.
+          children: [content, { type: 'element', tagName: 'figcaption', properties: {}, children: caption }],
         });
       });
     },
