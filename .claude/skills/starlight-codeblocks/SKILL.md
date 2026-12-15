@@ -1,12 +1,12 @@
 ---
 name: starlight-codeblocks
-description: Write, choose and configure code block features on Astro Starlight sites that use the starlight-codeblocks plugin. Covers focus, line states, squiggles, comment notation directives, annotations, footnotes, inline callouts, side annotations, scrollycoding, code mentions, word-level diff, split diff, code walkthrough, hidden lines, skipped code, expandable blocks, visible whitespace, colourised brackets, colour swatches, file icons, inline code highlighting, code links, API auto-linking, line permalinks, code tabs, fill-in placeholders, smart shell copy, open in playground and run code. Use when you install or configure starlight-codeblocks, when you write or edit code blocks in .md, .mdx or .mdoc pages of a site that has it, when you add these features to the existing pages of a site, or when you must choose how to explain, highlight, compare, shorten, link or run code in Starlight docs.
+description: Write, choose and configure code block features on Astro Starlight sites that use the starlight-codeblocks plugin. Covers focus, line states, squiggles, comment notation directives, annotations, footnotes, inline callouts, side annotations, scrollycoding, code mentions, word-level diff, split diff, code walkthrough, hidden lines, skipped code, expandable blocks, visible whitespace, colourised brackets, colour swatches, file icons, inline code highlighting, code links, API auto-linking, line permalinks, code tabs, fill-in placeholders, smart shell copy, copy marked lines, open in playground and run code. Use when you install or configure starlight-codeblocks, when you write or edit code blocks in .md, .mdx or .mdoc pages of a site that has it, when you add these features to the existing pages of a site, or when you must choose how to explain, highlight, compare, shorten, link or run code in Starlight docs.
 license: MIT
 ---
 
 # starlight-codeblocks
 
-starlight-codeblocks is a Starlight plugin. It adds 29 features to the code blocks that Expressive Code renders. A feature starts only when a code block uses its attribute or its directive, so the plugin does not change existing pages. A few features apply to every block of a type: they are in [Features that start on their own](#features-that-start-on-their-own).
+starlight-codeblocks is a Starlight plugin. It adds 30 features to the code blocks that Expressive Code renders. A feature starts only when a code block uses its attribute or its directive, so the plugin does not change existing pages. A few features apply to every block of a type: they are in [Features that start on their own](#features-that-start-on-their-own).
 
 Full docs: https://ewels.github.io/starlight-codeblocks/. Each page has a Markdown version at the same address with `.md` at the end. https://ewels.github.io/starlight-codeblocks/llms-full.txt has every page in one file.
 
@@ -117,6 +117,7 @@ A code tabs block `sync` key and a `<Tabs>` `syncKey` do not switch together. Us
 | Goal | Use | Why |
 |---|---|---|
 | A terminal session with prompts and output | Smart shell copy: start commands with `$ ` | Starts on its own. **Copy commands** copies the commands only. |
+| Readers copy only some lines of a block | Copy marked lines: `{4-6} markCopy` | Each run of marked lines gets its own copy button, in place of the copy button of the block. |
 | Readers try the code in an online playground | Open in playground: `playground="typescript"` or `playground="rust"` | A title bar button that opens the playground with the code. |
 | Readers run Python, JavaScript or TypeScript in the page | Run code: `runnable` | A **Run code** button and an output panel. Other languages need a runtime, or scripted output after an `[!output]` comment. |
 

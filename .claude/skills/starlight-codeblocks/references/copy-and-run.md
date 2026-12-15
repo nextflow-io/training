@@ -1,12 +1,13 @@
 # Copy and run
 
-Three features help readers use the code outside the page.
+Four features help readers use the code outside the page.
 
 - If a block shows a terminal session with prompts and output, write the prompts. Smart shell copy starts on its own.
+- If readers need only the marked lines of a block, such as the lines to add to a file, add `markCopy`.
 - If the language has an online playground, add a playground button.
 - If the code is Python, JavaScript or TypeScript, or a language with a runtime on the site, add a **Run code** button. For code that cannot run in the browser, a **Run code** button can print output that you write.
 
-All three use the copied text of the block: directives removed, hidden lines kept and placeholder values filled in. The code must be complete.
+The last three use the copied text of the block: directives removed, hidden lines kept and placeholder values filled in. The code must be complete.
 
 ## Smart shell copy
 
@@ -47,6 +48,27 @@ b.txt
 - After a complete statement, a line that starts with `...` is output, such as the text that `print("...")` shows.
 - A line that starts with `>>> ` is always a command, also if a command printed it.
 - API auto-linking links names in the commands only.
+
+## Copy marked lines
+
+Docs: https://ewels.github.io/starlight-codeblocks/features/copy-marked-lines/
+
+Copy marked lines gives each run of marked lines its own copy button, at the end of the run's first line. The copy button of the block goes away. Lines are marked with a range, such as `{4-6}`, or with `[!code highlight]`.
+
+```js {4-6} markCopy
+import express from 'express';
+
+const app = express();
+app.get('/health', (req, res) => {
+  res.json({ ok: true });
+});
+```
+
+- `markCopy` turns it on for one block. `markCopy=false` turns it off for one block when `markCopy.auto` turns it on.
+- `markCopy.hover="lines"` (the default) shows each button only when the mouse cursor is over its own lines. `markCopy.hover="block"` shows every button when the mouse cursor is over the block.
+- Options: `markCopy.auto` (default `false`) turns it on for every block with marked lines. `markCopy.hover` (default `'lines'`).
+- Each button copies its lines as written in the source, without placeholder values.
+- Use it only when readers copy part of the block. A block that readers copy whole keeps its normal copy button.
 
 ## Open in playground
 

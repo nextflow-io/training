@@ -34,6 +34,7 @@ codeblocks({ only: ['focus', 'codeTabs'], codeTabs: { control: 'menu' } });
 | `hiddenLines` | None | Hidden lines |
 | `skippedCode` | `commentAliases`: comments that are the same as `[!code skip]`, by language, with `*` for the others, default `{ '*': ['...'] }`. `bareAliases`: lines with no comment, default `{ json: ['...'] }`. Keys merge over the defaults; `[]` turns a language off | Skipped code |
 | `shellCopy` | `prompts`: default `['$ ', '> ']`. Python `>>>` sessions need no prompt setting | Smart shell copy |
+| `markCopy` | `auto`: default `false`. `hover`: `'lines'` or `'block'`, default `'lines'` | Copy marked lines |
 | `wordDiff` | `minSimilarity`: from 0 to 1, default `0.4` | Word-level diff |
 | `splitDiff` | `view`: `'unified'` or `'split'`, default `'unified'`. `switch`: default `true`. `sync`: default `true` | Split diff |
 | `whitespace` | None | Visible whitespace |
@@ -68,6 +69,8 @@ Put a setting on the fence line, with its name from `codeblocks()`, to change it
 - `annotations.style="filled"`
 - `annotations.style="outline"`
 - `shellCopy.prompts="<text>"` (repeat it for more prompts)
+- `markCopy`, `markCopy=false`
+- `markCopy.hover="lines"`, `markCopy.hover="block"`
 - `wordDiff.minSimilarity=<0-1>`
 - `splitDiff.view="unified"`, `splitDiff.view="split"`
 - `splitDiff.switch=false`, `splitDiff.switch=true`
