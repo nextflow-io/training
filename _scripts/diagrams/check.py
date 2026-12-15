@@ -2,11 +2,12 @@
 """Check course diagrams (.drawio.svg) against the house style.
 
 Usage:
-    python3 _scripts/diagrams/check.py [--strict] FILE_OR_DIR...
+    python3 _scripts/diagrams/check.py [--strict] [--fix] FILE_OR_DIR...
 
 With a directory, checks every *.drawio.svg below it. Errors (missing editable model,
 fonts, HTML labels, colours, line weights, grid, crooked or off-centre arrows) make the
 exit status 1. Spacing findings are warnings; --strict makes them fail too.
+--fix makes nested corners concentric, saving each file before checking it.
 """
 import os
 import sys
@@ -75,6 +76,13 @@ def check(path):
     boxes = {cid: d.box(cells[cid]) for cid in roles}
     palette_fills = {f for f, _, _ in S.ROLES.values()} | {"none"}
     palette_strokes = {s for _, s, _ in S.ROLES.values()} | {S.INK, S.GROUP_STROKE}
+
+    fitted = Diagram(path)
+    fitted.fit_corners()
+    for v, f in zip(d.vertices(), fitted.vertices()):
+        have, want = d.style(v).get("arcSize"), fitted.style(f).get("arcSize")
+        if have != want:
+            r.error(f"{name(d, v)}: arcSize {have}, want {want} so nested corners are concentric (--fix)")
 
     # ---------------------------------------------------------------- cell styles
     for v in d.vertices():
@@ -337,8 +345,8 @@ def _inside(boxes, cid, fid):
 
 
 def main(argv):
-    strict = "--strict" in argv
-    targets = [a for a in argv if a != "--strict"]
+    strict, fix = "--strict" in argv, "--fix" in argv
+    targets = [a for a in argv if a not in ("--strict", "--fix")]
     files = []
     for t in targets:
         if os.path.isdir(t):
@@ -348,6 +356,12 @@ def main(argv):
             files.append(t)
     failed = False
     for f in files:
+        if fix:
+            d = Diagram(f)
+            before = [c.get("style") for c in d.cells.values()]
+            d.fit_corners()
+            if before != [c.get("style") for c in d.cells.values()]:
+                d.save()
         r = check(f)
         status = "ok" if not r.errors and not r.warnings else ("FAIL" if r.errors else "warn")
         print(f"{status:4}  {f}")

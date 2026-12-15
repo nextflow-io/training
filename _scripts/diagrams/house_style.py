@@ -91,8 +91,8 @@ ITEM_GAP = 15  # gap between items in a channel
 BOX_SIDE_PAD = 38  # min padding each side of a box label
 
 ARC_BOX = 16
-ARC_CHANNEL = 80
-ARC_FRAME = 24
+ARC_CHANNEL = ARC_BOX + 2 * CHANNEL_PAD  # concentric with the items inside
+ARC_FRAME = ARC_BOX + 2 * FRAME_PAD  # concentric with the boxes inside
 
 
 def menlo_width(text, size=SIZE_PARAM):

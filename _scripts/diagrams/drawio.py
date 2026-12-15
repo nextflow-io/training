@@ -160,6 +160,36 @@ class Diagram:
         x, y, w, h = self.box(self.cells[cid])
         return x + w / 2, y + h / 2
 
+    def radius(self, cell):
+        """Corner radius as drawn (0 for shapes with square corners)."""
+        st = self.style(cell)
+        if "text" in st or st.get("shape"):
+            return 0
+        _, _, w, h = self.box(cell)
+        r = float(st.get("arcSize", 16)) / 2 if st.get("absoluteArcSize") == "1" else min(w, h) * 0.1
+        return min(r, h / 2, w / 2)
+
+    def fit_corners(self):
+        """Make nested corners concentric: a container's radius is its child's radius plus the gap between them.
+
+        Anything drawn inside a box counts as its content, whether or not the model nests it there.
+        """
+        boxes = {v.get("id"): self.box(v) for v in self.vertices() if not self.is_text(v)}
+        inside = lambda a, b: a != b and boxes[b][0] <= boxes[a][0] and boxes[b][1] <= boxes[a][1] and \
+            boxes[a][0] + boxes[a][2] <= boxes[b][0] + boxes[b][2] and boxes[a][1] + boxes[a][3] <= boxes[b][1] + boxes[b][3]
+        cells = self.cells
+        for cid in sorted(boxes, key=lambda i: boxes[i][2] * boxes[i][3]):
+            c = cells[cid]
+            kids = [k for k in boxes if inside(k, cid)]
+            if not kids or self.style(c).get("absoluteArcSize") != "1" or self.radius(c) == 0:
+                continue
+            x, y, w, h = boxes[cid]
+            fits = []
+            for k in kids:
+                kx, ky, kw, kh = boxes[k]
+                fits.append(self.radius(cells[k]) + min(kx - x, ky - y, x + w - kx - kw, y + h - ky - kh))
+            self.set_style(c, arcSize=num(2 * min(fits)))
+
     # ------------------------------------------------------------ building
     def add_vertex(self, cid, value, style, x, y, w, h, parent="1"):
         """Add a vertex at ABSOLUTE coordinates; converted to parent-relative."""
@@ -232,8 +262,7 @@ class Diagram:
             elif "text" not in st:
                 fill = st.get("fillColor", "none")
                 stroke = st.get("strokeColor", INK)
-                r = float(st.get("arcSize", 16)) / 2 if st.get("absoluteArcSize") == "1" else min(w, h) * 0.1
-                r = min(r, h / 2, w / 2)
+                r = self.radius(v)
                 dash = f' stroke-dasharray="{st["dashPattern"]}"' if st.get("dashed") == "1" else ""
                 o.append(f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" rx="{num(r)}" '
                          f'fill="{fill}" stroke="{stroke}" stroke-width="{st.get("strokeWidth", 1)}"{dash}/>')
