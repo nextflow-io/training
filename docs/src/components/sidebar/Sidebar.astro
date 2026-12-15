@@ -264,7 +264,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
 
 <script>
   import { formatMinutes, myCourses } from '../../scripts/my-courses';
-  import { strings } from '../../scripts/ui';
+  import { reducedMotion, strings } from '../../scripts/ui';
 
   /** Page modes, as attributes on <html> (`data-presenter`), kept in localStorage (`nf-presenter`) and set before paint by Head.astro. */
   const isOn = (mode: string) => document.documentElement.hasAttribute(`data-${mode}`);
@@ -292,6 +292,40 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
         collapse.querySelector('.txt')!.textContent = this.t(collapsed ? 'expand' : 'collapse');
       };
       sync();
+
+      // The current lesson's ring fills as the page scrolls. It follows the scroll directly, except
+      // after a jump to a link on the page (table of contents, back and forward): then it eases there.
+      let shown = -1;
+      let frame = 0;
+      let ease = false;
+      const fill = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        const target = max > 0 ? scrollY / max : 1;
+        shown = shown < 0 || !ease || reducedMotion() ? target : shown + (target - shown) * 0.15;
+        if (Math.abs(target - shown) < 0.001) shown = target;
+        if (shown === target) ease = false;
+        this.querySelector<HTMLElement>('.step.is-current > a > .dot')?.style.setProperty(
+          '--nf-read',
+          `${shown * 100}%`,
+        );
+        frame = shown === target ? 0 : requestAnimationFrame(fill);
+      };
+      const follow = () => {
+        if (!frame) frame = requestAnimationFrame(fill);
+      };
+      addEventListener('scroll', follow, { passive: true });
+      addEventListener('resize', follow);
+      // Set before the jump scrolls: a click's handlers run before the browser follows the link.
+      const jump = () => {
+        ease = true;
+        follow();
+      };
+      document.addEventListener('click', (e) => {
+        if ((e.target as Element).closest?.('a[href*="#"]')) jump();
+      });
+      addEventListener('hashchange', jump);
+      follow();
+
       presenter.addEventListener('click', () => {
         const on = !isOn('presenter');
         set('presenter', on);
@@ -529,9 +563,17 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   .step:global(.is-done) > a > .dot :global(.done-mark) {
     display: block;
   }
+  /* How far round the current lesson's ring is filled, set by the script as the page scrolls. Full until it runs. */
+  @property --nf-read {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 100%;
+  }
   .step.is-current > a > .dot {
-    border: 2px solid var(--nf-green);
-    background: var(--nf-mint-soft);
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--nf-mint-soft) 0 0) padding-box,
+      conic-gradient(var(--nf-green) var(--nf-read), var(--nf-bg) 0) border-box;
     box-shadow: 0 0 0 4px var(--nf-on-bg);
     color: var(--nf-deep);
   }

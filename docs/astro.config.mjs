@@ -78,6 +78,7 @@ export default defineConfig({
         MarkdownContent: './src/components/home/MarkdownContent.astro',
         SiteTitle: './src/components/header/SiteTitle.astro',
         PageSidebar: './src/components/TocResources.astro',
+        TableOfContents: './src/components/TableOfContents.astro',
         PageTitle: './src/components/course/PageTitle.astro',
         Sidebar: './src/components/sidebar/Sidebar.astro',
         Footer: './src/components/Consent.astro',
