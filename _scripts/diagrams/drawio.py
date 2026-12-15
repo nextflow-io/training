@@ -223,11 +223,12 @@ class Diagram:
         maxx = max([b[0] + b[2] for b in boxes] + [p[0] for p in pts]) + pad
         maxy = max([b[1] + b[3] for b in boxes] + [p[1] for p in pts]) + pad
         W, H = maxx - minx, maxy - miny
-        o = []
-        # containers first so their contents draw on top
+        shapes, labels = [], []
+        # containers first so their contents draw on top; text labels last, above the lines
         depth = lambda c: 0 if c.get("parent") == "1" else 1 + depth(self.cells[c.get("parent")])
         for v in sorted(vs, key=depth):
             st = self.style(v)
+            o = labels if "text" in st else shapes
             x, y, w, h = self.box(v)
             op = f' opacity="{float(st["opacity"]) / 100:g}"' if "opacity" in st else ""
             if op:
@@ -289,6 +290,7 @@ class Diagram:
                          f'xml:space="preserve">{html.escape(line)}</text>')
             if op:
                 o.append("</g>")
+        o = shapes
         for e in self.edges():
             st = self.style(e)
             p = self.endpoints(e)
@@ -333,7 +335,7 @@ class Diagram:
                 o.append(f'<path d="M{num(a[0])} {num(a[1])} L{num(bx)} {num(by)} L{num(b[0])} {num(b[1])}" '
                          f'fill="none" stroke="{stroke}" stroke-width="{num(sw)}" stroke-linejoin="round"/>')
             o.append("</g>")
-        return minx, miny, W, H, "\n".join(o)
+        return minx, miny, W, H, "\n".join(shapes + labels)
 
     def save(self, path=None):
         path = path or self.path
