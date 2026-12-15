@@ -230,8 +230,8 @@ The numbers change when figures or headings move, so check references after edit
 Each figure has an id made from the page-local part of its number, so text can link to it: `[Figure 3-1.4b](#fig-1-4b)`, or `[Hello Nextflow Figure 2-1.1a](02_hello_channels.mdx#fig-1-1a)` on another page.
 The build fails on a link to a figure that does not exist.
 
-The zoomed view always shows the number under the image.
-The page shows it only when the figure has a caption, which goes after the number.
+Every figure shows its label under it, on the page and in the zoomed view: the number, then the caption if it has one.
+The page shows the short number (Figure 3-1.4a); the full one, with the course name, shows on hover.
 Give a caption as the image title or the `caption` attribute:
 
 ```mdx
