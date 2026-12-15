@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readdir } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,12 +11,13 @@ async function* markdownFiles(dir, root = dir) {
 }
 
 /**
- * starlight-page-actions writes a raw .md only for pages that have a source file, but
- * fallback pages (English content under a locale) link to one too: give them the English copy.
+ * Finishes the .md version of each page that starlight-page-actions writes. Fallback pages (English
+ * content under a locale) get the English copy, as the plugin only writes pages with a source file.
+ * Then every page gets the frontmatter from src/pages/md-frontmatter.json.ts.
  */
-export default function fallbackMarkdown(locales) {
+export default function pageMarkdown(locales) {
   return {
-    name: 'fallback-markdown',
+    name: 'page-markdown',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
         const dist = fileURLToPath(dir);
@@ -42,6 +43,20 @@ export default function fallbackMarkdown(locales) {
           }
         }
         logger.info(`${copied} fallback Markdown files`);
+
+        const manifest = path.join(dist, 'md-frontmatter.json');
+        const frontmatter = JSON.parse(await readFile(manifest, 'utf-8'));
+        await rm(manifest);
+        let added = 0;
+        // Files without an entry are templates, or translations left out of the build.
+        for await (const file of markdownFiles(dist)) {
+          const yaml = frontmatter[file.split(path.sep).join('/')];
+          if (!yaml) continue;
+          const target = path.join(dist, file);
+          await writeFile(target, yaml + (await readFile(target, 'utf-8')));
+          added++;
+        }
+        logger.info(`Frontmatter added to ${added} Markdown files`);
       },
     },
   };

@@ -1,5 +1,6 @@
 ---
 import Default from '@astrojs/starlight/components/PageSidebar.astro';
+import { getCollection } from 'astro:content';
 import { icon } from '../icons.mjs';
 import VideoCard from './VideoCard.astro';
 import VideoModal from './VideoModal.astro';
@@ -7,6 +8,21 @@ import VideoModal from './VideoModal.astro';
 const { editUrl, toc, entry } = Astro.locals.starlightRoute;
 const t = Astro.locals.t;
 const video = entry.data.video;
+
+// Same Markdown version as Head.astro's rel="alternate": pages in src/pages have none.
+const ids = new Set((await getCollection('docs')).map((e) => e.id));
+const id = entry.id || 'index';
+const md = ids.has(id) && `${import.meta.env.BASE_URL}/${id}.md`.replace(/\/{2,}/g, '/');
+// The prompt points assistants at the Markdown version: less to read than the HTML page.
+const prompt = md && encodeURIComponent(t('prompt.default').replace('{url}', new URL(md, Astro.url).href));
+// The menu opens upwards, so the most used items come last, nearest the button.
+const assistants = [
+  [t('open.cursor'), `https://cursor.com/link/prompt?text=${prompt}`, 'cursor'],
+  [t('open.githubCopilot'), `https://github.com/copilot/?prompt=${prompt}`, 'githubCopilot'],
+  [t('nf.toc.msCopilot'), `https://copilot.microsoft.com/?q=${prompt}`, 'message'],
+  [t('open.chatgpt'), `https://chatgpt.com/?q=${prompt}`, 'openai'],
+  [t('open.claude'), `https://claude.ai/new?q=${prompt}`, 'claude'],
+];
 ---
 
 {video && (
@@ -22,6 +38,41 @@ const video = entry.data.video;
 {toc && (
   <nav class="sl-hidden lg:sl-block" aria-label={t('nf.toc.help')}>
     <ul>
+      {md && (
+        <li>
+          <details class="ai">
+            <summary>
+              <Fragment set:html={icon('sparkles', 14)} />
+              {t('nf.toc.ai')}
+              <Fragment set:html={icon('chevronDown', 12, 2, 'chev')} />
+            </summary>
+            <ul class="nf-menu-panel">
+              {assistants.map(([label, href, logo]) => (
+                <li>
+                  <a class="nf-menu-item" href={href} target="_blank" rel="noopener">
+                    <Fragment set:html={icon(logo, 14)} />
+                    {label}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a class="nf-menu-item" href={md}>
+                  <Fragment set:html={icon('fileCode', 14)} />
+                  {t('view.markdown')}
+                </a>
+              </li>
+              <li>
+                <button type="button" class="nf-menu-item copy" data-md={md}>
+                  <Fragment set:html={icon('clipboard', 14, 2, 'idle')} />
+                  <Fragment set:html={icon('check', 14, 2, 'done')} />
+                  {t('copy.markdown')}
+                  <span class="nf-sr-only" aria-live="polite" data-copied={t('nf.toc.copied')} />
+                </button>
+              </li>
+            </ul>
+          </details>
+        </li>
+      )}
       <li>
         <a href="https://community.seqera.io/c/training/39">
           <Fragment set:html={icon('forum', 14)} />
@@ -39,6 +90,35 @@ const video = entry.data.video;
     </ul>
   </nav>
 )}
+
+<script>
+  const ai = document.querySelector<HTMLDetailsElement>('details.ai');
+  document.addEventListener('click', (e) => {
+    if (ai?.open && !ai.contains(e.target as Node)) ai.open = false;
+  });
+  ai?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !ai.open) return;
+    ai.open = false;
+    ai.querySelector('summary')!.focus();
+  });
+
+  // ClipboardItem takes the pending fetch, so Safari still counts the copy as part of the click.
+  document.querySelectorAll<HTMLButtonElement>('.ai .copy').forEach((button) =>
+    button.addEventListener('click', async () => {
+      const text = fetch(button.dataset.md!).then((r) =>
+        r.ok ? r.text().then((t) => new Blob([t], { type: 'text/plain' })) : Promise.reject(r.status),
+      );
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })]);
+      const status = button.querySelector<HTMLElement>('[aria-live]')!;
+      button.classList.add('copied');
+      status.textContent = status.dataset.copied!;
+      setTimeout(() => {
+        button.classList.remove('copied');
+        status.textContent = '';
+      }, 2000);
+    }),
+  );
+</script>
 
 <style>
   /* Starlight's .right-sidebar spans the viewport: these widths match its table of contents (PageSidebar.astro). */
@@ -69,7 +149,8 @@ const video = entry.data.video;
     padding: 0;
     list-style: none;
   }
-  a {
+  a:not(.nf-menu-item),
+  summary {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -77,8 +158,52 @@ const video = entry.data.video;
     color: var(--nf-muted);
     font-size: 13px;
     text-decoration: none;
+    cursor: pointer;
   }
-  a:hover {
+  a:not(.nf-menu-item):hover,
+  summary:hover,
+  details[open] > summary {
+    color: var(--nf-link);
+  }
+  details {
+    position: relative;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  /* The icons come from set:html, so outside Astro's scoping. */
+  /* Points up, the way the menu opens. */
+  summary :global(.chev) {
+    transform: rotate(180deg);
+    transition: transform 0.15s;
+  }
+  details[open] :global(.chev) {
+    transform: none;
+  }
+  /* Opens upwards: the sidebar scrolls, so below the label can be out of view. */
+  details:not([open]) .nf-menu-panel {
+    display: none;
+  }
+  .nf-menu-panel {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 4px);
+    left: -10px;
+    min-width: 0;
+    padding: 6px;
+  }
+  .nf-menu-item :global(svg) {
+    color: var(--nf-muted);
+  }
+  .copy :global(.done),
+  .copy.copied :global(.idle) {
+    display: none;
+  }
+  .copy.copied :global(.done) {
+    display: block;
     color: var(--nf-link);
   }
 </style>
