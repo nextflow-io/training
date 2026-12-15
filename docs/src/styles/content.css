@@ -91,29 +91,50 @@ mobile-starlight-toc h2 {
   font-size: 14px;
   font-weight: 600;
 }
-starlight-toc nav > ul {
+/* The line beside the table, drawn by the script in TocResources.astro; a plain line until it runs. */
+starlight-toc nav:not(.nf-toc) > ul {
   border-left: 1px solid var(--nf-line);
 }
+starlight-toc nav {
+  position: relative;
+}
+.nf-toc-track {
+  position: absolute;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.nf-toc-track path {
+  fill: none;
+  stroke: var(--nf-line);
+}
+.nf-toc-track .read {
+  stroke: color-mix(in srgb, var(--nf-green) 35%, var(--sl-color-bg));
+}
+.nf-toc-track .now {
+  stroke: var(--nf-green);
+  stroke-width: 3;
+}
+.nf-toc-track.ready path {
+  transition: stroke-dasharray 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nf-toc-track.ready path {
+    transition: none;
+  }
+}
 starlight-toc a {
+  padding-inline-start: calc(1rem * var(--depth) + 0.875rem);
   color: var(--nf-muted);
   font-size: 13px;
+}
+starlight-toc nav > ul > li + li {
+  margin-top: 6px;
 }
 starlight-toc a:hover {
   color: var(--nf-link);
 }
-/* Sections already scrolled past: every link before the current one, at any depth. */
-starlight-toc :is(li:has(~ li [aria-current='true']) a, li:has(ul [aria-current='true']) > a) {
-  margin-left: -1px;
-  border-left: 1px solid color-mix(in srgb, var(--nf-green) 35%, transparent);
-  border-radius: 0;
-}
-/* 3px, centred on the 1px line: the border covers the line and a shadow each side widens it, so the text doesn't move. */
 starlight-toc a[aria-current='true'] {
-  margin-left: -1px;
-  border-left: 1px solid var(--nf-green);
   border-radius: 0;
-  box-shadow:
-    -1px 0 var(--nf-green),
-    inset 1px 0 var(--nf-green);
   color: var(--nf-link);
 }
