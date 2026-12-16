@@ -11,7 +11,7 @@ on:
       - ".github/workflows/docker-studios.yml"
   # Every push: the image includes a clone of the training repo
   push: # Build + push ('latest' tag)
-    branches: [master, studios] # TODO: remove studios before merging #803
+    branches: [master, gvda-course-refresh-26.10] # TODO: drop the gvda branch once it is merged to master
   release: { types: [published] } # Build + push (release tag)
   workflow_dispatch: # Build + push (custom tag)
     inputs:
