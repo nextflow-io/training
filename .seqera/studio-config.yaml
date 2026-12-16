@@ -4,14 +4,12 @@ session:
   description: "Nextflow Training course environment: https://training.nextflow.io/"
   template:
     kind: "registry"
-    registry: "public.cr.seqera.io/platform/data-studio-vscode:1.105.1-0.16"
+    registry: "ghcr.io/nextflow-io/training-studios:latest"
   clone:
     enabled: true
     path: "/workspace/training"
   management:
     isPrivate: true
-  dependencies:
-    condaEnvironmentFile: "environment.yaml"
   environmentVariables:
     - name: NXF_HOME
       value: "/workspace/training/.seqera/nxf"
