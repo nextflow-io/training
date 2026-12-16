@@ -1,0 +1,5 @@
+{
+    "id": "training-extension",
+    "name": "Nextflow Training extension",
+    "description": "Ship the training VS Code extension; devcontainer.json installs it on attach"
+}

@@ -48,6 +48,7 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.13.16,source=/uv,target=/usr/local/bin/u
         && ln -s "$(uv python find 3.13)" /usr/local/bin/python3 \
         && ln -s python3 /usr/local/bin/python'
 
+# At least engines.vscode in vscode-extension/package.json
 ARG VSCODE_RELEASE=v1.105.1
 RUN ARCH=$([ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64) \
     && curl -fsSL "https://github.com/gitpod-io/openvscode-server/releases/download/openvscode-server-${VSCODE_RELEASE}/openvscode-server-${VSCODE_RELEASE}-linux-${ARCH}.tar.gz" \
@@ -55,6 +56,12 @@ RUN ARCH=$([ "$TARGETARCH" = arm64 ] && echo arm64 || echo x64) \
     && mv /home/openvscode-server-* ${VSCODE_ROOT} \
     && cp ${VSCODE_ROOT}/bin/remote-cli/openvscode-server ${VSCODE_ROOT}/bin/remote-cli/code \
     && ${VSCODE_ROOT}/bin/openvscode-server --install-extension nextflow.nextflow
+
+# Built by docker-studios.yml: npm run package in vscode-extension/
+COPY nextflow-training.vsix /tmp/
+RUN ${VSCODE_ROOT}/bin/openvscode-server --install-extension /tmp/nextflow-training.vsix \
+    && rm /tmp/nextflow-training.vsix
+COPY settings.json /workspace/.openvscode-server/data/Machine/settings.json
 
 COPY --from=connect /usr/bin/connect-client /usr/bin/connect-client
 RUN connect-client --install --with-docker \
