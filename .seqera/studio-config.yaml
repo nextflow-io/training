@@ -17,6 +17,6 @@ session:
     - name: NXF_EDGE
       value: "0"
     - name: NXF_VER
-      value: "26.04.4"
+      value: "26.10.7"
     - name: NXF_SYNTAX_PARSER
       value: "v2"

@@ -4,9 +4,8 @@ channels:
   - conda-forge
   - bioconda
 dependencies:
-  - nextflow=26.04.4
+  - nextflow=26.10.7
   - nf-test>=0.9.5
-  - nf-core
-  - pre-commit
-  - mkdocs-quiz>=1.5.2
+  - nf-core=4.1.0
+  - prek
   - tree
