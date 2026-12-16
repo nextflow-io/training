@@ -5,17 +5,8 @@ session:
   template:
     kind: "registry"
     registry: "ghcr.io/nextflow-io/training-studios:latest"
+  # The repo is baked into the image
   clone:
-    enabled: true
-    path: "/workspace/training"
+    enabled: false
   management:
     isPrivate: true
-  environmentVariables:
-    - name: NXF_HOME
-      value: "/workspace/training/.seqera/nxf"
-    - name: NXF_EDGE
-      value: "0"
-    - name: NXF_VER
-      value: "26.10.7"
-    - name: NXF_SYNTAX_PARSER
-      value: "v2"
