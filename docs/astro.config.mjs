@@ -15,6 +15,7 @@ import { locales } from './src/locales.mjs';
 import { admonitions } from './src/markdown/admonitions.mjs';
 import { figures } from './src/markdown/figures.mjs';
 import links from './src/markdown/links.mjs';
+import { steps } from './src/markdown/steps.mjs';
 import { takeaways } from './src/markdown/takeaways.mjs';
 import { redirects } from './src/redirects.mjs';
 import { sidebar } from './src/sidebar.mjs';
@@ -48,7 +49,7 @@ export default defineConfig({
       features: { headingAttributes: true },
       // Runs before Starlight's aside plugin, which is appended after it.
       mdastPlugins: [admonitions()],
-      hastPlugins: [links({ base }), figures(), takeaways()],
+      hastPlugins: [links({ base }), figures(), takeaways(), steps()],
     }),
   },
   integrations: [
@@ -128,6 +129,7 @@ export default defineConfig({
         { 'starlight-quiz/components': ['Quiz', 'QuizResults'] },
         './src/components/CourseInfo.astro',
         './src/components/Diagram.astro',
+        './src/components/Instruction.astro',
       ],
     }),
     pageMarkdown(Object.keys(locales).filter((l) => l !== 'root')),

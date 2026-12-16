@@ -26,7 +26,8 @@
         "../local-features/apptainer": {},
         "../local-features/nextflow": {},
         "../local-features/conda-channels": {},
-        "../local-features/uv-tools": {}
+        "../local-features/uv-tools": {},
+        "../local-features/training-extension": {}
     },
     "workspaceFolder": "/workspaces/training",
     "remoteUser": "root",

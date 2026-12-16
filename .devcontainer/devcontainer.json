@@ -23,6 +23,8 @@
         "DOCKER_API_VERSION": "1.43"
     },
     "onCreateCommand": "bash .devcontainer/setup.sh",
+    // customizations.vscode.extensions only takes Marketplace IDs
+    "postAttachCommand": "code --install-extension /usr/local/share/nextflow-training/nextflow-training.vsix",
     "customizations": {
         "vscode": {
             "extensions": [
@@ -33,7 +35,10 @@
             "settings": {
                 "python.defaultInterpreterPath": "/opt/conda/bin/python",
                 // Use bash
-                "terminal.integrated.defaultProfile.linux": "bash"
+                "terminal.integrated.defaultProfile.linux": "bash",
+                // Compact tabs leave more room in the training strip
+                "workbench.editor.showTabs": "multiple",
+                "workbench.editor.tabHeight": "compact"
             }
         }
     }

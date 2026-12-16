@@ -79,7 +79,7 @@ The run name is the machine-generated two-part string shown in the `Launching (.
 
 ### 2.2. Do a dry run
 
-Add `-n` first to check what a given command would delete without actually deleting anything:
+<Instruction terminal="nextflow clean -before goofy_spence -n">Add `-n` first to check what a given command would delete without actually deleting anything:</Instruction>
 
 ```bash
 nextflow clean -before goofy_spence -n
@@ -109,7 +109,7 @@ Your output will list different directory names, and how many lines you get depe
 
 ### 2.3. Proceed with deletion
 
-Once the dry run looks right, re-run the same command with `-f` instead of `-n`:
+<Instruction terminal="nextflow clean -before goofy_spence -f">Once the dry run looks right, re-run the same command with `-f` instead of `-n`:</Instruction>
 
 ```bash
 nextflow clean -before goofy_spence -f

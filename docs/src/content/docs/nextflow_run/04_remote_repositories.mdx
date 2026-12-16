@@ -17,7 +17,8 @@ The basic syntax for running a remote pipeline is `nextflow run <repository>`, w
 
 ### 1.1. Launch the pipeline
 
-Run the official Nextflow "hello" demo pipeline.
+<Instruction terminal="nextflow run nextflow-io/hello">Run the official Nextflow "hello" demo pipeline.</Instruction>
+
 This is a different, much simpler pipeline than the one you've been running in this course: it predates the "Hello" pipeline used throughout this training, and just prints a greeting for each of a few hardcoded languages, so don't expect the CSV input or ASCII art you're used to.
 
 ```bash
@@ -46,7 +47,8 @@ The first time you run a remote pipeline, Nextflow downloads it and caches it lo
 Subsequent runs reuse the cached version unless you explicitly request an update.
 
 By default, Nextflow saves pulled pipelines under `$NXF_HOME/assets`.
-To find where a specific pipeline landed, and which revisions are available, ask Nextflow directly:
+
+<Instruction terminal="nextflow info nextflow-io/hello">To find where a specific pipeline landed, and which revisions are available, ask Nextflow directly:</Instruction>
 
 ```bash
 nextflow info nextflow-io/hello
@@ -67,7 +69,7 @@ nextflow info nextflow-io/hello
 
 Nextflow marks each revision you've already checked out locally with `>`; the rest are available but not yet fetched into a working copy.
 
-You can also list every pipeline you've pulled so far with `nextflow list`:
+<Instruction terminal="nextflow list">You can also list every pipeline you've pulled so far with `nextflow list`:</Instruction>
 
 ```bash
 nextflow list
@@ -121,7 +123,8 @@ It guarantees that you and your collaborators run the exact same pipeline code, 
 ### 2.2. Revisions apply per invocation only
 
 Pinning a revision with `-r` only affects the run where you specify it: it does not change what a later, plain `nextflow run` uses.
-Try running the pipeline again without `-r`:
+
+<Instruction terminal="nextflow run nextflow-io/hello">Try running the pipeline again without `-r`:</Instruction>
 
 ```bash
 nextflow run nextflow-io/hello

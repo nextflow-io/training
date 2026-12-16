@@ -34,3 +34,6 @@ docs/dist/
 docs/.astro/
 docs/.wrangler/
 docs/dist-preview/
+
+# Built in CI by the image workflows
+*.vsix
