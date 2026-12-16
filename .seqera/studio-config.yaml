@@ -1,8 +1,7 @@
 schemaVersion: "0.0.1"
 kind: "studio-config"
 session:
-  name: "Nextflow Training"
-  description: "Nextflow training materials development environment"
+  description: "Nextflow Training course environment: https://training.nextflow.io/"
   template:
     kind: "registry"
     registry: "public.cr.seqera.io/platform/data-studio-vscode:1.105.1-0.16"
