@@ -67,7 +67,9 @@ COPY init /init
 ARG TRAINING_REPO=nextflow-io/training
 ARG TRAINING_REF=master
 ARG TRAINING_SHA
-RUN git clone --depth 1 --branch "$TRAINING_REF" "https://github.com/${TRAINING_REPO}.git" /workspace/training
+# Sample sheets and lessons use Codespaces paths (/workspaces/training)
+RUN git clone --depth 1 --branch "$TRAINING_REF" "https://github.com/${TRAINING_REPO}.git" /workspace/training \
+    && mkdir -p /workspaces && ln -s /workspace/training /workspaces/training
 
 WORKDIR /workspace/training
 ENTRYPOINT ["/usr/bin/connect-client", "--entrypoint"]
