@@ -9,6 +9,8 @@ session:
   clone:
     enabled: true
     path: "/workspace/training"
+  management:
+    isPrivate: true
   dependencies:
     condaEnvironmentFile: "environment.yaml"
   environmentVariables:
