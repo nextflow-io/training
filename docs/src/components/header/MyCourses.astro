@@ -66,7 +66,7 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(studios) };
       this.store.subscribe((c) => this.onChange(c));
       document.addEventListener('nf-studios-changed', () => {
         // A launch in progress, its error or its fallback link would be lost.
-        if (!this.panel.querySelector('[aria-busy], .mc-studio-err, a.mc-studio-btn')) this.render();
+        if (!this.open || !this.panel.querySelector('[aria-busy], .mc-studio-err, a.mc-studio-btn')) this.render();
       });
       this.btn.addEventListener('click', () => {
         this.hideToast();
@@ -147,6 +147,8 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(studios) };
       this.open = open;
       this.btn.setAttribute('aria-expanded', String(open));
       this.panel.hidden = !open;
+      // Drops a launch's error or fallback link, and any Studio change skipped while they were shown.
+      if (!open && this.panel.querySelector('.mc-studio-err, a.mc-studio-btn')) this.render();
       // A change redraws the panel through nf-studios-changed.
       if (open && this.studiosOn()) void refreshStudios();
     }

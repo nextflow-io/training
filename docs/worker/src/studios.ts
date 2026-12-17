@@ -405,6 +405,9 @@ type Studio = {
   user?: { userName?: string };
 };
 
+const isOwnTraining = (s: Studio, userName: string) =>
+  !!s.template?.repository?.startsWith(`${IMAGE}:`) && s.user?.userName === userName;
+
 /** The learner's own training Studios in a workspace, running ones first, then the most recently started. */
 async function list(conn: Conn, workspaceId: number) {
   const { user } = await platform<UserInfo>(conn, '/user-info');
@@ -413,8 +416,9 @@ async function list(conn: Conn, workspaceId: number) {
     conn,
     `/studios?workspaceId=${workspaceId}&search=${search}&max=50`,
   );
+  // The userName: keyword matches substrings, so `ann` also finds `joann`'s Studios.
   return studios
-    .filter((s) => s.template?.repository?.startsWith(`${IMAGE}:`))
+    .filter((s) => isOwnTraining(s, user.userName))
     .map((s) => ({
       sessionId: s.sessionId,
       name: s.name,
@@ -440,7 +444,11 @@ async function launch(conn: Conn, b: Record<string, unknown>): Promise<Response>
 
   if (b.sessionId !== undefined) {
     if (typeof b.sessionId !== 'string' || !/^\w+$/.test(b.sessionId)) return text('Bad Studio', 400);
-    const studio = await platform<Studio>(conn, `/studios/${b.sessionId}?workspaceId=${workspaceId}`);
+    const [{ user }, studio] = await Promise.all([
+      platform<UserInfo>(conn, '/user-info'),
+      platform<Studio>(conn, `/studios/${b.sessionId}?workspaceId=${workspaceId}`),
+    ]);
+    if (!isOwnTraining(studio, user.userName)) return text('Not Found', 404);
     if (STARTABLE.includes(studio.statusInfo?.status ?? '')) {
       await platform(conn, `/studios/${b.sessionId}/start?workspaceId=${workspaceId}`, { method: 'PUT' });
     }
@@ -503,9 +511,7 @@ async function act(conn: Conn, b: Record<string, unknown>, action: 'delete' | 's
     platform<UserInfo>(conn, '/user-info'),
     platform<Studio>(conn, `/studios/${b.sessionId}?workspaceId=${workspaceId}`),
   ]);
-  if (!studio.template?.repository?.startsWith(`${IMAGE}:`) || studio.user?.userName !== user.userName) {
-    return text('Not Found', 404);
-  }
+  if (!isOwnTraining(studio, user.userName)) return text('Not Found', 404);
   if (action === 'delete') {
     await platform(conn, `/studios/${b.sessionId}?workspaceId=${workspaceId}`, { method: 'DELETE' });
   } else await platform(conn, `/studios/${b.sessionId}/stop?workspaceId=${workspaceId}`, { method: 'PUT' });

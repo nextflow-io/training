@@ -5,7 +5,7 @@ import azure from '../assets/ce/azure.svg?raw';
 import google from '../assets/ce/google-cloud.svg?raw';
 import seqera from '../assets/seqera-icon.svg?raw';
 import { icon } from '../icons.mjs';
-import { loginEnabled } from './my-courses';
+import { localBackend, loginEnabled } from './my-courses';
 import { esc, readJSON, strings } from './ui';
 
 export type View = 'launch' | 'configure' | 'advanced' | 'signin';
@@ -151,27 +151,39 @@ export function activeStudios(): [status: 'running' | 'starting', n: number][] {
     .map((status) => [status, studios.filter((s) => s.status === status).length] as [typeof status, number])
     .filter(([, n]) => n > 0);
 }
-type Launch = { settings: Settings; studios: Studio[] };
+/** `who` is the Worker's name for the account: a copy left by someone else on a shared browser is not shown. */
+type Launch = { who: string; settings: Settings; studios: Studio[] };
 
 /** The settings and the learner's training Studios as last seen, shown at once while a fresh copy loads. */
-export const knownStudios = () => readJSON<Launch>(LAUNCH_KEY);
+export function knownStudios() {
+  const launch = readJSON<Launch>(LAUNCH_KEY);
+  const sub = (localBackend.load() as { account?: { sub?: string } } | null)?.account?.sub;
+  return launch && (launch.who?.startsWith('enterprise:') || launch.who === `cloud:${sub}`) ? launch : null;
+}
 
 /** The settings and Studio list, fetched and cached; null when Studios are not set up yet. */
 async function fetchLaunch(): Promise<Launch | null> {
-  const data = await call<{ mode: Mode; web: string; settings: Settings | null }>('settings');
+  const data = await call<{ mode: Mode; web: string; settings: Settings | null; who: string }>('settings');
   const settings = data.mode === 'cloud' ? data.settings : enterpriseSettings(data.web);
   if (!settings) {
     saveLaunch(null);
     return null;
   }
   const { studios } = await call<{ studios: Studio[] }>(`list?workspaceId=${settings.workspaceId}`);
-  const fresh = { settings, studios };
+  const fresh = { who: data.who, settings, studios };
   saveLaunch(fresh);
   return fresh;
 }
 
-/** Refreshes the cached Studios; failures are left to the dialog to explain. */
-export const refreshStudios = () => fetchLaunch().catch(() => null);
+/**
+ * Refreshes the cached Studios; failures are left to the dialog to explain. A token that is gone or belongs
+ * to another account drops the cache, which may hold someone else's Studios on a shared browser.
+ */
+export const refreshStudios = () =>
+  fetchLaunch().catch((e) => {
+    if (needsDialog(e)) saveLaunch(null);
+    return null;
+  });
 
 const TRANSIENT = ['starting', 'stopping'];
 let polling = 0;
@@ -425,7 +437,11 @@ class StudiosDialog extends HTMLElement {
       },
       true,
     );
-    document.addEventListener('nf-studios', (e) => this.show((e as CustomEvent<View>).detail));
+    // A new request from the learner, so a reconnect may go through Seqera again.
+    document.addEventListener('nf-studios', (e) => {
+      this.returned = false;
+      this.show((e as CustomEvent<View>).detail);
+    });
     // A drag that starts inside (selecting text in a field) and ends on the backdrop is not a click outside.
     let pressedOutside = false;
     this.dialog.addEventListener('pointerdown', (e) => (pressedOutside = e.target === this.dialog));
@@ -678,7 +694,7 @@ class StudiosDialog extends HTMLElement {
   /** The Studio list on screen, so a background refresh redraws only when it changed. */
   shown = { renders: -1, studios: '' };
 
-  renderLaunch({ settings, studios }: Launch) {
+  renderLaunch({ who, settings, studios }: Launch) {
     const rows = studios
       .map(
         (s) =>
@@ -740,7 +756,7 @@ class StudiosDialog extends HTMLElement {
           const after = stop
             ? studios.map((st) => (st.sessionId === sessionId ? { ...st, status: 'stopping' } : st))
             : studios.filter((st) => st.sessionId !== sessionId);
-          saveLaunch({ settings, studios: after });
+          saveLaunch({ who, settings, studios: after });
           this.launch();
         } catch (e) {
           b.removeAttribute('aria-busy');

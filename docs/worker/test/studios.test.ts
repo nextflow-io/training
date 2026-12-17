@@ -438,6 +438,8 @@ describe('list', () => {
         studio('b', 'running', 'latest', '2026-11-01T00:00:00Z'),
         studio('c', 'stopped', 'latest', '2026-12-10T00:00:00Z'),
         studio('d', 'running', 'x', null, 'public.cr.seqera.io/platform/data-studio-vscode:1.0'),
+        // The userName: search matches substrings, so Platform also returns other learners' Studios.
+        { ...studio('e', 'running'), user: { userName: 'adam' } },
       ],
     };
     const res = await call('/api/studios/list?workspaceId=11', { cookie: await cloud() });
@@ -547,6 +549,17 @@ describe('launch', () => {
     calls = [];
     res = await call('/api/studios/launch', { method: 'POST', body: { ...where, sessionId: 's2' }, cookie });
     expect(await res.json()).toEqual({ url: `${WEB}/orgs/lab/workspaces/main/studios/s2/connect` });
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false);
+  });
+
+  it("never starts another learner's Studio or one that is not for training", async () => {
+    routes['GET /studios/s2?workspaceId=11'] = { ...studio('s2', 'stopped'), user: { userName: 'adam' } };
+    routes['GET /studios/s3?workspaceId=11'] = studio('s3', 'stopped', 'x', null, 'example.com/other:1');
+    const cookie = await cloud();
+    for (const id of ['s2', 's3']) {
+      const res = await call('/api/studios/launch', { method: 'POST', body: { ...where, sessionId: id }, cookie });
+      expect(res.status).toBe(404);
+    }
     expect(calls.some((c) => c.method === 'PUT')).toBe(false);
   });
 
