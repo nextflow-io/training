@@ -33,6 +33,7 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
   import { emailLoginHref, loginEnabled, loginHref, myCourses, type Change } from '../../scripts/my-courses';
   import {
     STARTABLE,
+    activeStudios,
     enterpriseOn,
     forgetStudios,
     knownStudios,
@@ -41,7 +42,6 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
     openStudios,
     pill,
     refreshStudios,
-    runningStudios,
   } from '../../scripts/studios';
   import { announce, courseRing, esc, reducedMotion, ring, strings } from '../../scripts/ui';
 
@@ -273,16 +273,18 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
       const mark = user
         ? `<span class="mc-avatar">${esc(user.initials)}</span>`
         : `<span class="mc-icon">${icon('cap', 16)}</span>`;
-      const running = this.studiosOn() ? runningStudios() : 0;
-      const runningLabel = running ? t('studiosRunning', { n: running }) : '';
-      const badge = running
-        ? `<span class="mc-running" title="${esc(runningLabel)}">${pill('running', String(running))}</span>`
+      const active = this.studiosOn() ? activeStudios() : [];
+      const runningLabel = active
+        .map(([s, n]) => t(s === 'running' ? 'studiosRunning' : 'studiosStarting', { n }))
+        .join(', ');
+      const badge = active.length
+        ? `<span class="mc-running" title="${esc(runningLabel)}">${active.map(([s, n]) => pill(s, String(n))).join('')}</span>`
         : '';
       this.btn.innerHTML = `<span class="mc-avatar-wrap">${ring(f, 34, 3)}${mark}</span>${badge}<span class="mc-label">${esc(t('label'))}</span>${chev}`;
       this.btn.setAttribute(
         'aria-label',
         (user ? t('buttonLabelUser', { name: user.name, n, p: pct }) : t('buttonLabel', { n })) +
-          (running ? `. ${runningLabel}` : ''),
+          (runningLabel ? `. ${runningLabel}` : ''),
       );
 
       const login = (label: string) =>
@@ -395,6 +397,10 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
     font-family: var(--nf-font-mono);
     font-size: 12px;
     font-weight: 700;
+  }
+  .mc-running {
+    display: inline-flex;
+    gap: 4px;
   }
   .mc-running .nf-studios-pill {
     margin: 0;

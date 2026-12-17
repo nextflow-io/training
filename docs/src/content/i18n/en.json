@@ -309,5 +309,7 @@
   "nf.mc.studioError": "Could not launch: {{error}}",
   "nf.mc.studiosRunning": "Running Studios: {{n}}",
   "nf.studios.runningCount": "{{n}} Running",
-  "nf.studios.stopButton": "Stop"
+  "nf.studios.stopButton": "Stop",
+  "nf.studios.startingCount": "{{n}} Starting",
+  "nf.mc.studiosStarting": "Starting Studios: {{n}}"
 }

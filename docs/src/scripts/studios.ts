@@ -104,9 +104,12 @@ function saveLaunch(launch: Launch | null) {
   document.dispatchEvent(new Event('nf-studios-changed'));
 }
 
-/** How many of the learner's training Studios are running or starting, as last seen. */
-export function runningStudios() {
-  return cachedLaunch()?.studios.filter((s) => s.status === 'running' || s.status === 'starting').length ?? 0;
+/** How many of the learner's training Studios are running and starting, as last seen; zero counts left out. */
+export function activeStudios(): [status: 'running' | 'starting', n: number][] {
+  const studios = cachedLaunch()?.studios ?? [];
+  return (['running', 'starting'] as const)
+    .map((status) => [status, studios.filter((s) => s.status === status).length] as [typeof status, number])
+    .filter(([, n]) => n > 0);
 }
 type Launch = { settings: Settings; studios: Studio[] };
 

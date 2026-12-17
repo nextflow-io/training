@@ -22,23 +22,28 @@ const t = Astro.locals.t;
   <button type="button" class="nf-launch-btn" data-studios hidden>
     <Fragment set:html={seqeraIcon} />
     {t('nf.studios.button')}
-    <span class="nf-launch-count" data-studios-count data-label={t('nf.studios.runningCount')} hidden></span>
+    <span
+      class="nf-launch-count"
+      data-studios-count
+      data-running={t('nf.studios.runningCount')}
+      data-starting={t('nf.studios.startingCount')}
+      hidden
+    ></span>
   </button>
 </div>
 
 <script>
-  import { enterpriseOn, openStudios, pill, runningStudios } from '../scripts/studios';
+  import { activeStudios, enterpriseOn, openStudios, pill } from '../scripts/studios';
   import { loginEnabled, myCourses } from '../scripts/my-courses';
 
   if (loginEnabled) {
     const store = myCourses();
     const on = () => enterpriseOn() || store.user?.via === 'seqera';
-    const t = document.querySelector<HTMLElement>('[data-studios-count]')?.dataset.label ?? '';
     const count = () => {
-      const n = on() ? runningStudios() : 0;
+      const active = on() ? activeStudios() : [];
       for (const el of document.querySelectorAll<HTMLElement>('[data-studios-count]')) {
-        el.hidden = !n;
-        el.innerHTML = pill('running', t.replace('{{n}}', String(n)));
+        el.hidden = !active.length;
+        el.innerHTML = active.map(([s, n]) => pill(s, el.dataset[s]!.replace('{{n}}', String(n)))).join('');
       }
     };
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-studios]')) {
@@ -74,8 +79,13 @@ const t = Astro.locals.t;
     text-decoration: none;
     cursor: pointer;
   }
+  .nf-launch-count {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 2px;
+  }
   .nf-launch-count :global(.nf-studios-pill) {
-    margin: 0 0 0 2px;
+    margin: 0;
     font-weight: 400;
   }
   .nf-launch-btn[hidden],
