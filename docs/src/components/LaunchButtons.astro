@@ -1,6 +1,6 @@
 ---
 // "Open in GitHub Codespaces" and "Open in Seqera Studios", for the training environment sections.
-// The Studios button is hidden on builds without the Worker's /api (PR previews, plain `astro dev`).
+// The Studios button is left out of builds without the Worker's /api (PR previews, plain `astro dev`).
 import { icon } from '../icons.mjs';
 // seqeralabs/logos seqera_icon_color.svg, coordinates rounded; the accent colour follows the theme.
 import seqeraIcon from '../assets/seqera-icon.svg?raw';
@@ -12,6 +12,7 @@ interface Props {
 
 const { codespaces = 'https://codespaces.new/nextflow-io/training?quickstart=1&ref=master' } = Astro.props;
 const t = Astro.locals.t;
+const studios = import.meta.env.PUBLIC_LOGIN === 'true';
 ---
 
 <div class="nf-launch not-content">
@@ -19,17 +20,19 @@ const t = Astro.locals.t;
     <Fragment set:html={icon('github', 16)} />
     {t('nf.launch.codespaces')}
   </a>
-  <button type="button" class="nf-launch-btn" data-studios hidden>
-    <Fragment set:html={seqeraIcon} />
-    {t('nf.studios.button')}
-    <span
-      class="nf-launch-count"
-      data-studios-count
-      data-running={t('nf.studios.runningCount')}
-      data-starting={t('nf.studios.startingCount')}
-      hidden
-    ></span>
-  </button>
+  {studios && (
+    <button type="button" class="nf-launch-btn" data-studios>
+      <Fragment set:html={seqeraIcon} />
+      {t('nf.studios.button')}
+      <span
+        class="nf-launch-count"
+        data-studios-count
+        data-running={t('nf.studios.runningCount')}
+        data-starting={t('nf.studios.startingCount')}
+        hidden
+      ></span>
+    </button>
+  )}
 </div>
 
 <script>
@@ -47,7 +50,6 @@ const t = Astro.locals.t;
       }
     };
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-studios]')) {
-      b.hidden = false;
       b.addEventListener('click', () => openStudios(on() ? 'launch' : 'signin'));
     }
     count();
@@ -88,7 +90,6 @@ const t = Astro.locals.t;
     margin: 0;
     font-weight: 400;
   }
-  .nf-launch-btn[hidden],
   .nf-launch-count[hidden] {
     display: none;
   }
