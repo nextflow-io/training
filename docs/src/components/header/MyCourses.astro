@@ -161,7 +161,7 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
       button.disabled = true;
       button.innerHTML = `<span class="nf-studios-spin"></span>${esc(this.t('studioLaunching'))}`;
       try {
-        const url = await launchStudio(id);
+        const url = await launchStudio({ sessionId: id });
         const tab = window.open(url, '_blank');
         if (tab) {
           tab.opener = null;

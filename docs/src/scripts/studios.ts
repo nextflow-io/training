@@ -39,25 +39,32 @@ export function openStudios(view: View) {
   document.dispatchEvent(new CustomEvent<View>('nf-studios', { detail: view }));
 }
 
-/** Starts a stopped training Studio, or just looks up a running one; resolves to its URL. */
-export async function launchStudio(sessionId: string): Promise<string> {
-  const known = cachedLaunch();
-  if (!known) throw new Error('Studios are not set up');
-  const { settings } = known;
+/**
+ * Starts a training Studio, or just looks up a running one, and resolves to its URL. `body` names an
+ * existing Studio (`sessionId`) or holds the new one's settings.
+ */
+export async function launchStudio(
+  body: Record<string, unknown>,
+  settings = cachedLaunch()?.settings,
+): Promise<string> {
+  if (!settings) throw new Error('Studios are not set up');
   const { url } = await call<{ url: string }>('launch', {
     method: 'POST',
     body: {
       workspaceId: settings.workspaceId,
       orgName: settings.orgName,
       workspaceName: settings.workspaceName,
-      sessionId,
+      ...body,
     },
   });
-  const studio = known.studios.find((s) => s.sessionId === sessionId);
-  if (studio && STARTABLE.includes(studio.status)) {
-    studio.status = 'starting';
-    saveLaunch(known);
-  }
+  const known = cachedLaunch();
+  const studio = known?.studios.find((s) => s.sessionId === body.sessionId);
+  if (known && studio) {
+    if (STARTABLE.includes(studio.status)) {
+      studio.status = 'starting';
+      saveLaunch(known);
+    }
+  } else void refreshStudios();
   return url;
 }
 
@@ -141,6 +148,22 @@ export const knownStudios = cachedLaunch;
 
 /** Refreshes the cached Studios; failures are left to the dialog to explain. */
 export const refreshStudios = () => fetchLaunch().catch(() => null);
+
+const TRANSIENT = ['starting', 'stopping'];
+let polling = 0;
+
+/** While a Studio is starting or stopping, re-fetches the list now and then so every view catches up. */
+function watchStudios() {
+  if (polling || !cachedLaunch()?.studios.some((s) => TRANSIENT.includes(s.status))) return;
+  polling = window.setTimeout(() => {
+    polling = 0;
+    if (document.hidden) watchStudios();
+    // A failed fetch saves nothing, which ends the polling.
+    else void refreshStudios();
+  }, 12_000);
+}
+document.addEventListener('nf-studios-changed', watchStudios);
+watchStudios();
 
 /** Drops the cached workspaces and Studios: they name the learner's workspaces, so they go when they sign out. */
 export function forgetStudios() {
@@ -367,6 +390,12 @@ class StudiosDialog extends HTMLElement {
   renders = 0;
 
   connectedCallback() {
+    document.addEventListener('nf-studios-changed', () => {
+      const known = cachedLaunch();
+      if (!known || !this.dialog.open || this.shown.renders !== this.renders) return;
+      if (this.body.querySelector('[aria-busy]') || JSON.stringify(known.studios) === this.shown.studios) return;
+      this.renderLaunch(known);
+    });
     // A logo that fails to load gives way to the org's initial beneath it.
     this.body.addEventListener(
       'error',
@@ -636,6 +665,9 @@ class StudiosDialog extends HTMLElement {
     this.renderLaunch(fresh);
   }
 
+  /** The Studio list on screen, so a background refresh redraws only when it changed. */
+  shown = { renders: -1, studios: '' };
+
   renderLaunch({ settings, studios }: Launch) {
     const rows = studios
       .map(
@@ -667,6 +699,7 @@ class StudiosDialog extends HTMLElement {
         `<span class="nf-studios-place" title="${esc(this.t('computeEnv'))}">${CE_ICONS[settings.computeEnvPlatform ?? ''] ?? ''}${esc(settings.computeEnvName ?? settings.computeEnvId)}</span></div>` +
         (rows ? '' : `<p class="nf-studios-help">${esc(this.t('launchHelp'))}</p>`),
     );
+    this.shown = { renders: this.renders, studios: JSON.stringify(studios) };
     this.bindGo();
     const go = (body: Record<string, unknown>, button: HTMLButtonElement) => this.open(settings, body, button);
     this.body.querySelector<HTMLButtonElement>('[data-new]')!.addEventListener('click', (e) =>
@@ -729,15 +762,7 @@ class StudiosDialog extends HTMLElement {
     button.setAttribute('aria-busy', 'true');
     button.innerHTML = `<span class="nf-studios-spin"></span>${esc(this.t('launching'))}`;
     try {
-      const { url } = await call<{ url: string }>('launch', {
-        method: 'POST',
-        body: {
-          workspaceId: settings.workspaceId,
-          orgName: settings.orgName,
-          workspaceName: settings.workspaceName,
-          ...body,
-        },
-      });
+      const url = await launchStudio(body, settings);
       const tab = window.open(url, '_blank');
       if (tab) {
         tab.opener = null;
