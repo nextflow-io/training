@@ -696,7 +696,7 @@ class StudiosDialog extends HTMLElement {
         `<button type="button" class="nf-text-btn" data-go="configure" data-then="launch">${esc(this.t('change'))}</button></div>` +
         (rows ? `<h3>${esc(this.t('existing'))}</h3><ul class="nf-studios-list">${rows}</ul>` : '') +
         `<div class="nf-studios-actions"><button type="button" class="nf-btn" data-new>${icon('plus', 16)}${esc(this.t('newStudio'))}</button>` +
-        `<span class="nf-studios-place" title="${esc(this.t('computeEnv'))}">${CE_ICONS[settings.computeEnvPlatform ?? ''] ?? ''}${esc(settings.computeEnvName ?? settings.computeEnvId)}</span></div>` +
+        `<button type="button" class="nf-studios-place nf-studios-ce" data-go="configure" data-then="launch" title="${esc(this.t('computeEnv'))}">${CE_ICONS[settings.computeEnvPlatform ?? ''] ?? ''}${esc(settings.computeEnvName ?? settings.computeEnvId)}</button></div>` +
         (rows ? '' : `<p class="nf-studios-help">${esc(this.t('launchHelp'))}</p>`),
     );
     this.shown = { renders: this.renders, studios: JSON.stringify(studios) };
