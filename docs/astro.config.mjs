@@ -128,6 +128,7 @@ export default defineConfig({
         { 'starlight-quiz/components': ['Quiz', 'QuizResults'] },
         './src/components/CourseInfo.astro',
         './src/components/Diagram.astro',
+        './src/components/LaunchButtons.astro',
       ],
     }),
     pageMarkdown(Object.keys(locales).filter((l) => l !== 'root')),

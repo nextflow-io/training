@@ -1,6 +1,7 @@
 // Optional login (Seqera via OIDC code flow with PKCE, or an emailed link) and synced My courses progress.
 import { SignJWT, createRemoteJWKSet, jwtVerify } from 'jose';
 import { LINK_MINUTES, signInEmail } from './email';
+import { CLOUD_COOKIE, STUDIOS_PATH, clearEnterprise, sealPlatform, type StudiosEnv } from './studios';
 
 export interface ApiEnv {
   DB: D1Database;
@@ -13,8 +14,8 @@ export interface ApiEnv {
   EMAIL_LIMIT?: RateLimit;
 }
 
-/** `sub` is the account ID. */
-type User = { sub: string; name: string; email: string };
+/** `sub` is the account ID. `via` is missing in sessions from before it was recorded. */
+export type User = { sub: string; name: string; email: string; via?: 'seqera' | 'email' };
 
 const SESSION = 'nf_session';
 /** Readable by page scripts: tells them to sync, so logged-out visitors make no API calls. */
@@ -26,7 +27,7 @@ const MAX_AGE = 60 * 60 * 24 * 30;
 const MAX_BODY = 32 * 1024;
 const EMAILS_PER_HOUR = 5;
 
-export async function api(request: Request, env: ApiEnv): Promise<Response> {
+export async function api(request: Request, env: ApiEnv & StudiosEnv): Promise<Response> {
   const url = new URL(request.url);
   const route = `${request.method} ${url.pathname.replace(/\/$/, '')}`;
   if (!env.AUTH_SECRET) return text('Login is not configured', 503);
@@ -35,6 +36,8 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
   switch (route) {
     case 'GET /api/auth/login': {
       const back = returnPath(url.searchParams.get('return'));
+      // A Studios connect: the callback also keeps the Platform access token (studios.ts).
+      const studios = url.searchParams.get('studios') === '1';
       if (!env.OIDC_ISSUER || !env.OIDC_CLIENT_ID) return text('Login is not configured', 503);
       const oidc = await discover(env.OIDC_ISSUER);
       const state = random();
@@ -52,13 +55,13 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
       const res = redirect(target.href);
       res.headers.append(
         'Set-Cookie',
-        cookie(url, OAUTH, encodeURIComponent(JSON.stringify({ state, verifier, back })), 600, '/api/auth'),
+        cookie(url, OAUTH, encodeURIComponent(JSON.stringify({ state, verifier, back, studios })), 600, '/api/auth'),
       );
       return res;
     }
 
     case 'GET /api/auth/callback': {
-      let saved: { state?: string; verifier?: string; back?: string } = {};
+      let saved: { state?: string; verifier?: string; back?: string; studios?: boolean } = {};
       try {
         saved = JSON.parse(decodeURIComponent(readCookie(request, OAUTH) ?? '{}'));
       } catch {}
@@ -82,7 +85,10 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
           client_secret: env.OIDC_CLIENT_SECRET,
         }),
       });
-      const idToken = tokens.ok ? ((await tokens.json()) as { id_token?: string }).id_token : undefined;
+      const body = tokens.ok
+        ? ((await tokens.json()) as { id_token?: string; access_token?: string; expires_in?: number })
+        : {};
+      const idToken = body.id_token;
       if (!idToken) return text('Login failed', 502);
       let user: User;
       try {
@@ -96,12 +102,17 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
         const name = str(payload.name) || str(payload.preferred_username) || email;
         const id = await platformAccount(env.DB, payload.sub, email);
         if (!id) return text('Login failed: this email address belongs to another Seqera account.', 409);
-        user = { sub: String(id), name, email };
+        user = { sub: String(id), name, email, via: 'seqera' };
       } catch {
         return text('Login failed', 401);
       }
       const res = await signIn(url, user, key, returnPath(saved.back ?? null));
       res.headers.append('Set-Cookie', cookie(url, OAUTH, '', 0, '/api/auth'));
+      if (saved.studios && body.access_token && env.PLATFORM_KEY) {
+        const age = Math.min(body.expires_in ?? 3600, 3600);
+        const sealed = await sealPlatform(env, { token: body.access_token, account: user.sub }, age);
+        res.headers.append('Set-Cookie', cookie(url, CLOUD_COOKIE, sealed, age, STUDIOS_PATH, true, 'Strict'));
+      }
       return res;
     }
 
@@ -157,13 +168,21 @@ export async function api(request: Request, env: ApiEnv): Promise<Response> {
         .first<{ email: string; back: string }>();
       if (!row) return redirect(`${signInPage(form.get('page'))}?error=expired`);
       const id = await emailAccount(env.DB, row.email);
-      return signIn(url, { sub: String(id), name: row.email, email: row.email }, key, returnPath(row.back));
+      return signIn(
+        url,
+        { sub: String(id), name: row.email, email: row.email, via: 'email' },
+        key,
+        returnPath(row.back),
+      );
     }
 
     case 'GET /api/auth/logout': {
       const res = redirect(returnPath(url.searchParams.get('return')));
       res.headers.append('Set-Cookie', cookie(url, SESSION, '', 0, '/api'));
       res.headers.append('Set-Cookie', cookie(url, MARKER, '', 0, '/', false));
+      res.headers.append('Set-Cookie', cookie(url, CLOUD_COOKIE, '', 0, STUDIOS_PATH, true, 'Strict'));
+      // On a shared computer the next learner must not launch Studios with this one's enterprise token.
+      clearEnterprise(res, url);
       return res;
     }
 
@@ -263,7 +282,7 @@ export function returnPath(value: string | null): string {
 }
 
 async function signIn(url: URL, user: User, key: Uint8Array, back: string): Promise<Response> {
-  const token = await new SignJWT({ name: user.name, email: user.email })
+  const token = await new SignJWT({ name: user.name, email: user.email, via: user.via })
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(user.sub)
     .setIssuer('nextflow-training')
@@ -278,12 +297,18 @@ async function signIn(url: URL, user: User, key: Uint8Array, back: string): Prom
   return res;
 }
 
-async function session(request: Request, key: Uint8Array): Promise<User | null> {
+export async function session(request: Request, key: Uint8Array): Promise<User | null> {
   const token = readCookie(request, SESSION);
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, key, { issuer: 'nextflow-training', algorithms: ['HS256'] });
-    return { sub: payload.sub!, name: String(payload.name ?? ''), email: String(payload.email ?? '') };
+    const via = payload.via === 'seqera' || payload.via === 'email' ? payload.via : undefined;
+    return {
+      sub: payload.sub!,
+      name: String(payload.name ?? ''),
+      email: String(payload.email ?? ''),
+      ...(via && { via }),
+    };
   } catch {
     return null;
   }
@@ -320,12 +345,20 @@ function jwks(uri: string) {
   return set;
 }
 
-function cookie(url: URL, name: string, value: string, maxAge: number, path: string, httpOnly = true): string {
+export function cookie(
+  url: URL,
+  name: string,
+  value: string,
+  maxAge: number,
+  path: string,
+  httpOnly = true,
+  sameSite: 'Lax' | 'Strict' = 'Lax',
+): string {
   return [
     `${name}=${value}`,
     `Path=${path}`,
     `Max-Age=${maxAge}`,
-    'SameSite=Lax',
+    `SameSite=${sameSite}`,
     httpOnly && 'HttpOnly',
     url.protocol === 'https:' && 'Secure',
   ]
@@ -333,14 +366,14 @@ function cookie(url: URL, name: string, value: string, maxAge: number, path: str
     .join('; ');
 }
 
-function readCookie(request: Request, name: string): string | undefined {
+export function readCookie(request: Request, name: string): string | undefined {
   for (const part of (request.headers.get('Cookie') ?? '').split(';')) {
     const [k, ...v] = part.trim().split('=');
     if (k === name) return v.join('=');
   }
 }
 
-function random(): string {
+export function random(): string {
   return base64url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
@@ -351,15 +384,15 @@ function base64url(bytes: ArrayBuffer | Uint8Array): string {
     .replace(/=+$/, '');
 }
 
-function redirect(location: string): Response {
+export function redirect(location: string): Response {
   return new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } });
 }
 
-function json(body: unknown): Response {
-  return Response.json(body, { headers: { 'Cache-Control': 'no-store' } });
+export function json(body: unknown, status = 200): Response {
+  return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-function text(body: string, status: number): Response {
+export function text(body: string, status: number): Response {
   return new Response(body, {
     status,
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },

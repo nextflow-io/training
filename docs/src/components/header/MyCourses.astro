@@ -6,7 +6,9 @@ import { icon } from '../../icons.mjs';
 const { locale } = Astro.locals.starlightRoute;
 const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
 const items = (await clientItems()).map((i) => ({ ...i, href: `${prefix}${i.id}/` }));
-const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
+const all = Astro.locals.t.all();
+const statuses = Object.entries(uiStrings(all, 'nf.studios.status.')).map(([k, v]) => [`status.${k}`, v]);
+const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
 ---
 
 <script type="application/json" id="nf-catalog" set:html={JSON.stringify(items)} />
@@ -29,6 +31,18 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
 <script>
   import { icon } from '../../icons.mjs';
   import { emailLoginHref, loginEnabled, loginHref, myCourses, type Change } from '../../scripts/my-courses';
+  import {
+    STARTABLE,
+    enterpriseOn,
+    forgetStudios,
+    knownStudios,
+    launchStudio,
+    needsDialog,
+    openStudios,
+    pill,
+    refreshStudios,
+    runningStudios,
+  } from '../../scripts/studios';
   import { announce, courseRing, esc, reducedMotion, ring, strings } from '../../scripts/ui';
 
   class MyCoursesMenu extends HTMLElement {
@@ -47,6 +61,9 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
       this.render();
       this.greet();
       this.store.subscribe((c) => this.onChange(c));
+      document.addEventListener('nf-studios-changed', () => {
+        if (!this.panel.querySelector('[aria-busy], .mc-studio-err, a.mc-studio-btn')) this.render();
+      });
       this.btn.addEventListener('click', () => {
         this.hideToast();
         this.setOpen(!this.open);
@@ -105,7 +122,16 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
         const hiding = !!this.store.user && this.store.done(id) > 0;
         this.store.remove(id);
         announce(this.t(hiding ? 'hid' : 'removed', { title }));
+      } else if (act === 'studios') {
+        this.setOpen(false);
+        openStudios(this.store.user?.via === 'seqera' || enterpriseOn() ? 'configure' : 'advanced');
+      } else if (act === 'studio' && id) {
+        void this.launch(el as HTMLButtonElement, id);
+      } else if (act === 'studios-launch') {
+        this.setOpen(false);
+        openStudios('launch');
       } else if (act === 'logout') {
+        forgetStudios();
         this.store.logout();
         this.setOpen(false);
         this.btn.focus();
@@ -117,6 +143,80 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
       this.open = open;
       this.btn.setAttribute('aria-expanded', String(open));
       this.panel.hidden = !open;
+      if (open && this.studiosOn()) {
+        void refreshStudios().then(() => {
+          if (
+            this.open &&
+            !this.panel.contains(document.activeElement) &&
+            !this.panel.querySelector('[aria-busy], .mc-studio-err, a.mc-studio-btn')
+          )
+            this.render();
+        });
+      }
+    }
+
+    async launch(button: HTMLButtonElement, id: string) {
+      const label = button.innerHTML;
+      button.setAttribute('aria-busy', 'true');
+      button.disabled = true;
+      button.innerHTML = `<span class="nf-studios-spin"></span>${esc(this.t('studioLaunching'))}`;
+      try {
+        const url = await launchStudio(id);
+        const tab = window.open(url, '_blank');
+        if (tab) {
+          tab.opener = null;
+          this.setOpen(false);
+          this.render();
+          return;
+        }
+        // Safari allows a new tab only during the click, and Platform can take seconds to answer.
+        button.outerHTML = `<a class="nf-btn mc-studio-btn" href="${esc(url)}" target="_blank" rel="noopener">${icon('popout', 13)}${esc(this.t('studioOpen'))}</a>`;
+      } catch (e) {
+        if (needsDialog(e)) {
+          this.setOpen(false);
+          openStudios('launch');
+          return;
+        }
+        button.removeAttribute('aria-busy');
+        button.disabled = false;
+        button.innerHTML = label;
+        button
+          .closest('.mc-studio')!
+          .insertAdjacentHTML(
+            'afterend',
+            `<li class="mc-studio-err" role="alert">${esc(this.t('studioError', { error: (e as Error).message }))}</li>`,
+          );
+      }
+    }
+
+    studiosOn() {
+      return loginEnabled && (this.store.user?.via === 'seqera' || enterpriseOn());
+    }
+
+    /** The learner's training Studios, each with Open or Start, and a link to the full dialog. */
+    studios() {
+      const known = this.studiosOn() ? knownStudios() : null;
+      if (!known) return '';
+      const { t } = this;
+      const rows = known.studios
+        .map((s) => {
+          const start = STARTABLE.includes(s.status);
+          const label = t(`status.${s.status}`) === `status.${s.status}` ? s.status : t(`status.${s.status}`);
+          return (
+            `<li class="mc-studio"><span class="mc-studio-name">${esc(s.name)}</span>${pill(s.status, label)}` +
+            (s.status === 'stopping'
+              ? ''
+              : `<button type="button" class="${start ? 'nf-btn-2' : 'nf-btn'} mc-studio-btn" data-act="studio" data-id="${esc(s.sessionId)}">` +
+                `${icon(start ? 'play' : 'popout', 13)}${esc(t(start ? 'studioStart' : 'studioOpen'))}</button>`) +
+            `</li>`
+          );
+        })
+        .join('');
+      return (
+        `<div class="mc-cap"><span>${esc(t('studiosTitle'))}</span></div>` +
+        (rows ? `<ul class="mc-studios-list">${rows}</ul>` : `<p class="mc-empty">${esc(t('studiosNone'))}</p>`) +
+        `<p class="mc-studios-more"><button type="button" class="nf-text-btn" data-act="studios-launch">${esc(t('studiosManage'))}</button></p>`
+      );
     }
 
     bump() {
@@ -173,10 +273,16 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
       const mark = user
         ? `<span class="mc-avatar">${esc(user.initials)}</span>`
         : `<span class="mc-icon">${icon('cap', 16)}</span>`;
-      this.btn.innerHTML = `<span class="mc-avatar-wrap">${ring(f, 34, 3)}${mark}</span><span class="mc-label">${esc(t('label'))}</span>${chev}`;
+      const running = this.studiosOn() ? runningStudios() : 0;
+      const runningLabel = running ? t('studiosRunning', { n: running }) : '';
+      const badge = running
+        ? `<span class="mc-running" title="${esc(runningLabel)}">${pill('running', String(running))}</span>`
+        : '';
+      this.btn.innerHTML = `<span class="mc-avatar-wrap">${ring(f, 34, 3)}${mark}</span>${badge}<span class="mc-label">${esc(t('label'))}</span>${chev}`;
       this.btn.setAttribute(
         'aria-label',
-        user ? t('buttonLabelUser', { name: user.name, n, p: pct }) : t('buttonLabel', { n }),
+        (user ? t('buttonLabelUser', { name: user.name, n, p: pct }) : t('buttonLabel', { n })) +
+          (running ? `. ${runningLabel}` : ''),
       );
 
       const login = (label: string) =>
@@ -184,10 +290,13 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
           ? `<a class="nf-btn mc-login" href="${esc(loginHref())}">${esc(label)}</a>` +
             `<a class="nf-email-login" href="${esc(emailLoginHref(this.dataset.home!))}">${esc(t('loginEmail'))}</a>`
           : '';
+      const studios = loginEnabled
+        ? `<button type="button" class="mc-studios" data-act="studios" aria-label="${esc(t('studiosConfigure'))}" title="${esc(t('studiosConfigure'))}">${icon('settings', 18)}</button>`
+        : '';
       const head = user
-        ? `<div class="mc-head"><span class="mc-avatar mc-avatar-lg">${esc(user.initials)}</span><div class="mc-head-text"><span class="mc-title">${esc(user.name)}</span>${user.email !== user.name ? `<span class="mc-sub">${esc(user.email)}</span>` : ''}</div></div>` +
+        ? `<div class="mc-head"><span class="mc-avatar mc-avatar-lg">${esc(user.initials)}</span><div class="mc-head-text"><span class="mc-title">${esc(user.name)}</span>${user.email !== user.name ? `<span class="mc-sub">${esc(user.email)}</span>` : ''}</div>${studios}</div>` +
           `<p class="mc-sync">${icon('cloudCheck', 16)}${esc(t('synced'))}</p>`
-        : `<div class="mc-head"><div class="mc-head-text"><span class="mc-title">${esc(t('label'))}</span><span class="mc-sub">${esc(t('subtitle'))}</span></div></div>` +
+        : `<div class="mc-head"><div class="mc-head-text"><span class="mc-title">${esc(t('label'))}</span><span class="mc-sub">${esc(t('subtitle'))}</span></div>${studios}</div>` +
           // The "browser only" warning only matters once there is something to lose.
           (store.items.some((i) => store.has(i.id) || store.done(i.id) > 0)
             ? `<div class="mc-warn"><p>${icon('warn', 16)}<span>${esc(t('warn'))}</span></p>${login(t('login'))}</div>`
@@ -234,7 +343,7 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
         `<a class="nf-text-btn" href="${esc(home)}progress/">${esc(t('allProgress'))}</a></span>` +
         (user ? `<button type="button" class="nf-text-btn" data-act="logout">${esc(t('logout'))}</button>` : '') +
         `</div>`;
-      this.panel.innerHTML = head + cap + list + hiddenNote + foot;
+      this.panel.innerHTML = head + this.studios() + cap + list + hiddenNote + foot;
     }
   }
   customElements.define('nf-my-courses', MyCoursesMenu);
@@ -286,6 +395,9 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
     font-family: var(--nf-font-mono);
     font-size: 12px;
     font-weight: 700;
+  }
+  .mc-running .nf-studios-pill {
+    margin: 0;
   }
   .mc-avatar-wrap {
     position: relative;
@@ -424,6 +536,46 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
   .mc-sync svg {
     flex: none;
   }
+  .mc-studios-list {
+    margin: 0;
+    padding: 4px 12px;
+    list-style: none;
+  }
+  .mc-studio {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 6px 8px;
+  }
+  .mc-studio-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-family: var(--nf-font-mono);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mc-studio-btn {
+    flex: none;
+    min-height: 28px;
+    padding: 2px 10px;
+    font-size: 13px;
+  }
+  .mc-studio-err {
+    margin: 0 8px 4px;
+    color: #b91c1c;
+    font-size: 12px;
+  }
+  :root[data-theme='dark'] .mc-studio-err {
+    color: #f5a3aa;
+  }
+  .mc-studios-more {
+    margin: 0;
+    padding: 0 20px 10px;
+    font-size: 13px;
+  }
   .mc-cap {
     display: flex;
     justify-content: space-between;
@@ -530,6 +682,24 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.mc.');
   .mc-foot .nf-text-btn {
     display: inline-flex;
     align-items: center;
+  }
+  .mc-studios {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--nf-muted);
+    cursor: pointer;
+  }
+  .mc-studios:hover {
+    background: var(--nf-hover);
+    color: var(--nf-ink);
   }
 
   .mc-toast {
