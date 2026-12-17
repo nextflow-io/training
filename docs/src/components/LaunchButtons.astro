@@ -4,6 +4,7 @@
 import { icon } from '../icons.mjs';
 // seqeralabs/logos seqera_icon_color.svg, coordinates rounded; the accent colour follows the theme.
 import seqeraIcon from '../assets/seqera-icon.svg?raw';
+import { loginEnabled } from '../scripts/my-courses';
 
 interface Props {
   /** A Codespaces link other than the default, e.g. one that asks for a bigger machine. */
@@ -12,7 +13,6 @@ interface Props {
 
 const { codespaces = 'https://codespaces.new/nextflow-io/training?quickstart=1&ref=master' } = Astro.props;
 const t = Astro.locals.t;
-const studios = import.meta.env.PUBLIC_LOGIN === 'true';
 ---
 
 <div class="nf-launch not-content">
@@ -20,15 +20,14 @@ const studios = import.meta.env.PUBLIC_LOGIN === 'true';
     <Fragment set:html={icon('github', 16)} />
     {t('nf.launch.codespaces')}
   </a>
-  {studios && (
+  {loginEnabled && (
     <button type="button" class="nf-launch-btn" data-studios>
       <Fragment set:html={seqeraIcon} />
       {t('nf.studios.button')}
       <span
         class="nf-launch-count"
         data-studios-count
-        data-running={t('nf.studios.runningCount')}
-        data-starting={t('nf.studios.startingCount')}
+        data-t={JSON.stringify({ running: t('nf.studios.runningCount'), starting: t('nf.studios.startingCount') })}
         hidden
       ></span>
     </button>
@@ -36,17 +35,19 @@ const studios = import.meta.env.PUBLIC_LOGIN === 'true';
 </div>
 
 <script>
-  import { activeStudios, enterpriseOn, openStudios, pill } from '../scripts/studios';
+  import { activeStudios, openStudios, pill, studiosOn } from '../scripts/studios';
   import { loginEnabled, myCourses } from '../scripts/my-courses';
+  import { strings } from '../scripts/ui';
 
   if (loginEnabled) {
     const store = myCourses();
-    const on = () => enterpriseOn() || store.user?.via === 'seqera';
+    const on = () => studiosOn(store.user);
     const count = () => {
       const active = on() ? activeStudios() : [];
       for (const el of document.querySelectorAll<HTMLElement>('[data-studios-count]')) {
+        const t = strings(el);
         el.hidden = !active.length;
-        el.innerHTML = active.map(([s, n]) => pill(s, el.dataset[s]!.replace('{{n}}', String(n)))).join('');
+        el.innerHTML = active.map(([s, n]) => pill(s, t(s, { n }))).join('');
       }
     };
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-studios]')) {
@@ -103,8 +104,5 @@ const studios = import.meta.env.PUBLIC_LOGIN === 'true';
   }
   .nf-launch-btn :global(svg) {
     flex: none;
-  }
-  .nf-launch-btn :global(.nf-studios-acc) {
-    fill: currentColor;
   }
 </style>

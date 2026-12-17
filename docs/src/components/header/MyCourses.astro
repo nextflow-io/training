@@ -7,8 +7,10 @@ const { locale } = Astro.locals.starlightRoute;
 const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
 const items = (await clientItems()).map((i) => ({ ...i, href: `${prefix}${i.id}/` }));
 const all = Astro.locals.t.all();
-const statuses = Object.entries(uiStrings(all, 'nf.studios.status.')).map(([k, v]) => [`status.${k}`, v]);
-const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
+const studios = Object.entries(uiStrings(all, 'nf.studios.')).filter(([k]) =>
+  /^(status\.|open$|start$|launching$)/.test(k),
+);
+const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(studios) };
 ---
 
 <script type="application/json" id="nf-catalog" set:html={JSON.stringify(items)} />
@@ -34,14 +36,15 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
   import {
     STARTABLE,
     activeStudios,
-    enterpriseOn,
     forgetStudios,
     knownStudios,
-    launchStudio,
+    launchInTab,
     needsDialog,
     openStudios,
     pill,
     refreshStudios,
+    statusLabel,
+    studiosOn,
   } from '../../scripts/studios';
   import { announce, courseRing, esc, reducedMotion, ring, strings } from '../../scripts/ui';
 
@@ -62,6 +65,7 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
       this.greet();
       this.store.subscribe((c) => this.onChange(c));
       document.addEventListener('nf-studios-changed', () => {
+        // A launch in progress, its error or its fallback link would be lost.
         if (!this.panel.querySelector('[aria-busy], .mc-studio-err, a.mc-studio-btn')) this.render();
       });
       this.btn.addEventListener('click', () => {
@@ -124,7 +128,7 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
         announce(this.t(hiding ? 'hid' : 'removed', { title }));
       } else if (act === 'studios') {
         this.setOpen(false);
-        openStudios(this.store.user?.via === 'seqera' || enterpriseOn() ? 'configure' : 'advanced');
+        openStudios(this.studiosOn() ? 'configure' : 'advanced');
       } else if (act === 'studio' && id) {
         void this.launch(el as HTMLButtonElement, id);
       } else if (act === 'studios-launch') {
@@ -143,43 +147,25 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
       this.open = open;
       this.btn.setAttribute('aria-expanded', String(open));
       this.panel.hidden = !open;
-      if (open && this.studiosOn()) {
-        void refreshStudios().then(() => {
-          if (
-            this.open &&
-            !this.panel.contains(document.activeElement) &&
-            !this.panel.querySelector('[aria-busy], .mc-studio-err, a.mc-studio-btn')
-          )
-            this.render();
-        });
-      }
+      // A change redraws the panel through nf-studios-changed.
+      if (open && this.studiosOn()) void refreshStudios();
     }
 
     async launch(button: HTMLButtonElement, id: string) {
-      const label = button.innerHTML;
-      button.setAttribute('aria-busy', 'true');
-      button.disabled = true;
-      button.innerHTML = `<span class="nf-studios-spin"></span>${esc(this.t('studioLaunching'))}`;
       try {
-        const url = await launchStudio({ sessionId: id });
-        const tab = window.open(url, '_blank');
-        if (tab) {
-          tab.opener = null;
+        const url = await launchInTab(button, this.t('launching'), { sessionId: id });
+        if (!url) {
           this.setOpen(false);
           this.render();
           return;
         }
-        // Safari allows a new tab only during the click, and Platform can take seconds to answer.
-        button.outerHTML = `<a class="nf-btn mc-studio-btn" href="${esc(url)}" target="_blank" rel="noopener">${icon('popout', 13)}${esc(this.t('studioOpen'))}</a>`;
+        button.outerHTML = `<a class="nf-btn mc-studio-btn" href="${esc(url)}" target="_blank" rel="noopener">${icon('popout', 13)}${esc(this.t('open'))}</a>`;
       } catch (e) {
         if (needsDialog(e)) {
           this.setOpen(false);
           openStudios('launch');
           return;
         }
-        button.removeAttribute('aria-busy');
-        button.disabled = false;
-        button.innerHTML = label;
         button
           .closest('.mc-studio')!
           .insertAdjacentHTML(
@@ -190,7 +176,7 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
     }
 
     studiosOn() {
-      return loginEnabled && (this.store.user?.via === 'seqera' || enterpriseOn());
+      return studiosOn(this.store.user);
     }
 
     /** The learner's training Studios, each with Open or Start, and a link to the full dialog. */
@@ -201,13 +187,12 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(statuses) };
       const rows = known.studios
         .map((s) => {
           const start = STARTABLE.includes(s.status);
-          const label = t(`status.${s.status}`) === `status.${s.status}` ? s.status : t(`status.${s.status}`);
           return (
-            `<li class="mc-studio"><span class="mc-studio-name">${esc(s.name)}</span>${pill(s.status, label)}` +
+            `<li class="mc-studio"><span class="mc-studio-name">${esc(s.name)}</span>${pill(s.status, statusLabel(t, s.status))}` +
             (s.status === 'stopping'
               ? ''
               : `<button type="button" class="${start ? 'nf-btn-2' : 'nf-btn'} mc-studio-btn" data-act="studio" data-id="${esc(s.sessionId)}">` +
-                `${icon(start ? 'play' : 'popout', 13)}${esc(t(start ? 'studioStart' : 'studioOpen'))}</button>`) +
+                `${icon(start ? 'play' : 'popout', 13)}${esc(t(start ? 'start' : 'open'))}</button>`) +
             `</li>`
           );
         })

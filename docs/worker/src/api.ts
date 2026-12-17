@@ -1,7 +1,7 @@
 // Optional login (Seqera via OIDC code flow with PKCE, or an emailed link) and synced My courses progress.
 import { SignJWT, createRemoteJWKSet, jwtVerify } from 'jose';
 import { LINK_MINUTES, signInEmail } from './email';
-import { CLOUD_COOKIE, STUDIOS_PATH, clearEnterprise, sealPlatform, type StudiosEnv } from './studios';
+import { CLOUD_COOKIE, STUDIOS_PATH, clearStudios, sealPlatform, type StudiosEnv } from './studios';
 
 export interface ApiEnv {
   DB: D1Database;
@@ -180,9 +180,8 @@ export async function api(request: Request, env: ApiEnv & StudiosEnv): Promise<R
       const res = redirect(returnPath(url.searchParams.get('return')));
       res.headers.append('Set-Cookie', cookie(url, SESSION, '', 0, '/api'));
       res.headers.append('Set-Cookie', cookie(url, MARKER, '', 0, '/', false));
-      res.headers.append('Set-Cookie', cookie(url, CLOUD_COOKIE, '', 0, STUDIOS_PATH, true, 'Strict'));
-      // On a shared computer the next learner must not launch Studios with this one's enterprise token.
-      clearEnterprise(res, url);
+      // On a shared computer the next learner must not launch Studios with this one's tokens.
+      clearStudios(res, url);
       return res;
     }
 
@@ -213,7 +212,7 @@ export async function api(request: Request, env: ApiEnv & StudiosEnv): Promise<R
         .bind(body, new Date().toISOString(), user.sub)
         .run();
       if (!saved.meta.changes) return loggedOut(url);
-      return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+      return noContent();
     }
   }
   return text('Not Found', 404);
@@ -373,7 +372,7 @@ export function readCookie(request: Request, name: string): string | undefined {
   }
 }
 
-export function random(): string {
+function random(): string {
   return base64url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
@@ -390,6 +389,10 @@ export function redirect(location: string): Response {
 
 export function json(body: unknown, status = 200): Response {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+}
+
+export function noContent(): Response {
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 }
 
 export function text(body: string, status: number): Response {

@@ -6,17 +6,15 @@ import google from '../assets/ce/google-cloud.svg?raw';
 import seqera from '../assets/seqera-icon.svg?raw';
 import { icon } from '../icons.mjs';
 import { loginEnabled } from './my-courses';
-import { esc, strings } from './ui';
+import { esc, readJSON, strings } from './ui';
 
 export type View = 'launch' | 'configure' | 'advanced' | 'signin';
 type Mode = 'cloud' | 'enterprise';
 type ComputeEnv = { id: string; name: string; platform: string; primary?: true };
 type Workspace = {
-  orgId: number;
   orgName: string;
   workspaceId: number;
   workspaceName: string;
-  workspaceFullName: string | null;
   orgLogo: string | null;
   /** 0: the learner chooses; null: the workspace's own default applies. */
   lifespanHours: number | null;
@@ -32,7 +30,7 @@ type Settings = {
   orgLogo?: string;
   lifespanHours?: number;
 };
-type Studio = { sessionId: string; name: string; status: string; tag: string; lastStarted: string | null };
+type Studio = { sessionId: string; name: string; status: string; tag: string };
 
 /** Opens the Studios dialog on any page that has one (the header renders it). */
 export function openStudios(view: View) {
@@ -43,10 +41,7 @@ export function openStudios(view: View) {
  * Starts a training Studio, or just looks up a running one, and resolves to its URL. `body` names an
  * existing Studio (`sessionId`) or holds the new one's settings.
  */
-export async function launchStudio(
-  body: Record<string, unknown>,
-  settings = cachedLaunch()?.settings,
-): Promise<string> {
+async function launchStudio(body: Record<string, unknown>, settings = knownStudios()?.settings): Promise<string> {
   if (!settings) throw new Error('Studios are not set up');
   const { url } = await call<{ url: string }>('launch', {
     method: 'POST',
@@ -57,7 +52,7 @@ export async function launchStudio(
       ...body,
     },
   });
-  const known = cachedLaunch();
+  const known = knownStudios();
   const studio = known?.studios.find((s) => s.sessionId === body.sessionId);
   if (known && studio) {
     if (STARTABLE.includes(studio.status)) {
@@ -66,6 +61,46 @@ export async function launchStudio(
     }
   } else void refreshStudios();
   return url;
+}
+
+/**
+ * Launches with `button` showing `label` and a spinner, then opens the Studio in a new tab. Resolves to the
+ * URL when the browser blocked the tab, else null. On failure the button is restored and the error rethrown.
+ */
+export async function launchInTab(
+  button: HTMLButtonElement,
+  label: string,
+  body: Record<string, unknown>,
+  settings?: Settings,
+): Promise<string | null> {
+  const html = button.innerHTML;
+  button.setAttribute('aria-busy', 'true');
+  button.disabled = true;
+  button.innerHTML = `<span class="nf-studios-spin"></span>${esc(label)}`;
+  try {
+    const url = await launchStudio(body, settings);
+    const tab = window.open(url, '_blank');
+    // Safari allows a new tab only during the click, and Platform can take seconds to answer.
+    if (!tab) return url;
+    tab.opener = null;
+    return null;
+  } catch (e) {
+    button.removeAttribute('aria-busy');
+    button.disabled = false;
+    button.innerHTML = html;
+    throw e;
+  }
+}
+
+/** Studios can be used: a Seqera login or advanced mode, on a build with the Worker's /api. */
+export function studiosOn(user: { via?: string } | null | undefined) {
+  return loginEnabled && (user?.via === 'seqera' || enterpriseOn());
+}
+
+/** A Studio status in the learner's language, or as Platform names it when there is no translation. */
+export function statusLabel(t: (key: string) => string, status: string) {
+  const label = t(`status.${status}`);
+  return label === `status.${status}` ? status : label;
 }
 
 /** The error needs the dialog: signing in, reconnecting or a new enterprise token. */
@@ -89,45 +124,37 @@ const OPTIONS_AGE = 24 * 60 * 60 * 1000;
 
 /** The workspace scan takes seconds, so it is kept for a day per account; Configure has a refresh button. */
 function cachedOptions(who: string): Workspace[] | null {
-  try {
-    const c = JSON.parse(localStorage.getItem(OPTIONS_KEY) ?? 'null');
-    return c?.who === who && Date.now() - c.at < OPTIONS_AGE ? c.workspaces : null;
-  } catch {
-    return null;
-  }
+  const c = readJSON<{ who: string; at: number; workspaces: Workspace[] }>(OPTIONS_KEY);
+  return c?.who === who && Date.now() - c.at < OPTIONS_AGE ? c.workspaces : null;
 }
 
 function cacheOptions(who: string, workspaces: Workspace[]) {
-  localStorage.removeItem('nf-studios-options');
   localStorage.setItem(OPTIONS_KEY, JSON.stringify({ who, at: Date.now(), workspaces }));
 }
 
 const LAUNCH_KEY = 'nf-studios-launch';
 
-/** Writes the cached Studio list and tells the header menu and launch buttons to redraw. */
+/** Writes the cached Studio list and, when it changed, tells the header menu and launch buttons to redraw. */
 function saveLaunch(launch: Launch | null) {
-  if (launch) localStorage.setItem(LAUNCH_KEY, JSON.stringify(launch));
+  const json = launch && JSON.stringify(launch);
+  // Unchanged: nothing to redraw, but a poll still has to be re-armed.
+  if (json === localStorage.getItem(LAUNCH_KEY)) return watchStudios();
+  if (json) localStorage.setItem(LAUNCH_KEY, json);
   else localStorage.removeItem(LAUNCH_KEY);
   document.dispatchEvent(new Event('nf-studios-changed'));
 }
 
 /** How many of the learner's training Studios are running and starting, as last seen; zero counts left out. */
 export function activeStudios(): [status: 'running' | 'starting', n: number][] {
-  const studios = cachedLaunch()?.studios ?? [];
+  const studios = knownStudios()?.studios ?? [];
   return (['running', 'starting'] as const)
     .map((status) => [status, studios.filter((s) => s.status === status).length] as [typeof status, number])
     .filter(([, n]) => n > 0);
 }
 type Launch = { settings: Settings; studios: Studio[] };
 
-/** The last launch view, shown at once while a fresh copy loads. */
-function cachedLaunch(): Launch | null {
-  try {
-    return JSON.parse(localStorage.getItem(LAUNCH_KEY) ?? 'null');
-  } catch {
-    return null;
-  }
-}
+/** The settings and the learner's training Studios as last seen, shown at once while a fresh copy loads. */
+export const knownStudios = () => readJSON<Launch>(LAUNCH_KEY);
 
 /** The settings and Studio list, fetched and cached; null when Studios are not set up yet. */
 async function fetchLaunch(): Promise<Launch | null> {
@@ -143,9 +170,6 @@ async function fetchLaunch(): Promise<Launch | null> {
   return fresh;
 }
 
-/** The learner's training Studios as last seen, for the header menu. */
-export const knownStudios = cachedLaunch;
-
 /** Refreshes the cached Studios; failures are left to the dialog to explain. */
 export const refreshStudios = () => fetchLaunch().catch(() => null);
 
@@ -154,7 +178,7 @@ let polling = 0;
 
 /** While a Studio is starting or stopping, re-fetches the list now and then so every view catches up. */
 function watchStudios() {
-  if (polling || !cachedLaunch()?.studios.some((s) => TRANSIENT.includes(s.status))) return;
+  if (polling || !knownStudios()?.studios.some((s) => TRANSIENT.includes(s.status))) return;
   polling = window.setTimeout(() => {
     polling = 0;
     if (document.hidden) watchStudios();
@@ -334,12 +358,6 @@ function picker(
     mark();
   });
 }
-const PLATFORM_NAMES: Record<string, string> = {
-  'aws-cloud': 'AWS Cloud',
-  'google-cloud': 'Google Cloud',
-  'azure-cloud': 'Azure Cloud',
-  'seqeracompute-platform': 'Seqera Compute',
-};
 
 /** What a /api/studios call answered when it did not succeed. */
 class ApiError extends Error {
@@ -368,12 +386,15 @@ async function call<T>(path: string, init: { method?: string; body?: unknown } =
 
 /** Enterprise settings live in this browser, for the install they were made on. */
 function enterpriseSettings(web: string): Settings | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(ENTERPRISE_KEY) ?? 'null');
-    return saved?.web === web ? saved.settings : null;
-  } catch {
-    return null;
-  }
+  const saved = readJSON<{ web: string; settings: Settings }>(ENTERPRISE_KEY);
+  return saved?.web === web ? saved.settings : null;
+}
+
+/** Seqera's sign-in, which comes back to this page with the dialog open on `view`. */
+function connectHref(view: View, hash = '') {
+  const back = new URL(location.href);
+  back.searchParams.set('studios', view);
+  return `/api/studios/connect/?return=${encodeURIComponent(back.pathname + back.search + hash)}`;
 }
 
 class StudiosDialog extends HTMLElement {
@@ -391,7 +412,7 @@ class StudiosDialog extends HTMLElement {
 
   connectedCallback() {
     document.addEventListener('nf-studios-changed', () => {
-      const known = cachedLaunch();
+      const known = knownStudios();
       if (!known || !this.dialog.open || this.shown.renders !== this.renders) return;
       if (this.body.querySelector('[aria-busy]') || JSON.stringify(known.studios) === this.shown.studios) return;
       this.renderLaunch(known);
@@ -474,15 +495,11 @@ class StudiosDialog extends HTMLElement {
 
   /** The Platform token is missing or expired: get a new one through Seqera, then come back to this view. */
   reconnect(view: View) {
-    const back = new URL(location.href);
-    back.searchParams.set('studios', view);
-    location.assign(`/api/studios/connect/?return=${encodeURIComponent(back.pathname + back.search + back.hash)}`);
+    location.assign(connectHref(view, location.hash));
   }
 
   signin() {
-    const back = new URL(location.href);
-    back.searchParams.set('studios', 'launch');
-    const href = `/api/studios/connect/?return=${encodeURIComponent(back.pathname + back.search)}`;
+    const href = connectHref('launch');
     this.render(
       this.t('signinTitle'),
       `<p>${esc(this.t('signinText'))}</p>` +
@@ -497,13 +514,13 @@ class StudiosDialog extends HTMLElement {
     let data: { mode: Mode; web: string; workspaces: Workspace[]; settings: Settings | null };
     try {
       const quick = await call<{ mode: Mode; web: string; settings: Settings | null; who: string }>('settings');
-      const cached = refresh ? null : cachedOptions(quick.who);
-      if (cached) data = { ...quick, workspaces: cached };
-      else {
+      let workspaces = refresh ? null : cachedOptions(quick.who);
+      if (!workspaces) {
         this.loading(this.t('configureTitle'), this.t('loading'));
-        data = await call('options');
-        cacheOptions(quick.who, data.workspaces);
+        ({ workspaces } = await call<{ workspaces: Workspace[] }>('options'));
+        cacheOptions(quick.who, workspaces);
       }
+      data = { ...quick, workspaces };
     } catch (e) {
       if (!this.handled(e, 'configure')) this.error(this.t('errGeneric', { error: (e as Error).message }));
       return;
@@ -541,13 +558,7 @@ class StudiosDialog extends HTMLElement {
         field('org', this.t('org'), orgOptions) +
         field('workspace', this.t('workspace')) +
         field('ce', this.t('computeEnv')) +
-        `<p class="nf-studios-help nf-studios-ce-help">${esc(
-          this.t('ceSupported', {
-            types: new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'disjunction' }).format(
-              Object.values(PLATFORM_NAMES),
-            ),
-          }),
-        )}</p>` +
+        `<p class="nf-studios-help nf-studios-ce-help">${esc(this.t('ceSupported'))}</p>` +
         `<div class="nf-studios-lifespan"></div>` +
         `<div class="nf-studios-actions"><button type="submit" class="nf-btn">${esc(this.t(this.next === 'launch' ? 'saveContinue' : 'save'))}</button></div>` +
         `</form>` +
@@ -573,7 +584,6 @@ class StudiosDialog extends HTMLElement {
       const w = current();
       const none = !w.computeEnvs.length;
       ceSelect.disabled = submit.disabled = none;
-      // The saved or draft choice, else the workspace's primary compute environment.
       const preferred =
         w.computeEnvs.find((ce) => ce.id === pick?.computeEnvId) ?? w.computeEnvs.find((ce) => ce.primary);
       ceSelect.innerHTML = none
@@ -645,7 +655,7 @@ class StudiosDialog extends HTMLElement {
   }
 
   async launch() {
-    const cached = cachedLaunch();
+    const cached = knownStudios();
     if (cached) this.renderLaunch(cached);
     else this.loading(this.t('launchTitle'), this.t('loadingStudios'));
     const shown = this.renders;
@@ -673,7 +683,7 @@ class StudiosDialog extends HTMLElement {
       .map(
         (s) =>
           `<li class="nf-studios-row"><span class="nf-studios-name">${esc(s.name)}` +
-          `<span class="nf-studios-meta">${pill(s.status, this.t(`status.${s.status}`) === `status.${s.status}` ? s.status : this.t(`status.${s.status}`))}` +
+          `<span class="nf-studios-meta">${pill(s.status, statusLabel(this.t, s.status))}` +
           `${esc(this.t('version', { tag: s.tag }))}${s.tag !== TAG ? ` <span class="nf-studios-other">(${esc(this.t('otherVersion'))})</span>` : ''}</span></span>` +
           `<span class="nf-studios-row-actions">` +
           // Platform deletes only Studios that are not running.
@@ -715,70 +725,49 @@ class StudiosDialog extends HTMLElement {
     for (const b of this.body.querySelectorAll<HTMLButtonElement>('[data-session]')) {
       b.addEventListener('click', () => go({ sessionId: b.dataset.session }, b));
     }
-    for (const b of this.body.querySelectorAll<HTMLButtonElement>('[data-stop]')) {
+    for (const b of this.body.querySelectorAll<HTMLButtonElement>('[data-stop], [data-delete]')) {
+      const stop = b.dataset.stop !== undefined;
+      const sessionId = b.dataset.stop ?? b.dataset.delete;
       b.addEventListener('click', async () => {
+        if (!stop && !confirm(this.t('deleteConfirm', { name: b.dataset.name! }))) return;
         b.setAttribute('aria-busy', 'true');
         b.disabled = true;
         try {
-          await call('stop', {
+          await call(stop ? 'stop' : 'delete', {
             method: 'POST',
-            body: { workspaceId: settings.workspaceId, sessionId: b.dataset.stop },
+            body: { workspaceId: settings.workspaceId, sessionId },
           });
-          const stopping = studios.map((st) => (st.sessionId === b.dataset.stop ? { ...st, status: 'stopping' } : st));
-          saveLaunch({ settings, studios: stopping });
+          const after = stop
+            ? studios.map((st) => (st.sessionId === sessionId ? { ...st, status: 'stopping' } : st))
+            : studios.filter((st) => st.sessionId !== sessionId);
+          saveLaunch({ settings, studios: after });
           this.launch();
         } catch (e) {
           b.removeAttribute('aria-busy');
           b.disabled = false;
-          if (!this.handled(e, 'launch')) this.error(this.t('errStop', { error: (e as Error).message }));
-        }
-      });
-    }
-    for (const b of this.body.querySelectorAll<HTMLButtonElement>('[data-delete]')) {
-      b.addEventListener('click', async () => {
-        if (!confirm(this.t('deleteConfirm', { name: b.dataset.name! }))) return;
-        b.setAttribute('aria-busy', 'true');
-        b.disabled = true;
-        try {
-          await call('delete', {
-            method: 'POST',
-            body: { workspaceId: settings.workspaceId, sessionId: b.dataset.delete },
-          });
-          const gone = { settings, studios: studios.filter((st) => st.sessionId !== b.dataset.delete) };
-          saveLaunch(gone);
-          this.launch();
-        } catch (e) {
-          b.removeAttribute('aria-busy');
-          b.disabled = false;
-          if (!this.handled(e, 'launch')) this.error(this.t('errDelete', { error: (e as Error).message }));
+          const key = stop ? 'errStop' : 'errDelete';
+          if (!this.handled(e, 'launch')) this.error(this.t(key, { error: (e as Error).message }));
         }
       });
     }
   }
 
   async open(settings: Settings, body: Record<string, unknown>, button: HTMLButtonElement) {
-    for (const b of this.body.querySelectorAll<HTMLButtonElement>('button')) b.disabled = true;
-    const label = button.innerHTML;
-    button.setAttribute('aria-busy', 'true');
-    button.innerHTML = `<span class="nf-studios-spin"></span>${esc(this.t('launching'))}`;
+    const buttons = [...this.body.querySelectorAll<HTMLButtonElement>('button')];
+    for (const b of buttons) b.disabled = true;
     try {
-      const url = await launchStudio(body, settings);
-      const tab = window.open(url, '_blank');
-      if (tab) {
-        tab.opener = null;
+      const url = await launchInTab(button, this.t('launching'), body, settings);
+      if (!url) {
         this.dialog.close();
         return;
       }
-      // Safari allows a new tab only during the click, and Platform can take seconds to answer.
       this.render(
         this.t('launchTitle'),
         `<p>${esc(this.t('ready'))}</p><div class="nf-studios-actions"><a class="nf-btn" href="${esc(url)}" target="_blank" rel="noopener" data-ready>${icon('popout', 16)}${esc(this.t('openStudio'))}</a></div>`,
       );
       this.body.querySelector('[data-ready]')!.addEventListener('click', () => this.dialog.close());
     } catch (e) {
-      for (const b of this.body.querySelectorAll<HTMLButtonElement>('button')) b.disabled = false;
-      button.removeAttribute('aria-busy');
-      button.innerHTML = label;
+      for (const b of buttons) b.disabled = false;
       if (!this.handled(e, 'launch')) this.error(this.t('errLaunch', { error: (e as Error).message }));
     }
   }
@@ -812,16 +801,11 @@ class StudiosDialog extends HTMLElement {
         });
       } catch (err) {
         button.disabled = false;
-        const code = err instanceof ApiError ? err.body.error : '';
-        this.error(
-          code === 'url'
-            ? this.t('errUrl')
-            : code === 'token'
-              ? this.t('errToken')
-              : code === 'unreachable'
-                ? this.t('errUnreachable')
-                : this.t('errGeneric', { error: (err as Error).message }),
-        );
+        const code = err instanceof ApiError ? (err.body.error ?? '') : '';
+        const key = ({ url: 'errUrl', token: 'errToken', unreachable: 'errUnreachable' } as Record<string, string>)[
+          code
+        ];
+        this.error(key ? this.t(key) : this.t('errGeneric', { error: (err as Error).message }));
         return;
       }
       this.next = 'launch';

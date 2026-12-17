@@ -6,6 +6,7 @@ import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
 import { icon } from '../../icons.mjs';
 import MyCourses from './MyCourses.astro';
 import StudiosDialog from '../StudiosDialog.astro';
+import { loginEnabled } from '../../scripts/my-courses';
 import VersionMenu from './VersionMenu.astro';
 
 const t = Astro.locals.t;
@@ -39,7 +40,7 @@ const t = Astro.locals.t;
     <ThemeSelect />
   </div>
   <MyCourses />
-  {import.meta.env.PUBLIC_LOGIN === 'true' && <StudiosDialog />}
+  {loginEnabled && <StudiosDialog />}
 </div>
 
 <style>

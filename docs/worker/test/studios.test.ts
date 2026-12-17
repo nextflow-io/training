@@ -225,15 +225,11 @@ describe('options', () => {
     expect(res.status).toBe(200);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     expect(await res.json()).toEqual({
-      mode: 'cloud',
-      web: WEB,
       workspaces: [
         {
-          orgId: 1,
           orgName: 'lab',
           workspaceId: 11,
           workspaceName: 'main',
-          workspaceFullName: 'main full',
           orgLogo: 'logo1',
           lifespanHours: 0,
           computeEnvs: [
@@ -242,27 +238,22 @@ describe('options', () => {
           ],
         },
         {
-          orgId: 2,
           orgName: 'other',
           workspaceId: 21,
           workspaceName: 'batch-only',
-          workspaceFullName: 'batch-only full',
           orgLogo: null,
           lifespanHours: null,
           computeEnvs: [],
         },
         {
-          orgId: 2,
           orgName: 'other',
           workspaceId: 22,
           workspaceName: 'fixed',
-          workspaceFullName: 'fixed full',
           orgLogo: null,
           lifespanHours: null,
           computeEnvs: [{ id: 'ce5', name: 'gcp', platform: 'google-cloud' }],
         },
       ],
-      settings: null,
     });
     // Only workspaces with a role that can create Studios are queried.
     expect(calls.filter((c) => c.url.includes('/compute-envs')).map((c) => c.url)).toEqual([
@@ -323,8 +314,6 @@ describe('options', () => {
       lifespanHours: 4,
     };
     expect((await call('/api/studios/settings', { method: 'PUT', body: settings, cookie })).status).toBe(204);
-    const res = await call('/api/studios/options', { cookie });
-    expect(((await res.json()) as { settings: unknown }).settings).toEqual(settings);
     calls = [];
     const quick = await call('/api/studios/settings', { cookie });
     expect(await quick.json()).toEqual({ mode: 'cloud', web: WEB, settings, who: 'cloud:1' });
@@ -375,10 +364,10 @@ describe('enterprise', () => {
 
     // Works without a training login, and wins over a Cloud one.
     const { nf_platform_ent } = cookies(res);
-    const options = await call('/api/studios/options', {
-      cookie: `${await cloud()}; nf_platform_ent=${nf_platform_ent}`,
-    });
-    expect(((await options.json()) as { mode: string }).mode).toBe('enterprise');
+    const both = `${await cloud()}; nf_platform_ent=${nf_platform_ent}`;
+    const mode = await call('/api/studios/settings', { cookie: both });
+    expect(((await mode.json()) as { mode: string }).mode).toBe('enterprise');
+    await call('/api/studios/options', { cookie: both });
     expect(calls.at(-1)!.auth).toBe('Bearer pat');
     expect(calls.at(-1)!.url.startsWith(ent)).toBe(true);
 

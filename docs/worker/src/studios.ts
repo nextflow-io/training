@@ -3,7 +3,18 @@
 // Platform tokens live only in encrypted HttpOnly cookies, never in D1 or logs.
 import { EncryptJWT, jwtDecrypt } from 'jose';
 import { runName } from './names';
-import { type ApiEnv, cookie, json, readCookie, redirect, returnPath, session, text } from './api';
+import {
+  type ApiEnv,
+  type User,
+  cookie,
+  json,
+  noContent,
+  readCookie,
+  redirect,
+  returnPath,
+  session,
+  text,
+} from './api';
 
 export interface StudiosEnv {
   /** Encrypts the Platform token cookies. Separate from AUTH_SECRET, so a leak of one is not a leak of both. */
@@ -52,7 +63,7 @@ export async function studios(request: Request, env: ApiEnv & StudiosEnv): Promi
   }
   if (route === 'POST /api/studios/enterprise') return enterprise(request, env, url);
   if (route === 'DELETE /api/studios/enterprise') {
-    const res = new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+    const res = noContent();
     clearEnterprise(res, url);
     return res;
   }
@@ -75,12 +86,12 @@ export async function studios(request: Request, env: ApiEnv & StudiosEnv): Promi
   try {
     switch (route) {
       case 'GET /api/studios/options':
-        return json({ mode, web: conn.web, workspaces: await options(conn), settings: await saved() });
+        return json({ workspaces: await options(conn) });
       case 'GET /api/studios/settings':
         return json({ mode, web: conn.web, settings: await saved(), who });
       case 'PUT /api/studios/settings': {
         if (mode !== 'cloud') return text('Not Found', 404);
-        const settings = parseSettings(await request.json().catch(() => null));
+        const settings = parseSettings(await body(request));
         if (!settings) return text('Bad settings', 400);
         await env.DB.prepare(
           'INSERT INTO studio_settings (account_id, settings, updated_at) VALUES (?1, ?2, ?3) ' +
@@ -88,7 +99,7 @@ export async function studios(request: Request, env: ApiEnv & StudiosEnv): Promi
         )
           .bind(user!.sub, JSON.stringify(settings), new Date().toISOString())
           .run();
-        return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+        return noContent();
       }
       case 'GET /api/studios/list': {
         const workspaceId = id(url.searchParams.get('workspaceId'));
@@ -96,20 +107,20 @@ export async function studios(request: Request, env: ApiEnv & StudiosEnv): Promi
         return json({ studios: await list(conn, workspaceId) });
       }
       case 'POST /api/studios/launch':
-        return await launch(conn, await request.json().catch(() => null));
+        return await launch(conn, await body(request));
       case 'GET /api/studios/avatar':
         return await avatar(conn, url.searchParams.get('id'));
       case 'POST /api/studios/delete':
-        return await act(conn, await request.json().catch(() => null), 'delete');
+        return await act(conn, await body(request), 'delete');
       case 'POST /api/studios/stop':
-        return await act(conn, await request.json().catch(() => null), 'stop');
+        return await act(conn, await body(request), 'stop');
     }
   } catch (e) {
     if (!(e instanceof PlatformError)) throw e;
     if (e.status === 401) {
       if (mode === 'enterprise') return json({ enterprise: 'invalid' }, 401);
       const res = json({ reconnect: true }, 401);
-      res.headers.append('Set-Cookie', cookie(url, CLOUD_COOKIE, '', 0, STUDIOS_PATH, true, 'Strict'));
+      clearCloud(res, url);
       return res;
     }
     return json({ error: e.message }, e.status === 403 ? 403 : 502);
@@ -121,7 +132,7 @@ export async function studios(request: Request, env: ApiEnv & StudiosEnv): Promi
 async function connection(
   request: Request,
   env: ApiEnv & StudiosEnv,
-  user: Awaited<ReturnType<typeof session>>,
+  user: User | null,
 ): Promise<{ conn: Conn; mode: 'cloud' | 'enterprise'; who: string } | Response> {
   const ent = await unseal(env, readCookie(request, ENTERPRISE_COOKIE));
   if (ent?.api && ent.web) {
@@ -140,10 +151,10 @@ function cloudUrls(env: StudiosEnv) {
 }
 
 async function enterprise(request: Request, env: ApiEnv & StudiosEnv, url: URL): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const urls = enterpriseUrls(String(body?.api ?? ''), body?.web ? String(body.web) : undefined);
+  const b = await body(request);
+  const urls = enterpriseUrls(String(b.api ?? ''), b.web ? String(b.web) : undefined);
   if (!urls) return json({ error: 'url' }, 400);
-  const token = String(body?.token ?? '').trim();
+  const token = String(b.token ?? '').trim();
   if (!token) return json({ error: 'token' }, 400);
   let info: UserInfo;
   try {
@@ -161,9 +172,25 @@ async function enterprise(request: Request, env: ApiEnv & StudiosEnv, url: URL):
   return res;
 }
 
-export function clearEnterprise(res: Response, url: URL) {
+function clearEnterprise(res: Response, url: URL) {
   res.headers.append('Set-Cookie', cookie(url, ENTERPRISE_COOKIE, '', 0, STUDIOS_PATH, true, 'Strict'));
   res.headers.append('Set-Cookie', cookie(url, ENTERPRISE_MARKER, '', 0, '/', false, 'Strict'));
+}
+
+function clearCloud(res: Response, url: URL) {
+  res.headers.append('Set-Cookie', cookie(url, CLOUD_COOKIE, '', 0, STUDIOS_PATH, true, 'Strict'));
+}
+
+/** Drops both Platform connections, Cloud and enterprise. */
+export function clearStudios(res: Response, url: URL) {
+  clearCloud(res, url);
+  clearEnterprise(res, url);
+}
+
+/** The request's JSON body when it is an object, else an empty one. */
+async function body(request: Request): Promise<Record<string, unknown>> {
+  const raw: unknown = await request.json().catch(() => null);
+  return raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
 }
 
 /**
@@ -283,7 +310,7 @@ async function options(conn: Conn) {
     }),
   );
   const usable = orgsAndWorkspaces.filter((w) => w.workspaceId && w.roles?.some((r) => ROLES.includes(r)));
-  const found = await mapLimit(usable, 6, async (w) => {
+  return mapLimit(usable, 6, async (w) => {
     const envs = await platform<{ computeEnvs: ComputeEnv[] }>(
       conn,
       `/compute-envs?workspaceId=${w.workspaceId}&status=AVAILABLE`,
@@ -300,11 +327,9 @@ async function options(conn: Conn) {
         )
           .then((s) => s.lifespanHours ?? null)
           .catch(unlessRefused(null));
-    const { orgId, orgName, workspaceId, workspaceName, workspaceFullName } = w;
-    const orgLogo = logos.get(orgId) ?? null;
-    return { orgId, orgName, workspaceId, workspaceName, workspaceFullName, orgLogo, lifespanHours, computeEnvs };
+    const { orgName, workspaceId, workspaceName } = w;
+    return { orgName, workspaceId, workspaceName, orgLogo: logos.get(w.orgId) ?? null, lifespanHours, computeEnvs };
   });
-  return found;
 }
 
 /** A fallback for one workspace's failed call; a refused token still fails the whole request. */
@@ -341,9 +366,7 @@ type Settings = {
   lifespanHours?: number;
 };
 
-function parseSettings(raw: unknown): Settings | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const s = raw as Record<string, unknown>;
+function parseSettings(s: Record<string, unknown>): Settings | null {
   const workspaceId = id(s.workspaceId);
   const lifespan = lifespanHours(s.lifespanHours);
   if (!workspaceId || lifespan === false) return null;
@@ -378,7 +401,6 @@ type Studio = {
   name: string;
   template?: { repository?: string };
   statusInfo?: { status?: string };
-  computeEnv?: { id: string; name: string; platform: string };
   lastStarted?: string | null;
   user?: { userName?: string };
 };
@@ -398,9 +420,6 @@ async function list(conn: Conn, workspaceId: number) {
       name: s.name,
       status: s.statusInfo?.status ?? 'unknown',
       tag: s.template!.repository!.slice(IMAGE.length + 1),
-      computeEnv: s.computeEnv
-        ? { id: s.computeEnv.id, name: s.computeEnv.name, platform: s.computeEnv.platform }
-        : null,
       lastStarted: s.lastStarted ?? null,
     }))
     .sort(
@@ -412,8 +431,7 @@ async function list(conn: Conn, workspaceId: number) {
 
 const STARTABLE = ['stopped', 'errored'];
 
-async function launch(conn: Conn, raw: unknown): Promise<Response> {
-  const b = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+async function launch(conn: Conn, b: Record<string, unknown>): Promise<Response> {
   const workspaceId = id(b.workspaceId);
   const names = [b.orgName, b.workspaceName];
   if (!workspaceId || !names.every((v) => typeof v === 'string' && NAME.test(v))) return text('Bad workspace', 400);
@@ -478,8 +496,7 @@ async function avatar(conn: Conn, avatarId: string | null): Promise<Response> {
 }
 
 /** Only the learner's own training Studios: a workspace admin's token could delete anyone's. */
-async function act(conn: Conn, raw: unknown, action: 'delete' | 'stop'): Promise<Response> {
-  const b = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+async function act(conn: Conn, b: Record<string, unknown>, action: 'delete' | 'stop'): Promise<Response> {
   const workspaceId = id(b.workspaceId);
   if (!workspaceId || typeof b.sessionId !== 'string' || !/^\w+$/.test(b.sessionId)) return text('Bad Studio', 400);
   const [{ user }, studio] = await Promise.all([
@@ -492,5 +509,5 @@ async function act(conn: Conn, raw: unknown, action: 'delete' | 'stop'): Promise
   if (action === 'delete') {
     await platform(conn, `/studios/${b.sessionId}?workspaceId=${workspaceId}`, { method: 'DELETE' });
   } else await platform(conn, `/studios/${b.sessionId}/stop?workspaceId=${workspaceId}`, { method: 'PUT' });
-  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+  return noContent();
 }

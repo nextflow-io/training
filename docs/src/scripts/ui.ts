@@ -11,6 +11,15 @@ export function strings(el: HTMLElement) {
     (all[key] ?? key).replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k] ?? ''));
 }
 
+/** A localStorage entry parsed as JSON; null when missing or unreadable. */
+export function readJSON<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
 /** A progress ring. `f` runs from 0 to 1. */
 export function ring(f: number, size: number, width: number) {
   const r = (size - width) / 2;
