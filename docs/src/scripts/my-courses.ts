@@ -66,7 +66,9 @@ export const localBackend: Backend = {
   },
   clear() {
     try {
-      localStorage.removeItem(KEY);
+      // `nf-snap:` keys are components' pre-paint snapshots of this state.
+      for (const key of Object.keys(localStorage))
+        if (key === KEY || key.startsWith('nf-snap:')) localStorage.removeItem(key);
     } catch {}
   },
 };

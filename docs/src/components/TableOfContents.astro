@@ -7,70 +7,89 @@ import Default from 'starlight-quiz/overrides/TableOfContents.astro';
   <slot />
 </Default>
 
-<script>
-  // The line beside the table follows each heading's indent. It is one SVG path, drawn three times:
-  // the line, the part already read, and the current section (wider). Dashes pick the parts out,
-  // so their ends stay square to the line on a bend, and they slide along it.
-  const nav = document.querySelector<HTMLElement>('starlight-toc nav');
-  const list = nav?.querySelector<HTMLElement>(':scope > ul');
-  if (nav && list) {
-    nav.insertAdjacentHTML(
-      'afterbegin',
-      '<svg class="nf-toc-track" aria-hidden="true"><path class="line"/><path class="read"/><path class="now"/></svg>',
-    );
-    const svg = nav.firstElementChild as SVGSVGElement;
-    const paths = [...svg.querySelectorAll('path')];
-    const [line, read, now] = paths;
-    // Each bend is the same height, centred on the space between two links.
-    const bend = 6;
-    let links: { a: HTMLAnchorElement; x: number; top: number; bottom: number }[] = [];
-    const mid = (i: number) => (links[i - 1].bottom + links[i].top) / 2;
-    const turns = (i: number) => i > 0 && i < links.length && links[i - 1].x !== links[i].x;
-    // The path only ever runs downwards, so a binary search finds how far along it a height is.
-    const lengthAt = (y: number) => {
-      let lo = 0;
-      let hi = line.getTotalLength();
-      for (let k = 0; k < 20; k++) {
-        const m = (lo + hi) / 2;
-        if (line.getPointAtLength(m).y < y) lo = m;
-        else hi = m;
+<script is:inline>
+  {
+    // Inline so it draws before the first paint. The line beside the table follows each heading's
+    // indent. It is one SVG path, drawn three times: the line, the part already read, and the current
+    // section (wider). Dashes pick the parts out, so their ends stay square to the line on a bend,
+    // and they slide along it.
+    const nav = document.querySelector('starlight-toc nav');
+    const list = nav?.querySelector(':scope > ul');
+    if (nav && list) {
+      // Starlight marks the current link only once the browser is idle; it keeps one already marked.
+      if (!list.querySelector('a[aria-current="true"]')) {
+        const all = [...list.querySelectorAll('a')];
+        (all.find((a) => a.hash === location.hash) ?? all[0])?.setAttribute('aria-current', 'true');
       }
-      return lo;
-    };
+      nav.insertAdjacentHTML(
+        'afterbegin',
+        '<svg class="nf-toc-track" aria-hidden="true"><path class="line"/><path class="read"/><path class="now"/></svg>',
+      );
+      const svg = nav.firstElementChild;
+      const paths = [...svg.querySelectorAll('path')];
+      const [line, read, now] = paths;
+      // Each bend is the same height, centred on the space between two links.
+      const bend = 6;
+      let links = [];
+      const mid = (i) => (links[i - 1].bottom + links[i].top) / 2;
+      const turns = (i) => i > 0 && i < links.length && links[i - 1].x !== links[i].x;
+      // The path only ever runs downwards, so a binary search finds how far along it a height is.
+      const lengthAt = (y) => {
+        let lo = 0;
+        let hi = line.getTotalLength();
+        for (let k = 0; k < 20; k++) {
+          const m = (lo + hi) / 2;
+          if (line.getPointAtLength(m).y < y) lo = m;
+          else hi = m;
+        }
+        return lo;
+      };
 
-    // The current section's band runs only partway into a bend, so it stays mostly straight.
-    const mark = () => {
-      const i = links.findIndex((l) => l.a.getAttribute('aria-current') === 'true');
-      const c = links[i];
-      const start = lengthAt(c ? (turns(i) ? mid(i) + bend / 2 : c.top) : 0);
-      const end = lengthAt(c ? (turns(i + 1) ? mid(i + 1) - bend / 2 : c.bottom) : 0);
-      // Same number of dash values every time, so the change animates.
-      read.style.strokeDasharray = `${start} 99999`;
-      now.style.strokeDasharray = `0 ${start} ${end - start} 99999`;
-    };
+      // The current section's band runs only partway into a bend, so it stays mostly straight.
+      const mark = () => {
+        const i = links.findIndex((l) => l.a.getAttribute('aria-current') === 'true');
+        const c = links[i];
+        const start = lengthAt(c ? (turns(i) ? mid(i) + bend / 2 : c.top) : 0);
+        const end = lengthAt(c ? (turns(i + 1) ? mid(i + 1) - bend / 2 : c.bottom) : 0);
+        // Same number of dash values every time, so the change animates.
+        read.style.strokeDasharray = `${start} 99999`;
+        now.style.strokeDasharray = `0 ${start} ${end - start} 99999`;
+      };
 
-    const layout = () => {
-      const box = nav.getBoundingClientRect();
-      if (!box.height) return;
-      links = [...list.querySelectorAll('a')].map((a) => {
-        const r = a.getBoundingClientRect();
-        // --nf-toc-x is the link's indent, from content.css.
-        const x = r.left - box.left + parseFloat(getComputedStyle(a).getPropertyValue('--nf-toc-x')) + 0.5;
-        return { a, x, top: r.top - box.top, bottom: r.bottom - box.top };
-      });
-      let d = '';
-      links.forEach((l, i) => {
-        if (i === 0) d += `M${l.x} ${l.top}`;
-        else if (turns(i)) d += `C${links[i - 1].x} ${mid(i)} ${l.x} ${mid(i)} ${l.x} ${mid(i) + bend}`;
-        d += `L${l.x} ${turns(i + 1) ? mid(i + 1) - bend : l.bottom}`;
-      });
-      for (const p of paths) p.setAttribute('d', d);
-      mark();
-    };
+      const layout = () => {
+        const box = nav.getBoundingClientRect();
+        if (!box.height) return;
+        links = [...list.querySelectorAll('a')].map((a) => {
+          const r = a.getBoundingClientRect();
+          // --nf-toc-x is the link's indent, from content.css.
+          const x = r.left - box.left + parseFloat(getComputedStyle(a).getPropertyValue('--nf-toc-x')) + 0.5;
+          return { a, x, top: r.top - box.top, bottom: r.bottom - box.top };
+        });
+        let d = '';
+        links.forEach((l, i) => {
+          if (i === 0) d += `M${l.x} ${l.top}`;
+          else if (turns(i)) d += `C${links[i - 1].x} ${mid(i)} ${l.x} ${mid(i)} ${l.x} ${mid(i) + bend}`;
+          d += `L${l.x} ${turns(i + 1) ? mid(i + 1) - bend : l.bottom}`;
+        });
+        for (const p of paths) p.setAttribute('d', d);
+        mark();
+      };
 
-    new ResizeObserver(layout).observe(list);
-    new MutationObserver(mark).observe(list, { subtree: true, attributeFilter: ['aria-current'] });
-    // Slides only once drawn, so the bands don't sweep in from the top on load.
-    requestAnimationFrame(() => requestAnimationFrame(() => svg.classList.add('ready')));
+      new ResizeObserver(layout).observe(list);
+      new MutationObserver(mark).observe(list, { subtree: true, attributeFilter: ['aria-current'] });
+      // Slide only after Starlight's first pick (on idle, after load); a style read applies it without a transition.
+      const idle = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 1));
+      const ready = () =>
+        idle(() =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+              getComputedStyle(now).strokeDasharray;
+              svg.classList.add('ready');
+            }),
+          ),
+        );
+      if (document.readyState === 'complete') ready();
+      else addEventListener('load', ready, { once: true });
+    }
   }
 </script>
