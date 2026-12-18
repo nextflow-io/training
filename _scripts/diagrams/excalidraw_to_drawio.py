@@ -199,6 +199,7 @@ def convert(inp, outp):
         rel = lambda p, c: ((p[0] - c["X"]) / c["W"], (p[1] - c["Y"]) / c["H"])
         d.add_edge(f"edge{i}", src["id"], tgt["id"], S.edge_style(kind, orthogonal=a["bent"]),
                    exit=rel(sp, src), entry=rel(tp, tgt))
+    d.restyle_flags()
     d.save(outp)
     print(f"wrote {outp}: {len(order)} shapes, {len(d.edges())} arrows ({len(arrows) - len(d.edges())} not attached)")
 

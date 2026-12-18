@@ -4,7 +4,7 @@ Course diagrams are `.drawio.svg` files: ordinary SVG images that also carry the
 They are embedded in lesson pages with `<Diagram src="<course>/img/<name>.drawio.svg" />` (see CONTRIBUTING.md).
 Edit them in VS Code with the [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) extension, or at [diagrams.net](https://app.diagrams.net).
 
-The scripts here need only Python 3 (no extra packages).
+The scripts here need only Python 3 (no extra packages). `styleguide.py` also needs Google Chrome or Chromium to print its PDF.
 
 | Script                    | Purpose                                                                                        |
 | ------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -13,13 +13,14 @@ The scripts here need only Python 3 (no extra packages).
 | `layouts.py`              | Standard layouts, such as `process_view()` for a process definition.                           |
 | `house_style.py`          | Every colour, font, line weight and spacing value. Change the style here.                      |
 | `drawio.py`               | Read, edit, render and write `.drawio.svg` files from Python.                                  |
+| `styleguide.py`           | Rebuild `styleguide.pdf`, a one-page A4 summary of the house style, from `house_style.py`.     |
 
 ```bash
 python3 _scripts/diagrams/check.py docs/src/content/docs/hello_nextflow/img/
 python3 _scripts/diagrams/excalidraw_to_drawio.py old.svg new.drawio.svg
 ```
 
-`check.py --fix` also runs as a `prek` hook on changed diagrams, like Prettier: it fixes corners and arrowhead gaps and stops the commit, so you can stage its changes and commit again.
+`check.py --fix` also runs as a `prek` hook on changed diagrams, like Prettier: it fixes corners, arrowhead gaps and command-line flags drawn as plain text, and stops the commit, so you can stage its changes and commit again.
 What it can't fix fails the hook, and CI; warnings don't.
 If the diagram is open in VS Code, reopen its tab before saving again, or the editor saves its older copy over the fix.
 
@@ -42,6 +43,7 @@ After a script edits a file, close and reopen its editor tab before saving, or t
 | File                   | `#e8f0fb` | `#3b7ddd` | `#1e1e1e` |
 | Channel                | `#b9d0f2` | `#3b7ddd` | `#1e1e1e` |
 | Value inside a channel | white     | `#3b7ddd` | `#1e1e1e` |
+| Command-line flag      | `#eceff2` | none      | `#1e1e1e` |
 | Lines, notes, captions |           | `#1e1e1e` |           |
 | Parameter labels, code |           |           | `#1e1e1e` |
 
@@ -49,7 +51,7 @@ Processes are Nextflow green; files and channels are the blue of the homepage He
 The roles differ in lightness as well as hue, so they stay distinct under protanopia, deuteranopia and tritanopia, and under the site's dark-mode filter.
 
 **Text**: plain SVG text only (`html=0`, no `whiteSpace=wrap`; break lines explicitly).
-Helvetica for labels (boxes 28 px, items in channels 22, notes 22, captions 28 bold in sentence case; a caption naming a code object, such as `sayHello.out`, is Menlo bold); Menlo for parameters (26) and code (20).
+Helvetica for labels (boxes 28 px, items in channels 22, notes 22, captions 28 bold in sentence case; a caption naming a code object, such as `sayHello.out`, is Menlo bold); Menlo for parameters and flags (26) and code (20).
 No handwritten fonts.
 
 **Lines** (diagrams are shown at under half size, so they are drawn heavy):
@@ -69,13 +71,14 @@ box outlines 2.5; frames 2.
 - Fan-outs: targets stacked 40 px apart, the stack centred on the source; arrows leave at evenly spaced points (0.25 / 0.5 / 0.75, or 0.3 / 0.7) and land at each target's centre.
 - Several arrows into one side of a box land at evenly spaced points.
 - Notes sit 20 px right of their box, centred on it. Captions (36 px high) sit 40 px under the box or channel they describe (in a captioned stack of two, the top caption goes 40 px above its shape instead, so no caption sits between them), or 15 px under a dashed group's outline (the group's own padding supplies the rest).
-- Show channels explicitly (a grey box with its items) only where the text is about how steps are connected; elsewhere a file box such as `*.txt` stands for the channel. When a process's input channel is shown explicitly, show its output channel explicitly too.
+- Show channels explicitly (a blue box with its items) only where the text is about how steps are connected; elsewhere a file box such as `*.txt` stands for the channel. When a process's input channel is shown explicitly, show its output channel explicitly too.
 - A diagram of a single process definition is drawn from the process's point of view: label its value inputs with the input names (`batch_name`, `language`), not parameters, and caption channels with plain words ("translated greetings") in the caption font, 25 px under the channel instead of 40. Don't name code the text hasn't introduced yet (no `.collect()` before section 2.4).
 - Use example values everywhere (`--batch trio`, `trio-es-greetings.txt`), never placeholders such as `${batch_name}`.
 - Name channels as the workflow code does (`greetings_ch`, `translated_ch.collect()`), not `process.out`.
 - A step fed by a captioned channel sits on the next row, reached by a bent arrow from the channel's right side down into the step's top centre (the staircase), so the arrow doesn't cross the caption.
-- Two parameters entering one side of a box land at 0.25 and 0.75, both arrows straight and each label level with its entry.
+- Two parameters entering one side of a box land at 0.25 and 0.75, both arrows straight and each label level with its entry. Two command-line flags stacked like this land at 0.15 and 0.85 instead, so their blocks don't touch.
 - Parameter labels sit level with the point where their arrow lands, and end one monospace space before the arrow starts. A parameter that feeds several steps uses one trunk that branches.
+- A command-line flag (`--batch trio`) sits on a flag block: a square grey block with no outline, 44 px high, with 28 px of padding either side of the text. Its arrow starts at the block's edge. Process input names (`batch_name`) and operator code stay plain text. `check.py --fix` turns a flag drawn as plain text into a block.
 
 ## Where diagrams go in a lesson
 

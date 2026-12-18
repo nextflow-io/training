@@ -16,6 +16,7 @@ ROLES = {
     "file": ("#e8f0fb", "#3b7ddd", INK),  # the homepage Hello Nextflow blue (--nf-dev-*)
     "channel": ("#b9d0f2", "#3b7ddd", INK),
     "item": ("#ffffff", "#3b7ddd", INK),  # a value (not a file) inside a channel
+    "flag": ("#eceff2", "none", INK),  # a command-line flag (--batch trio): a square grey block, like inline code
 }
 # project structure (code files and folders), kept neutral so it never reads as pipeline data
 CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
@@ -60,6 +61,9 @@ CAPTION_GAP_PROCESS = 25  # same, in a diagram of a single process definition (t
 CAPTION_GAP_GROUP = 15  # caption below a dashed group outline (the group padding already adds space)
 SIZE_PARAM = 26  # parameter labels (--batch trio), Menlo
 SIZE_CODE = 20  # code snippets, Menlo
+FLAG_PAD = 28  # padding either side of a flag's text
+FLAG_H = 44
+FLAG_ENTRIES = (0.15, 0.85)  # two flags stacked on one side of a box land here, so the blocks don't touch
 MENLO_ADVANCE = 0.602  # Menlo advance width per em (every glyph is the same width)
 TEXT_SPACING_LEFT = 4
 
@@ -100,6 +104,10 @@ def menlo_width(text, size=SIZE_PARAM):
     return len(text) * size * MENLO_ADVANCE
 
 
+def flag_width(text):
+    return 2 * FLAG_PAD + menlo_width(text)
+
+
 def param_label_width(text, size=SIZE_PARAM):
     """Label cell width so the arrow starts one monospace space after the text."""
     return TEXT_SPACING_LEFT + menlo_width(text, size) + size * MENLO_ADVANCE
@@ -130,6 +138,10 @@ def vertex_style(role, size=None, code=False):
         if role == "codecard":
             return "rounded=1;absoluteArcSize=1;arcSize=12;container=1;collapsible=0;recursiveResize=0;" + base
         return "align=left;spacingLeft=12;fontStyle=1;" + base
+    if role == "flag":
+        fill, stroke, text = ROLES[role]
+        return "rounded=0;" + _s(fillColor=fill, strokeColor=stroke, fontFamily=CODE_FONT, fontSize=SIZE_PARAM,
+                                 fontColor=text, align="left", spacingLeft=FLAG_PAD) + BASE_TEXT
     if role in ROLES:
         fill, stroke, text = ROLES[role]
         arc = ARC_CHANNEL if role == "channel" else ARC_BOX

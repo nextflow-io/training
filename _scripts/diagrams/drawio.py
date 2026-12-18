@@ -190,6 +190,44 @@ class Diagram:
                 fits.append(self.radius(cells[k]) + min(kx - x, ky - y, x + w - kx - kw, y + h - ky - kh))
             self.set_style(c, arcSize=num(2 * min(fits)))
 
+    def restyle_flags(self):
+        """Draw command-line flags (text labels such as `--batch trio`) as flag blocks.
+
+        A block keeps the right edge where its arrow starts and grows to the left. Two flags stacked on one
+        side of a box, both with straight arrows, move to FLAG_ENTRIES so the taller blocks don't touch.
+        """
+        import house_style as S
+
+        flags = []
+        for c in self.vertices():
+            st = self.style(c)
+            if (c.get("value") or "").startswith("--") and "text" in st and st.get("fontFamily") == S.CODE_FONT:
+                g = self.geo(c)
+                x, y, w, h = (float(g.get(k)) for k in ("x", "y", "width", "height"))
+                fw = S.flag_width(c.get("value"))
+                g.set("x", num(x + w - fw))
+                g.set("y", num(y + h / 2 - S.FLAG_H / 2))
+                g.set("width", num(fw))
+                g.set("height", num(S.FLAG_H))
+                c.set("style", S.vertex_style("flag"))
+                flags.append(c.get("id"))
+        cells = self.cells
+        into = {}
+        for e in self.edges():
+            if e.get("source") in flags and e.find("mxGeometry/Array") is None:
+                into.setdefault((e.get("target"), self.style(e).get("entryX")), []).append(e)
+        for (target, _), edges in into.items():
+            if len(edges) != 2:
+                continue
+            _, ty, _, th = self.box(cells[target])
+            edges.sort(key=lambda e: self.box(cells[e.get("source")])[1])
+            for e, frac in zip(edges, S.FLAG_ENTRIES):
+                self.set_style(e, entryY=num(frac))
+                src = cells[e.get("source")]
+                _, py = self.origin(src.get("parent"))
+                self.geo(src).set("y", num(ty + frac * th - S.FLAG_H / 2 - py))
+        return flags
+
     # ------------------------------------------------------------ building
     def add_vertex(self, cid, value, style, x, y, w, h, parent="1"):
         """Add a vertex at ABSOLUTE coordinates; converted to parent-relative."""

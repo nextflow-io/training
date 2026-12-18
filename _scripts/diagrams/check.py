@@ -101,6 +101,8 @@ def check(path):
             continue
         if "text" in st:
             continue
+        if role == "flag":  # no outline, and centred on its arrow rather than on the grid
+            continue
         if st.get("strokeColor", S.INK).lower() not in palette_strokes:
             r.error(f"{n}: stroke {st.get('strokeColor')} is not a palette colour")
         want = S.W_FRAME if role in ("frame", "group") else S.W_BOX
@@ -141,6 +143,10 @@ def check(path):
         if tw > room + TOL:
             r.error(f"{name(d, v)}: label is about {tw:.0f} px wide but the box has room for {room:.0f}")
     for v in d.vertices():
+        if roles[v.get("id")] == "param" and (v.get("value") or "").startswith("--"):
+            r.error(f"{name(d, v)}: command-line flag drawn as plain text (use the flag style; --fix)")
+        if roles[v.get("id")] == "flag" and abs(boxes[v.get("id")][2] - S.flag_width(v.get("value"))) > 1:
+            r.warn(f"{name(d, v)}: flag width {boxes[v.get('id')][2]:g}, want {S.flag_width(v.get('value')):g}")
         if roles[v.get("id")] == "param":
             want = S.param_label_width(v.get("value"), float(d.style(v).get("fontSize", S.SIZE_PARAM)))
             if abs(boxes[v.get("id")][2] - want) > 1:
@@ -361,6 +367,7 @@ def main(argv):
         if fix:
             d = Diagram(f)
             before = [c.get("style") for c in d.cells.values()]
+            d.restyle_flags()
             d.fit_corners()
             for e in d.edges():
                 if d.style(e).get("endArrow") != "none":
