@@ -39,13 +39,13 @@ After a script edits a file, close and reopen its editor tab before saving, or t
 | Role                   | Fill      | Outline   | Text      |
 | ---------------------- | --------- | --------- | --------- |
 | Process                | `#087f68` | `#065647` | white     |
-| File                   | `#f5f6f7` | `#495057` | `#1e1e1e` |
-| Channel                | `#ced4da` | `#495057` | `#1e1e1e` |
-| Value inside a channel | white     | `#495057` | `#1e1e1e` |
+| File                   | `#e8f0fb` | `#3b7ddd` | `#1e1e1e` |
+| Channel                | `#b9d0f2` | `#3b7ddd` | `#1e1e1e` |
+| Value inside a channel | white     | `#3b7ddd` | `#1e1e1e` |
 | Lines, notes, captions |           | `#1e1e1e` |           |
 | Parameter labels, code |           |           | `#1e1e1e` |
 
-Processes are the only colour: Nextflow green, with data in greys.
+Processes are Nextflow green; files and channels are the blue of the homepage Hello Nextflow card.
 The roles differ in lightness as well as hue, so they stay distinct under protanopia, deuteranopia and tritanopia, and under the site's dark-mode filter.
 
 **Text**: plain SVG text only (`html=0`, no `whiteSpace=wrap`; break lines explicitly).
