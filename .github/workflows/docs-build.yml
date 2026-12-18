@@ -28,7 +28,7 @@ on:
       version:
         description: Version being deployed, such as 4.0 or development; /latest/ shows it as its label
         type: string
-        default: ""
+        required: true
 
 permissions:
   contents: read
