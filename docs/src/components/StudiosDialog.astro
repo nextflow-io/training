@@ -117,7 +117,7 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.studios.');
     font-size: 14px;
     font-weight: 600;
   }
-  .nf-studios-form input {
+  .nf-studios-form input:not([type='checkbox']) {
     min-height: 40px;
     padding: 6px 10px;
     border: 1px solid var(--nf-line-3);
@@ -130,22 +130,10 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.studios.');
   .nf-studios-form .nf-studios-help {
     font-weight: 400;
   }
-  .nf-studios-lifespan {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .nf-studios-label {
-    font-size: 14px;
-    font-weight: 600;
-  }
   .nf-studios-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 14px 20px;
-  }
-  .nf-studios-pair:has(.nf-studios-warn) .nf-studios-lifespan {
-    grid-column: 1 / -1;
   }
   @media (width < 30rem) {
     .nf-studios-pair {
@@ -168,14 +156,11 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.studios.');
     color: var(--nf-ink);
     font-weight: 600;
   }
-  .nf-studios-form .nf-studios-switch {
+  .nf-studios-switch {
     position: relative;
     width: 40px;
-    min-height: 0;
     height: 24px;
     margin: 8px 0;
-    padding: 0;
-    border: 0;
     border-radius: 12px;
     background: var(--nf-line-3);
     cursor: pointer;
@@ -193,15 +178,11 @@ const t = uiStrings(Astro.locals.t.all(), 'nf.studios.');
     background: var(--nf-bg);
     transition: transform 0.15s;
   }
-  .nf-studios-form .nf-studios-switch:checked {
+  .nf-studios-switch:checked {
     background: var(--nf-green);
   }
   .nf-studios-switch:checked::after {
     transform: translateX(16px);
-  }
-  .nf-studios-switch:focus-visible {
-    outline: 2px solid var(--nf-link);
-    outline-offset: 2px;
   }
   .nf-studios-actions {
     display: flex;
