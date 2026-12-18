@@ -21,8 +21,9 @@ export type State = {
   /** Done part slugs, per item. Kept when an item leaves the basket. */
   progress: Record<string, string[]>;
 };
-export type User = { name: string; email: string; initials: string };
-export type Account = { sub: string; name: string; email: string };
+/** `via`: how the learner signed in. Missing for sessions from before it was recorded. */
+export type User = { name: string; email: string; initials: string; via?: 'seqera' | 'email' };
+export type Account = { sub: string; name: string; email: string; via?: 'seqera' | 'email' };
 /** What localStorage holds: the state, plus which account it mirrors and whether it has unsaved changes. */
 type Stored = Raw & { account?: Account; pending?: boolean };
 export type Backend = { load(): unknown; save(state: Stored): void; clear(): void };
@@ -207,6 +208,7 @@ const toUser = (a: Account): User => ({
   name: a.name || a.email,
   email: a.email,
   initials: initials(a.name || a.email),
+  ...(a.via && { via: a.via }),
 });
 
 export type Change = { type: 'add' | 'remove' | 'progress' | 'goal' | 'reset' | 'user' | 'sync'; id?: string };

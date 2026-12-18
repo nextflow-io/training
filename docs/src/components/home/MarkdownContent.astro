@@ -14,7 +14,6 @@ const part = course?.parts[ctx!.partIndex];
 ---
 
 {/* The homepage's Markdown is replaced by the Hero override. */}
-{!home && <Lightbox />}
 {!home && (
   <div class:list={{ 'nf-course-overview': ctx?.role === 'overview' }}>
     <Default>
@@ -30,6 +29,8 @@ const part = course?.parts[ctx!.partIndex];
 {ctx?.role === 'summary' && course && (
   <Progress item={course.id} parts={course.parts.map((p) => p.slug)} title={course.title} whole />
 )}
+{/* After the content: Starlight's sibling margin would push the page down below an element placed before it. */}
+{!home && <Lightbox />}
 
 <style is:global>
   /* TODO(redesign): drop once course index pages lose what the overview now renders (TODO-content.md): */
