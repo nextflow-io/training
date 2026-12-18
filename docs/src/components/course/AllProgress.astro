@@ -13,7 +13,7 @@ const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${loc
 const { courses, sideQuests } = await getCatalog();
 const items: { id: string; title: string; parts: Part[] }[] = [
   ...courses,
-  ...sideQuests.groups.flatMap((g) => g.quests.map((q) => ({ id: q.slug, title: q.title, parts: q.parts }))),
+  ...sideQuests.groups.flatMap((g) => g.quests.map((q) => ({ id: q.id, title: q.title, parts: q.parts }))),
 ];
 const all = Astro.locals.t.all();
 const strings = { ...uiStrings(all, 'nf.mc.'), ...uiStrings(all, 'nf.progress.') };

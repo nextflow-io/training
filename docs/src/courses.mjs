@@ -105,7 +105,7 @@ export const courses = [
   },
 ];
 
-// Side Quests are listed from the "Side Quests" group in sidebar.mjs; this is its overview page.
+// Each Side Quest in the "Side Quests" group of sidebar.mjs is a course of its own; this is the group's landing page.
 export const sideQuests = { id: 'side_quests', group: 'write', icon: 'compass' };
 
 // Shown on course overview pages. Keep in step with courseInfo.defaultTechnicalRequirements.
