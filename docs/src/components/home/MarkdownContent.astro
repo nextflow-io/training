@@ -23,9 +23,6 @@ const part = course?.parts[ctx!.partIndex];
 )}
 {ctx?.role === 'overview' && course && <CourseOutro course={course} />}
 {part && course && <Progress item={course.id} parts={[part.slug]} title={part.title} />}
-{ctx?.questPart && ctx.quest && (
-  <Progress item={ctx.quest.slug} parts={[ctx.questPart.slug]} title={ctx.questPart.title} />
-)}
 {ctx?.role === 'summary' && course && (
   <Progress item={course.id} parts={course.parts.map((p) => p.slug)} title={course.title} whole />
 )}
