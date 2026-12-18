@@ -29,6 +29,7 @@ type Settings = {
   computeEnvPlatform?: string;
   orgLogo?: string;
   lifespanHours?: number;
+  isPrivate?: false;
 };
 type Studio = { sessionId: string; name: string; status: string; tag: string };
 
@@ -575,7 +576,12 @@ class StudiosDialog extends HTMLElement {
         field('workspace', this.t('workspace')) +
         field('ce', this.t('computeEnv')) +
         `<p class="nf-studios-help nf-studios-ce-help">${esc(this.t('ceSupported'))}</p>` +
-        `<div class="nf-studios-lifespan"></div>` +
+        `<div class="nf-studios-pair"><div class="nf-studios-lifespan"></div>` +
+        `<div class="nf-studios-field"><span id="nf-studios-private-label">${esc(this.t('private'))}</span>` +
+        `<span class="nf-studios-toggle"><span aria-hidden="true" data-private="">${esc(this.t('shared'))}</span>` +
+        `<input type="checkbox" role="switch" name="private" class="nf-studios-switch" aria-labelledby="nf-studios-private-label"${pick?.isPrivate === false ? '' : ' checked'}>` +
+        `<span aria-hidden="true" data-private="1">${esc(this.t('private'))}</span></span>` +
+        `<p class="nf-studios-help">${esc(this.t('privateHelp'))}</p></div></div>` +
         `<div class="nf-studios-actions"><button type="submit" class="nf-btn">${esc(this.t(this.next === 'launch' ? 'saveContinue' : 'save'))}</button></div>` +
         `</form>` +
         advancedLink,
@@ -587,6 +593,10 @@ class StudiosDialog extends HTMLElement {
     const ceSelect = form.elements.namedItem('ce') as HTMLSelectElement;
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const lifespan = form.querySelector<HTMLElement>('.nf-studios-lifespan')!;
+    const privacy = form.elements.namedItem('private') as HTMLInputElement;
+    for (const side of form.querySelectorAll<HTMLElement>('[data-private]')) {
+      side.addEventListener('click', () => privacy.checked !== !!side.dataset.private && privacy.click());
+    }
     const current = () => data.workspaces.find((w) => String(w.workspaceId) === wsSelect.value)!;
     picker(orgSelect, (org) => avatar(org, logos.get(org)));
     picker(wsSelect);
@@ -612,7 +622,7 @@ class StudiosDialog extends HTMLElement {
         ? `<div class="nf-studios-warn">${icon('warn', 16)}<div><p><strong>${esc(this.t('noCe'))}</strong></p><p>${esc(this.t('noCeHelp'))}</p><p><a href="${esc(envsPage)}" target="_blank" rel="noopener">${esc(this.t('noCeLink'))}</a></p></div></div>`
         : w.lifespanHours === 0
           ? `<label>${esc(this.t('lifespan'))}<input type="number" name="lifespan" min="1" max="168" step="1" value="${pick?.workspaceId === w.workspaceId ? (pick.lifespanHours ?? '') : 8}"></label><p class="nf-studios-help">${esc(this.t('lifespanChoose'))}</p>`
-          : `<p class="nf-studios-help">${esc(
+          : `<span class="nf-studios-label">${esc(this.t('lifespan'))}</span><p class="nf-studios-help">${esc(
               w.lifespanHours ? this.t('lifespanFixed', { h: w.lifespanHours }) : this.t('lifespanDefault'),
             )}</p>`;
     };
@@ -640,6 +650,7 @@ class StudiosDialog extends HTMLElement {
         computeEnvPlatform: ce.platform,
         ...(w.orgLogo && { orgLogo: w.orgLogo }),
         ...(hours && hours > 0 && { lifespanHours: Math.round(hours) }),
+        ...(!privacy.checked && { isPrivate: false as const }),
       };
     };
     orgSelect.addEventListener('change', fillWorkspaces);
@@ -734,6 +745,7 @@ class StudiosDialog extends HTMLElement {
           computeEnvId: settings.computeEnvId,
           tag: TAG,
           ...(settings.lifespanHours && { lifespanHours: settings.lifespanHours }),
+          ...(settings.isPrivate === false && { isPrivate: false }),
         },
         e.currentTarget as HTMLButtonElement,
       ),
