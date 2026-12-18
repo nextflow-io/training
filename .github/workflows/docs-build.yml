@@ -25,6 +25,10 @@ on:
         description: Tag of the training Studios image that this build launches
         type: string
         default: latest
+      version:
+        description: Version being deployed, such as 4.0 or development; /latest/ shows it as its label
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +51,7 @@ jobs:
       # Seqera login needs the Router Worker's /api, which PR previews don't have.
       PUBLIC_LOGIN: ${{ github.event_name != 'pull_request' }}
       PUBLIC_STUDIOS_TAG: ${{ inputs.studios-tag || 'latest' }}
+      PUBLIC_VERSION: ${{ inputs.version }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
