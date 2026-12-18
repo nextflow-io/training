@@ -160,6 +160,74 @@ class Diagram:
         x, y, w, h = self.box(self.cells[cid])
         return x + w / 2, y + h / 2
 
+    def radius(self, cell):
+        """Corner radius as drawn (0 for shapes with square corners)."""
+        st = self.style(cell)
+        if "text" in st or st.get("shape"):
+            return 0
+        _, _, w, h = self.box(cell)
+        r = float(st.get("arcSize", 16)) / 2 if st.get("absoluteArcSize") == "1" else min(w, h) * 0.1
+        return min(r, h / 2, w / 2)
+
+    def fit_corners(self):
+        """Make nested corners concentric: a container's radius is its child's radius plus the gap between them.
+
+        Anything drawn inside a box counts as its content, whether or not the model nests it there.
+        """
+        boxes = {v.get("id"): self.box(v) for v in self.vertices() if not self.is_text(v)}
+        inside = lambda a, b: a != b and boxes[b][0] <= boxes[a][0] and boxes[b][1] <= boxes[a][1] and \
+            boxes[a][0] + boxes[a][2] <= boxes[b][0] + boxes[b][2] and boxes[a][1] + boxes[a][3] <= boxes[b][1] + boxes[b][3]
+        cells = self.cells
+        for cid in sorted(boxes, key=lambda i: boxes[i][2] * boxes[i][3]):
+            c = cells[cid]
+            kids = [k for k in boxes if inside(k, cid)]
+            if not kids or self.style(c).get("absoluteArcSize") != "1" or self.radius(c) == 0:
+                continue
+            x, y, w, h = boxes[cid]
+            fits = []
+            for k in kids:
+                kx, ky, kw, kh = boxes[k]
+                fits.append(self.radius(cells[k]) + min(kx - x, ky - y, x + w - kx - kw, y + h - ky - kh))
+            self.set_style(c, arcSize=num(2 * min(fits)))
+
+    def restyle_flags(self):
+        """Draw command-line flags (text labels such as `--batch trio`) as flag blocks.
+
+        A block keeps the right edge where its arrow starts and grows to the left. Two flags stacked on one
+        side of a box, both with straight arrows, move to FLAG_ENTRIES so the taller blocks don't touch.
+        """
+        import house_style as S
+
+        flags = []
+        for c in self.vertices():
+            st = self.style(c)
+            if (c.get("value") or "").startswith("--") and "text" in st and st.get("fontFamily") == S.CODE_FONT:
+                g = self.geo(c)
+                x, y, w, h = (float(g.get(k)) for k in ("x", "y", "width", "height"))
+                fw = S.flag_width(c.get("value"))
+                g.set("x", num(x + w - fw))
+                g.set("y", num(y + h / 2 - S.FLAG_H / 2))
+                g.set("width", num(fw))
+                g.set("height", num(S.FLAG_H))
+                c.set("style", S.vertex_style("flag"))
+                flags.append(c.get("id"))
+        cells = self.cells
+        into = {}
+        for e in self.edges():
+            if e.get("source") in flags and e.find("mxGeometry/Array") is None:
+                into.setdefault((e.get("target"), self.style(e).get("entryX")), []).append(e)
+        for (target, _), edges in into.items():
+            if len(edges) != 2:
+                continue
+            _, ty, _, th = self.box(cells[target])
+            edges.sort(key=lambda e: self.box(cells[e.get("source")])[1])
+            for e, frac in zip(edges, S.FLAG_ENTRIES):
+                self.set_style(e, entryY=num(frac))
+                src = cells[e.get("source")]
+                _, py = self.origin(src.get("parent"))
+                self.geo(src).set("y", num(ty + frac * th - S.FLAG_H / 2 - py))
+        return flags
+
     # ------------------------------------------------------------ building
     def add_vertex(self, cid, value, style, x, y, w, h, parent="1"):
         """Add a vertex at ABSOLUTE coordinates; converted to parent-relative."""
@@ -193,11 +261,12 @@ class Diagram:
         maxx = max([b[0] + b[2] for b in boxes] + [p[0] for p in pts]) + pad
         maxy = max([b[1] + b[3] for b in boxes] + [p[1] for p in pts]) + pad
         W, H = maxx - minx, maxy - miny
-        o = []
-        # containers first so their contents draw on top
+        shapes, labels = [], []
+        # containers first so their contents draw on top; text labels last, above the lines
         depth = lambda c: 0 if c.get("parent") == "1" else 1 + depth(self.cells[c.get("parent")])
         for v in sorted(vs, key=depth):
             st = self.style(v)
+            o = labels if "text" in st else shapes
             x, y, w, h = self.box(v)
             op = f' opacity="{float(st["opacity"]) / 100:g}"' if "opacity" in st else ""
             if op:
@@ -232,8 +301,7 @@ class Diagram:
             elif "text" not in st:
                 fill = st.get("fillColor", "none")
                 stroke = st.get("strokeColor", INK)
-                r = float(st.get("arcSize", 16)) / 2 if st.get("absoluteArcSize") == "1" else min(w, h) * 0.1
-                r = min(r, h / 2, w / 2)
+                r = self.radius(v)
                 dash = f' stroke-dasharray="{st["dashPattern"]}"' if st.get("dashed") == "1" else ""
                 o.append(f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" rx="{num(r)}" '
                          f'fill="{fill}" stroke="{stroke}" stroke-width="{st.get("strokeWidth", 1)}"{dash}/>')
@@ -260,11 +328,19 @@ class Diagram:
                          f'xml:space="preserve">{html.escape(line)}</text>')
             if op:
                 o.append("</g>")
+        o = shapes
         for e in self.edges():
             st = self.style(e)
             p = self.endpoints(e)
             if None in p:
                 continue
+            for i, k in ((0, "source"), (-1, "target")):  # gap between a connected end and its box
+                cell = self.cells.get(e.get(k))
+                gap = float(st.get(f"{k}PerimeterSpacing", 0)) + (float(self.style(cell).get("perimeterSpacing", 0)) if cell is not None else 0)
+                if gap:
+                    (ex, ey), (tx, ty) = p[i], p[1 if i == 0 else -2]
+                    dl = math.hypot(tx - ex, ty - ey) or 1
+                    p[i] = (ex + (tx - ex) / dl * gap, ey + (ty - ey) / dl * gap)
             sw = float(st.get("strokeWidth", 1))
             L = float(st.get("endSize", 6)) * 1.1 + sw
             (ax, ay), (bx, by) = p[-2], p[-1]
@@ -304,7 +380,7 @@ class Diagram:
                 o.append(f'<path d="M{num(a[0])} {num(a[1])} L{num(bx)} {num(by)} L{num(b[0])} {num(b[1])}" '
                          f'fill="none" stroke="{stroke}" stroke-width="{num(sw)}" stroke-linejoin="round"/>')
             o.append("</g>")
-        return minx, miny, W, H, "\n".join(o)
+        return minx, miny, W, H, "\n".join(shapes + labels)
 
     def save(self, path=None):
         path = path or self.path

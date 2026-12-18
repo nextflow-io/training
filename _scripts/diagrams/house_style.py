@@ -8,14 +8,15 @@ GRID = 10
 
 # ---------------------------------------------------------------- colours
 INK = "#1e1e1e"  # all lines and default text
-FAIL = "#c92a2a"  # the "X" and "fails" marker on a step that fails (never the only signal)
+FAIL = "#c92a2a"  # the "×" and "fails" marker on a step that fails (never the only signal)
 
 # role: (fill, stroke, text)
 ROLES = {
-    "process": ("#2d799b", "#055672", "#ffffff"),
-    "file": ("#f0f9fb", "#02899a", INK),
-    "channel": ("#76d2c8", "#018178", INK),
-    "item": ("#ffffff", "#018178", INK),  # a value (not a file) inside a channel
+    "process": ("#087f68", "#065647", "#ffffff"),  # Nextflow green
+    "file": ("#e8f0fb", "#3b7ddd", INK),  # the homepage Hello Nextflow blue (--nf-dev-*)
+    "channel": ("#b9d0f2", "#3b7ddd", INK),
+    "item": ("#ffffff", "#3b7ddd", INK),  # a value (not a file) inside a channel
+    "flag": ("#eceff2", "none", INK),  # a command-line flag (--batch trio): a square grey block, like inline code
 }
 # project structure (code files and folders), kept neutral so it never reads as pipeline data
 CODE_FILL, CODE_STROKE, CODE_BAR = "#f8f9fa", "#495057", "#e9ecef"
@@ -60,6 +61,9 @@ CAPTION_GAP_PROCESS = 25  # same, in a diagram of a single process definition (t
 CAPTION_GAP_GROUP = 15  # caption below a dashed group outline (the group padding already adds space)
 SIZE_PARAM = 26  # parameter labels (--batch trio), Menlo
 SIZE_CODE = 20  # code snippets, Menlo
+FLAG_PAD = 28  # padding either side of a flag's text
+FLAG_H = 44
+FLAG_ENTRIES = (0.15, 0.85)  # two flags stacked on one side of a box land here, so the blocks don't touch
 MENLO_ADVANCE = 0.602  # Menlo advance width per em (every glyph is the same width)
 TEXT_SPACING_LEFT = 4
 
@@ -70,6 +74,7 @@ W_PARAM_ARROW = 2.5
 W_BOX = 2.5
 W_FRAME = 2
 ARROW_SIZE = 12
+ARROW_GAP = 6  # an arrowhead stops this far short of the box it points at
 PARAM_DASH = "4 2"
 GROUP_DASH = "6 4"  # dashed group outline (e.g. "process calls")
 GROUP_STROKE = "#868e96"
@@ -91,12 +96,16 @@ ITEM_GAP = 15  # gap between items in a channel
 BOX_SIDE_PAD = 38  # min padding each side of a box label
 
 ARC_BOX = 16
-ARC_CHANNEL = 80
-ARC_FRAME = 24
+ARC_CHANNEL = ARC_BOX + 2 * CHANNEL_PAD  # concentric with the items inside
+ARC_FRAME = ARC_BOX + 2 * FRAME_PAD  # concentric with the boxes inside
 
 
 def menlo_width(text, size=SIZE_PARAM):
     return len(text) * size * MENLO_ADVANCE
+
+
+def flag_width(text):
+    return 2 * FLAG_PAD + menlo_width(text)
 
 
 def param_label_width(text, size=SIZE_PARAM):
@@ -129,6 +138,10 @@ def vertex_style(role, size=None, code=False):
         if role == "codecard":
             return "rounded=1;absoluteArcSize=1;arcSize=12;container=1;collapsible=0;recursiveResize=0;" + base
         return "align=left;spacingLeft=12;fontStyle=1;" + base
+    if role == "flag":
+        fill, stroke, text = ROLES[role]
+        return "rounded=0;" + _s(fillColor=fill, strokeColor=stroke, fontFamily=CODE_FONT, fontSize=SIZE_PARAM,
+                                 fontColor=text, align="left", spacingLeft=FLAG_PAD) + BASE_TEXT
     if role in ROLES:
         fill, stroke, text = ROLES[role]
         arc = ARC_CHANNEL if role == "channel" else ARC_BOX
@@ -173,7 +186,8 @@ def code_link_style():
 
 
 def edge_style(kind="data", orthogonal=False):
-    st = _s(edgeStyle="orthogonalEdgeStyle" if orthogonal else "none", html=0, strokeColor=INK, endSize=ARROW_SIZE)
+    st = _s(edgeStyle="orthogonalEdgeStyle" if orthogonal else "none", html=0, strokeColor=INK, endSize=ARROW_SIZE,
+            targetPerimeterSpacing=ARROW_GAP)
     if orthogonal:
         st += _s(rounded=1, arcSize=40)
     if kind == "param":
