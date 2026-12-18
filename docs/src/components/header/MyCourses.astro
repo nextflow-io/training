@@ -30,6 +30,18 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(studios) };
   <p class="nf-sr-only" aria-live="polite" id="nf-announce"></p>
 </nf-my-courses>
 
+{/* Restores the button as the last render left it before the first paint, so the ring doesn't redraw. */}
+<script is:inline>
+  try {
+    const snap = JSON.parse(localStorage.getItem('nf-snap:my-courses-btn') ?? 'null');
+    const btn = document.currentScript.previousElementSibling.querySelector('.mc-btn');
+    if (snap?.lang === document.documentElement.lang) {
+      btn.innerHTML = snap.html;
+      btn.setAttribute('aria-label', snap.label);
+    }
+  } catch {}
+</script>
+
 <script>
   import { icon } from '../../icons.mjs';
   import { emailLoginHref, loginEnabled, loginHref, myCourses, type Change } from '../../scripts/my-courses';
@@ -273,6 +285,16 @@ const t = { ...uiStrings(all, 'nf.mc.'), ...Object.fromEntries(studios) };
         (user ? t('buttonLabelUser', { name: user.name, n, p: pct }) : t('buttonLabel', { n })) +
           (runningLabel ? `. ${runningLabel}` : ''),
       );
+      try {
+        localStorage.setItem(
+          'nf-snap:my-courses-btn',
+          JSON.stringify({
+            lang: document.documentElement.lang,
+            html: this.btn.innerHTML,
+            label: this.btn.getAttribute('aria-label'),
+          }),
+        );
+      } catch {}
 
       const login = (label: string) =>
         loginEnabled

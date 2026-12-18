@@ -42,7 +42,7 @@ const fixed = (kind: 'overview' | 'start' | 'summary', s: string): Step => ({
 let steps: Step[] = [];
 let groupLabels: (string | undefined)[] = [];
 let units: [string, string, number][] = [];
-let current: { title: string; icon: string } | undefined;
+let current: { id: string; title: string; icon: string } | undefined;
 
 if (course) {
   current = course;
@@ -131,6 +131,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   class="nav"
   data-t={JSON.stringify(strings)}
   data-units={JSON.stringify(units)}
+  data-key={current?.id}
   data-timed={String(timed)}
   data-meta={meta}
 >
@@ -252,9 +253,42 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   <span class="rail-tip" aria-hidden="true" hidden></span>
 </nf-course-nav>
 
+{/* Paints progress from the last render's snapshot before the first paint, so it doesn't redraw. */}
+<script is:inline>
+  function nfPaintCourseNav(nav, snap) {
+    const done = new Set(snap.done);
+    for (const list of nav.querySelectorAll('.steps')) {
+      let prev;
+      for (const li of list.querySelectorAll(':scope > .step')) {
+        const { item, part } = li.dataset;
+        const on = !!item && done.has(part ? `${item} ${part}` : item);
+        li.classList.toggle('is-done', on);
+        // The line into a step is green when it runs from a done step to a done or current one.
+        li.classList.toggle(
+          'in-on',
+          !!prev?.classList.contains('is-done') && (on || li.classList.contains('is-current')),
+        );
+        prev = li;
+      }
+    }
+    const picker = snap.picker?.[`${document.documentElement.lang} ${nav.dataset.key}`];
+    const text = nav.querySelector('.picker-btn .meta');
+    const fill = nav.querySelector('.picker-btn .bar > span');
+    if (picker && text && fill) [text.textContent, fill.style.width] = picker;
+  }
+  try {
+    const snap = JSON.parse(localStorage.getItem('nf-snap:course-nav') ?? 'null');
+    if (snap) nfPaintCourseNav(document.currentScript.previousElementSibling, snap);
+  } catch {}
+</script>
+
 <script>
   import { formatMinutes, myCourses } from '../../scripts/my-courses';
-  import { reducedMotion, strings } from '../../scripts/ui';
+  import { readJSON, reducedMotion, strings } from '../../scripts/ui';
+
+  type Snapshot = { done: string[]; picker: Record<string, [text: string, width: string]> };
+  declare function nfPaintCourseNav(nav: HTMLElement, snap: Snapshot): void;
+  const SNAPSHOT = 'nf-snap:course-nav';
 
   /** Page modes, as attributes on <html> (`data-presenter`), kept in localStorage (`nf-presenter`) and set before paint by Head.astro. */
   const isOn = (mode: string) => document.documentElement.hasAttribute(`data-${mode}`);
@@ -407,43 +441,45 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
 
     render() {
       const { store, t } = this;
-      const isDone = (el: HTMLElement) =>
-        el.dataset.part
-          ? store.isPartDone(el.dataset.item!, el.dataset.part)
-          : !!el.dataset.item && store.fraction(el.dataset.item) >= 1;
-      for (const list of this.querySelectorAll<HTMLElement>('.steps')) {
-        const steps = [...list.children].filter((el) => el.classList.contains('step')) as HTMLElement[];
-        steps.forEach((li, i) => {
-          const done = isDone(li);
-          li.classList.toggle('is-done', done);
-          // The line into a step is green when it runs from a done step to a done or current one.
-          const prev = steps[i - 1];
-          li.classList.toggle(
-            'in-on',
-            !!prev && prev.classList.contains('is-done') && (done || li.classList.contains('is-current')),
-          );
-        });
-      }
+      const done = Object.entries(store.state.progress).flatMap(([id, parts]) => [
+        ...parts.map((part) => `${id} ${part}`),
+        ...(store.fraction(id) >= 1 ? [id] : []),
+      ]);
 
       const units: [string, string, number][] = JSON.parse(this.dataset.units || '[]');
-      const text = this.querySelector<HTMLElement>('.picker-btn .meta');
-      const fill = this.querySelector<HTMLElement>('.picker-btn .bar > span');
-      if (!text || !fill || !units.length) return;
-      const isUnitDone = ([item, part]: [string, string, number]) =>
-        part ? store.isPartDone(item, part) : store.fraction(item) >= 1;
-      const done = units.filter(isUnitDone).length;
-      const left = units.filter((u) => !isUnitDone(u)).reduce((n, [, , m]) => n + m, 0);
-      fill.style.width = `${(100 * done) / units.length}%`;
-      text.textContent = !done
-        ? this.dataset.meta!
-        : done === units.length
-          ? t('allDone')
-          : [
-              t('progress', { d: done, n: units.length }),
-              this.dataset.timed === 'true' && left && t('left', { time: formatMinutes(left) }),
-            ]
-              .filter(Boolean)
-              .join(' · ');
+      let picker: Snapshot['picker'][string] | undefined;
+      if (units.length) {
+        const doneSet = new Set(done);
+        const isUnitDone = ([item, part]: [string, string, number]) => doneSet.has(part ? `${item} ${part}` : item);
+        const n = units.filter(isUnitDone).length;
+        const left = units.filter((u) => !isUnitDone(u)).reduce((m, [, , min]) => m + min, 0);
+        const text = !n
+          ? this.dataset.meta!
+          : n === units.length
+            ? t('allDone')
+            : [
+                t('progress', { d: n, n: units.length }),
+                this.dataset.timed === 'true' && left && t('left', { time: formatMinutes(left) }),
+              ]
+                .filter(Boolean)
+                .join(' · ');
+        picker = [text, `${(100 * n) / units.length}%`];
+      }
+
+      const saved = readJSON<Snapshot>(SNAPSHOT);
+      const key = `${document.documentElement.lang} ${this.dataset.key}`;
+      const snap: Snapshot = { done, picker: { ...saved?.picker, ...(picker && { [key]: picker }) } };
+      try {
+        localStorage.setItem(SNAPSHOT, JSON.stringify(snap));
+      } catch {}
+      nfPaintCourseNav(this, snap);
+
+      // The bar slides only from the second render on; a style read applies this one without a transition.
+      const bar = this.querySelector<HTMLElement>('.picker-btn .bar');
+      if (bar?.firstElementChild && !bar.hasAttribute('data-animate')) {
+        void getComputedStyle(bar.firstElementChild).transitionProperty;
+        bar.setAttribute('data-animate', '');
+      }
     }
   }
   customElements.define('nf-course-nav', CourseNav);
@@ -544,8 +580,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   }
   .step:global(.is-done) > a > .dot {
     border-color: var(--nf-green);
-    background: var(--nf-green);
-    color: var(--nf-on-mint);
+    color: var(--nf-deep);
   }
   .step:global(.is-done) > a > .dot .num {
     display: none;
@@ -553,11 +588,11 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   .step:global(.is-done) > a > .dot :global(.done-mark) {
     display: block;
   }
-  /* How far round the current lesson's ring is filled, set by the script as the page scrolls. Full until it runs. */
+  /* How far round the current lesson's ring is filled, set by the script as the page scrolls. */
   @property --nf-read {
     syntax: '<percentage>';
     inherits: false;
-    initial-value: 100%;
+    initial-value: 0%;
   }
   .step.is-current > a > .dot {
     border: 2px solid transparent;
