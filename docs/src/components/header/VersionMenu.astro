@@ -10,7 +10,14 @@ const base = import.meta.env.BASE_URL.replace(/^\/|\/$/g, '');
 const current = base || (import.meta.env.DEV ? 'development' : '');
 const locale = Astro.locals.starlightRoute.locale ?? '';
 const t = uiStrings(Astro.locals.t.all(), 'nf.version.');
-const label = current === 'development' ? t.development : current === 'latest' ? t.latest : current;
+// /latest/ is a second build of a release: the deploy passes its number, as versions.json titles it.
+// PR previews have none and say "Latest".
+const label =
+  current === 'development'
+    ? t.development
+    : current === 'latest'
+      ? import.meta.env.PUBLIC_VERSION || t.latest
+      : current;
 ---
 
 {current && (
