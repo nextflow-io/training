@@ -36,7 +36,7 @@ const picker = [
   { label: t('nf.home.run.label'), tone: 'run', items: inGroup('run') },
   { label: t('nf.home.write.label'), tone: 'write', items: inGroup('write') },
   { label: groups.science, tone: 'other', items: science },
-  { label: sideQuests.title, tone: 'other', items: quests.map((q) => ({ id: q.slug, title: q.title })) },
+  { label: sideQuests.title, tone: 'other', items: quests.map((q) => ({ id: q.id, title: q.title })) },
 ];
 const help = [
   ['env', 'envsetup', 'sun'],
@@ -155,7 +155,7 @@ const allCoursesHref = `${prefix}courses/`;
         <ul class="sq-cols" style={`--rows: ${Math.ceil(quests.length / 2)}`}>
           {quests.map((q) => (
             <li>
-              <a class="sq" href={href(q.slug)}>
+              <a class="sq" href={href(q.id)}>
                 <span class="dot" aria-hidden="true" />
                 {q.title}
               </a>

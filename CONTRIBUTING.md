@@ -390,7 +390,7 @@ As with asides, the outer block needs more colons than the one inside it.
 ### Code blocks
 
 Code blocks use Expressive Code with the starlight-codeblocks plugin.
-The full reference is the [starlight-codeblocks docs](https://ewels.github.io/starlight-codeblocks/); `.claude/skills/starlight-codeblocks/` has the same reference for AI agents.
+The full reference is the [starlight-codeblocks docs](https://ewels.github.io/starlight-codeblocks/); `.claude/skills/starlight-codeblocks/` has the same reference for AI agents (a symlink into `docs/node_modules`, so it needs `npm ci`).
 The patterns this site uses:
 
 - **Language**: `nextflow` for Nextflow scripts and config, `groovy` only for real Groovy (plugin classes, `build.gradle`). Add `nextflow="config"` to a config snippet whose title does not end in `.config`.

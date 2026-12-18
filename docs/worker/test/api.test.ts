@@ -1,4 +1,4 @@
-import { SignJWT, exportJWK, generateKeyPair } from 'jose';
+import { SignJWT, exportJWK, generateKeyPair, jwtDecrypt } from 'jose';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, { type Env } from '../src/index';
 import { normalEmail, returnPath } from '../src/api';
@@ -16,6 +16,7 @@ const prod = {
   OIDC_CLIENT_ID: 'client',
   OIDC_CLIENT_SECRET: 'shh',
   AUTH_SECRET: 'x'.repeat(32),
+  PLATFORM_KEY: 'p'.repeat(32),
 } as unknown as Env;
 const ctx = { waitUntil() {} } as unknown as ExecutionContext;
 
@@ -50,7 +51,7 @@ beforeAll(async () => {
         .setIssuedAt()
         .setExpirationTime('5m')
         .sign(signer);
-      return Response.json({ id_token: idToken });
+      return Response.json({ id_token: idToken, access_token: 'platform-access-token', expires_in: 3600 });
     }
     return new Response('unexpected fetch', { status: 500 });
   });
@@ -167,6 +168,40 @@ describe('auth', () => {
     expect(res.headers.getSetCookie().every((c) => c.includes('Max-Age=0'))).toBe(true);
   });
 
+  it('keeps the Platform token only for a Studios connect, encrypted and tied to the account', async () => {
+    const start = await call('/api/auth/login?studios=1&return=/latest/x/?studios=launch');
+    const state = new URL(start.headers.get('Location')!).searchParams.get('state');
+    const saved = JSON.parse(decodeURIComponent(cookies(start).nf_oauth));
+    expect(saved.studios).toBe(true);
+    const cookie = `nf_oauth=${encodeURIComponent(JSON.stringify({ ...saved, verifier: 'v' }))}`;
+    const res = await call(`/api/auth/callback?code=good&state=${state}`, { headers: { Cookie: cookie } });
+    expect(res.headers.get('Location')).toBe('/latest/x/?studios=launch');
+    const set = res.headers.getSetCookie().find((c) => c.startsWith('nf_platform='))!;
+    expect(set).toMatch(/Path=\/api\/studios; Max-Age=3600; SameSite=Strict; HttpOnly; Secure/);
+    const value = set.split(';')[0].slice('nf_platform='.length);
+    expect(value).not.toContain('platform-access-token');
+    const key = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('p'.repeat(32))));
+    const { payload } = await jwtDecrypt(value, key);
+    expect(payload).toMatchObject({ token: 'platform-access-token', account: '1' });
+  });
+
+  it('keeps no Platform token on a plain login', async () => {
+    const start = await call('/api/auth/login');
+    const state = new URL(start.headers.get('Location')!).searchParams.get('state');
+    const saved = JSON.parse(decodeURIComponent(cookies(start).nf_oauth));
+    const cookie = `nf_oauth=${encodeURIComponent(JSON.stringify({ ...saved, verifier: 'v' }))}`;
+    const res = await call(`/api/auth/callback?code=good&state=${state}`, { headers: { Cookie: cookie } });
+    expect(cookies(res).nf_platform).toBeUndefined();
+  });
+
+  it('clears the Platform tokens on logout', async () => {
+    const res = await call('/api/auth/logout');
+    const set = res.headers.getSetCookie();
+    expect(set.find((c) => c.startsWith('nf_platform='))).toMatch(/Path=\/api\/studios; Max-Age=0/);
+    expect(set.find((c) => c.startsWith('nf_platform_ent='))).toMatch(/Path=\/api\/studios; Max-Age=0/);
+    expect(set.find((c) => c.startsWith('nf_studios_ent='))).toMatch(/Path=\/; Max-Age=0/);
+  });
+
   it('has no Seqera login without an issuer, as in local dev', async () => {
     const local = { ...prod, OIDC_ISSUER: '' } as Env;
     expect((await call('/api/auth/login', {}, local, 'http://localhost:4321')).status).toBe(503);
@@ -199,7 +234,7 @@ describe('progress', () => {
     const cookie = await logIn();
     const empty = await call('/api/progress', { headers: { Cookie: cookie } });
     expect(await empty.json()).toEqual({
-      user: { sub: '1', name: 'Ada Lovelace', email: 'ada@example.com' },
+      user: { sub: '1', name: 'Ada Lovelace', email: 'ada@example.com', via: 'seqera' },
       state: null,
     });
     expect(empty.headers.get('Cache-Control')).toBe('no-store');
@@ -299,6 +334,12 @@ describe('email sign-in', () => {
       /Path=\/; Max-Age=60; SameSite=Lax; Secure/,
     );
     expect(location(await form('/api/auth/email/verify', { token }))).toBe('/latest/sign-in/?error=expired');
+  });
+
+  it('records an email sign-in in the session', async () => {
+    const cookie = await emailLogIn('ada@example.com');
+    const res = await call('/api/progress', { headers: { Cookie: cookie } });
+    expect(((await res.json()) as { user: { via: string } }).user.via).toBe('email');
   });
 
   it('keeps the sign-in page of the version or locale it was sent from', async () => {

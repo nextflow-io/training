@@ -18,7 +18,9 @@ const video = Astro.locals.starlightRoute.entry.data.video;
     <PlainTitle />
     {part && (
       <p class="lesson-meta">
-        <span class="part">{t('nf.course.partOf', { n: ctx.partIndex + 1, total: ctx.course!.parts.length })}</span>
+        {!ctx.course!.single && (
+          <span class="part">{t('nf.course.partOf', { n: ctx.partIndex + 1, total: ctx.course!.parts.length })}</span>
+        )}
         {part.minutes && (
           <span class="time">
             <Fragment set:html={icon('clock', 14)} />

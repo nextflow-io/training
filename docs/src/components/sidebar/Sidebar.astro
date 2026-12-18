@@ -2,21 +2,20 @@
 import { uiStrings } from '../../strings';
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
-import { formatMinutes, getCatalog, type Course, type Quest } from '../../catalog';
+import { formatMinutes, getCatalog } from '../../catalog';
 import { icon } from '../../icons.mjs';
 import CoursePicker from './CoursePicker.astro';
 import VersionMenu from '../header/VersionMenu.astro';
 
 type Step = {
-  kind: 'overview' | 'start' | 'part' | 'summary';
+  kind: 'overview' | 'start' | 'part' | 'summary' | 'challenges' | 'extra';
   slug: string;
   title: string;
   sub?: string;
   num?: number;
-  /** My courses item and part this step tracks. Quests track the whole item. */
+  /** My courses item and part this step tracks. On the Side Quests page, a quest tracks the whole item. */
   item?: string;
   part?: string;
-  children?: Step[];
 };
 
 const t = Astro.locals.t;
@@ -26,9 +25,11 @@ const slug = locale ? route.id.replace(new RegExp(`^${locale}/?`), '') : route.i
 const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
 const href = (s: string) => `${prefix}${s}/`;
 const { courses, sideQuests } = await getCatalog();
+const quests = sideQuests.groups.flatMap((g) => g.quests);
 
 const within = (id: string) => slug === id || slug.startsWith(`${id}/`);
-const course = [...courses].sort((a, b) => b.id.length - a.id.length).find((c) => within(c.id));
+const course = [...courses, ...quests].sort((a, b) => b.id.length - a.id.length).find((c) => within(c.id));
+// The Side Quests landing page and its getting-started page list every quest.
 const inSideQuests = !course && within(sideQuests.id);
 
 const fixed = (kind: 'overview' | 'start' | 'summary', s: string): Step => ({
@@ -41,64 +42,57 @@ const fixed = (kind: 'overview' | 'start' | 'summary', s: string): Step => ({
 let steps: Step[] = [];
 let groupLabels: (string | undefined)[] = [];
 let units: [string, string, number][] = [];
-let current: { title: string; icon: string } | undefined;
+let current: { id: string; title: string; icon: string } | undefined;
 
 if (course) {
   current = course;
   steps = [
-    fixed('overview', course.id),
+    ...(course.single ? [] : [fixed('overview', course.id)]),
     ...(course.start ? [fixed('start', course.start)] : []),
     ...course.parts.map((p, i) => ({
       kind: 'part' as const,
       slug: p.slug,
-      title: p.title,
-      num: i + 1,
-      sub: [t('nf.sb.part', { n: i + 1 }), p.minutes && formatMinutes(p.minutes)].filter(Boolean).join(' · '),
+      // A one-page Side Quest's only part is the quest itself.
+      title: course.single ? course.title : p.title,
+      num: course.single ? undefined : i + 1,
+      sub: course.single
+        ? course.minutes
+          ? formatMinutes(course.minutes)
+          : undefined
+        : [t('nf.sb.part', { n: i + 1 }), p.minutes && formatMinutes(p.minutes)].filter(Boolean).join(' · '),
       item: course.id,
       part: p.slug,
     })),
-    ...(course.summary ? [fixed('summary', course.summary)] : []),
+    ...course.extras.map((e) =>
+      e.kind === 'summary' ? fixed('summary', e.slug) : { kind: e.kind, slug: e.slug, title: e.title },
+    ),
   ];
   units = course.parts.map((p) => [course.id, p.slug, p.minutes ?? 0]);
 } else if (inSideQuests) {
   current = sideQuests;
-  const questStep = (q: Quest): Step => ({
-    kind: 'part',
-    slug: q.slug,
-    title: q.title,
-    sub: q.minutes ? formatMinutes(q.minutes) : undefined,
-    item: q.slug,
-    children:
-      q.parts.length > 1 && within(q.slug)
-        ? q.parts.map((p, i) => ({
-            kind: 'part' as const,
-            slug: p.slug,
-            title: p.title,
-            sub: t('nf.sb.part', { n: i + 1 }),
-            num: i + 1,
-            item: q.slug,
-            part: p.slug,
-          }))
-        : undefined,
-  });
   const head = [fixed('overview', sideQuests.id), ...(sideQuests.start ? [fixed('start', sideQuests.start)] : [])];
   steps = [...head];
   groupLabels = head.map(() => undefined);
   for (const g of sideQuests.groups) {
     g.quests.forEach((q, i) => {
-      steps.push(questStep(q));
+      steps.push({
+        kind: 'part',
+        slug: q.id,
+        title: q.title,
+        sub: q.minutes ? formatMinutes(q.minutes) : undefined,
+        item: q.id,
+      });
       groupLabels.push(i === 0 ? g.label : undefined);
     });
   }
   // A quest counts once, when all its parts are done.
-  units = sideQuests.groups.flatMap((g) => g.quests.map((q): [string, string, number] => [q.slug, '', q.minutes ?? 0]));
+  units = quests.map((q) => [q.id, '', q.minutes]);
 }
 
 // The step for this page: an exact match, or the step whose pages contain it. Transcripts get none.
-const all = steps.flatMap((s) => [s, ...(s.children ?? [])]);
 const currentSlug = slug.includes('/transcripts/')
   ? undefined
-  : (all.find((s) => s.slug === slug) ?? all.filter((s) => within(s.slug)).at(-1))?.slug;
+  : (steps.find((s) => s.slug === slug) ?? steps.filter((s) => within(s.slug)).at(-1))?.slug;
 
 const setup = [
   ['nf.sb.env', 'envsetup'],
@@ -108,14 +102,20 @@ const setup = [
   ['nf.sb.contributing', 'contributing'],
 ];
 const inSetup = setup.some(([, s]) => within(s));
-const stepIcon = { overview: 'bookmark', start: 'terminal', summary: 'flag' } as const;
+const stepIcon = {
+  overview: 'bookmark',
+  start: 'terminal',
+  summary: 'flag',
+  challenges: 'lightbulb',
+  extra: 'file',
+} as const;
 const strings = uiStrings(Astro.locals.t.all(), 'nf.sb.');
 const totalMinutes = units.reduce((n, [, , m]) => n + m, 0);
 const timed = !course?.partial && totalMinutes > 0;
 // What the picker says before any progress: "4 parts · about 1 h".
 const meta = units.length
   ? [
-      t(course ? 'nf.sb.parts' : 'nf.sb.topics', { n: units.length }),
+      !course?.single && t(course ? 'nf.sb.parts' : 'nf.sb.topics', { n: units.length }),
       timed && t('nf.sb.about', { time: formatMinutes(totalMinutes) }),
     ]
       .filter(Boolean)
@@ -131,10 +131,22 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   class="nav"
   data-t={JSON.stringify(strings)}
   data-units={JSON.stringify(units)}
+  data-key={current?.id}
   data-timed={String(timed)}
   data-meta={meta}
 >
-  <CoursePicker current={current} currentId={course?.id ?? (inSideQuests ? sideQuests.id : undefined)} meta={meta} />
+  <CoursePicker
+    current={current}
+    currentId={course?.id ?? (inSideQuests ? sideQuests.id : undefined)}
+    cap={course?.category ? t('nf.sb.sideQuest') : inSideQuests ? t('nf.sb.collection') : undefined}
+    meta={meta}
+  />
+  {course?.category && (
+    <a class="up" href={href(sideQuests.id)}>
+      <Fragment set:html={icon('arrowLeft', 14)} />
+      <span class="txt">{t('nf.sb.allSideQuests')}</span>
+    </a>
+  )}
 
   {steps.length > 0 && (
     <>
@@ -160,27 +172,6 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
                   <span class="sub">{s.sub ?? '\u00a0'}</span>
                 </span>
               </a>
-              {s.children && (
-                <ol class="steps sub-steps">
-                  {s.children.map((c) => (
-                    <li
-                      class:list={['step', { 'is-current': c.slug === currentSlug }]}
-                      data-item={c.item}
-                      data-part={c.part}
-                    >
-                      <a href={href(c.slug)} aria-current={c.slug === currentSlug ? 'page' : undefined}>
-                        <span class="dot" aria-hidden="true">
-                          <span class="num">{c.num}</span>
-                          <Fragment set:html={icon('check', 12, 3, 'done-mark')} />
-                        </span>
-                        <span class="label">
-                          <span class="title">{c.title}</span>
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              )}
             </li>
           </>
         ))}
@@ -262,9 +253,42 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   <span class="rail-tip" aria-hidden="true" hidden></span>
 </nf-course-nav>
 
+{/* Paints progress from the last render's snapshot before the first paint, so it doesn't redraw. */}
+<script is:inline>
+  function nfPaintCourseNav(nav, snap) {
+    const done = new Set(snap.done);
+    for (const list of nav.querySelectorAll('.steps')) {
+      let prev;
+      for (const li of list.querySelectorAll(':scope > .step')) {
+        const { item, part } = li.dataset;
+        const on = !!item && done.has(part ? `${item} ${part}` : item);
+        li.classList.toggle('is-done', on);
+        // The line into a step is green when it runs from a done step to a done or current one.
+        li.classList.toggle(
+          'in-on',
+          !!prev?.classList.contains('is-done') && (on || li.classList.contains('is-current')),
+        );
+        prev = li;
+      }
+    }
+    const picker = snap.picker?.[`${document.documentElement.lang} ${nav.dataset.key}`];
+    const text = nav.querySelector('.picker-btn .meta');
+    const fill = nav.querySelector('.picker-btn .bar > span');
+    if (picker && text && fill) [text.textContent, fill.style.width] = picker;
+  }
+  try {
+    const snap = JSON.parse(localStorage.getItem('nf-snap:course-nav') ?? 'null');
+    if (snap) nfPaintCourseNav(document.currentScript.previousElementSibling, snap);
+  } catch {}
+</script>
+
 <script>
   import { formatMinutes, myCourses } from '../../scripts/my-courses';
-  import { reducedMotion, strings } from '../../scripts/ui';
+  import { readJSON, reducedMotion, strings } from '../../scripts/ui';
+
+  type Snapshot = { done: string[]; picker: Record<string, [text: string, width: string]> };
+  declare function nfPaintCourseNav(nav: HTMLElement, snap: Snapshot): void;
+  const SNAPSHOT = 'nf-snap:course-nav';
 
   /** Page modes, as attributes on <html> (`data-presenter`), kept in localStorage (`nf-presenter`) and set before paint by Head.astro. */
   const isOn = (mode: string) => document.documentElement.hasAttribute(`data-${mode}`);
@@ -417,43 +441,45 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
 
     render() {
       const { store, t } = this;
-      const isDone = (el: HTMLElement) =>
-        el.dataset.part
-          ? store.isPartDone(el.dataset.item!, el.dataset.part)
-          : !!el.dataset.item && store.fraction(el.dataset.item) >= 1;
-      for (const list of this.querySelectorAll<HTMLElement>('.steps')) {
-        const steps = [...list.children].filter((el) => el.classList.contains('step')) as HTMLElement[];
-        steps.forEach((li, i) => {
-          const done = isDone(li);
-          li.classList.toggle('is-done', done);
-          // The line into a step is green when it runs from a done step to a done or current one.
-          const prev = steps[i - 1];
-          li.classList.toggle(
-            'in-on',
-            !!prev && prev.classList.contains('is-done') && (done || li.classList.contains('is-current')),
-          );
-        });
-      }
+      const done = Object.entries(store.state.progress).flatMap(([id, parts]) => [
+        ...parts.map((part) => `${id} ${part}`),
+        ...(store.fraction(id) >= 1 ? [id] : []),
+      ]);
 
       const units: [string, string, number][] = JSON.parse(this.dataset.units || '[]');
-      const text = this.querySelector<HTMLElement>('.picker-btn .meta');
-      const fill = this.querySelector<HTMLElement>('.picker-btn .bar > span');
-      if (!text || !fill || !units.length) return;
-      const isUnitDone = ([item, part]: [string, string, number]) =>
-        part ? store.isPartDone(item, part) : store.fraction(item) >= 1;
-      const done = units.filter(isUnitDone).length;
-      const left = units.filter((u) => !isUnitDone(u)).reduce((n, [, , m]) => n + m, 0);
-      fill.style.width = `${(100 * done) / units.length}%`;
-      text.textContent = !done
-        ? this.dataset.meta!
-        : done === units.length
-          ? t('allDone')
-          : [
-              t('progress', { d: done, n: units.length }),
-              this.dataset.timed === 'true' && left && t('left', { time: formatMinutes(left) }),
-            ]
-              .filter(Boolean)
-              .join(' · ');
+      let picker: Snapshot['picker'][string] | undefined;
+      if (units.length) {
+        const doneSet = new Set(done);
+        const isUnitDone = ([item, part]: [string, string, number]) => doneSet.has(part ? `${item} ${part}` : item);
+        const n = units.filter(isUnitDone).length;
+        const left = units.filter((u) => !isUnitDone(u)).reduce((m, [, , min]) => m + min, 0);
+        const text = !n
+          ? this.dataset.meta!
+          : n === units.length
+            ? t('allDone')
+            : [
+                t('progress', { d: n, n: units.length }),
+                this.dataset.timed === 'true' && left && t('left', { time: formatMinutes(left) }),
+              ]
+                .filter(Boolean)
+                .join(' · ');
+        picker = [text, `${(100 * n) / units.length}%`];
+      }
+
+      const saved = readJSON<Snapshot>(SNAPSHOT);
+      const key = `${document.documentElement.lang} ${this.dataset.key}`;
+      const snap: Snapshot = { done, picker: { ...saved?.picker, ...(picker && { [key]: picker }) } };
+      try {
+        localStorage.setItem(SNAPSHOT, JSON.stringify(snap));
+      } catch {}
+      nfPaintCourseNav(this, snap);
+
+      // The bar slides only from the second render on; a style read applies this one without a transition.
+      const bar = this.querySelector<HTMLElement>('.picker-btn .bar');
+      if (bar?.firstElementChild && !bar.hasAttribute('data-animate')) {
+        void getComputedStyle(bar.firstElementChild).transitionProperty;
+        bar.setAttribute('data-animate', '');
+      }
     }
   }
   customElements.define('nf-course-nav', CourseNav);
@@ -554,8 +580,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   }
   .step:global(.is-done) > a > .dot {
     border-color: var(--nf-green);
-    background: var(--nf-green);
-    color: var(--nf-on-mint);
+    color: var(--nf-deep);
   }
   .step:global(.is-done) > a > .dot .num {
     display: none;
@@ -563,11 +588,11 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   .step:global(.is-done) > a > .dot :global(.done-mark) {
     display: block;
   }
-  /* How far round the current lesson's ring is filled, set by the script as the page scrolls. Full until it runs. */
+  /* How far round the current lesson's ring is filled, set by the script as the page scrolls. */
   @property --nf-read {
     syntax: '<percentage>';
     inherits: false;
-    initial-value: 100%;
+    initial-value: 0%;
   }
   .step.is-current > a > .dot {
     border: 2px solid transparent;
@@ -607,29 +632,20 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .sub-steps {
-    margin: 0 0 4px 30px;
+  .up {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 2px 4px;
+    color: var(--nf-muted);
+    font-family: var(--nf-font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
-  .sub-steps .dot {
-    width: 22px;
-    height: 22px;
-    font-size: 11px;
-  }
-  .sub-steps .step::before,
-  .sub-steps .step::after {
-    left: 14px;
-  }
-  .sub-steps .step::before {
-    height: 17px;
-  }
-  .sub-steps .step::after {
-    top: 17px;
-  }
-  .sub-steps .title {
-    font-size: 14px;
-  }
-  .sub-steps .label {
-    padding-top: 1px;
+  .nav .up:hover {
+    color: var(--nf-ink);
   }
 
   .bottom {
@@ -789,7 +805,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    :global(:root[data-sidebar-collapsed]) :is(.group-label, .sub-steps, .switch, .prefs, .bottom ul),
+    :global(:root[data-sidebar-collapsed]) :is(.group-label, .switch, .prefs, .bottom ul),
     :global(:root[data-sidebar-collapsed]) .bottom :global(.chev),
     :global(:root[data-sidebar-collapsed]) .collapse :global(.when-open),
     :global(:root[data-sidebar-collapsed]) .nav :global(:is(.picker-text, .updown, .bar)) {

@@ -4,6 +4,8 @@ import { courses as courseConfig, groups, sideQuests as sqConfig } from './cours
 import { sidebar } from './sidebar.mjs';
 
 export type Part = { slug: string; title: string; pageTitle: string; description?: string; minutes?: number };
+/** A page after the numbered parts: the course summary, challenges, or another closing page. */
+export type Extra = Part & { kind: 'summary' | 'challenges' | 'extra' };
 export type Course = {
   id: string;
   title: string;
@@ -20,12 +22,17 @@ export type Course = {
   summary?: string;
   survey?: string;
   parts: Part[];
+  /** In sidebar order, after the parts. Includes the summary. */
+  extras: Extra[];
   minutes: number;
   /** Some parts have no `duration`, so `minutes` is a lower bound. */
   partial: boolean;
+  /** Side Quests only: the sidebar category it is listed under. */
+  category?: string;
+  /** A one-page Side Quest: its overview page is also its only part. */
+  single?: boolean;
 };
-export type Quest = Part & { parts: Part[]; buildsOn: string[] };
-export type QuestGroup = { label: string; quests: Quest[] };
+export type QuestGroup = { label: string; quests: Course[] };
 export type SideQuests = {
   id: string;
   title: string;
@@ -87,39 +94,74 @@ async function build() {
     minutes: page(slug).duration,
   });
 
+  /** The pages of a course or Side Quest, in sidebar order; `slugs[0]` is its overview page. */
+  const pagesOf = (slugs: string[], title: string) => {
+    const [id] = slugs;
+    const start = slugs.find((s) => /^0+_|^orientation$/.test(leaf(s)));
+    const survey = slugs.find((s) => leaf(s) === 'survey');
+    const parts = slugs.filter(isPart).map(part);
+    // "Splitting and Grouping: Challenges" is listed as "Challenges".
+    const prefix = `${title}: `;
+    const extras: Extra[] = slugs
+      .filter((s) => s !== id && s !== start && s !== survey && !isPart(s))
+      .map((s) => {
+        const p = part(s);
+        const kind = leaf(s) === 'next_steps' ? 'summary' : /challenge/.test(leaf(s)) ? 'challenges' : 'extra';
+        return { ...p, kind, title: p.title.startsWith(prefix) ? p.title.slice(prefix.length) : p.title };
+      });
+    return { start, survey, summary: slugs.find((s) => leaf(s) === 'next_steps'), parts, extras };
+  };
+
   const courses: Course[] = courseConfig.map((c) => {
     const group = findGroup(sidebar, c.id);
     if (!group) throw new Error(`courses.mjs: "${c.id}" is not an overview page in sidebar.mjs`);
-    const slugs = flatten(group.items);
-    const parts = slugs.filter(isPart).map(part);
+    const title = group.label ?? page(c.id).title;
+    const pages = pagesOf(flatten(group.items), title);
     return {
       ...c,
+      ...pages,
       group: c.group as Course['group'],
       next: c.next ?? [],
       buildsOn: c.buildsOn ?? [],
-      title: group.label ?? page(c.id).title,
+      title,
       description: page(c.id).description ?? '',
-      start: slugs.find((s) => /^0+_|^orientation$/.test(leaf(s))),
-      summary: slugs.find((s) => leaf(s) === 'next_steps'),
-      survey: slugs.find((s) => leaf(s) === 'survey'),
-      parts,
-      minutes: parts.reduce((n, p) => n + (p.minutes ?? 0), 0),
-      partial: parts.some((p) => !p.minutes),
+      minutes: pages.parts.reduce((n, p) => n + (p.minutes ?? 0), 0),
+      partial: pages.parts.some((p) => !p.minutes),
     };
   });
 
   const sqGroup = findGroup(sidebar, sqConfig.id);
   const sqItems = sqGroup?.items;
   if (!sqItems) throw new Error(`courses.mjs: "${sqConfig.id}" is not an overview page in sidebar.mjs`);
-  const quest = (item: SidebarItem): Quest => {
+  // Each Side Quest is a course of its own. Its first page's `duration` is the whole quest's.
+  const quest = (item: SidebarItem, category: string): Course => {
     const slugs = typeof item === 'string' ? [item] : flatten(item.items ?? []);
-    const main = part(slugs[0]);
-    const parts = slugs.filter(isPart).map(part);
-    return { ...main, parts: parts.length ? parts : [main], buildsOn: page(slugs[0]).builds_on ?? [] };
+    const id = slugs[0];
+    const { title: pageTitle, description = '', duration, builds_on = [] } = page(id);
+    const title = (typeof item !== 'string' && item.label) || shortTitle(pageTitle);
+    const pages = pagesOf(slugs, title);
+    const single = pages.parts.length === 0;
+    const parts = single ? [part(id)] : pages.parts;
+    return {
+      ...pages,
+      id,
+      title,
+      description,
+      group: sqConfig.group as Course['group'],
+      icon: sqConfig.icon,
+      blurb: description,
+      buildsOn: builds_on,
+      next: [],
+      parts,
+      minutes: duration ?? parts.reduce((n, p) => n + (p.minutes ?? 0), 0),
+      partial: !duration && parts.some((p) => !p.minutes),
+      category,
+      single,
+    };
   };
   const questGroups: QuestGroup[] = sqItems
     .filter((i): i is Exclude<SidebarItem, string> => typeof i !== 'string' && !!i.items)
-    .map((g) => ({ label: g.label ?? '', quests: g.items!.map(quest) }));
+    .map((g) => ({ label: g.label ?? '', quests: g.items!.map((q) => quest(q, g.label ?? '')) }));
 
   const sideQuests: SideQuests = {
     ...sqConfig,
@@ -146,10 +188,10 @@ export async function clientItems(): Promise<ClientItem[]> {
     })),
     ...sideQuests.groups.flatMap((g) =>
       g.quests.map((q) => ({
-        id: q.slug,
+        id: q.id,
         title: q.title,
         parts: q.parts.map((p) => p.slug),
-        minutes: q.minutes ?? 0,
+        minutes: q.minutes,
         sq: true,
         ...(q.buildsOn.length > 0 && { buildsOn: q.buildsOn }),
       })),
@@ -169,12 +211,13 @@ export async function pageContext(route: { id: string; locale?: string | undefin
   const slug = route.locale ? route.id.replace(new RegExp(`^${route.locale}/?`), '') : route.id;
   const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${route.locale ? `${route.locale}/` : ''}`;
   const within = (id: string) => slug === id || slug.startsWith(`${id}/`);
-  const course = [...courses].sort((a, b) => b.id.length - a.id.length).find((c) => within(c.id));
+  const course = [...courses, ...sideQuests.groups.flatMap((g) => g.quests)]
+    .sort((a, b) => b.id.length - a.id.length)
+    .find((c) => within(c.id));
   const partIndex = course ? course.parts.findIndex((p) => p.slug === slug) : -1;
-  const quest = course ? undefined : sideQuests.groups.flatMap((g) => g.quests).find((q) => within(q.slug));
   const role = !course
     ? undefined
-    : slug === course.id
+    : slug === course.id && !course.single
       ? 'overview'
       : slug === course.start
         ? 'start'
@@ -193,8 +236,7 @@ export async function pageContext(route: { id: string; locale?: string | undefin
     course,
     role,
     partIndex,
+    /** On a Side Quests page outside any one quest, such as the landing page. */
     inSideQuests: !course && within(sideQuests.id),
-    quest,
-    questPart: quest?.parts.find((p) => p.slug === slug),
   };
 }

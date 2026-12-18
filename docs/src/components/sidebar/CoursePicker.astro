@@ -6,38 +6,38 @@ import { icon } from '../../icons.mjs';
 interface Props {
   current?: { title: string; icon: string };
   currentId?: string;
+  /** The label above the current course's name. Default: "Course". */
+  cap?: string;
   /** Parts and time; the sidebar swaps in progress once there is some. */
   meta?: string;
 }
-const { current, currentId, meta } = Astro.props;
+const { current, currentId, cap, meta } = Astro.props;
 const t = Astro.locals.t;
 const { locale } = Astro.locals.starlightRoute;
 const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
 const { courses, sideQuests } = await getCatalog();
-const quests = sideQuests.groups.flatMap((g) => g.quests.map((q) => q.slug));
-
-type Row = { id: string; title: string; icon: string; meta: string; mine: string[] };
-const rows = (group: keyof typeof groups): Row[] => [
-  ...courses
-    .filter((c) => c.group === group)
-    .map((c) => ({
-      id: c.id,
-      title: c.title,
-      icon: c.icon,
-      meta: t('nf.sb.parts', { n: c.parts.length }),
-      mine: [c.id],
-    })),
-  ...(sideQuests.group === group
-    ? [
-        {
-          id: sideQuests.id,
-          title: sideQuests.title,
-          icon: sideQuests.icon,
-          meta: t('nf.sb.topics', { n: quests.length }),
-          mine: quests,
-        },
-      ]
-    : []),
+type Row = { id: string; title: string; icon: string; meta?: string };
+const quests = sideQuests.groups.flatMap((g) => g.quests);
+// The course groups, then every Side Quest under its own heading.
+const sections: { id: string; label: string; rows: Row[] }[] = [
+  ...(Object.keys(groups) as (keyof typeof groups)[]).map((g) => ({
+    id: g,
+    label: groups[g],
+    rows: courses
+      .filter((c) => c.group === g)
+      .map((c) => ({
+        id: c.id,
+        title: c.title,
+        icon: c.icon,
+        meta: t('nf.sb.parts', { n: c.parts.length }),
+      })),
+  })),
+  {
+    id: 'side-quests',
+    label: sideQuests.title,
+    // One line each: the list is long.
+    rows: quests.map((q) => ({ id: q.id, title: q.title, icon: q.icon })),
+  },
 ];
 const allCoursesHref = `${prefix}courses/`;
 ---
@@ -52,7 +52,7 @@ const allCoursesHref = `${prefix}courses/`;
   >
     <span class="tile" aria-hidden="true" set:html={icon(current?.icon ?? 'cap', 18)} />
     <span class="picker-text">
-      <span class="cap">{t('nf.sb.course')}</span>
+      <span class="cap">{cap ?? t('nf.sb.course')}</span>
       <span class="name">{current?.title ?? t('nf.sb.chooseCourse')}</span>
       {meta && <span class="meta">{meta}</span>}
     </span>
@@ -69,25 +69,25 @@ const allCoursesHref = `${prefix}courses/`;
       <input type="search" placeholder={t('nf.sb.filter')} aria-label={t('nf.sb.filter')} autocomplete="off" />
     </label>
     <div class="groups">
-      {(Object.keys(groups) as (keyof typeof groups)[]).map((g) => (
-        <section class="group" aria-labelledby={`picker-${g}`}>
-          <p class="group-label" id={`picker-${g}`}>
-            {groups[g]}
+      {sections.map((g) => (
+        <section class="group" aria-labelledby={`picker-${g.id}`}>
+          <p class="group-label" id={`picker-${g.id}`}>
+            {g.label}
           </p>
           <ul>
-            {rows(g).map((r) => (
+            {g.rows.map((r) => (
               <li>
                 <a
                   href={`${prefix}${r.id}/`}
-                  class:list={['row', { 'is-current': r.id === currentId }]}
+                  class:list={['row', { 'is-current': r.id === currentId, compact: !r.meta }]}
                   aria-current={r.id === currentId ? 'true' : undefined}
-                  data-mine={JSON.stringify(r.mine)}
+                  data-mine={JSON.stringify([r.id])}
                   data-search={r.title.toLowerCase()}
                 >
-                  <span class="tile" aria-hidden="true" set:html={icon(r.icon, 16)} />
+                  <span class="tile" aria-hidden="true" set:html={icon(r.icon, r.meta ? 16 : 14)} />
                   <span class="row-text">
                     <span class="row-title">{r.title}</span>
-                    <span class="row-meta">{r.meta}</span>
+                    {r.meta && <span class="row-meta">{r.meta}</span>}
                   </span>
                   <span class="mine" hidden />
                 </a>
@@ -139,7 +139,9 @@ const allCoursesHref = `${prefix}courses/`;
       this.panel.addEventListener('toggle', (e) => {
         const open = (e as ToggleEvent).newState === 'open';
         this.btn.setAttribute('aria-expanded', String(open));
-        if (open) this.input.focus();
+        if (!open) return;
+        this.querySelector('.row.is-current')?.scrollIntoView({ block: 'nearest' });
+        this.input.focus();
       });
       addEventListener('resize', () => this.panel.hidePopover());
     }
@@ -267,6 +269,8 @@ const allCoursesHref = `${prefix}courses/`;
     width: 0;
     height: 100%;
     background: var(--nf-green);
+  }
+  .bar[data-animate] > span {
     transition: width 0.3s;
   }
   .picker-btn :global(.updown) {
@@ -352,6 +356,14 @@ const allCoursesHref = `${prefix}courses/`;
     height: 32px;
     background: var(--nf-icon-tile);
     color: var(--nf-link);
+  }
+  .row.compact {
+    padding-block: 4px;
+  }
+  .row.compact .tile {
+    width: 24px;
+    height: 24px;
+    margin-inline: 4px;
   }
   .row-text {
     display: flex;

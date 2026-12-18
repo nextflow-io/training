@@ -17,11 +17,13 @@
       "migrations_dir": "worker/migrations",
     },
   ],
-  // Login with Seqera Platform as the OIDC provider, or with an emailed link. OIDC_CLIENT_SECRET and AUTH_SECRET
-  // are Worker secrets. `npm run dev` in worker/ blanks the issuer, so local dev has only the email login.
+  // Login with Seqera Platform as the OIDC provider, or with an emailed link. OIDC_CLIENT_SECRET, AUTH_SECRET
+  // and PLATFORM_KEY (encrypts Studios' Platform token cookies) are Worker secrets. `npm run dev` in worker/ blanks the issuer, so local dev has only the email login.
   "vars": {
     "OIDC_ISSUER": "https://cloud.seqera.io/api",
     "OIDC_CLIENT_ID": "nextflow_training",
+    "PLATFORM_API": "https://api.cloud.seqera.io",
+    "PLATFORM_URL": "https://cloud.seqera.io",
     "EMAIL_FROM": "training@nextflow.io",
   },
   // The sender's domain must be onboarded to Cloudflare Email Sending, which needs its DNS in this account.

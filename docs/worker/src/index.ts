@@ -1,6 +1,7 @@
 import { api, type ApiEnv } from './api';
+import { studios, type StudiosEnv } from './studios';
 
-export interface Env extends ApiEnv {
+export interface Env extends ApiEnv, StudiosEnv {
   BUCKET: R2Bucket;
 }
 
@@ -52,6 +53,7 @@ const TYPES: Record<string, string> = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/studios/')) return studios(request, env);
     if (url.pathname.startsWith('/api/')) return api(request, env);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });

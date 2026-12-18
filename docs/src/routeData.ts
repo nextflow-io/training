@@ -30,6 +30,11 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
   if (isSurvey(pg.next) && course.summary)
     pg.next = { ...pg.next!, href: ctx.href(course.summary), label: t('nf.sb.summary') };
   if (isSurvey(pg.prev) && last) pg.prev = { ...pg.prev!, href: ctx.href(last.slug), label: last.pageTitle };
+  // Side Quests sit next to each other in the sidebar: don't page from one into the next.
+  const own = (link?: { href: string }) =>
+    !!link && [course.id, course.start].some((s) => s && link.href.includes(`/${s}/`));
+  if (!own(pg.prev)) pg.prev = undefined;
+  if (!own(pg.next)) pg.next = undefined;
 
   // Overview pages: the table of contents follows the sections the overview renders.
   if (ctx.role !== 'overview') return;
