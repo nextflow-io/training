@@ -95,6 +95,8 @@ jobs:
       base: /${{ matrix.prefix }}/
       ref: ${{ needs.plan.outputs.ref }}
       artifact: site-${{ matrix.prefix }}
+      # docker-studios.yml tags each release's image with the release tag; development uses `latest`, built from master.
+      studios-tag: ${{ needs.plan.outputs.version != 'development' && needs.plan.outputs.version || 'latest' }}
 
   publish:
     name: Publish /${{ matrix.prefix }}/

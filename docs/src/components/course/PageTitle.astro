@@ -1,7 +1,5 @@
 ---
 import PlainTitle from '@astrojs/starlight/components/PageTitle.astro';
-import { getCollection } from 'astro:content';
-import Default from 'starlight-page-actions/overrides/PageTitle.astro';
 import { formatMinutes, pageContext } from '../../catalog';
 import { icon } from '../../icons.mjs';
 import CourseHeader from './CourseHeader.astro';
@@ -11,19 +9,18 @@ const t = Astro.locals.t;
 const ctx = await pageContext(Astro.locals.starlightRoute);
 const part = ctx.course?.parts[ctx.partIndex];
 const video = Astro.locals.starlightRoute.entry.data.video;
-// Pages built in src/pages (All courses) have no Markdown version, so no Copy Markdown or Open.
-const ids = new Set((await getCollection('docs')).map((e) => e.id));
-const isContent = ids.has(Astro.locals.starlightRoute.entry.id);
 ---
 
 {ctx.role === 'overview' && ctx.course ? (
   <CourseHeader course={ctx.course} />
 ) : (
   <>
-    {isContent ? <Default /> : <PlainTitle />}
+    <PlainTitle />
     {part && (
       <p class="lesson-meta">
-        <span class="part">{t('nf.course.partOf', { n: ctx.partIndex + 1, total: ctx.course!.parts.length })}</span>
+        {!ctx.course!.single && (
+          <span class="part">{t('nf.course.partOf', { n: ctx.partIndex + 1, total: ctx.course!.parts.length })}</span>
+        )}
         {part.minutes && (
           <span class="time">
             <Fragment set:html={icon('clock', 14)} />
@@ -46,7 +43,6 @@ const isContent = ids.has(Astro.locals.starlightRoute.entry.id);
     display: flex;
     align-items: center;
     gap: 16px;
-    order: 1;
     margin: 14px 0 0;
     font-size: 14px;
   }
@@ -61,9 +57,7 @@ const isContent = ids.has(Astro.locals.starlightRoute.entry.id);
     gap: 6px;
     color: var(--nf-muted);
   }
-  /* Below the page actions on narrow screens */
   .video {
-    order: 3;
     max-width: 560px;
     margin-top: 40px;
   }
@@ -79,13 +73,5 @@ const isContent = ids.has(Astro.locals.starlightRoute.entry.id);
     .video {
       display: none;
     }
-  }
-  /* Keep the line straight under the title, above the page actions. */
-  :global(.sl-container:has(> .lesson-meta)) {
-    display: flex;
-    flex-direction: column;
-  }
-  :global(.sl-container:has(> .lesson-meta) > :not(h1, .lesson-meta, .video)) {
-    order: 2;
   }
 </style>

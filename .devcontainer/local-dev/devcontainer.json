@@ -1,11 +1,11 @@
 //
-// DEVELOPMENT DEVCONTAINER CONFIG
-// Base configuration that is pre-built and pushed to GitHub
+// LOCAL DEVELOPMENT DEVCONTAINER CONFIG
+// Builds the image locally and bind-mounts this checkout
 // See .devcontainer/devcontainer.json for production config
 //
 {
     "name": "nextflow-training (local-dev)",
-    "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+    "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
 
     "features": {
         "../local-features/init": {},
@@ -15,13 +15,15 @@
         "ghcr.io/devcontainers/features/python:1": {
             "version": "3.13"
         },
-        "ghcr.io/devcontainers/features/java:1": { "version": "21.0.6-ms" },
+        "ghcr.io/devcontainers/features/java:1": {
+            "version": "21",
+            "jdkDistro": "ms"
+        },
         "ghcr.io/rocker-org/devcontainer-features/miniforge:2": {
             "version": "latest"
         },
         "ghcr.io/va-h/devcontainers-features/uv": {},
         "../local-features/apptainer": {},
-        "../local-features/tower-agent": {},
         "../local-features/nextflow": {},
         "../local-features/conda-channels": {},
         "../local-features/uv-tools": {}
@@ -37,7 +39,7 @@
         "NXF_SYNTAX_PARSER": "v2",
         // Other env vars
         "HOST_PROJECT_PATH": "/workspaces/training",
-        "SHELL": "/bin/bash" // Ush bash
+        "SHELL": "/bin/bash" // Use bash
     },
     "containerEnv": {
         // Docker API compatibility
@@ -55,10 +57,10 @@
             "settings": {
                 "python.defaultInterpreterPath": "/opt/conda/bin/python",
                 "terminal.integrated.cwd": "/workspaces/training",
-                "terminal.integrated.defaultLocation": "workspace"
-            },
-            // Use bash
-            "terminal.integrated.defaultProfile.linux": "bash"
+                "terminal.integrated.defaultLocation": "workspace",
+                // Use bash
+                "terminal.integrated.defaultProfile.linux": "bash"
+            }
         }
     }
 }

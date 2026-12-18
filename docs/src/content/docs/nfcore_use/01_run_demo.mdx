@@ -20,7 +20,7 @@ Let's start by locating the nf-core/demo pipeline on the project website at [nf-
 
 In your web browser, go to [https://nf-co.re/pipelines/](https://nf-co.re/pipelines/) and type `demo` in the search bar.
 
-![search results](./img/search-results.png)
+![search results](./img/search-results.png "Searching for demo on the nf-core website")
 
 Click on the pipeline name, `demo`, to access the pipeline documentation page.
 
@@ -45,7 +45,7 @@ Have a look now and see if you can find out:
 
 The `Introduction` tab provides an overview of the pipeline, including a visual representation (called a subway map) and a list of tools that are run as part of the pipeline.
 
-![pipeline subway map](./img/nf-core-demo-subway-cropped.png)
+![pipeline subway map](./img/nf-core-demo-subway-cropped.png "The nf-core/demo subway map")
 
 1. Read QC ([FASTQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
 2. Adapter and quality trimming ([SEQTK_TRIM](https://github.com/lh3/seqtk))
@@ -487,7 +487,7 @@ At this stage, what's important to observe is that the results are organized by 
 
 For example, the `execution_timeline_*` file shows you what processes were run, in what order and how long they took to run:
 
-![execution timeline report](./img/execution_timeline.png)
+![execution timeline report](./img/execution_timeline.png "The timeline of the nf-core/demo run")
 
 Here the tasks were not run in parallel because we are running on a minimalist machine in GitHub Codespaces.
 Part 2 shows how to override resource settings without editing the pipeline's own configuration files, and Part 3 shows how to run on a machine with more CPUs.

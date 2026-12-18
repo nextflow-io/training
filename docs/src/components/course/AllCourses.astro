@@ -32,8 +32,8 @@ const search = (...text: (string | undefined)[]) => text.filter(Boolean).join(' 
     {[
       ['run', groups.run],
       ['write', groups.write],
-      ['side-quests', sideQuests.title],
       ['science', groups.science],
+      ['side-quests', sideQuests.title],
     ].map(([id, label]) => (
       <button type="button" class="chip" data-section={id} aria-pressed="false">
         {label}
@@ -67,26 +67,6 @@ const search = (...text: (string | undefined)[]) => text.filter(Boolean).join(' 
     </section>
   ))}
 
-  <section data-section="side-quests">
-    <h2 id="side-quests">{sideQuests.title}</h2>
-    <p class="lede">{t('nf.all.sq')}</p>
-    <div class="grid quests">
-      {sideQuests.groups.flatMap((g) =>
-        g.quests.map((q) => (
-          <a class="card" href={`${prefix}${q.slug}/`} data-search={search(q.title, q.description, g.label)}>
-            <span class="title">{q.title}</span>
-            <span class="blurb">{g.label}</span>
-            {q.minutes && (
-              <span class="meta">
-                <span class="nf-meta">{formatMinutes(q.minutes)}</span>
-              </span>
-            )}
-          </a>
-        )),
-      )}
-    </div>
-  </section>
-
   <section data-section="science">
     <h2 id="science">{groups.science}</h2>
     <p class="lede">{t('nf.all.science')}</p>
@@ -101,6 +81,26 @@ const search = (...text: (string | undefined)[]) => text.filter(Boolean).join(' 
           </span>
         </a>
       ))}
+    </div>
+  </section>
+
+  <section data-section="side-quests">
+    <h2 id="side-quests">{sideQuests.title}</h2>
+    <p class="lede">{t('nf.all.sq')}</p>
+    <div class="grid quests">
+      {sideQuests.groups.flatMap((g) =>
+        g.quests.map((q) => (
+          <a class="card" href={`${prefix}${q.id}/`} data-search={search(q.title, q.description, g.label)}>
+            <span class="title">{q.title}</span>
+            <span class="blurb">{g.label}</span>
+            {q.minutes > 0 && (
+              <span class="meta">
+                <span class="nf-meta">{q.single ? formatMinutes(q.minutes) : meta(q)}</span>
+              </span>
+            )}
+          </a>
+        )),
+      )}
     </div>
   </section>
 </nf-course-filter>

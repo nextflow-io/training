@@ -2,21 +2,20 @@
 import { uiStrings } from '../../strings';
 import LanguageSelect from 'virtual:starlight/components/LanguageSelect';
 import ThemeSelect from 'virtual:starlight/components/ThemeSelect';
-import { formatMinutes, getCatalog, type Course, type Quest } from '../../catalog';
+import { formatMinutes, getCatalog } from '../../catalog';
 import { icon } from '../../icons.mjs';
 import CoursePicker from './CoursePicker.astro';
 import VersionMenu from '../header/VersionMenu.astro';
 
 type Step = {
-  kind: 'overview' | 'start' | 'part' | 'summary' | 'challenges';
+  kind: 'overview' | 'start' | 'part' | 'summary' | 'challenges' | 'extra';
   slug: string;
   title: string;
   sub?: string;
   num?: number;
-  /** My courses item and part this step tracks. Quests track the whole item. */
+  /** My courses item and part this step tracks. On the Side Quests page, a quest tracks the whole item. */
   item?: string;
   part?: string;
-  children?: Step[];
 };
 
 const t = Astro.locals.t;
@@ -26,9 +25,11 @@ const slug = locale ? route.id.replace(new RegExp(`^${locale}/?`), '') : route.i
 const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
 const href = (s: string) => `${prefix}${s}/`;
 const { courses, sideQuests } = await getCatalog();
+const quests = sideQuests.groups.flatMap((g) => g.quests);
 
 const within = (id: string) => slug === id || slug.startsWith(`${id}/`);
-const course = [...courses].sort((a, b) => b.id.length - a.id.length).find((c) => within(c.id));
+const course = [...courses, ...quests].sort((a, b) => b.id.length - a.id.length).find((c) => within(c.id));
+// The Side Quests landing page and its getting-started page list every quest.
 const inSideQuests = !course && within(sideQuests.id);
 
 const fixed = (kind: 'overview' | 'start' | 'summary', s: string): Step => ({
@@ -46,69 +47,52 @@ let current: { title: string; icon: string } | undefined;
 if (course) {
   current = course;
   steps = [
-    fixed('overview', course.id),
+    ...(course.single ? [] : [fixed('overview', course.id)]),
     ...(course.start ? [fixed('start', course.start)] : []),
     ...course.parts.map((p, i) => ({
       kind: 'part' as const,
       slug: p.slug,
-      title: p.title,
-      num: i + 1,
-      sub: [t('nf.sb.part', { n: i + 1 }), p.minutes && formatMinutes(p.minutes)].filter(Boolean).join(' · '),
+      // A one-page Side Quest's only part is the quest itself.
+      title: course.single ? course.title : p.title,
+      num: course.single ? undefined : i + 1,
+      sub: course.single
+        ? course.minutes
+          ? formatMinutes(course.minutes)
+          : undefined
+        : [t('nf.sb.part', { n: i + 1 }), p.minutes && formatMinutes(p.minutes)].filter(Boolean).join(' · '),
       item: course.id,
       part: p.slug,
     })),
-    ...(course.summary ? [fixed('summary', course.summary)] : []),
+    ...course.extras.map((e) =>
+      e.kind === 'summary' ? fixed('summary', e.slug) : { kind: e.kind, slug: e.slug, title: e.title },
+    ),
   ];
   units = course.parts.map((p) => [course.id, p.slug, p.minutes ?? 0]);
 } else if (inSideQuests) {
   current = sideQuests;
-  const questStep = (q: Quest): Step => ({
-    kind: 'part',
-    slug: q.slug,
-    title: q.title,
-    sub: q.minutes ? formatMinutes(q.minutes) : undefined,
-    item: q.slug,
-    // Inside a multi-part quest: its overview, its numbered parts, then its other pages (summary, challenges)
-    children:
-      q.parts.length > 1 && within(q.slug)
-        ? [
-            { kind: 'overview' as const, slug: q.slug, title: t('nf.sb.overview'), item: q.slug },
-            ...q.parts.map((p, i) => ({
-              kind: 'part' as const,
-              slug: p.slug,
-              title: p.title,
-              sub: t('nf.sb.part', { n: i + 1 }),
-              num: i + 1,
-              item: q.slug,
-              part: p.slug,
-            })),
-            ...q.extras.map((e) => ({
-              kind: /challenge/i.test(e.slug) ? ('challenges' as const) : ('summary' as const),
-              slug: e.slug,
-              title: e.title,
-              item: q.slug,
-            })),
-          ]
-        : undefined,
-  });
   const head = [fixed('overview', sideQuests.id), ...(sideQuests.start ? [fixed('start', sideQuests.start)] : [])];
   steps = [...head];
   groupLabels = head.map(() => undefined);
   for (const g of sideQuests.groups) {
     g.quests.forEach((q, i) => {
-      steps.push(questStep(q));
+      steps.push({
+        kind: 'part',
+        slug: q.id,
+        title: q.title,
+        sub: q.minutes ? formatMinutes(q.minutes) : undefined,
+        item: q.id,
+      });
       groupLabels.push(i === 0 ? g.label : undefined);
     });
   }
   // A quest counts once, when all its parts are done.
-  units = sideQuests.groups.flatMap((g) => g.quests.map((q): [string, string, number] => [q.slug, '', q.minutes ?? 0]));
+  units = quests.map((q) => [q.id, '', q.minutes]);
 }
 
 // The step for this page: an exact match, or the step whose pages contain it. Transcripts get none.
-const all = steps.flatMap((s) => [s, ...(s.children ?? [])]);
 const currentSlug = slug.includes('/transcripts/')
   ? undefined
-  : (all.find((s) => s.slug === slug) ?? all.filter((s) => within(s.slug)).at(-1))?.slug;
+  : (steps.find((s) => s.slug === slug) ?? steps.filter((s) => within(s.slug)).at(-1))?.slug;
 
 const setup = [
   ['nf.sb.env', 'envsetup'],
@@ -118,14 +102,20 @@ const setup = [
   ['nf.sb.contributing', 'contributing'],
 ];
 const inSetup = setup.some(([, s]) => within(s));
-const stepIcon = { overview: 'bookmark', start: 'terminal', summary: 'flag', challenges: 'lightbulb' } as const;
+const stepIcon = {
+  overview: 'bookmark',
+  start: 'terminal',
+  summary: 'flag',
+  challenges: 'lightbulb',
+  extra: 'file',
+} as const;
 const strings = uiStrings(Astro.locals.t.all(), 'nf.sb.');
 const totalMinutes = units.reduce((n, [, , m]) => n + m, 0);
 const timed = !course?.partial && totalMinutes > 0;
 // What the picker says before any progress: "4 parts · about 1 h".
 const meta = units.length
   ? [
-      t(course ? 'nf.sb.parts' : 'nf.sb.topics', { n: units.length }),
+      !course?.single && t(course ? 'nf.sb.parts' : 'nf.sb.topics', { n: units.length }),
       timed && t('nf.sb.about', { time: formatMinutes(totalMinutes) }),
     ]
       .filter(Boolean)
@@ -144,7 +134,18 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   data-timed={String(timed)}
   data-meta={meta}
 >
-  <CoursePicker current={current} currentId={course?.id ?? (inSideQuests ? sideQuests.id : undefined)} meta={meta} />
+  <CoursePicker
+    current={current}
+    currentId={course?.id ?? (inSideQuests ? sideQuests.id : undefined)}
+    cap={course?.category ? t('nf.sb.sideQuest') : inSideQuests ? t('nf.sb.collection') : undefined}
+    meta={meta}
+  />
+  {course?.category && (
+    <a class="up" href={href(sideQuests.id)}>
+      <Fragment set:html={icon('arrowLeft', 14)} />
+      <span class="txt">{t('nf.sb.allSideQuests')}</span>
+    </a>
+  )}
 
   {steps.length > 0 && (
     <>
@@ -170,33 +171,6 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
                   <span class="sub">{s.sub ?? '\u00a0'}</span>
                 </span>
               </a>
-              {s.children && (
-                <ol class="steps sub-steps">
-                  {s.children.map((c) => (
-                    <li
-                      class:list={['step', { 'is-current': c.slug === currentSlug }]}
-                      data-item={c.item}
-                      data-part={c.part}
-                    >
-                      <a href={href(c.slug)} aria-current={c.slug === currentSlug ? 'page' : undefined}>
-                        <span class="dot" aria-hidden="true">
-                          {c.kind === 'part' ? (
-                            <>
-                              <span class="num">{c.num}</span>
-                              <Fragment set:html={icon('check', 12, 3, 'done-mark')} />
-                            </>
-                          ) : (
-                            <Fragment set:html={icon(stepIcon[c.kind], 12)} />
-                          )}
-                        </span>
-                        <span class="label">
-                          <span class="title">{c.title}</span>
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              )}
             </li>
           </>
         ))}
@@ -280,7 +254,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
 
 <script>
   import { formatMinutes, myCourses } from '../../scripts/my-courses';
-  import { strings } from '../../scripts/ui';
+  import { reducedMotion, strings } from '../../scripts/ui';
 
   /** Page modes, as attributes on <html> (`data-presenter`), kept in localStorage (`nf-presenter`) and set before paint by Head.astro. */
   const isOn = (mode: string) => document.documentElement.hasAttribute(`data-${mode}`);
@@ -308,6 +282,40 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
         collapse.querySelector('.txt')!.textContent = this.t(collapsed ? 'expand' : 'collapse');
       };
       sync();
+
+      // The current lesson's ring fills as the page scrolls. It follows the scroll directly, except
+      // after a jump to a link on the page (table of contents, back and forward): then it eases there.
+      let shown = -1;
+      let frame = 0;
+      let ease = false;
+      const fill = () => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        const target = max > 0 ? scrollY / max : 1;
+        shown = shown < 0 || !ease || reducedMotion() ? target : shown + (target - shown) * 0.15;
+        if (Math.abs(target - shown) < 0.001) shown = target;
+        if (shown === target) ease = false;
+        this.querySelector<HTMLElement>('.step.is-current > a > .dot')?.style.setProperty(
+          '--nf-read',
+          `${shown * 100}%`,
+        );
+        frame = shown === target ? 0 : requestAnimationFrame(fill);
+      };
+      const follow = () => {
+        if (!frame) frame = requestAnimationFrame(fill);
+      };
+      addEventListener('scroll', follow, { passive: true });
+      addEventListener('resize', follow);
+      // Set before the jump scrolls: a click's handlers run before the browser follows the link.
+      const jump = () => {
+        ease = true;
+        follow();
+      };
+      document.addEventListener('click', (e) => {
+        if ((e.target as Element).closest?.('a[href*="#"]')) jump();
+      });
+      addEventListener('hashchange', jump);
+      follow();
+
       presenter.addEventListener('click', () => {
         const on = !isOn('presenter');
         set('presenter', on);
@@ -328,6 +336,11 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
       const tocBtn = this.querySelector<HTMLButtonElement>('.toc-btn');
       const tocPanel = this.querySelector<HTMLElement>('.toc-panel');
       if (tocBtn && tocPanel) {
+        // Presenter mode hides the quiz, so its heading leaves this list too.
+        for (const a of tocPanel.querySelectorAll('a')) {
+          const h = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+          if (h?.parentElement?.nextElementSibling?.localName === 'sl-quiz') a.parentElement!.remove();
+        }
         let timer = 0;
         const open = () => {
           clearTimeout(timer);
@@ -540,9 +553,17 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   .step:global(.is-done) > a > .dot :global(.done-mark) {
     display: block;
   }
+  /* How far round the current lesson's ring is filled, set by the script as the page scrolls. Full until it runs. */
+  @property --nf-read {
+    syntax: '<percentage>';
+    inherits: false;
+    initial-value: 100%;
+  }
   .step.is-current > a > .dot {
-    border: 2px solid var(--nf-green);
-    background: var(--nf-mint-soft);
+    border: 2px solid transparent;
+    background:
+      linear-gradient(var(--nf-mint-soft) 0 0) padding-box,
+      conic-gradient(var(--nf-green) var(--nf-read), var(--nf-bg) 0) border-box;
     box-shadow: 0 0 0 4px var(--nf-on-bg);
     color: var(--nf-deep);
   }
@@ -576,29 +597,20 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
     letter-spacing: 0.04em;
     text-transform: uppercase;
   }
-  .sub-steps {
-    margin: 0 0 4px 30px;
+  .up {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 2px 4px;
+    color: var(--nf-muted);
+    font-family: var(--nf-font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
-  .sub-steps .dot {
-    width: 22px;
-    height: 22px;
-    font-size: 11px;
-  }
-  .sub-steps .step::before,
-  .sub-steps .step::after {
-    left: 14px;
-  }
-  .sub-steps .step::before {
-    height: 17px;
-  }
-  .sub-steps .step::after {
-    top: 17px;
-  }
-  .sub-steps .title {
-    font-size: 14px;
-  }
-  .sub-steps .label {
-    padding-top: 1px;
+  .nav .up:hover {
+    color: var(--nf-ink);
   }
 
   .bottom {
@@ -758,7 +770,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    :global(:root[data-sidebar-collapsed]) :is(.group-label, .sub-steps, .switch, .prefs, .bottom ul),
+    :global(:root[data-sidebar-collapsed]) :is(.group-label, .switch, .prefs, .bottom ul),
     :global(:root[data-sidebar-collapsed]) .bottom :global(.chev),
     :global(:root[data-sidebar-collapsed]) .collapse :global(.when-open),
     :global(:root[data-sidebar-collapsed]) .nav :global(:is(.picker-text, .updown, .bar)) {
@@ -861,7 +873,7 @@ const tocItems = (items: TocItem[]): TocItem[] => items.flatMap((i) => [i, ...to
   }
   .toc-panel a:hover,
   .toc-panel a:focus-visible {
-    background: var(--nf-soft);
+    background: var(--nf-hover);
     color: var(--nf-link);
   }
 

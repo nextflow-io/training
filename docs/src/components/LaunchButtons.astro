@@ -1,0 +1,108 @@
+---
+// "Open in GitHub Codespaces" and "Open in Seqera Studios", for the training environment sections.
+// The Studios button is left out of builds without the Worker's /api (PR previews, plain `astro dev`).
+import { icon } from '../icons.mjs';
+// seqeralabs/logos seqera_icon_color.svg, coordinates rounded; the accent colour follows the theme.
+import seqeraIcon from '../assets/seqera-icon.svg?raw';
+import { loginEnabled } from '../scripts/my-courses';
+
+interface Props {
+  /** A Codespaces link other than the default, e.g. one that asks for a bigger machine. */
+  codespaces?: string;
+}
+
+const { codespaces = 'https://codespaces.new/nextflow-io/training?quickstart=1&ref=master' } = Astro.props;
+const t = Astro.locals.t;
+---
+
+<div class="nf-launch not-content">
+  <a class="nf-launch-btn" href={codespaces} target="_blank" rel="noopener">
+    <Fragment set:html={icon('github', 16)} />
+    {t('nf.launch.codespaces')}
+  </a>
+  {loginEnabled && (
+    <button type="button" class="nf-launch-btn" data-studios>
+      <Fragment set:html={seqeraIcon} />
+      {t('nf.studios.button')}
+      <span
+        class="nf-launch-count"
+        data-studios-count
+        data-t={JSON.stringify({ running: t('nf.studios.runningCount'), starting: t('nf.studios.startingCount') })}
+        hidden
+      ></span>
+    </button>
+  )}
+</div>
+
+<script>
+  import { activeStudios, openStudios, pill, studiosOn } from '../scripts/studios';
+  import { loginEnabled, myCourses } from '../scripts/my-courses';
+  import { strings } from '../scripts/ui';
+
+  if (loginEnabled) {
+    const store = myCourses();
+    const on = () => studiosOn(store.user);
+    const count = () => {
+      const active = on() ? activeStudios() : [];
+      for (const el of document.querySelectorAll<HTMLElement>('[data-studios-count]')) {
+        const t = strings(el);
+        el.hidden = !active.length;
+        el.innerHTML = active.map(([s, n]) => pill(s, t(s, { n }))).join('');
+      }
+    };
+    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-studios]')) {
+      b.addEventListener('click', () => openStudios(on() ? 'launch' : 'signin'));
+    }
+    count();
+    document.addEventListener('nf-studios-changed', count);
+    store.subscribe(count);
+  }
+</script>
+
+<style>
+  .nf-launch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 1rem;
+  }
+  .nf-launch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--nf-line-3);
+    border-radius: 6px;
+    background: var(--nf-surface);
+    color: var(--nf-ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .nf-launch-count {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: 2px;
+  }
+  .nf-launch-count :global(.nf-studios-pill) {
+    margin: 0;
+    font-weight: 400;
+  }
+  .nf-launch-count[hidden] {
+    display: none;
+  }
+  .nf-launch-btn:hover {
+    border-color: var(--nf-link);
+    background: var(--nf-hover);
+    color: var(--nf-ink);
+  }
+  :global(:root[data-theme='light']) .nf-launch-btn:hover {
+    border-color: var(--nf-muted);
+  }
+  .nf-launch-btn :global(svg) {
+    flex: none;
+  }
+</style>

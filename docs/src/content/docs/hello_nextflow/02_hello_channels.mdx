@@ -20,7 +20,7 @@ You will also learn to use [**operators**](https://nextflow.io/docs/latest/refer
 
 Here is where this part fits in the course:
 
-<Diagram src="hello_nextflow/img/hello-course-map-part2.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-course-map-part2.drawio.svg" caption="Part 2 of the course map" />
 
 :::info[How to begin from this section]{collapsed}
 
@@ -36,7 +36,7 @@ We're going to use the workflow script `hello-channels.nf` as a starting point.
 It is equivalent to the script produced by working through Part 1 of this training course.
 It passes the value of the `--who` parameter to the `sayHello` process, which writes the greeting to `output.txt`:
 
-<Diagram src="hello_nextflow/img/hello-channels-warmup.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-channels-warmup.drawio.svg" caption="The warmup script passes one name to sayHello" />
 
 Just to make sure everything is working, run the script once before making any changes:
 
@@ -100,7 +100,7 @@ name_ch = channel.of('Universe')
 
 This creates a channel called `name_ch` using the `channel.of()` channel factory, which sets up a simple queue channel, and loads the string `'Universe'` to use as the name value.
 
-<Diagram src="hello_nextflow/img/hello-pipeline-channel.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-channel.drawio.svg" caption="A channel feeds one name to sayHello" />
 
 :::note
 We are temporarily switching back to hardcoded strings instead of using a CLI parameter for the sake of readability. We'll go back to using CLI parameters once we've covered what's happening at the level of the channel.
@@ -386,7 +386,7 @@ Hello, Raphael!
 You should see the greeting for one of the three names in there, though the one you got might be different from what is shown here.
 Can you think of why that might be?
 
-<Diagram src="hello_nextflow/img/hello-pipeline-channel-multi.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-channel-multi.drawio.svg" caption="Three names in the channel, one output kept" />
 
 _In the diagram, the channel is represented in teal, and the order of elements is represented like marbles in a pipe: the first one loaded is on the right, then the second one in the middle, then the third is on the left._
 
@@ -526,7 +526,7 @@ That being said, we still have the problem that there is only one output file in
 
 You may recall that we hardcoded the output file name for the `sayHello` process, so all three calls produced a file called `output.txt`.
 
-<Diagram src="hello_nextflow/img/hello-channels-task-dirs.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-channels-task-dirs.drawio.svg" caption="Each task writes its own output.txt" />
 
 As long as the output files stay in the work subdirectories, isolated from the other processes, that is okay.
 But when they are published to the same results directory, whichever got published there first gets overwritten by the next one, and so on.
@@ -540,7 +540,7 @@ So how do we make the file names unique?
 A common way to do that is to use some unique piece of metadata from the inputs (received from the input channel) as part of the output file name.
 Here, for convenience, we'll just use the name itself since it's just a short string, and prepend it to the base output filename.
 
-<Diagram src="hello_nextflow/img/hello-pipeline-channel-multi-unique.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-channel-multi-unique.drawio.svg" caption="A unique output file name for each name" />
 
 #### 2.2.1. Construct a dynamic output file name
 
@@ -768,7 +768,7 @@ For example, imagine we set up an input variable containing an array of elements
 
 Can we load that into our output channel and expect it to work?
 
-<Diagram src="hello_nextflow/img/hello-pipeline-multi-inputs-array.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-multi-inputs-array.drawio.svg" caption="Loading an array of names into the channel" />
 
 Let's find out.
 
@@ -911,7 +911,7 @@ Look at the output of `view()` and the error messages.
 It looks like Nextflow tried to run a single process call, using `[Mateo, Raphael, Celine]` as a single string value, instead of using the three strings in the array as separate values.
 The task's tag in the error message, `sayHello ([Mateo, Raphael, Celine])`, shows the same thing.
 
-<Diagram src="hello_nextflow/img/hello-channels-array-fail.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-channels-array-fail.drawio.svg" caption="The whole array arrives as one item" />
 
 So it's the 'packaging' that is causing the problem.
 How do we get Nextflow to unpack the array and load the individual strings into the channel?
@@ -972,7 +972,7 @@ workflow {
 Here we added the operator on the next line for readability, but you can add operators on the same line as the channel factory if you prefer, like this:
 `name_ch = channel.of(names_array).view().flatten()`
 
-<Diagram src="hello_nextflow/img/hello-channels-array-success.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-channels-array-success.drawio.svg" caption="What flatten did to the array" />
 
 #### 3.2.2. Refine the `view()` statement(s)
 
@@ -1109,7 +1109,7 @@ The other two columns aren't used in the main course; they're there for bonus ex
 
 Our next task is to adapt our workflow to read in the values from this file.
 
-<Diagram src="hello_nextflow/img/hello-pipeline-multi-inputs-csv.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-pipeline-multi-inputs-csv.drawio.svg" caption="Reading the names from a CSV file" />
 
 Let's see how we can make that happen.
 
@@ -1348,7 +1348,7 @@ Tip: when you have fixed the problem you can continue the execution adding the o
 Interestingly, this fails too, but with a different error.
 This time Nextflow has parsed the contents of the file (yay!) but it has loaded each row as an array, and each array is an element in the channel.
 
-<Diagram src="hello_nextflow/img/hello-channels-split-fail.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-channels-split-fail.drawio.svg" caption="What splitCsv did to the file's rows" />
 
 We need to tell it to only take the first column in each row, which holds the name.
 So how do we unpack this?
@@ -1459,7 +1459,7 @@ Looking at the output of the `view()` statements, you see the following:
 
 _Note that the lines may appear in a different order in your output._
 
-<Diagram src="hello_nextflow/img/hello-channels-split-and-map.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-channels-split-and-map.drawio.svg" caption="What splitCsv and map did to the CSV file" />
 
 You can also look at the output files to verify that each name was correctly extracted and processed through the workflow.
 
@@ -1473,7 +1473,7 @@ You know how to use the `.fromPath()` channel constructor and the operators `spl
 More generally, you have a basic understanding of how Nextflow uses **channels** to manage inputs to processes and **operators** to transform their contents.
 You've also seen how channels handle parallel execution implicitly.
 
-<Diagram src="hello_nextflow/img/hello-workflow-channels.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-workflow-channels.drawio.svg" caption="Channels carry the inputs and outputs of sayHello" />
 
 ### What's next? {#whats-next_3}
 

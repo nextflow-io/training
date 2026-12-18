@@ -1,6 +1,7 @@
 import { api, type ApiEnv } from './api';
+import { studios, type StudiosEnv } from './studios';
 
-export interface Env extends ApiEnv {
+export interface Env extends ApiEnv, StudiosEnv {
   BUCKET: R2Bucket;
 }
 
@@ -52,21 +53,24 @@ const TYPES: Record<string, string> = {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/studios/')) return studios(request, env);
     if (url.pathname.startsWith('/api/')) return api(request, env);
     if (request.method !== 'GET' && request.method !== 'HEAD') {
       return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     }
-    const key = new Request(url);
+    // Agents that ask for Markdown get a page's .md version. The cache API ignores Vary, so it gets its own key.
+    const markdown = url.pathname.endsWith('/') && /\btext\/markdown\b/.test(request.headers.get('Accept') ?? '');
+    const key = new Request(markdown ? `${url.origin}${url.pathname}?accept=markdown` : url);
     let response = await caches.default.match(key);
     if (!response) {
-      response = await route(url, env);
+      response = await route(url, env, markdown);
       if (response.status === 200) ctx.waitUntil(caches.default.put(key, response.clone()));
     }
     return request.method === 'HEAD' ? new Response(null, response) : response;
   },
 } satisfies ExportedHandler<Env>;
 
-async function route(url: URL, env: Env): Promise<Response> {
+async function route(url: URL, env: Env, markdown: boolean): Promise<Response> {
   const path = url.pathname;
   const first = path.split('/')[1];
   if (path === '/') return redirect(url, '/latest/', 302);
@@ -78,6 +82,11 @@ async function route(url: URL, env: Env): Promise<Response> {
     key = PREFIX + decodeURIComponent(path);
   } catch {
     return new Response('Bad Request', { status: 400 });
+  }
+  if (markdown) {
+    const md = path === `/${first}/` ? `${key}index.md` : `${key.slice(0, -1)}.md`;
+    const object = await env.BUCKET.get(md);
+    if (object) return serve(object, md.slice(PREFIX.length), 200);
   }
   // Page actions request a version home page's Markdown as /<version>.md; the build writes <version>/index.md.
   const home = /^\/[^/]+\.md$/.test(path);
@@ -99,6 +108,7 @@ function serve(object: R2ObjectBody, path: string, status: number): Response {
   const ext = file.includes('.') ? file.slice(file.lastIndexOf('.') + 1).toLowerCase() : '';
   headers.set('Content-Type', TYPES[ext] ?? object.httpMetadata?.contentType ?? 'application/octet-stream');
   headers.set('ETag', object.httpEtag);
+  if (path.endsWith('/') || ext === 'md') headers.set('Vary', 'Accept');
   if (!path.startsWith('/latest/')) headers.set('X-Robots-Tag', 'noindex');
   if (status === 200) headers.set('Cache-Control', cacheControl(path));
   return new Response(object.body, { status, headers });

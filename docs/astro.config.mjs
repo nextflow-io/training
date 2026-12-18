@@ -9,7 +9,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import starlightLlmsTxt from 'starlight-llms-txt';
 import starlightPageActions from 'starlight-page-actions';
 import starlightQuiz from 'starlight-quiz';
-import fallbackMarkdown from './src/integrations/fallback-markdown.mjs';
+import pageMarkdown from './src/integrations/page-markdown.mjs';
 import stripDrawio from './src/integrations/strip-drawio.mjs';
 import { locales } from './src/locales.mjs';
 import { admonitions } from './src/markdown/admonitions.mjs';
@@ -78,6 +78,7 @@ export default defineConfig({
         MarkdownContent: './src/components/home/MarkdownContent.astro',
         SiteTitle: './src/components/header/SiteTitle.astro',
         PageSidebar: './src/components/TocResources.astro',
+        TableOfContents: './src/components/TableOfContents.astro',
         PageTitle: './src/components/course/PageTitle.astro',
         Sidebar: './src/components/sidebar/Sidebar.astro',
         Footer: './src/components/Consent.astro',
@@ -93,6 +94,7 @@ export default defineConfig({
           },
           runnable: { outputDelay: 60, buttonStyle: 'link' },
           walkthrough: { start: 'last', controls: 'top', stepper: 'auto' },
+          markCopy: { auto: true },
           apiLinks: { adapters: [nextflow({ modules: nfCoreModule })] },
         }),
         starlightQuiz({ progressPosition: 'bottom' }),
@@ -126,9 +128,10 @@ export default defineConfig({
         { 'starlight-quiz/components': ['Quiz', 'QuizResults'] },
         './src/components/CourseInfo.astro',
         './src/components/Diagram.astro',
+        './src/components/LaunchButtons.astro',
       ],
     }),
-    fallbackMarkdown(Object.keys(locales).filter((l) => l !== 'root')),
+    pageMarkdown(Object.keys(locales).filter((l) => l !== 'root')),
     stripDrawio(),
   ],
 });

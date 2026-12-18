@@ -1,7 +1,7 @@
 # Course diagrams
 
 Course diagrams are `.drawio.svg` files: ordinary SVG images that also carry the editable draw.io model.
-They are inlined into lesson pages with `<figure class="drawio">` and a `--8<--` snippet.
+They are embedded in lesson pages with `<Diagram src="<course>/img/<name>.drawio.svg" />` (see CONTRIBUTING.md).
 Edit them in VS Code with the [Draw.io Integration](https://marketplace.visualstudio.com/items?itemName=hediet.vscode-drawio) extension, or at [diagrams.net](https://app.diagrams.net).
 
 The scripts here need only Python 3 (no extra packages).

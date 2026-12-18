@@ -26,7 +26,7 @@ To demonstrate, we will continue building on the Hello World example from Parts 
 
 Here is where this part fits in the course:
 
-<Diagram src="hello_nextflow/img/hello-course-map-part3.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-course-map-part3.drawio.svg" caption="Part 3 of the course map" />
 
 :::info[How to begin from this section]{collapsed}
 
@@ -45,7 +45,7 @@ This diagram summarizes the current operation of the workflow.
 It should look familiar, except now we're explicitly showing that the outputs of the process are packaged in a channel, just like the inputs were.
 We're going to put that output channel to good use in a minute.
 
-<Diagram src="hello_nextflow/img/hello-workflow-channels.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-workflow-channels.drawio.svg" caption="The warmup workflow with its output channel" />
 
 Just to make sure everything is working, run the script once before making any changes:
 
@@ -94,7 +94,7 @@ If that worked for you, you're ready to learn how to assemble a multi-step workf
 We're going to add a step that translates each greeting into another language, for example from `Hello, Mateo!` to `Hola, Mateo!`.
 This step is a small Python script, which shows that a process can run code in other languages than the shell.
 
-<Diagram src="hello_nextflow/img/hello-multistep.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-multistep.drawio.svg" caption="A translation step after sayHello" />
 
 We'll build it in three steps:
 
@@ -113,7 +113,7 @@ We won't add the language parameter yet; that comes in section 1.3.
 
 The process will take each greeting file and produce a translated file:
 
-<Diagram src="hello_nextflow/img/hello-translate-process.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-translate-process.drawio.svg" caption="The translateGreeting process, in Spanish only" />
 
 Add the following process definition to the workflow script, right under the `sayHello` process:
 
@@ -181,7 +181,7 @@ Conveniently, Nextflow automatically packages the output of a process into a cha
 The workflow already assigns the output channel of `sayHello()` to `greetings_ch`, so we can plug `greetings_ch` straight into the call to `translateGreeting()`.
 The call to `translateGreeting()` returns a channel in turn, which we assign to `translated_ch`.
 
-<Diagram src="hello_nextflow/img/hello-multistep-connector.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-multistep-connector.drawio.svg" caption="The output of sayHello flows into translateGreeting" />
 
 In the workflow block, make the following code change:
 
@@ -363,7 +363,7 @@ This is one of the reasons Nextflow channels are so powerful: they take care of 
 Our translation step always translates into Spanish.
 To make it translate into other languages, we'll give the process a second input, `language`, set by a pipeline parameter:
 
-<Diagram src="hello_nextflow/img/hello-translate-language-process.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-translate-language-process.drawio.svg" caption="translateGreeting with a language input" />
 
 #### 1.3.1. Add the `language` input and a dictionary of translations
 
@@ -517,7 +517,7 @@ So each of the three greetings gets translated into the same language.
 
 The workflow now looks like this:
 
-<Diagram src="hello_nextflow/img/hello-multistep-language.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-multistep-language.drawio.svg" caption="Every greeting translated into the same language" />
 
 #### 1.3.4. Run the workflow in another language
 
@@ -642,7 +642,7 @@ When we use a process to apply a transformation to each of the elements in a cha
 To demonstrate, we'll add a new step to our pipeline that collects all the translated greetings produced by the `translateGreeting` process and writes them out to a single file.
 We'll also name that file after a batch name provided as a parameter and after the language, so that the results of different batches of inputs, and of different languages, don't overwrite each other.
 
-<Diagram src="hello_nextflow/img/hello-collect.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect.drawio.svg" caption="A collection step after translateGreeting" />
 
 Not to spoil the surprise, but this is going to involve a very useful operator.
 
@@ -651,7 +651,7 @@ Not to spoil the surprise, but this is going to involve a very useful operator.
 The collection uses the `cat` command to concatenate the translated greetings into a single file.
 The process will take all the translated files, plus a batch name and a language, and write the greetings into that file:
 
-<Diagram src="hello_nextflow/img/hello-collect-batch.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-batch.drawio.svg" caption="The collectGreetings process and its inputs" />
 
 Add the following process definition to the workflow script, right under the `translateGreeting` process:
 
@@ -705,7 +705,7 @@ You can see an example of this in the [Nextflow for Genomics](../nf4_science/gen
 Now we need a `batch` parameter, and a call to the collection process on the output of the translation step.
 That output is also a channel, `translated_ch`.
 
-<Diagram src="hello_nextflow/img/hello-collect-connector.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-connector.drawio.svg" caption="The translated greetings flow into collectGreetings" />
 
 #### 2.2.1. Add a `batch` parameter
 
@@ -871,7 +871,7 @@ Bonjour, Mateo!
 
 Oh no. The collection step was run individually on each greeting, which is NOT what we wanted.
 
-<Diagram src="hello_nextflow/img/hello-collect-no-operator.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-no-operator.drawio.svg" caption="Without collect, one collection task per greeting" />
 
 We need to do something to tell Nextflow explicitly that we want that third step to run on all the elements in the channel output by `translateGreeting()`.
 
@@ -976,7 +976,7 @@ Looking at the output of the `view()` statements, we see the following:
 
 We can summarize that with the following diagram:
 
-<Diagram src="hello_nextflow/img/hello-collect-WITH-operator.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-WITH-operator.drawio.svg" caption="What collect did to the translated greetings" />
 
 Finally, you can have a look at the contents of the output file to satisfy yourself that everything worked correctly.
 
@@ -1075,7 +1075,7 @@ The person running the pipeline can change the location of the output directory,
 
 The workflow now looks like this:
 
-<Diagram src="hello_nextflow/img/hello-collect-trio.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-trio.drawio.svg" caption="The workflow with the trio batch name" />
 
 #### 2.4.2. Run the workflow with a batch name
 
@@ -1145,7 +1145,7 @@ This will require two key changes to the process definition: we need a way to co
 
 The process will produce the report as a second output:
 
-<Diagram src="hello_nextflow/img/hello-collect-report-process.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-report-process.drawio.svg" caption="collectGreetings with a report as a second output" />
 
 #### 3.1.1. Count the number of greetings collected
 
@@ -1237,7 +1237,7 @@ You assign the result to a name as before, here `collected_out`, and read each c
 The `_out` suffix signals that `collected_out` holds several outputs rather than a single channel.
 Existing pipelines often write `collectGreetings.out.outfile` and `collectGreetings.out.report` instead, which refer to the same channels.
 
-<Diagram src="hello_nextflow/img/hello-collect-report.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-report.drawio.svg" caption="The two output channels of collectGreetings" />
 
 We need to update the workflow outputs accordingly.
 
@@ -1370,7 +1370,7 @@ Number of greetings processed: 3
 
 :::
 
-<Diagram src="hello_nextflow/img/hello-collect-4-way.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-collect-4-way.drawio.svg" caption="The workflow at the end of Part 3" />
 
 Feel free to try the workflow on more names, for example with the `data/names-extended.csv` file, which adds two names to the original three.
 Use `-resume`, and see which tasks Nextflow runs again.

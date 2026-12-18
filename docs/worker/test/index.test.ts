@@ -46,8 +46,8 @@ beforeEach(() => {
   });
 });
 
-const get = async (path: string, method = 'GET') => {
-  const res = await worker.fetch(new Request(`https://training.nextflow.io${path}`, { method }), env, ctx);
+const get = async (path: string, method = 'GET', headers: HeadersInit = {}) => {
+  const res = await worker.fetch(new Request(`https://training.nextflow.io${path}`, { method, headers }), env, ctx);
   await Promise.all(pending);
   return res;
 };
@@ -84,6 +84,21 @@ describe('router', () => {
     expect(head.body).toBeNull();
     expect(await (await get('/latest/pt.md')).text()).toBe('# Início');
     expect((await get('/4.0.md')).status).toBe(404);
+  });
+
+  it('serves the Markdown version of a page to Accept: text/markdown', async () => {
+    const accept = { Accept: 'text/markdown, text/html;q=0.9' };
+    const page = await get('/latest/hello_nextflow/', 'GET', accept);
+    expect(await page.text()).toBe('# Hello');
+    expect(page.headers.get('Content-Type')).toBe('text/markdown; charset=utf-8');
+    expect(page.headers.get('Vary')).toBe('Accept');
+    expect(await (await get('/latest/', 'GET', accept)).text()).toBe('# Home');
+    expect(await (await get('/latest/pt/', 'GET', accept)).text()).toBe('# Início');
+    // No .md: the HTML page. A browser's request still gets HTML from the cache.
+    expect(await (await get('/development/', 'GET', accept)).text()).toBe('dev home');
+    const html = await get('/latest/hello_nextflow/');
+    expect(await html.text()).toBe('hello');
+    expect(html.headers.get('Vary')).toBe('Accept');
   });
 
   it('decodes percent-encoded paths', async () => {

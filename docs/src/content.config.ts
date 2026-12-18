@@ -26,8 +26,10 @@ export const collections = {
     loader: translations ? docsLoader() : englishLoader,
     schema: docsSchema({
       extend: z.object({
-        // Minutes. On each numbered lesson page, and on a Side Quest's first page.
+        // Minutes. On each numbered lesson page, and on a one-page Side Quest's page.
         duration: z.number().int().positive().optional(),
+        // On a Side Quest's first page: Side Quests to take first. The homepage plan warns when they are missing.
+        builds_on: z.array(z.string()).optional(),
         page_type: z.literal('index_page').optional(),
         index_type: z.enum(['course', 'module']).optional(),
         additional_information: additionalInformation.optional(),

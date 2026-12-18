@@ -27,7 +27,7 @@ const { src, alt = '' } = Astro.props;
 const key = `/src/content/docs/${src}`;
 const url = diagrams[key];
 if (!url) throw new Error(`Diagram not found: src/content/docs/${src}`);
-const drawn = Number((await sources[key]()).slice(0, 1000).match(/<svg[^>]*\swidth="([\d.]+)(?:px)?"/)?.[1]);
+const drawn = Number((await sources[key]()).match(/<svg[^>]*\swidth="([\d.]+)(?:px)?"/)?.[1]);
 const width = drawn ? Math.round(drawn * SCALE) : undefined;
 ---
 

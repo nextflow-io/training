@@ -9,7 +9,7 @@ video_transcript: hello_nextflow/transcripts/01_hello_world
 
 In this course, you write the Hello pipeline from [Nextflow Run](../nextflow_run/index.mdx) one piece at a time, and each part adds a piece:
 
-<Diagram src="hello_nextflow/img/hello-course-map-part1.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-course-map-part1.drawio.svg" caption="Part 1 of the course map" />
 
 In this first part, you write the first step of the pipeline, `sayHello`.
 You start from a script that does a single thing, writing 'Hello World!' to a file.
@@ -94,7 +94,7 @@ process sayHello {
 
 Here we have a **process** called `sayHello` that writes its **output** to a file named `output.txt`.
 
-<Diagram src="hello_nextflow/img/hello-world-process.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-world-process.drawio.svg" caption="The sayHello process and its output file" />
 
 This is a very minimal process definition that just contains an `output` definition and the `script` to execute.
 
@@ -458,7 +458,7 @@ We need to edit the process definition to (1) accept an input variable and (2) u
 
 The process will take a name as input and use it in the greeting:
 
-<Diagram src="hello_nextflow/img/hello-world-input-process.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-world-input-process.drawio.svg" caption="sayHello with a name as input" />
 
 #### 3.1.1. Add an input block to the process definition
 
@@ -533,7 +533,7 @@ Now that the `sayHello()` process is ready to accept a variable input, we need a
 We could simply hardcode an input directly by making the process call `sayHello('World')`.
 However, when we're doing real work with our workflow, we're going to want to be able to control its inputs from the command line, so we can do something like this:
 
-<Diagram src="hello_nextflow/img/hello-world-param.drawio.svg" />
+<Diagram src="hello_nextflow/img/hello-world-param.drawio.svg" caption="A name passed in with a command-line parameter" />
 
 Fortunately, Nextflow has a built-in workflow parameter system called [`params`](https://nextflow.io/docs/latest/config.html#params) that makes it easy to declare and use CLI parameters.
 

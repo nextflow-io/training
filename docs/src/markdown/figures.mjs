@@ -20,6 +20,8 @@ const HEADING = /^h[1-6]$/;
 const NUMBER = /^\s*(\d+(?:\.\d+)*)\.?\s/;
 const isElement = (node, tag) => node?.type === 'element' && (!tag || node.tagName === tag);
 const isBlank = (node) => node.type === 'text' && !node.value.trim();
+// Astro may already have moved the src into its image marker.
+const imageSrc = (img) => String(img.properties?.src ?? img.properties?.__ASTRO_IMAGE_ ?? '');
 
 /** 0 → a, 25 → z, 26 → aa */
 export function letters(n) {
@@ -141,13 +143,18 @@ export function figures() {
           found.push({ node, content: { ...node, attributes }, caption: attr?.value, section });
           return;
         }
+        if (isElement(node, 'img') && /\.drawio\.svg\b/.test(imageSrc(node))) {
+          const page = ctx.fileURL ? fileURLToPath(ctx.fileURL) : 'a page';
+          throw new Error(
+            `${page}: draw.io diagram as a Markdown image (${imageSrc(node)}). Use <Diagram src="<course>/img/<name>.drawio.svg" />, which sizes it and inverts it in dark mode.`,
+          );
+        }
         if (isElement(node, 'p')) {
           const kids = node.children.filter((c) => !isBlank(c));
           if (kids.length === 1 && isElement(kids[0], 'img')) {
             const { title, ...properties } = kids[0].properties ?? {};
             found.push({ node, content: { ...kids[0], properties }, caption: title, section });
           }
-          return;
         }
         for (const child of node.children ?? []) walk(child);
       };

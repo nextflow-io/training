@@ -154,13 +154,13 @@ uv run ./preview_release.py --version 4.0
 - **Inline code highlighting**: suffix inside the backticks, `` `channel.of('a'){:nextflow}` ``. Only where syntax colour helps (braces, closures, interpolation)
 - **Including a file from the repo**: after the frontmatter, `import cfg from '../../../../../nfcore-use/custom.config?raw';` (relative to the page), then `<Code code={cfg} lang="nextflow" title="custom.config" meta="{3-6} showLineNumbers" />`
 
-The vendored `starlight-codeblocks` skill documents every code block feature.
+The `starlight-codeblocks` skill documents every code block feature. It is a symlink into `docs/node_modules`, so it needs `npm ci` in `docs/` first.
 
 ### Links, images and components
 
 - **Links**: relative links to the `.mdx` file, `[Part 1](../hello_nextflow/01_hello_world.mdx#11-examine-the-code)`. The links validator fails the build on a missing page or anchor. Set a heading's ID with `{#id}` at the end of the heading
-- **Images**: Markdown images relative to the page. Diagrams are draw.io files saved as `img/name.drawio.svg`, in the house style from `_scripts/diagrams/README.md`, and embedded as `![Alt text](./img/name.drawio.svg)`; dark mode inverts them. Mermaid blocks do not render
-- **Figure numbers**: every `<Diagram>` and lone image is numbered from the course, part and heading above it (Part 3, `### 1.4.` → Hello Nextflow Figure 3-1.4a, 3-1.4b; intro figures: 3-a). Ids are page-local: link with `[Figure 3-1.4b](#fig-1-4b)`; the build validates it. Caption with the image title (`![alt](src "Caption")`) or `<Diagram caption="...">`; without one, the number shows only in the zoomed view. Numbers shift when figures or headings move
+- **Images**: Markdown images relative to the page. Diagrams are draw.io files saved as `img/name.drawio.svg`, in the house style from `_scripts/diagrams/README.md`, and embedded as `<Diagram src="course/img/name.drawio.svg" caption="..." />` (path from `src/content/docs/`), which sizes them and inverts them in dark mode. A `.drawio.svg` as a Markdown image fails the build. Mermaid blocks do not render
+- **Figure numbers**: every `<Diagram>` and lone image is numbered from the course, part and heading above it (Part 3, `### 1.4.` → Hello Nextflow Figure 3-1.4a, 3-1.4b; intro figures: 3-a). Ids are page-local: link with `[Figure 3-1.4b](#fig-1-4b)`; the build validates it. Caption with the image title (`![alt](src "Caption")`) or `<Diagram caption="...">`; the label always shows, with the caption after the number. Numbers shift when figures or headings move
 - **Quizzes**: `<Quiz id="quiz-1">`, a blank line, the question, a `- [ ]` / `- [x]` list, a blank line, `</Quiz>`. IDs are unique per page
 - **Other components**: `<LinkButton href="02_hello_channels.mdx" variant="primary" icon="right-arrow">Continue</LinkButton>`; `<CardGrid>` with `<Card title="...">`; keys as `<kbd>Ctrl</kbd>+<kbd>C</kbd>`
 - **MDX escaping in prose**: comments are `{/* ... */}` (HTML comments fail); write `\{` `\}` for braces and `&lt;` for a bare `<`; use `[https://x.org](https://x.org)` not `<https://x.org>`. Code spans and code blocks need no escaping
@@ -293,7 +293,7 @@ This repo ships custom skills tailored to training authoring. Prefer them over g
 - **Authoring**: `/new-module`, `/new-lesson`, `/add-exercise`
 - **Preview & test**: `/preview`, `/stop-preview`, `/test-example`, `/run-tutorial`, `/docker-setup`
 - **Review**: `/validate`, `/check-highlights`, `/check-inline-code`, `/find-todos`
-- **Reference**: `starlight-codeblocks` (vendored from the npm package): every code block feature, its syntax and limits. Components are auto-imported here, so ignore its import instructions
+- **Reference**: `starlight-codeblocks` (symlinked from the npm package, matches the installed version): every code block feature, its syntax and limits. Components are auto-imported here, so ignore its import instructions
 
 ## DO NOT
 
