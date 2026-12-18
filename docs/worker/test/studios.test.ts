@@ -312,6 +312,7 @@ describe('options', () => {
       computeEnvPlatform: 'seqeracompute-platform',
       orgLogo: 'logo1',
       lifespanHours: 4,
+      isPrivate: false,
     };
     expect((await call('/api/studios/settings', { method: 'PUT', body: settings, cookie })).status).toBe(204);
     calls = [];
@@ -506,6 +507,19 @@ describe('launch', () => {
       gpu: 0,
       lifespanHours: 6,
     });
+  });
+
+  it('creates a shared Studio only when asked', async () => {
+    routes['POST /studios?workspaceId=11'] = { studio: { sessionId: 'new1' } };
+    const cookie = await cloud();
+    for (const [isPrivate, sent] of [
+      [false, false],
+      [true, true],
+      ['no', true],
+    ] as const) {
+      await call('/api/studios/launch', { method: 'POST', body: { ...where, computeEnvId: 'ce1', isPrivate }, cookie });
+      expect((calls.at(-1)!.body as { isPrivate: boolean }).isPrivate).toBe(sent);
+    }
   });
 
   it('retries once with a new name when the name is taken', async () => {

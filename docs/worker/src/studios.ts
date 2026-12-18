@@ -364,6 +364,8 @@ type Settings = {
   computeEnvPlatform?: string;
   orgLogo?: string;
   lifespanHours?: number;
+  /** Stored only when the learner turned it off: Studios are private by default. */
+  isPrivate?: false;
 };
 
 function parseSettings(s: Record<string, unknown>): Settings | null {
@@ -381,6 +383,7 @@ function parseSettings(s: Record<string, unknown>): Settings | null {
       PLATFORMS.includes(s.computeEnvPlatform) && { computeEnvPlatform: s.computeEnvPlatform }),
     ...(typeof s.orgLogo === 'string' && /^\w+$/.test(s.orgLogo) && { orgLogo: s.orgLogo }),
     ...(lifespan !== undefined && { lifespanHours: lifespan }),
+    ...(s.isPrivate === false && { isPrivate: false as const }),
   };
 }
 
@@ -468,7 +471,7 @@ async function launch(conn: Conn, b: Record<string, unknown>): Promise<Response>
         computeEnvId: b.computeEnvId,
         dataStudioToolUrl: `${IMAGE}:${tag}`,
         configuration: { ...CONFIGURATION, ...(lifespan && { lifespanHours: lifespan }) },
-        isPrivate: true,
+        isPrivate: b.isPrivate !== false,
       },
     });
   let created;
