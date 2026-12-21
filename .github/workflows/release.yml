@@ -21,6 +21,8 @@ permissions:
 
 jobs:
   draft:
+    # Releases are cut from master only; the translation check below runs against the checked-out ref.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: write # create the draft release
@@ -73,6 +75,6 @@ jobs:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$VERSION" --draft --target master --title "$VERSION" --generate-notes
+          gh release create "$VERSION" --draft --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
           echo "Draft created: $(gh release view "$VERSION" --json url -q .url)" >> "$GITHUB_STEP_SUMMARY"
           echo "Edit the notes, then publish the release to deploy the site." >> "$GITHUB_STEP_SUMMARY"
