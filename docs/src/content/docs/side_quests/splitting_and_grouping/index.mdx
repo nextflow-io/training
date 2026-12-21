@@ -2,8 +2,6 @@
 title: Splitting and Grouping
 description: Nextflow provides powerful tools for reshaping the data that flows through a workflow.
 duration: 90
-builds_on:
-  - side_quests/metadata
 tableOfContents:
   maxHeadingLevel: 4
 ---
@@ -50,13 +48,13 @@ Three characters, Celine, Mateo and Raphael, have each written a short self-intr
 Each introduction is in its own file, with one sentence per line, and every translation follows the same three sentences as its original.
 Here are Celine's introduction and its translation:
 
-```console title="data/Celine_en.txt"
+```console title="data/Celine_rep1_en.txt"
 Hello, I'm Celine.
 I am a moose.
 I live in the forest.
 ```
 
-```console title="data/Celine_fr.txt"
+```console title="data/Celine_rep1_fr.txt"
 Bonjour, je m'appelle Celine.
 Je suis un orignal.
 Je vis dans la forêt.
@@ -68,7 +66,7 @@ For each sentence, it counts the words in both versions, and divides the transla
 
 For Celine, it looks like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 1.33, 1.00 and 1.00, and they go into the cohort report, cohort_report.csv." caption="How the comparison works, on Celine's introduction" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_rep1_en.txt and Celine_rep1_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 1.33, 1.00 and 1.00, and they go into the cohort report, cohort_report.csv." caption="How the comparison works, on Celine's introduction" />
 
 A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` would mean half as many again.
 The report also gives the mean of each character's ratios.
@@ -96,12 +94,12 @@ You start from a datasheet, `introductions.csv`, which lists the six files, with
 
 ```console title="introductions.csv"
 id,type,introduction
-Celine,original,data/Celine_en.txt
-Mateo,original,data/Mateo_en.txt
-Raphael,original,data/Raphael_en.txt
-Celine,translation,data/Celine_fr.txt
-Mateo,translation,data/Mateo_es.txt
-Raphael,translation,data/Raphael_it.txt
+Celine,original,data/Celine_rep1_en.txt
+Mateo,original,data/Mateo_rep1_en.txt
+Raphael,original,data/Raphael_rep1_en.txt
+Celine,translation,data/Celine_rep1_fr.txt
+Mateo,translation,data/Mateo_rep1_es.txt
+Raphael,translation,data/Raphael_rep1_it.txt
 ```
 
 The `main.nf` file already reads it into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
@@ -122,7 +120,7 @@ workflow {
 If you completed the [Metadata and Meta Maps](../metadata/index.mdx) side quest, you'll recognize this pattern.
 When you run it, as you'll do in [Get started](#get-started) below, each row of the datasheet becomes one item in the channel:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_en.txt), becomes one item: a meta map with id and type, and the introduction file." caption="What the starting workflow does to each row of the datasheet" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_rep1_en.txt), becomes one item: a meta map with id and type, and the introduction file." caption="What the starting workflow does to each row of the datasheet" />
 
 Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
 This structure is what lets you split and group the items based on their metadata fields.
@@ -145,7 +143,7 @@ The datasheet has no sentence numbers: you'll create them yourself, in Part 2.
 
 Here is its interface, with an example item:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_en.txt and Celine_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." caption="The COMPARE_COUNTS interface" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_rep1_en.txt and Celine_rep1_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." caption="The COMPARE_COUNTS interface" />
 
 The output's [`eval`](https://www.nextflow.io/docs/latest/process.html#outputs) captures a value printed by a command rather than a file: here, the ratio that the script writes to `ratio.txt`.
 
@@ -228,7 +226,7 @@ The starting channel has one item per file, with each original and its translati
 `COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side.
 The key changes too: `type` goes, since each item now holds both files, and the sentence number, `seg`, comes in:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Celine, type: original with its file, Celine_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Celine, seg: 1 with both files, Celine_en.txt and Celine_fr.txt." caption="The first gap: from the starting channel to what COMPARE_COUNTS needs" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Celine, type: original with its file, Celine_rep1_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Celine, seg: 1 with both files, Celine_rep1_en.txt and Celine_rep1_fr.txt." caption="The first gap: from the starting channel to what COMPARE_COUNTS needs" />
 
 The second gap is between `COMPARE_COUNTS` and `REPORT`.
 The comparison gives one item per sentence, nine in all, each on its own.
@@ -260,7 +258,7 @@ This pattern is common in data analysis, wherever related data has to be paired 
 
 If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
 
-<LaunchButtons />
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nextflow-io/training?quickstart=1&ref=master)
 
 ### Move into the project directory
 
@@ -286,20 +284,20 @@ The `modules` directory also holds `report_repeats.nf`, a variant of `report.nf`
 ```console
 .
 ├── data
-│   ├── Celine_en.txt
-│   ├── Celine_fr.txt
+│   ├── Celine_rep1_en.txt
+│   ├── Celine_rep1_fr.txt
 │   ├── Celine_rep2_en.txt
 │   ├── Celine_rep2_fr.txt
 │   ├── challenges
 │   │   └── tumor_normal.csv
 │   ├── introductions.csv
 │   ├── introductions_repeats.csv
-│   ├── Mateo_en.txt
-│   ├── Mateo_es.txt
+│   ├── Mateo_rep1_en.txt
+│   ├── Mateo_rep1_es.txt
 │   ├── Mateo_rep2_en.txt
 │   ├── Mateo_rep2_es.txt
-│   ├── Raphael_en.txt
-│   ├── Raphael_it.txt
+│   ├── Raphael_rep1_en.txt
+│   ├── Raphael_rep1_it.txt
 │   ├── Raphael_rep2_en.txt
 │   └── Raphael_rep2_it.txt
 ├── main.nf
@@ -320,14 +318,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
+Launching `main.nf` [backstabbing_solvay] revision: e685c6f24b
 
-[[id:Celine, type:original], data/Celine_en.txt]
-[[id:Mateo, type:original], data/Mateo_en.txt]
-[[id:Raphael, type:original], data/Raphael_en.txt]
-[[id:Celine, type:translation], data/Celine_fr.txt]
-[[id:Mateo, type:translation], data/Mateo_es.txt]
-[[id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine, type:original], data/Celine_rep1_en.txt]
+[[id:Mateo, type:original], data/Mateo_rep1_en.txt]
+[[id:Raphael, type:original], data/Raphael_rep1_en.txt]
+[[id:Celine, type:translation], data/Celine_rep1_fr.txt]
+[[id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+[[id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 You should see the six items described in [The starting point](#the-starting-point).

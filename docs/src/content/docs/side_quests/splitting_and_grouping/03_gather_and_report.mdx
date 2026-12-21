@@ -61,20 +61,20 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jovial_lorenz] revision: 12c5b71174
+Launching `main.nf` [special_mayer] revision: 12c5b71174
 
 executor >  local (9)
-[9b/459b5b] COMPARE_COUNTS (7) | 9 of 9 ✔
+[08/5f4c2a] COMPARE_COUNTS (1) | 9 of 9 ✔
 
+[[id:Raphael], [2:0.75]]
 [[id:Celine], [3:1.00]]
+[[id:Mateo], [3:1.33]]
+[[id:Raphael], [3:1.50]]
 [[id:Celine], [2:1.00]]
 [[id:Mateo], [1:0.75]]
-[[id:Raphael], [3:1.50]]
-[[id:Mateo], [2:0.75]]
-[[id:Mateo], [3:1.33]]
-[[id:Raphael], [2:0.75]]
-[[id:Celine], [1:1.33]]
 [[id:Raphael], [1:0.75]]
+[[id:Mateo], [2:0.75]]
+[[id:Celine], [1:1.33]]
 ```
 
 The `map` took `seg` out of the key, so the key now names only the character, and put the sentence number and the ratio in a one-entry map, with the sentence number as its map key and the ratio as its value:
@@ -118,14 +118,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jolly_ekeblad] revision: ec3f07cd45
+Launching `main.nf` [special_boltzmann] revision: ec3f07cd45
 
 executor >  local (9)
-[b9/f473c1] COMPARE_COUNTS (5) | 9 of 9 ✔
+[80/a8e464] COMPARE_COUNTS (9) | 9 of 9 ✔
 
-[[id:Raphael], [[1:0.75], [3:1.50], [2:0.75]]]
-[[id:Celine], [[2:1.00], [1:1.33], [3:1.00]]]
-[[id:Mateo], [[1:0.75], [3:1.33], [2:0.75]]]
+[[id:Celine], [[1:1.33], [3:1.00], [2:1.00]]]
+[[id:Raphael], [[1:0.75], [2:0.75], [3:1.50]]]
+[[id:Mateo], [[1:0.75], [2:0.75], [3:1.33]]]
 ```
 
 `groupTuple` gathered the three items that share each character's key into one item: the key, and a list of the three one-entry maps, in the order the tasks finished:
@@ -180,14 +180,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [amazing_mclean] revision: eb144752bc
+Launching `main.nf` [pensive_linnaeus] revision: eb144752bc
 
 executor >  local (9)
-[e4/ce5d09] COMPARE_COUNTS (8) | 9 of 9 ✔
+[f3/bc46f3] COMPARE_COUNTS (6) | 9 of 9 ✔
 
-[[id:Mateo], [3:1.33, 2:0.75, 1:0.75]]
-[[id:Raphael], [1:0.75, 3:1.50, 2:0.75]]
-[[id:Celine], [2:1.00, 3:1.00, 1:1.33]]
+[[id:Mateo], [2:0.75, 1:0.75, 3:1.33]]
+[[id:Raphael], [3:1.50, 2:0.75, 1:0.75]]
+[[id:Celine], [1:1.33, 2:1.00, 3:1.00]]
 ```
 
 `sum()` merged each character's list of one-entry maps into a single map of ratios by sentence number; the key is unchanged:
@@ -238,12 +238,12 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [gigantic_mclean] revision: 48ea34a056
+Launching `main.nf` [fabulous_poincare] revision: 48ea34a056
 
 executor >  local (9)
-[67/aa34c4] COMPARE_COUNTS (1) | 9 of 9 ✔
+[e6/854cf6] COMPARE_COUNTS (2) | 9 of 9 ✔
 
-[[[id:Mateo], [2:0.75, 1:0.75, 3:1.33]], [[id:Raphael], [1:0.75, 2:0.75, 3:1.50]], [[id:Celine], [2:1.00, 3:1.00, 1:1.33]]]
+[[[id:Celine], [3:1.00, 1:1.33, 2:1.00]], [[id:Mateo], [3:1.33, 2:0.75, 1:0.75]], [[id:Raphael], [2:0.75, 1:0.75, 3:1.50]]]
 ```
 
 `toList` waited for all three characters' items, then emitted them together as a single item: one list, with an entry per character:
@@ -309,11 +309,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jolly_mayer] revision: 6c32d9e12a
+Launching `main.nf` [jolly_noether] revision: 6c32d9e12a
 
 executor >  local (10)
-[17/36927a] COMPARE_COUNTS (1) | 9 of 9 ✔
-[5f/5fcc3d] REPORT             | 1 of 1 ✔
+[f9/b304b9] COMPARE_COUNTS (1) | 9 of 9 ✔
+[55/66d62b] REPORT             | 1 of 1 ✔
 
 id,seg1,seg2,seg3,mean
 Celine,1.33,1.00,1.00,1.11
