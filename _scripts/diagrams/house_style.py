@@ -16,6 +16,11 @@ ROLES = {
     "file": ("#e8f0fb", "#3b7ddd", INK),  # the homepage Hello Nextflow blue (--nf-dev-*)
     "channel": ("#b9d0f2", "#3b7ddd", INK),
     "item": ("#ffffff", "#3b7ddd", INK),  # a value (not a file) inside a channel
+    "key": ("#d0e0f6", "#3b7ddd", INK),  # the key segment of a tuple item (bold text): between item white and channel blue, so keys stand out
+    # symbolic items (small unlabelled boxes standing for channel items): two neutral shades tell
+    # two kinds of item apart, e.g. originals (light) and translations (dark)
+    "shade-light": ("#d9d9d9", "#3b7ddd", INK),
+    "shade-dark": ("#8c8c8c", "#3b7ddd", INK),
     "flag": ("#eceff2", "none", INK),  # a command-line flag (--batch trio): a square grey block, like inline code
 }
 # project structure (code files and folders), kept neutral so it never reads as pipeline data
@@ -151,6 +156,8 @@ def vertex_style(role, size=None, code=False):
         if role == "channel":
             st += _s(container=1, collapsible=0, recursiveResize=0)
         return st
+    if role == "failmark":  # a ring around the part of a label that shows a failure (pair it with "X ..." text)
+        return "ellipse;" + _s(fillColor="none", strokeColor=FAIL, strokeWidth=W_BOX) + BASE_TEXT
     if role == "frame":
         return "rounded=1;" + _s(absoluteArcSize=1, arcSize=ARC_FRAME, fillColor="none", strokeColor=INK,
                                  strokeWidth=W_FRAME, container=1, collapsible=0, recursiveResize=0) + BASE_TEXT
