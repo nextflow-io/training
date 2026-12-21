@@ -46,6 +46,7 @@ Before taking on this side quest, you should:
 Three characters, Celine, Mateo and Raphael, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: French for Celine, Spanish for Mateo and Italian for Raphael.
 
 Each introduction is in its own file, with one sentence per line, and every translation follows the same three sentences as its original.
+Each file name gives the character, the repeat and the language: `rep1` marks the first introduction, and [Part 4](04_repeat_measurements.mdx) adds a second one, `rep2`.
 Here are Celine's introduction and its translation:
 
 ```console title="data/Celine_rep1_en.txt"
@@ -132,7 +133,7 @@ Throughout this tutorial, we'll use the `ch_` prefix for all channel variables t
 ### The stepping stones
 
 You won't need to write the computing parts yourself.
-The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
+Two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
 You don't need to read their code, since what matters is the shape of their inputs, but it's there under each diagram if you want to take a look.
 
 #### `COMPARE_COUNTS`: compare one sentence
