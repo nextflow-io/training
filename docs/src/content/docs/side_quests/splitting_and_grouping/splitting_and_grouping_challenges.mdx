@@ -200,6 +200,7 @@ Raphael,null,0.75,1.50,1.13
 `groupTuple` emits each character's group as soon as two ratios are in.
 The third ratio starts a new group, which never fills, and when the channel ends, `groupTuple` drops incomplete groups without a warning.
 `REPORT` writes `null` for the missing sentence, and works out the mean from the other two.
+If every character happens to lose the same sentence, that column disappears from the report altogether, and nothing in it looks wrong.
 With `remainder: true`, the incomplete groups are emitted too, and each character gets two rows instead, one with two ratios and one with the third.
 
 So the `size` option is only safe when you know exactly how many items each group has: here, one per sentence number.
