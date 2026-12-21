@@ -6,6 +6,7 @@ Table of contents:
   - [Contribution model](#contribution-model)
   - [Installation](#installation)
   - [Previewing a release](#previewing-a-release)
+  - [Releasing](#releasing)
   - [Translations](#translations)
   - [Announcement banner](#announcement-banner)
   - [Figures \& diagrams](#figures--diagrams)
@@ -122,6 +123,31 @@ uv run ./preview_release.py --version 4.0 --clean
 The script caches the `gh-pages` content, both builds and the TLS certificates in `.preview-release/`.
 Each build takes about a minute and is redone only when files in `docs/` change.
 Use `--clean` to delete the work directory on exit, or remove `.preview-release/` to force a fresh build.
+
+## Releasing
+
+Each numbered version of the site comes from a GitHub release.
+Publishing a release triggers:
+
+- `.github/workflows/docs-deploy.yml`, which builds the site at the release tag as `/<version>/` and `/latest/`, uploads both to Cloudflare R2, and adds the version to `versions.json`
+- `.github/workflows/docker-devcontainer.yml` and `.github/workflows/docker-studios.yml`, which push the Codespaces and Seqera Studios images tagged with the version
+
+Update translations before you publish, or the translated pages ship with outdated content.
+
+1. Merge the content PRs for the release into `master`.
+2. Run the **Draft release** workflow (**Actions** → **Draft release** → **Run workflow**) with the new version, e.g. `4.1`.
+   - If translations are out of date, the workflow fails and starts the **Translate** workflow. Review and merge the translation PR it opens (see [TRANSLATING.md](TRANSLATING.md#how-translation-updates-work)), then run **Draft release** again.
+   - If a translation PR is already open, the workflow fails until you merge it.
+3. Edit the draft release notes. Follow the format of previous releases: a **Content Updates** section grouped by course, an **Environment and Tooling** section, then the generated list of PRs.
+4. Publish the release from the GitHub UI or with `gh release edit <version> --draft=false`. Do not publish it from a workflow: releases published with `GITHUB_TOKEN` do not trigger other workflows.
+5. Check the deployment:
+   - The **Docs deploy** run succeeds, including its **Update versions.json** job, and so do both **Build Docker** runs.
+   - `https://training.nextflow.io/versions.json` lists the new version with the `latest` alias.
+   - Pages changed in the release show the new content under `/latest/` and `/<version>/`, including at least one translated page.
+
+For an urgent fix, run **Draft release** with **Skip the translation check** enabled, then publish a translations-only patch release afterwards (e.g. `4.1.1`).
+
+To rebuild a version that is already released, run **Docs deploy** by hand with the version and the git ref; tick **Also publish this build as /latest/** only for the newest release.
 
 ## Translations
 

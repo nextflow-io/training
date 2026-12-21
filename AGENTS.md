@@ -60,6 +60,13 @@ Prettier ignores `*.mdx`: it parses MDX 1 and can turn a code block into inline 
 uv run ./preview_release.py --version 4.0
 ```
 
+### Cut a release
+
+Run the **Draft release** workflow (`.github/workflows/release.yml`).
+It refuses to draft until translations are up to date.
+Publishing the draft deploys the site.
+Full steps in CONTRIBUTING.md (Releasing).
+
 ## Repository Structure
 
 - `docs/` - The Astro app (`astro.config.mjs`, `ec.config.mjs`, `package.json`)
@@ -84,7 +91,7 @@ uv run ./preview_release.py --version 4.0
 - `video:` (YouTube video ID), `video_playlist:` (playlist ID) and `video_transcript:` (page slug) put a lesson video in the right sidebar. IDs only, not URLs: the build validates them. Don't embed lesson videos in the body. Needs the table of contents
 - Components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`, `CodeWalkthrough`, `Quiz`, `CourseInfo`) are auto-imported. Don't add import lines, except `?raw` code includes
 - **Heading numbering**: Must use `## 1.`, `### 1.1.` with trailing periods
-- **One sentence per line**: For cleaner git diffs
+- **One sentence per line**: Put each sentence on its own source line, for cleaner git diffs. This is about line breaks in the source, not paragraph length: a paragraph can have several sentences
 - **Takeaway sections**: Each major section ends with "### Takeaway" and "### What's next?"
 - **Asides**: `:::note`, `:::tip`, `:::caution`, `:::danger`, optional title in brackets (`:::tip[Faster runs]`), closed by `:::`. Nest by giving the outer aside more colons (`::::note` around `:::tip`)
 - **Admonition types and collapsibles**: the same `:::` syntax takes the extra MkDocs Material types `abstract`, `info`, `success`, `question`, `warning`, `failure`, `bug`, `example`, `quote`, `exercise`, `solution`, `full-code`, `optional`, `courses`, `catalog` (`:::exercise[Title]`). Add `{collapsed}` to make it collapsible and closed (MkDocs `???`), or `{open}` for collapsible and open (`???+`): `:::solution[Solution]{collapsed}`. Any type can be collapsible. Rendered by `docs/src/markdown/admonitions.mjs`
@@ -176,15 +183,13 @@ The `starlight-codeblocks` skill documents every code block feature. It is a sym
 
 ### Writing Style
 
-Training materials should be clear, direct, and professional. Avoid patterns common in LLM-generated text:
+Training materials should be clear, direct, and engaging. Avoid the patterns below, which are common in LLM-generated text:
 
 **Tone:**
 
 - Get to the point. Don't pad sentences with unnecessary elaboration
-- Avoid casual interjections like "Let's", "Now let's", "Remember when we...?"
-- Don't use exclamations for emphasis ("Much faster!", "So powerful!")
-- Avoid phrases like "worth mentioning", "it's important to note", "don't worry"
-- Use professional, neutral language rather than enthusiasm or reassurance
+- A conversational, encouraging tone is welcome and makes the material engaging: "Let's", "Now let's", "Success!", "That's all there is to it!", "Don't worry" and the like are fine. Don't flag them in reviews or remove them in edits
+- Avoid callbacks that quiz the reader, like "Remember when we...?"; refer to the earlier section directly instead
 
 **Sentence structure:**
 
@@ -195,6 +200,7 @@ Training materials should be clear, direct, and professional. Avoid patterns com
   - Instead of: "**Option A** - does something useful"
   - Write: "**Option A**: does something useful"
 - Keep explanations concise. One clear explanation is better than two different phrasings
+- Paragraphs can have several sentences, as long as each paragraph stays on one idea. Avoid walls of text that run several unrelated ideas together
 
 **Content organization:**
 
@@ -208,18 +214,14 @@ Training materials should be clear, direct, and professional. Avoid patterns com
 ```markdown
 <!-- Avoid these patterns -->
 
-Let's see how this works!
 Remember when we created the config file earlier?
 This is really powerful - it means you can do X, Y, and Z!
-Don't worry - the tool handles this automatically.
 It's worth mentioning that...
 
 <!-- Better alternatives -->
 
-Here's how this works.
 The config file from section 2.1 defines...
-This enables X, Y, and Z.
-The tool handles this automatically.
+This is really powerful: it means you can do X, Y, and Z!
 Note that... (or just state the fact directly)
 ```
 
