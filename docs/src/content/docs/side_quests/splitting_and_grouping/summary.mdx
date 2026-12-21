@@ -11,6 +11,9 @@ None of this needed loops: each step describes what should happen to every item,
 
 ## Key patterns
 
+The snippets below show each pattern on its own.
+For the complete workflows, see `side-quests/solutions/splitting_and_grouping/main.nf` (Part 3) and `repeats/main.nf` next to it (Part 4).
+
 1.  **Starting from structured input data:** The workflow starts from a channel of `[meta, intro]` tuples read from a CSV file (the pattern from [Metadata and Meta Maps](../metadata/index.mdx))
 
     ```nextflow
@@ -53,6 +56,7 @@ None of this needed loops: each step describes what should happen to every item,
 4.  **Spreading work over combinations:** We used `combine` to repeat every pair for each sentence number, so each sentence can be processed as its own task.
 
     ```nextflow
+    ch_sentences = channel.of(1, 2, 3)
     ch_pairs.combine(ch_sentences)
     ```
 
@@ -87,7 +91,7 @@ None of this needed loops: each step describes what should happen to every item,
 
 7.  **Watching for silent failures:** Two steps go wrong without any error when keys aren't unique, as you saw with repeat measurements.
 
-    - `join` pairs items that share a key in the order they arrive: build the key so that it identifies each item, and add `failOnDuplicate: true` to make a duplicate key an error
+    - `join` pairs items that share a key in the order they arrive: build the key so that it identifies each item, and add `failOnDuplicate: true` to make a duplicate key an error, as the tip in Part 4, section 2 suggests
 
     ```nextflow
     ch_originals.join(ch_translations, failOnDuplicate: true)

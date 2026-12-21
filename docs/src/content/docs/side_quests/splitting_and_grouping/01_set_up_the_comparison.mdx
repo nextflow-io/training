@@ -196,7 +196,7 @@ Nextflow includes many methods for bringing channels together, but in this case 
 
 ### 2.1. Use `map` and `join` to match up items by the character's ID
 
-If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first item in each tuple.
+If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first element in each tuple.
 
 #### 2.1.1. Check the data structure
 
@@ -326,7 +326,8 @@ It's a little hard to tell because it's so wide, but each tuple now has the form
 - `translation_intro`: The translation's file
 
 :::caution
-The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true you must use the parameter `remainder: true` to keep the unmatched tuples. Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
+The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true and you want to keep the unmatched tuples, use the parameter `remainder: true`.
+Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
 :::
 
 ### 2.2. Use `subMap` to keep the key as a map
