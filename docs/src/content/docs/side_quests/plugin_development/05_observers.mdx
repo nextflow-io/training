@@ -137,7 +137,12 @@ This is the minimum needed:
 ### 2.2. Register the observer
 
 The `GreetingFactory` creates observers.
-Take a look at it:
+`GreetingPlugin` registers the factory with Nextflow, alongside `GreetingExtension`, and when a workflow starts, the factory creates each observer that hooks into its lifecycle events:
+
+![GreetingPlugin registers GreetingExtension, which provides the @Function methods callable from workflows, and GreetingFactory, which creates GreetingObserver; GreetingObserver hooks into lifecycle events such as onFlowCreate and onProcessComplete.](./img/mermaid-b474be7ef724bbf8.svg "How the plugin classes connect to Nextflow")
+
+A new observer reaches Nextflow only if the factory creates it.
+Take a look at the factory:
 
 ```bash
 cat nf-greeting/src/main/groovy/training/plugin/GreetingFactory.groovy
