@@ -36,7 +36,7 @@ The workflow goes through the introductions twice to separate them: one `filter`
 Change `challenge-1.nf` so that a single operator splits the introductions into original and translation channels in one pass, and reshapes them as it does.
 The rest of the workflow, and its output, should stay the same.
 
-Reading the channel twice doesn't cost much, but a single operator states all the routing in one place, and it scales to more types without one `filter` per type.
+Reading the channel twice doesn't cost much, but a single operator states all the routing in one place, and it scales to more types without a separate `filter` and `map` chain per type.
 
 Keep the named closure from [Part 1, section 2.3](01_set_up_the_comparison.mdx#23-use-a-named-closure-in-map), so the reshaping is still defined in one place.
 

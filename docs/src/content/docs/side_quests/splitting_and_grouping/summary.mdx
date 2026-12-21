@@ -35,10 +35,10 @@ None of this needed loops: each step describes what should happen to every item,
     ch_originals.join(ch_translations)
     ```
 
-    - Build the key with `subMap` in a named closure, with as many fields as it takes to identify each item
+    - Build the key with `subMap` in a named closure, with as many fields as it takes to identify each item: `['id']` here, `['id', 'rep']` with repeat measurements (Part 4)
 
     ```nextflow
-    getKey = { meta, intro -> [meta.subMap(['id', 'rep']), intro] }
+    getKey = { meta, intro -> [meta.subMap(['id']), intro] }
 
     ch_originals = ch_intros
         .filter { meta, intro -> meta.type == 'original' }

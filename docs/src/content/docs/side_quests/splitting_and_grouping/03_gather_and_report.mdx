@@ -141,7 +141,7 @@ The order of the maps varies from one character to the next, but it doesn't matt
 :::
 
 :::tip
-This arrival order is also why Part 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in the order they arrived, which any process upstream can change, while `join` always puts the item from its left channel first.
+This arrival order is also why Part 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in the order they arrived, which a process upstream would change (such as one that normalises the translations' punctuation, as in [Part 1, section 1.3](01_set_up_the_comparison.mdx#13-add-a-channel-for-the-translations)), while `join` always puts the item from its left channel first.
 :::
 
 ## 3. Merge each character's maps
