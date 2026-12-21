@@ -2,11 +2,12 @@
 """Check course diagrams (.drawio.svg) against the house style.
 
 Usage:
-    python3 _scripts/diagrams/check.py [--strict] FILE_OR_DIR...
+    python3 _scripts/diagrams/check.py [--strict] [--fix] FILE_OR_DIR...
 
 With a directory, checks every *.drawio.svg below it. Errors (missing editable model,
 fonts, HTML labels, colours, line weights, grid, crooked or off-centre arrows) make the
 exit status 1. Spacing findings are warnings; --strict makes them fail too.
+--fix makes nested corners concentric and spaces arrowheads from their boxes, saving each file before checking it.
 """
 import os
 import sys
@@ -14,7 +15,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import house_style as S  # noqa: E402
-from drawio import Diagram  # noqa: E402
+from drawio import Diagram, num  # noqa: E402
 
 TOL = 0.6  # px
 
@@ -69,11 +70,21 @@ def check(path):
     for f in S.FORBIDDEN_FONTS:
         if f in raw:
             r.error(f"uses forbidden font {f}")
+    ids = [c.get("id") for c in d.model.iter("mxCell")]
+    for cid in sorted({i for i in ids if ids.count(i) > 1}):
+        r.error(f"id {cid!r} is used by {ids.count(cid)} cells (draw.io needs unique ids)")
     cells = d.cells
     roles = {v.get("id"): role_of(d, v) for v in d.vertices()}
     boxes = {cid: d.box(cells[cid]) for cid in roles}
     palette_fills = {f for f, _, _ in S.ROLES.values()} | {"none"}
     palette_strokes = {s for _, s, _ in S.ROLES.values()} | {S.INK, S.GROUP_STROKE, "none"}  # none: a fill-only band inside a box
+
+    fitted = Diagram(path)
+    fitted.fit_corners()
+    for v, f in zip(d.vertices(), fitted.vertices()):
+        have, want = d.style(v).get("arcSize"), fitted.style(f).get("arcSize")
+        if have != want:
+            r.error(f"{name(d, v)}: arcSize {have}, want {want} so nested corners are concentric (--fix)")
 
     # ---------------------------------------------------------------- cell styles
     for v in d.vertices():
@@ -91,6 +102,8 @@ def check(path):
             r.error(f"{n}: fill {st.get('fillColor')} is not a palette colour")
             continue
         if "text" in st:
+            continue
+        if role == "flag":  # no outline, and centred on its arrow rather than on the grid
             continue
         if st.get("strokeColor", S.INK).lower() not in palette_strokes:
             r.error(f"{n}: stroke {st.get('strokeColor')} is not a palette colour")
@@ -132,6 +145,10 @@ def check(path):
         if tw > room + TOL:
             r.error(f"{name(d, v)}: label is about {tw:.0f} px wide but the box has room for {room:.0f}")
     for v in d.vertices():
+        if roles[v.get("id")] == "param" and (v.get("value") or "").startswith("--"):
+            r.error(f"{name(d, v)}: command-line flag drawn as plain text (use the flag style; --fix)")
+        if roles[v.get("id")] == "flag" and abs(boxes[v.get("id")][2] - S.flag_width(v.get("value"))) > 1:
+            r.warn(f"{name(d, v)}: flag width {boxes[v.get('id')][2]:g}, want {S.flag_width(v.get('value')):g}")
         if roles[v.get("id")] == "param":
             want = S.param_label_width(v.get("value"), float(d.style(v).get("fontSize", S.SIZE_PARAM)))
             if abs(boxes[v.get("id")][2] - want) > 1:
@@ -159,6 +176,8 @@ def check(path):
             r.error(f"{label}: dash pattern {st.get('dashPattern')} (want {S.PARAM_DASH})")
         if float(st.get("endSize", 6)) != S.ARROW_SIZE:
             r.error(f"{label}: arrowhead size {st.get('endSize', 6)} (want {S.ARROW_SIZE})")
+        if float(st.get("targetPerimeterSpacing", 0)) != S.ARROW_GAP:
+            r.error(f"{label}: arrowhead gap {st.get('targetPerimeterSpacing', 0)} (want {S.ARROW_GAP}; --fix)")
         pts = d.endpoints(e)
         if None in pts:
             r.error(f"{label}: dangling end")
@@ -338,8 +357,8 @@ def _inside(boxes, cid, fid):
 
 
 def main(argv):
-    strict = "--strict" in argv
-    targets = [a for a in argv if a != "--strict"]
+    strict, fix = "--strict" in argv, "--fix" in argv
+    targets = [a for a in argv if a not in ("--strict", "--fix")]
     files = []
     for t in targets:
         if os.path.isdir(t):
@@ -349,6 +368,16 @@ def main(argv):
             files.append(t)
     failed = False
     for f in files:
+        if fix:
+            d = Diagram(f)
+            before = [c.get("style") for c in d.cells.values()]
+            d.restyle_flags()
+            d.fit_corners()
+            for e in d.edges():
+                if d.style(e).get("endArrow") != "none":
+                    d.set_style(e, targetPerimeterSpacing=num(S.ARROW_GAP))
+            if before != [c.get("style") for c in d.cells.values()]:
+                d.save()
         r = check(f)
         status = "ok" if not r.errors and not r.warnings else ("FAIL" if r.errors else "warn")
         print(f"{status:4}  {f}")
