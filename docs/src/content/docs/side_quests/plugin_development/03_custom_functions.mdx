@@ -210,7 +210,7 @@ process SAY_HELLO {
 }
 
 workflow {
-    greeting_ch = Channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
+    greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
         .map { row -> row[0] }
     SAY_HELLO(greeting_ch)
     SAY_HELLO.out.view { result -> "Output: ${result.trim()}" }
@@ -237,7 +237,7 @@ process SAY_HELLO {
 }
 
 workflow {
-    greeting_ch = Channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
+    greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
         .map { row -> row[0] }
 
     greeting_ch
@@ -376,7 +376,7 @@ process SAY_HELLO {
 }
 
 workflow {
-    greeting_ch = Channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
+    greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
         .map { row -> row[0] }
 
     greeting_ch
@@ -412,7 +412,7 @@ process SAY_HELLO {
 }
 
 workflow {
-    greeting_ch = Channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
+    greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
         .map { row -> row[0] }
 
     // Demonstrate using reverseGreeting function
