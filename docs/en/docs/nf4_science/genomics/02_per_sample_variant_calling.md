@@ -48,8 +48,6 @@ As a starting point, we provide you with a workflow file, `genomics.nf`, that ou
     ```
 
     ```groovy title="modules/samtools_index.nf"
-    #!/usr/bin/env nextflow
-
     /*
      * Generate BAM index file
      */
@@ -69,8 +67,6 @@ As a starting point, we provide you with a workflow file, `genomics.nf`, that ou
     ```
 
     ```groovy title="modules/gatk_haplotypecaller.nf"
-    #!/usr/bin/env nextflow
-
     /*
      * Call variants with GATK HaplotypeCaller
      */
@@ -232,8 +228,6 @@ Go ahead and fill in the process definition by yourself using the information pr
 === "Before"
 
     ```groovy title="modules/samtools_index.nf" linenums="1"
-    #!/usr/bin/env nextflow
-
     /*
      * Generate BAM index file
      */
@@ -254,9 +248,7 @@ Go ahead and fill in the process definition by yourself using the information pr
 
 === "After"
 
-    ```groovy title="modules/samtools_index.nf" linenums="1" hl_lines="8 11 14 18"
-    #!/usr/bin/env nextflow
-
+    ```groovy title="modules/samtools_index.nf" linenums="1" hl_lines="6 9 12 16"
     /*
      * Generate BAM index file
      */
@@ -582,8 +574,6 @@ Go ahead and fill in the process definition by yourself using the information pr
 === "Before"
 
     ```groovy title="modules/gatk_haplotypecaller.nf" linenums="1"
-    #!/usr/bin/env nextflow
-
     /*
      * Call variants with GATK HaplotypeCaller
      */
@@ -604,9 +594,7 @@ Go ahead and fill in the process definition by yourself using the information pr
 
 === "After"
 
-    ```groovy title="modules/gatk_haplotypecaller.nf" linenums="1" hl_lines="8 11-16 19-20 24-28"
-    #!/usr/bin/env nextflow
-
+    ```groovy title="modules/gatk_haplotypecaller.nf" linenums="1" hl_lines="6 9-14 17-18 22-26"
     /*
      * Call variants with GATK HaplotypeCaller
      */
@@ -848,13 +836,14 @@ No, thank goodness! Just make a minor tweak to the code and Nextflow will handle
 To run on multiple samples, update the test profile to provide an array of file paths instead of a single one.
 This is a quick way to test multi-sample execution; in the next step we'll switch to a more scalable approach using a file of inputs.
 
-First, comment out the type annotation in the parameter declaration, since arrays cannot use typed declarations:
+First, change the type of the parameter declaration from `Path` to `List<Path>`.
+A parameter's type describes the shape of the value it accepts, so a list of files needs a list type:
 
 === "After"
 
     ```groovy title="genomics.nf" linenums="10" hl_lines="1-2"
-        // Primary input (array of three samples)
-        input //: Path
+        // Primary input (list of three samples)
+        input: List<Path>
     ```
 
 === "Before"
@@ -1078,14 +1067,14 @@ Update the output in `modules/samtools_index.nf` to include the BAM file:
 
 === "After"
 
-    ```groovy title="modules/samtools_index.nf" linenums="14" hl_lines="2"
+    ```groovy title="modules/samtools_index.nf" linenums="11" hl_lines="2"
         output:
         tuple path(input_bam), path("${input_bam}.bai")
     ```
 
 === "Before"
 
-    ```groovy title="modules/samtools_index.nf" linenums="14"
+    ```groovy title="modules/samtools_index.nf" linenums="11"
         output:
         path "${input_bam}.bai"
     ```
@@ -1100,14 +1089,14 @@ Update `modules/gatk_haplotypecaller.nf`:
 
 === "After"
 
-    ```groovy title="modules/gatk_haplotypecaller.nf" linenums="11" hl_lines="2"
+    ```groovy title="modules/gatk_haplotypecaller.nf" linenums="8" hl_lines="2"
         input:
         tuple path(input_bam), path(input_bam_index)
     ```
 
 === "Before"
 
-    ```groovy title="modules/gatk_haplotypecaller.nf" linenums="11"
+    ```groovy title="modules/gatk_haplotypecaller.nf" linenums="8"
         input:
         path input_bam
         path input_bam_index
@@ -1294,7 +1283,7 @@ This CSV file includes a header line that names the columns.
 
 Switch the `input` parameter to point to the `samplesheet.csv` file instead of listing individual samples.
 
-Restore the type annotation in the params block (since it's a single path again):
+Change the parameter type back to `Path`, since the input is a single file again:
 
 === "After"
 
@@ -1306,8 +1295,8 @@ Restore the type annotation in the params block (since it's a single path again)
 === "Before"
 
     ```groovy title="genomics.nf" linenums="10"
-        // Primary input (array of three samples)
-        input
+        // Primary input (list of three samples)
+        input: List<Path>
     ```
 
 Then update the test profile to point to the text file:
