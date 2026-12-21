@@ -73,7 +73,7 @@ Launching `main.nf` [friendly_ritchie] revision: a07a01a7c8
 
 `combine` paired each pair with each of the three sentence numbers, adding the number at the end of the pair's tuple, so every pair became three items:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-combine.drawio.svg" alt="combine adds each sentence number to each pair: Celine's pair (key, original, translation) and the number 1 give Celine, Celine_rep1_en.txt, Celine_rep1_fr.txt, 1, and the same for 2 and 3." caption="What combine did to each item" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-combine.drawio.svg" alt="combine adds each sentence number to each pair: Celine's pair (key, original, translation) and the number 1 give the key id: Celine, Celine_rep1_en.txt, Celine_rep1_fr.txt, 1, and the same for 2 and 3." caption="What combine did to each item" />
 
 Success! That's 3 pairs times 3 sentences: 9 items.
 Because `combine` adds the number to the end of the tuple, rather than nesting the pair inside a new tuple, each item now has four elements.
@@ -141,7 +141,7 @@ Launching `main.nf` [stoic_cray] revision: e0ff58e9d0
 
 The `map` moved the sentence number from the end of each item into the key, as the `seg` field, so each key now says which character and which sentence the item is for:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-sentence-key.drawio.svg" alt="The map moves the sentence number into the key: Celine with the two files and 1 becomes the key id: Celine, seg: 1, followed by the original and the translation." caption="What the map did to each item" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-sentence-key.drawio.svg" alt="The map moves the sentence number into the key: the key id: Celine with the two files and 1 becomes the key id: Celine, seg: 1, followed by the original and the translation." caption="What the map did to each item" />
 
 That makes every key unique: each one identifies a single task.
 
