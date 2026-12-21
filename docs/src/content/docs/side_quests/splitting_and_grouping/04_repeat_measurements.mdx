@@ -493,7 +493,7 @@ Raphael,rep2,1.00,1.00,0.90,0.97
 
 The report now has one row per character and repeat, each with its own ratios and mean.
 So, what do the longer sentences tell us?
-With short sentences, `rep1`, a single word more or less swings a sentence's ratio to `0.75`, `1.33` or even `1.50`, in both directions.
+With short sentences, `rep1`, a word or two more or less swings a sentence's ratio to `0.75`, `1.33` or even `1.50`, in both directions.
 With longer sentences, `rep2`, every ratio stays between 0.9 and 1.1, consistently in all three languages.
 The means hide this: both repeats have means close to 1, but only in `rep2` do the individual sentences agree with each other.
 The large swings in `rep1` were most likely noise from having too few words.
@@ -503,7 +503,7 @@ Here's the whole two-level gather, from the comparison results to the report:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-gather-repeats.drawio.svg" alt="ch_ratios holds one item per sentence, such as id: Celine, rep: rep1, seg: 1 with 1.33. Moving the sentence number out of the key, grouping and merging gives one item per repeat with a map of ratios. Moving the repeat label out of the key, grouping and merging again gives one item per character, Celine, holding a map of both repeats. toList gathers everyone into a single item, which goes to REPORT_REPEATS to write cohort_report.csv." caption="The whole two-level gather" />
 
-To adapt the workflow to repeat measurements, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels.
+To adapt the workflow to repeat measurements, you changed three things: the datasheet and meta map, the joining key, and the gather, which now has two levels and its own report process, `REPORT_REPEATS`.
 The scatter didn't change at all.
 
 ## Takeaway
