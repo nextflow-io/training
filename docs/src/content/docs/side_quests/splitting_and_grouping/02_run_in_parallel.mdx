@@ -75,7 +75,8 @@ Launching `main.nf` [friendly_ritchie] revision: a07a01a7c8
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-combine.drawio.svg" alt="combine adds each sentence number to each pair: Celine's pair (key, original, translation) and the number 1 give the key id: Celine, Celine_rep1_en.txt, Celine_rep1_fr.txt, 1, and the same for 2 and 3." caption="What combine did to each item" />
 
-Success! That's 3 pairs times 3 sentences: 9 items.
+Success!
+That's 3 pairs times 3 sentences: 9 items.
 Because `combine` adds the number to the end of the tuple, rather than nesting the pair inside a new tuple, each item now has four elements.
 
 ## 2. Move the sentence number into the key
@@ -147,7 +148,8 @@ That makes every key unique: each one identifies a single task.
 
 ## 3. Compare the word counts with a process
 
-Each item now has the structure that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones): a key with the sentence number, and the two files.
+Each item now has the shape that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones): a key with the sentence number, and the two files.
+The files are still path strings from the datasheet, though, which section 3 deals with.
 
 As a reminder, here is its interface:
 

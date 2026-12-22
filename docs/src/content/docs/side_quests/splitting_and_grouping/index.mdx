@@ -6,14 +6,16 @@ tableOfContents:
   maxHeadingLevel: 4
 ---
 
-Nextflow provides powerful tools for reshaping the data that flows through a workflow. Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
+Nextflow provides powerful tools for reshaping the data that flows through a workflow.
+Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
 
 In this side quest, you'll use channel operators to do all three.
 First, you'll split items apart and match them up into pairs.
 Then you'll parallelize the analysis using a scatter/gather pattern: scatter the data into small pieces that each run as a separate task, at the same time, then gather the results back together.
 Finally, you'll adapt the workflow to data with repeat measurements, which is where these techniques need the most care.
 
-Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
+Nextflow's channel system is at the heart of this flexibility.
+You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
 ## Learning goals
 
@@ -103,7 +105,7 @@ Mateo,translation,data/Mateo_rep1_es.txt
 Raphael,translation,data/Raphael_rep1_it.txt
 ```
 
-The `main.nf` file already reads it into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
+The `main.nf` file already reads it into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and its file path, as a string.
 
 ```nextflow title="main.nf" showLineNumbers
 #!/usr/bin/env nextflow
@@ -225,7 +227,7 @@ Neither process can take the data as it is at the point where it would reach it.
 The first gap is between the starting channel and `COMPARE_COUNTS`.
 The starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
 `COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side.
-The key changes too: `type` goes, since each item now holds both files, and the sentence number, `seg`, comes in:
+Instead of the meta map, each item needs a key without `type`, since each item now holds both files, and with the sentence number, `seg`:
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Celine, type: original with its file, Celine_rep1_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Celine, seg: 1 with both files, Celine_rep1_en.txt and Celine_rep1_fr.txt." caption="The first gap: from the starting channel to what COMPARE_COUNTS needs" />
 

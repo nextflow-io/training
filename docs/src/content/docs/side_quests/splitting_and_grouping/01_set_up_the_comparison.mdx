@@ -18,7 +18,10 @@ We'll get there by separating the two types first, then joining them back togeth
 
 ### 1.1. Filter data with `filter`
 
-We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition. Let's say we only want the originals. We can do this by filtering the data based on the `type` field. Let's insert this before the `view` operator.
+We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition.
+Let's say we only want the originals.
+We can do this by filtering the data based on the `type` field.
+Let's insert this before the `view` operator.
 
 <CodeWalkthrough>
 
@@ -65,9 +68,11 @@ Each item went through the `filter` unchanged if its meta map's `type` is `origi
 
 Let's recap how this works.
 
-The `filter` operator takes a closure that is applied to each element in the channel. If the closure returns `true`, the element is included; if it returns `false`, the element is excluded.
+The `filter` operator takes a closure that is applied to each element in the channel.
+If the closure returns `true`, the element is included; if it returns `false`, the element is excluded.
 
-In our case, we want to keep only items where `meta.type == 'original'`. The closure's two parameters, `meta` and `intro`, receive the two elements of each item; the closure accesses the type with `meta.type` and checks if it equals `'original'`.
+In our case, we want to keep only items where `meta.type == 'original'`.
+The closure's two parameters, `meta` and `intro`, receive the two elements of each item; the closure accesses the type with `meta.type` and checks if it equals `'original'`.
 
 This filter is chained directly in the channel operation.
 
@@ -167,7 +172,8 @@ The introductions are now split over two channels:
 We've separated out the originals and the translations into two different channels, and used a closure supplied to `view()` to label them differently in the output: `ch_translations.view { item -> 'Translation: ' + item }{:nextflow}`.
 
 :::note
-The relative order of `Original:` and `Translation:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently. The order of items _within_ each label is always preserved.
+The relative order of `Original:` and `Translation:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently.
+The order of items _within_ each label is always preserved.
 :::
 
 Separating the two types also gives you a place to treat them differently before they are paired up.
@@ -192,7 +198,8 @@ The originals and translations are now in separate channels; next, you'll join t
 The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
 To do that, we need to join the two channels back together, making sure to match each original with the right translation.
 
-Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
+Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join).
+If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
 
 ### 2.1. Use `map` and `join` to match up items by the character's ID
 
@@ -326,7 +333,8 @@ It's a little hard to tell because it's so wide, but each tuple now has the form
 - `translation_intro`: The translation's file
 
 :::caution
-The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true and you want to keep the unmatched tuples, use the parameter `remainder: true`.
+The `join` operator will discard any un-matched tuples.
+In this example, every original has a translation, but if this is not true and you want to keep the unmatched tuples, use the parameter `remainder: true`.
 Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
 :::
 
@@ -387,7 +395,9 @@ A map works as a joining key whenever the maps are equal; the whole meta map wou
 
 ### 2.3. Use a named closure in map
 
-The same `map` code still appears twice. To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
+The same `map` code still appears twice.
+To avoid duplication and reduce errors, we can use a named closure.
+A named closure allows us to create a reusable function that we can call in multiple places.
 
 To do so, we define the closure as a new variable, then pass it to `map` in place of the code it replaces:
 
@@ -436,7 +446,9 @@ To do so, we define the closure as a new variable, then pass it to `map` in plac
 </CodeWalkthrough>
 
 :::note
-The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getKey)`.
+The `map` operator has switched from using `{ }` to using `( )`.
+In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`.
+With a closure stored in a variable, you pass the variable in the parentheses: `.map(getKey)`.
 :::
 
 Run the workflow once more to check everything is still working:

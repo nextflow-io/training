@@ -60,7 +60,8 @@ For the complete workflows, see `side-quests/solutions/splitting_and_grouping/ma
     ch_pairs.combine(ch_sentences)
     ```
 
-5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeat measurements, in two levels. Then `toList` gathered everyone into a single item for the cohort report.
+5.  **Grouping and gathering by keys:** We used `groupTuple` to group by the first element in each tuple, gathering the sentences of each character, and `sum()` to merge their one-entry maps into one; with repeat measurements, in two levels.
+    Then `toList` gathered everyone into a single item for the cohort report.
 
     ```nextflow
     ch_per_character = ch_ratios

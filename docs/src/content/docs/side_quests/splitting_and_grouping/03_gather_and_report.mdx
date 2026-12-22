@@ -111,7 +111,9 @@ Let's now group the items by this new key, using the `groupTuple` operator.
 
 </CodeWalkthrough>
 
-That's all there is to it! We just added a single line of code. Let's see what happens when we run it:
+That's all there is to it!
+We just added a single line of code.
+Let's see what happens when we run it:
 
 ```bash
 nextflow run main.nf
@@ -141,7 +143,8 @@ The order of the maps varies from one character to the next, but it doesn't matt
 :::
 
 :::tip
-This arrival order is also why Part 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: a group would list each original and its translation in the order they arrived, which a process upstream would change (such as one that normalises the translations' punctuation, as in [Part 1, section 1.3](01_set_up_the_comparison.mdx#13-add-a-channel-for-the-translations)), while `join` always puts the item from its left channel first.
+This arrival order is also why Part 1 split the introductions and joined them, rather than grouping originals and translations together with `groupTuple`: `join` always puts the item from its left channel first, so the original comes first in every pair.
+A group would list each original and its translation in the order they arrived, which a process upstream could change, such as one that normalises the translations' punctuation, as in [Part 1, section 1.3](01_set_up_the_comparison.mdx#13-add-a-channel-for-the-translations).
 :::
 
 ## 3. Merge each character's maps
@@ -250,6 +253,8 @@ executor >  local (9)
 
 <Diagram src="side_quests/splitting_and_grouping/img/sg-step-tolist.drawio.svg" alt="toList gathers the three per-character items into a single item: a list with an entry per character." caption="What toList did to the items" />
 
+The order of the characters in the list can also differ in your output, since it follows the order `groupTuple` emitted them in; `REPORT` sorts them by ID.
+
 Each entry is exactly like an item of `ch_per_character`, which makes this the input `REPORT` expects.
 
 :::note
@@ -345,4 +350,5 @@ In this part, you've learned:
 
 ## What's next?
 
-Your workflow works for one introduction per character. In [Part 4](04_repeat_measurements.mdx), you'll see what happens when each character has more than one.
+Your workflow works for one introduction per character.
+In [Part 4](04_repeat_measurements.mdx), you'll see what happens when each character has more than one.

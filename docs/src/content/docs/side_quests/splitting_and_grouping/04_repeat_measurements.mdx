@@ -3,7 +3,8 @@ title: 'Part 4: Handle repeat measurements'
 description: 'Adapt the workflow to repeat measurements: fix a silently crossed join and a silent map merge, and gather in two levels.'
 ---
 
-The workflow from Parts 1 to 3 is complete. This part goes beyond the roadmap: you'll adapt it to data with repeat measurements.
+The workflow from Parts 1 to 3 is complete.
+This part goes beyond the roadmap: you'll adapt it to data with repeat measurements.
 
 Real data often includes repeated measurements of the same thing.
 Here, everyone has written a second introduction, three much longer sentences about other things in their life, with its own translation.
@@ -248,7 +249,8 @@ First, remove the `view` of the pairs that you added in section 2:
 
 </CodeWalkthrough>
 
-Then replace the gather. We'll call the channel `ch_per_repeat`, and remove the `toList` and `REPORT` lines for now (you'll replace the `REPORT` include in the next section):
+Then replace the gather.
+We'll call the channel `ch_per_repeat`, and remove the `toList` and `REPORT` lines for now (you'll replace the `REPORT` include in the next section):
 
 <CodeWalkthrough>
 
@@ -514,6 +516,7 @@ In this part, you've learned:
 - **Multiple field joining**: How to add a field to the joining key with `subMap`, so it identifies each repeat
 - **Gathering in two levels**: How to group again with a smaller key, building a map of maps
 - **Duplicate map keys**: Why merging maps silently keeps only the last value for a key
+- **Failing on duplicate keys**: How `failOnDuplicate: true` turns a duplicate joining key into an error
 
 ## What's next?
 
