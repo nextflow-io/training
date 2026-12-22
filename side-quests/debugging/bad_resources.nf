@@ -7,22 +7,22 @@ process PROCESS_FILES {
     time '1 ms'
 
     input:
-    val sample_name
+    val name
 
     output:
-    path "${sample_name}_output.txt"
+    path "${name}_output.txt"
 
     script:
     """
     sleep 1  # Takes 1 second, but time limit is 1ms
-    cowpy ${sample_name} > ${sample_name}_output.txt
+    cowpy ${name} > ${name}_output.txt
     """
 }
 
 workflow {
 
     // Create input channel
-    input_ch = channel.of('sample1', 'sample2', 'sample3')
+    input_ch = channel.of('Mateo', 'Raphael', 'Celine')
 
     // Call the process with the input channel
     PROCESS_FILES(input_ch)

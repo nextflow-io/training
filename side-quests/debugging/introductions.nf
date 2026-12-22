@@ -5,20 +5,20 @@ process COUNT_LINES {
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    tuple val(sample_id), path(fastq)
+    tuple val(id), path(intro)
 
     output:
-    path "${sample_id}.count.txt"
+    path "${id}.count.txt"
 
     script:
     """
-    lines=\$(zcat ${fastq} | wc -l)
-    cowpy "${sample_id} has \${lines} lines" > ${sample_id}_count.txt
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}_count.txt
     """
 
     stub:
     """
-    echo "${sample_id} has 0 lines" > ${sample_id}_count.txt
+    echo "${id} has 0 lines" > ${id}_count.txt
     """
 }
 
@@ -39,12 +39,12 @@ process REPORT {
 workflow {
 
     main:
-    samples_ch = channel
+    intros_ch = channel
         .fromPath(params.input)
         .splitCsv(header: true)
-        .map { row -> [row.sample_id, file(row.fastq_path)] }
+        .map { row -> [row.id, file(row.introduction)] }
 
-    counts_ch = COUNT_LINES(samples_ch)
+    counts_ch = COUNT_LINES(intros_ch)
     report_ch = REPORT(counts_ch.collect())
 
     publish:

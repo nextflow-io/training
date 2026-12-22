@@ -7,7 +7,7 @@
 
 params{
     // Parameters with missing validation
-    input: Path = 'data/sample_data.csv'
+    input: Path = 'data/introductions.csv'
     output: String = 'results'
 }
 
@@ -17,17 +17,17 @@ params{
 process processFiles {
 
     input:
-    tuple val(sample_id), path(input_file)
+    tuple val(id), path(input_file)
 
     output:
     // Fixed: removed trailing comma
-    path "${sample_id}_result.txt"
+    path "${id}_result.txt"
 
     script:
     """
     # Fixed: Used correct variable name
-    echo "Processing: ${sample_id}"
-    cat ${input_file} > ${sample_id}_result.txt
+    echo "Processing: ${id}"
+    cat ${input_file} > ${id}_result.txt
     """
 }
 // Fixed to add missing closing brace
@@ -41,17 +41,17 @@ process heavyProcess {
     time '100 s'
 
     input:
-    val sample_id
+    val id
 
     output:
-    path "${sample_id}_heavy.txt"
+    path "${id}_heavy.txt"
 
     script:
     """
     # Simulate heavy computation
     for i in {1..10000}; do
-        echo "Heavy computation \${i} for ${sample_id}" # Fixed: escaped variable
-    done > ${sample_id}_heavy.txt # Fixed: output file name corrected
+        echo "Heavy computation \${i} for ${id}" # Fixed: escaped variable
+    done > ${id}_heavy.txt # Fixed: output file name corrected
     """
 }
 
@@ -83,12 +83,12 @@ workflow {
     // Channel with incorrect usage
     input_ch = channel.fromPath(params.input)
         .splitCsv(header: true)
-        .map { row -> [row.sample_id, file(row.fastq_path)] }
-    // Fixed: made the map return a tuple with sample_id and fastq_path as a file
+        .map { row -> [row.id, file(row.introduction)] }
+    // Fixed: made the map return a tuple with the id and the introduction as a file
 
     processed_ch = processFiles(input_ch)
 
-    heavy_ch = heavyProcess(input_ch.map { sample_id, fastq -> sample_id })
+    heavy_ch = heavyProcess(input_ch.map { id, intro -> id })
     // Fixed: using the first element of the tuple as input
 
     // BUG: Incorrect channel usage

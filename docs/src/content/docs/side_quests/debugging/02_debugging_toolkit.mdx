@@ -1,0 +1,1112 @@
+---
+title: 'Part 2: The Nextflow debugging toolkit'
+description: "Find the cause of a failure when the error message isn't enough, with the work directory, -preview, debug, -stub-run and -dump-hashes."
+---
+
+import pipeline from '../../../../../../side-quests/debugging/introductions.nf?raw';
+import solution from '../../../../../../side-quests/solutions/debugging/buggy_workflow.nf?raw';
+
+When an error message doesn't immediately tell you what's wrong, you reach for the toolkit.
+This part introduces six techniques, applied in order to the same small pipeline, so you can see how the tools fit together in a real development workflow:
+
+1. **Work-directory forensics** when a process fails.
+2. **`-preview`** to validate workflow logic before running anything.
+3. **`debug true`** to stream process output as it runs.
+4. **`-stub-run`** to iterate on workflow logic without running the real commands.
+5. **`-dump-hashes`** to find out why `-resume` re-ran something you thought was cached.
+6. **A systematic methodology** that ties the tools together.
+
+The pipeline is `introductions.nf`, in the `side-quests/debugging` directory.
+It reads the datasheet `data/introductions.csv`, counts the lines in each introduction (one sentence per line), and collects the counts into a small report:
+
+<Code code={pipeline} lang="nextflow" title="introductions.nf" meta="showLineNumbers" />
+
+The input path comes from `params.input`, which is set in the side quest's `nextflow.config`.
+The `publish:` section and `output` block publish the report to the `results/` directory set in that config.
+
+The pipeline ships with one intentional bug, which you'll fix in section 1.
+The later sections build on the fixed pipeline, and each one tells you how to undo its changes when you're done.
+
+---
+
+## 1. Work-directory forensics
+
+When a process fails, Nextflow creates a work directory containing everything that ran: the command, its output, its error stream, and its exit code.
+This is the first place to look when an error message doesn't tell you enough on its own.
+
+### 1.1. Run the pipeline
+
+```bash
+nextflow run introductions.nf -profile docker
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [shrivelled_mahavira] revision: c050190768
+
+executor >  local (3)
+[b5/2125a3] COUNT_LINES (3) | 0 of 3
+[-        ] REPORT          -
+WARN: Killing running tasks (2)
+# [!output stderr]
+ERROR ~ Error executing process > 'COUNT_LINES (2)'
+
+Caused by:
+  Missing output file(s) `Raphael.count.txt` expected by process `COUNT_LINES (2)`
+
+
+Command executed:
+
+  lines=$(wc -l < Raphael_rep1_en.txt)
+  cowpy "Raphael has ${lines} lines" > Raphael_count.txt
+
+Command exit status:
+  0
+
+Command output:
+  (empty)
+
+Work dir:
+  /workspaces/training/side-quests/debugging/work/3d/fd60efcf50583d57fb5001ceb3739c
+
+Container:
+  community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
+
+Tip: view the complete command output by changing to the process work dir and entering the command `cat .command.out`
+
+ -- Check '.nextflow.log' file for details
+```
+
+The process exited cleanly (`Command exit status: 0`) but Nextflow couldn't find the output file it was promised.
+The error already hints at the cause: the script writes `Raphael_count.txt`, but the process declares `Raphael.count.txt`.
+Your run may report a different name; whichever task finishes first is the one Nextflow reports.
+The work directory confirms it.
+
+### 1.2. Walk the work directory
+
+The error message gives you the path.
+Copy it from your own terminal output; yours will have a different hash.
+
+Every task directory holds the same set of hidden files, next to the task's input and output files:
+
+<Diagram src="side_quests/debugging/img/dbg-work-dir.drawio.svg" alt="The task directory work/3d/fd60ef… holds .command.sh, the script as Nextflow ran it; .command.run, the wrapper that sets up and runs it; .command.out and .command.err, what the script printed to stdout and stderr; .exitcode, its exit status; Raphael_rep1_en.txt, the input staged by Nextflow; and Raphael_count.txt, the output the script wrote." caption="The work directory of the failed task" />
+
+This section goes through them in turn.
+
+#### 1.2.1. `.command.sh`: the executed command
+
+This is the exact script Nextflow ran, after variable substitution:
+
+```bash
+cat work/3d/fd60efcf50583d57fb5001ceb3739c/.command.sh
+# [!output]
+#!/bin/bash -ue
+lines=$(wc -l < Raphael_rep1_en.txt)
+cowpy "Raphael has ${lines} lines" > Raphael_count.txt
+```
+
+Nextflow has already substituted `Raphael` for `${id}` and the staged file name for `${intro}`, and the redirect target is `Raphael_count.txt`.
+The script ran exactly as written.
+
+#### 1.2.2. `.command.err` and `.command.out`: what the command printed
+
+```bash
+cat work/3d/fd60efcf50583d57fb5001ceb3739c/.command.err
+```
+
+```bash
+cat work/3d/fd60efcf50583d57fb5001ceb3739c/.command.out
+```
+
+Both are empty, because `cowpy` wrote its output to the redirected file.
+
+#### 1.2.3. `.exitcode`: how the command exited
+
+```bash
+cat work/3d/fd60efcf50583d57fb5001ceb3739c/.exitcode
+# [!output]
+0
+```
+
+Zero, as the error message already reported.
+The failure is on Nextflow's side, not the command's: the command succeeded, but it produced a file with a name Nextflow wasn't expecting.
+
+Common exit codes to recognise:
+
+- **0**: success; if the task still failed, the cause is usually an output mismatch
+- **127**: command not found (software not installed in the container)
+- **137**: process killed, usually because it exceeded its memory limit
+
+#### 1.2.4. `ls` the directory: what files actually exist
+
+```bash
+ls work/3d/fd60efcf50583d57fb5001ceb3739c/
+# [!output]
+Raphael_count.txt  Raphael_rep1_en.txt
+```
+
+The file `Raphael_count.txt` exists, but the process expects `Raphael.count.txt`.
+The input file, `Raphael_rep1_en.txt`, is there too: Nextflow staged it into the task directory before running the command.
+
+### 1.3. Fix the bug
+
+The output declaration uses a `.` (dot) and the script uses an `_` (underscore).
+Make them match by fixing the script and the stub block:
+
+<CodeWalkthrough>
+
+```nextflow {14,19} title="introductions.nf" showLineNumbers startLineNumber=3 step="Before"
+process COUNT_LINES {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(id), path(intro)
+
+    output:
+    path "${id}.count.txt"
+
+    script:
+    """
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}_count.txt
+    """
+
+    stub:
+    """
+    echo "${id} has 0 lines" > ${id}_count.txt
+    """
+}
+```
+
+```nextflow {14,19} title="introductions.nf" showLineNumbers startLineNumber=3 step="After"
+process COUNT_LINES {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(id), path(intro)
+
+    output:
+    path "${id}.count.txt"
+
+    script:
+    """
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    """
+
+    stub:
+    """
+    echo "${id} has 0 lines" > ${id}.count.txt
+    """
+}
+```
+
+</CodeWalkthrough>
+
+### 1.4. Re-run and confirm
+
+```bash
+nextflow run introductions.nf -profile docker -resume
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [disturbed_bell] revision: e125a77b60
+
+executor >  local (4)
+[e9/14bac8] COUNT_LINES (3) | 3 of 3 ✔
+[7e/ed17d7] REPORT          | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+This run uses `-resume`.
+With this example every task failed, so nothing is reused, but in real pipelines `-resume` lets you retry just the failed steps after a fix.
+
+### Takeaway
+
+The work directory contains the complete record of what the process did.
+`.command.sh` shows the executed command, `.command.err` and `.command.out` show its streams, `.exitcode` reveals how it finished, and a plain `ls` shows what files exist.
+For any process failure: read the error, find the work directory, and walk through these files until the cause is obvious.
+
+### What's next?
+
+Learn how to validate workflow logic before running anything, with `-preview`.
+
+---
+
+## 2. Validate workflow logic with `-preview` {#2-validate-workflow-logic-with-preview}
+
+Before running an expensive workflow, you can ask Nextflow to _compile_ it and report what _would_ execute, without running any tasks.
+This catches syntax errors, missing files, and bad workflow structure in seconds rather than minutes.
+
+### 2.1. Preview the working pipeline
+
+```bash
+nextflow run introductions.nf -preview
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [admiring_agnesi] revision: e125a77b60
+
+[-        ] COUNT_LINES -
+[-        ] REPORT      -
+```
+
+The dashes mean "this process would run, but nothing was executed".
+The script parsed cleanly, the workflow is well-formed, and the two processes show up as expected.
+
+### 2.2. Catch a syntax error before running
+
+Now break the file on purpose.
+Open `introductions.nf` and delete the closing brace at the end of the workflow block (the `}` on line 52):
+
+:::code-tabs
+```nextflow {14} title="introductions.nf" showLineNumbers startLineNumber=39 label="Broken"
+workflow {
+
+    main:
+    intros_ch = channel
+        .fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> [row.id, file(row.introduction)] }
+
+    counts_ch = COUNT_LINES(intros_ch)
+    report_ch = REPORT(counts_ch.collect())
+
+    publish:
+    report = report_ch
+    // missing closing brace
+```
+```nextflow {14} title="introductions.nf" showLineNumbers startLineNumber=39 label="Working"
+workflow {
+
+    main:
+    intros_ch = channel
+        .fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> [row.id, file(row.introduction)] }
+
+    counts_ch = COUNT_LINES(intros_ch)
+    report_ch = REPORT(counts_ch.collect())
+
+    publish:
+    report = report_ch
+}
+```
+:::
+
+Run `-preview` again:
+
+```bash
+nextflow run introductions.nf -preview
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [mad_ride] revision: 12961c19b4
+
+Error introductions.nf:59:1: Unexpected end of file -- check for an unclosed brace, bracket, parenthesis, or string
+# [!output stderr]
+ERROR ~ Script compilation failed
+
+ -- Check '.nextflow.log' file for details
+```
+
+The error points at line 59, just past the end of the file, not at line 52: the parser only discovers the brace is missing when it runs out of input.
+The error is identical to what you'd see if you ran the workflow normally, but it took seconds and didn't pull a container or run any tasks.
+
+Add the closing brace back before moving on.
+
+### Takeaway {#takeaway_1}
+
+`-preview` parses your workflow and shows the planned execution without running anything.
+Use it as a fast sanity check before launching expensive pipelines or after refactoring workflow logic.
+
+### What's next? {#whats-next_1}
+
+Learn how to see what a process is actually receiving as input at runtime, with `debug true`.
+
+---
+
+## 3. Stream process output with `debug true`
+
+The work directory is a great forensic tool _after_ a failure, but sometimes you want to see what a process is doing _while_ it's running.
+The `debug true` directive streams `stdout` and `stderr` to your terminal as the process runs.
+Combined with a strategic `echo`, this gives you the same kind of visibility you'd get from `print` statements during local development.
+
+### 3.1. Add `debug true` and an `echo`
+
+Edit `introductions.nf` and add two lines to the `COUNT_LINES` process:
+
+<CodeWalkthrough>
+
+```nextflow title="introductions.nf" showLineNumbers startLineNumber=3 step="Before"
+process COUNT_LINES {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(id), path(intro)
+
+    output:
+    path "${id}.count.txt"
+
+    script:
+    """
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    """
+```
+
+```nextflow {4,16} title="introductions.nf" showLineNumbers startLineNumber=3 step="After"
+process COUNT_LINES {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+    debug true
+
+    input:
+    tuple val(id), path(intro)
+
+    output:
+    path "${id}.count.txt"
+
+    script:
+    """
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "DEBUG: processed ${id} (\${lines} lines)"
+    """
+```
+
+</CodeWalkthrough>
+
+The script body changed, so the cached results from section 1 can't be reused and the tasks will re-run (section 5 explains why).
+
+### 3.2. Run the pipeline
+
+```bash
+nextflow run introductions.nf -profile docker -resume
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [kickass_cori] revision: 597370cd7c
+
+executor >  local (4)
+[80/2a1e5a] COUNT_LINES (3) | 3 of 3 ✔
+[b2/f8f60f] REPORT          | 1 of 1 ✔
+DEBUG: processed Raphael (3 lines)
+DEBUG: processed Mateo (3 lines)
+DEBUG: processed Celine (3 lines)
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+The `DEBUG:` lines come from inside the running process.
+You can use this to print the value of any variable Nextflow has substituted, or any value computed by your script, at the moment the process actually sees it.
+Reach for it when a process does something, but not what you expected.
+
+### 3.3. Reset
+
+`debug true` is a development tool.
+Remove the `debug true` line and the `echo` line before continuing.
+
+### Takeaway {#takeaway_2}
+
+`debug true` plus an `echo` inside the script gives you live visibility into what a process actually receives and computes.
+Use it when a process completes successfully but produces something you didn't expect.
+
+### What's next? {#whats-next_2}
+
+Learn how to test workflow logic when running the real commands is slow or impossible, with `-stub-run`.
+
+---
+
+## 4. Iterate on logic with `-stub-run` {#4-iterate-on-logic-with-stub-run}
+
+Sometimes the real work a process does is slow, expensive, or depends on software you don't have available locally.
+The `stub:` section lets you declare a placeholder command that produces files of the right shape without doing the real computation.
+Run the workflow with `-stub-run` and Nextflow uses the stubs instead of the real scripts.
+
+This helps when you're iterating on downstream logic and don't want to wait for the upstream heavy lifting every time.
+
+### 4.1. Look at the stub
+
+The `COUNT_LINES` process in the pipeline already has one:
+
+```nextflow title="introductions.nf" showLineNumbers startLineNumber=19
+    stub:
+    """
+    echo "${id} has 0 lines" > ${id}.count.txt
+    """
+```
+
+The stub produces a file with the same name as the real output, but with placeholder content and no `cowpy` dependency.
+
+### 4.2. Run with `-stub-run` {#42-run-with-stub-run}
+
+This time, leave out `-profile docker`.
+Without it, Docker isn't enabled, and the stub's `echo` command doesn't need any software that isn't already installed:
+
+```bash
+nextflow run introductions.nf -stub-run
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [chaotic_brazil] revision: e125a77b60
+
+executor >  local (4)
+[8d/2697ec] COUNT_LINES (3) | 3 of 3 ✔
+[a2/ec3489] REPORT          | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+The pipeline runs end-to-end in seconds, producing the same output shape as the real run.
+You can now iterate on `REPORT` (or any downstream change) without waiting on `cowpy`.
+
+### Takeaway {#takeaway_3}
+
+`-stub-run` is the fastest way to validate a workflow change end-to-end.
+Treat stubs as part of process design: every process you write should ship with a stub that produces the right output files.
+
+### What's next? {#whats-next_3}
+
+Learn how to investigate why `-resume` didn't hit the cache when you expected it to, with `-dump-hashes`.
+
+---
+
+## 5. Debug cache invalidation with `-dump-hashes` {#5-debug-cache-invalidation-with-dump-hashes}
+
+You make a small change to a pipeline, run it with `-resume`, and every task re-runs.
+Nextflow decides whether to reuse a cached task by computing a hash from everything that defines the task: the script body, the container, the input values and files, and so on.
+Resource directives such as `memory` are not part of it:
+
+<Diagram src="side_quests/debugging/img/dbg-task-hash.drawio.svg" alt="The session ID, the process name COUNT_LINES, the script body with its comments, the container image, the input value id = Mateo and the input file Mateo_rep1_en.txt all go into the task hash 15903333…; the memory, cpus and time directives are not part of the hash." caption="What goes into a task's hash" />
+
+If any of those components change, the hash changes and the cache misses.
+
+The `-dump-hashes` flag reports every component of every task hash, so you can see exactly which input changed.
+The entries print to the console during the run and are also written to `.nextflow.log`, which is easier to search.
+The command outputs in this section leave out the console entries.
+
+The three experiments below each make one small change and use the hash output to show what happened.
+
+### 5.1. Establish a baseline
+
+Make sure your pipeline is the working version from section 1, with the output declaration and the script both using `.count.txt`.
+Run the pipeline once with `-dump-hashes` to populate the cache and the log:
+
+```bash
+nextflow run introductions.nf -profile docker -dump-hashes
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [pedantic_golick] revision: e125a77b60
+
+executor >  local (4)
+[1e/010cd3] COUNT_LINES (1) | 3 of 3 ✔
+[f2/087ee6] REPORT          | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+Find the cache hash entries in `.nextflow.log`:
+
+```bash
+grep "cache hash" .nextflow.log
+# [!output]
+... [COUNT_LINES (2)] cache hash: 5a6855822276a8386af10f1782c1a5ab; mode: STANDARD; entries:
+... [COUNT_LINES (1)] cache hash: 15903333055bf39687fea0ee869b5056; mode: STANDARD; entries:
+... [COUNT_LINES (3)] cache hash: 161bbef274e03ce645e26a57c4e151e5; mode: STANDARD; entries:
+... [REPORT] cache hash: 7bfa428883efd461ace6b6512e7809ad; mode: STANDARD; entries:
+```
+
+Each task has a single hash, computed from many components.
+Look at the full entry for one task:
+
+```bash
+grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
+# [!output]
+... [COUNT_LINES (1)] cache hash: 15903333055bf39687fea0ee869b5056; mode: STANDARD; entries:
+  d6d81fa9ee379c1bf8a29527bdc28751 [java.util.UUID] e4b08ba1-f527-4b49-ab45-562e7c9cbf96
+  7984c034f9fa679dc4c66aa6caa67e30 [java.lang.String] COUNT_LINES
+  90d41a2af9a90e88556ab416438d9d0c [java.lang.String]     """
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    """
+
+  1b554354b5bbbfb2ae34d99f6f78914b [java.lang.String] community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
+  36df7b513010081be128d47477f0754a [java.lang.String] id
+  5f08f1b141a17131a011d607a4809561 [java.lang.String] Mateo
+  88a2a4f924e5184acd0a84ce160ff443 [java.lang.String] intro
+  16a87f2957fabb8ea6413f5f56c5b97e [nextflow.util.ArrayBag] [FileHolder(sourceObj:/workspaces/training/side-quests/debugging/data/Mateo_rep1_en.txt, ...)]
+  4f9d4b0d22865056c37fb6d9c2a04a67 [java.lang.String] $
+  16fe7483905cce7a85670e43e4678877 [java.lang.Boolean] true
+```
+
+The components include the session ID, the process name, the full script body, the container, each input variable name and value, and a few framework constants.
+The script body's hash (`90d41a2a...`) is computed from the exact text shown, so any change to that text, including comments and whitespace, produces a different hash.
+
+:::tip[JSON output]
+For longer pipelines, `-dump-hashes json` writes the entries in JSON format, which is easier to compare with `jq` or a script.
+:::
+
+### 5.2. Experiment 1: a "harmless" comment
+
+Add a single-line comment inside the `COUNT_LINES` script:
+
+<CodeWalkthrough>
+
+```nextflow title="introductions.nf" showLineNumbers startLineNumber=13 step="Before"
+    script:
+    """
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    """
+```
+
+```nextflow {3} title="introductions.nf" showLineNumbers startLineNumber=13 step="After"
+    script:
+    """
+    # Count the lines (sentences) of the introduction
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    """
+```
+
+</CodeWalkthrough>
+
+Re-run with `-resume`:
+
+```bash
+nextflow run introductions.nf -profile docker -resume -dump-hashes
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [modest_heisenberg] revision: 9f1d1a4a00
+
+executor >  local (4)
+[55/de51e9] COUNT_LINES (1) | 3 of 3 ✔
+[5d/d03857] REPORT          | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+Despite `-resume`, every `COUNT_LINES` task ran again.
+`REPORT` ran too, because its inputs depend on `COUNT_LINES` outputs.
+
+Look at the new hash entry for `COUNT_LINES (1)`:
+
+```bash
+grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
+# [!output]
+... [COUNT_LINES (1)] cache hash: 672f9c9796d7b4dffc12e8b297a84b74; mode: STANDARD; entries:
+  ...
+  b0b9baee5f05d7c45374153e3f626efe [java.lang.String]     """
+    # Count the lines (sentences) of the introduction
+    lines=\$(wc -l < ${intro})
+    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    """
+  ...
+```
+
+The overall cache hash changed (`15903333...` → `672f9c97...`).
+So did the script hash (`90d41a2a...` → `b0b9baee...`), because Nextflow hashes the script body literally, including the comment.
+
+Any change inside a `script:`, `stub:`, or `shell:` block invalidates the cache, even comments and whitespace.
+
+Remove the comment before the next experiment.
+
+### 5.3. Experiment 2: a resource directive
+
+Add a `memory` directive to `COUNT_LINES`:
+
+<CodeWalkthrough>
+
+```nextflow title="introductions.nf" showLineNumbers startLineNumber=3 step="Before"
+process COUNT_LINES {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+```
+
+```nextflow {4} title="introductions.nf" showLineNumbers startLineNumber=3 step="After"
+process COUNT_LINES {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+    memory '2.GB'
+```
+
+</CodeWalkthrough>
+
+Re-run with `-resume`:
+
+```bash
+nextflow run introductions.nf -profile docker -resume -dump-hashes
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [gloomy_poisson] revision: e664ecf841
+
+[9d/6a8c3b] COUNT_LINES (2) | 3 of 3, cached: 3 ✔
+[f2/087ee6] REPORT          | 1 of 1, cached: 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+Everything was cached.
+The task hashes are unchanged because resource directives such as `memory`, `cpus`, and `time` are not part of the cache key.
+
+Tuning resources never invalidates the cache, which makes resource adjustments cheap to test.
+Failed tasks are never cached, so after raising the `memory` of a task that ran out of memory, `-resume` re-runs that task and anything downstream of it, and reuses everything else.
+
+Remove the `memory` directive before the next experiment.
+
+### 5.4. Experiment 3: a channel transformation
+
+Change the workflow's `.map { }` to upper-case the ID:
+
+<CodeWalkthrough>
+
+```nextflow {7} title="introductions.nf" showLineNumbers startLineNumber=39 step="Before"
+workflow {
+
+    main:
+    intros_ch = channel
+        .fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> [row.id, file(row.introduction)] }
+
+    counts_ch = COUNT_LINES(intros_ch)
+    report_ch = REPORT(counts_ch.collect())
+
+    publish:
+    report = report_ch
+}
+```
+
+```nextflow {7} title="introductions.nf" showLineNumbers startLineNumber=39 step="After"
+workflow {
+
+    main:
+    intros_ch = channel
+        .fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> [row.id.toUpperCase(), file(row.introduction)] }
+
+    counts_ch = COUNT_LINES(intros_ch)
+    report_ch = REPORT(counts_ch.collect())
+
+    publish:
+    report = report_ch
+}
+```
+
+</CodeWalkthrough>
+
+Re-run with `-resume`:
+
+```bash
+nextflow run introductions.nf -profile docker -resume -dump-hashes
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [small_goldstine] revision: 796f329ce8
+
+executor >  local (4)
+[af/ba08cf] COUNT_LINES (1) | 3 of 3 ✔
+[a8/c53f65] REPORT          | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+Every task ran again, including `REPORT`, which you didn't touch.
+Look at the input entries in one of the new `COUNT_LINES` hash entries:
+
+```bash
+grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
+# [!output]
+... [COUNT_LINES (1)] cache hash: a884a8b3d7aacf3566a5cecf229ac046; mode: STANDARD; entries:
+  ...
+  36df7b513010081be128d47477f0754a [java.lang.String] id
+  a97ef4211199bab746bf240fb41c13d3 [java.lang.String] MATEO
+  88a2a4f924e5184acd0a84ce160ff443 [java.lang.String] intro
+  16a87f2957fabb8ea6413f5f56c5b97e [nextflow.util.ArrayBag] [FileHolder(sourceObj:/workspaces/training/side-quests/debugging/data/Mateo_rep1_en.txt, ...)]
+  ...
+```
+
+The input value for `id` is now `MATEO` rather than `Mateo`, so the `COUNT_LINES` task hash changed.
+`REPORT` re-ran because its input is the set of files `COUNT_LINES` produced, and those are now different files: they have new names (`MATEO.count.txt`) and live in new work directories.
+A change upstream cascaded into a cache miss downstream, even though `REPORT`'s own script and directives were untouched.
+
+When you trace a cache miss, look upstream too.
+A change to a `.map { }` or an input file can invalidate every downstream process whose inputs depend on the changed task's outputs.
+
+Restore the original `.map { }` before moving on.
+
+### Takeaway {#takeaway_4}
+
+`-dump-hashes` shows the full input set Nextflow used to compute each task's cache key.
+When `-resume` re-runs more than you expected, find the affected task in `.nextflow.log` and check which component changed.
+Any text change inside the script block invalidates the cache, including comments and whitespace.
+Resource directives don't.
+Upstream input changes cascade downstream.
+
+### What's next? {#whats-next_4}
+
+Tie all the tools together into a systematic methodology.
+
+---
+
+## 6. A systematic debugging approach
+
+With each technique covered individually, here is how they combine into a workflow you can apply to any pipeline failure.
+
+### 6.1. The four-phase method
+
+**Phase 1: Parse first (seconds).**
+Run `nextflow run workflow.nf -preview`.
+This catches syntax errors, missing process definitions, and bad workflow structure before anything expensive runs.
+
+**Phase 2: Read the error (minutes).**
+For runtime failures, the Nextflow error message names the failing process and includes the work directory.
+Decide whether the error is structural (channel shape, missing software, wrong configuration) or process-internal (the command itself failed).
+
+**Phase 3: Investigate (minutes to hours).**
+For process-internal failures, walk the work directory: `.command.sh`, `.command.err`, `.command.out`, `.exitcode`, `ls`.
+For structural issues, use `.view()` on the relevant channel, or add `debug true` plus an `echo` inside a process to see what's actually flowing through.
+If running the real commands is slow, switch to `-stub-run` while you iterate.
+
+**Phase 4: Fix and verify.**
+Make the smallest change that addresses the root cause.
+Re-run with `-resume`.
+If the fix worked but tasks you didn't change also re-ran, use `-dump-hashes` to find out why.
+
+### 6.2. A debugging profile
+
+You can bundle several of these tools into a profile so they're a single flag away:
+
+```nextflow title="nextflow.config (debug profile)" nextflow="config" showLineNumbers
+profiles {
+    debug {
+        process {
+            debug = true
+            maxForks = 1
+        }
+    }
+}
+```
+
+Then run with `-profile debug` whenever you need maximum visibility.
+`debug = true` streams every process's output to your terminal, and `maxForks = 1` runs one task at a time so that output is easier to follow.
+
+### Takeaway {#takeaway_5}
+
+Reach for tools in order of cost: `-preview` is nearly free, work-directory inspection is the first step for any process failure, `debug true` and `.view()` give you channel and runtime visibility, `-stub-run` lets you iterate fast, and `-dump-hashes` answers cache questions.
+
+### What's next? {#whats-next_5}
+
+Apply the toolkit to an unfamiliar pipeline.
+
+---
+
+## 7. Practical exercise
+
+`buggy_workflow.nf` is a different pipeline that contains several intentional bugs, covering the kinds of error from Part 1 and the tools from this part.
+Use the four-phase method to fix it.
+
+::::exercise[Debug buggy_workflow.nf]
+
+Run the workflow and start the debugging loop:
+
+```bash
+nextflow run buggy_workflow.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `buggy_workflow.nf` [pensive_gautier] revision: b6dd42dbd9
+
+Error buggy_workflow.nf:25:12: Unexpected input: '\n'
+│  25 |     script:
+╰     |            ^
+# [!output stderr]
+ERROR ~ Script compilation failed
+
+ -- Check '.nextflow.log' file for details
+```
+
+The parser points at line 25 (`script:`), but the real culprit is just above it: the trailing comma after the `output:` declaration on line 23 leaves the parser expecting another output, so it fails when it reaches `script:`.
+This is the first of several errors to work through.
+
+**Suggested approach:**
+
+1. **Phase 1: Parse first.** Use `-preview` to identify syntax issues, and fix them.
+2. **Phase 2: Read each runtime error.** Decide whether the cause is structural or process-internal.
+3. **Phase 3: Investigate.** For process failures, walk the work directory. For channel-shape problems, use `.view()` or `debug true`.
+4. **Phase 4: Fix and verify.** After each fix, re-run with `-resume`.
+
+Stop when the workflow runs to completion and all three outputs have files in them.
+There are 10 bugs in total.
+
+:::solution[Solution]{collapsed}
+
+Here are the 10 bugs, in the order you meet them on Nextflow 26.10.
+The compiler checks the workflow in two passes: first it parses the syntax, then it checks that every variable is defined.
+So you clear the syntax errors first, then a batch of undefined-variable errors, before the workflow runs at all and the runtime errors begin.
+Line numbers are as you see them at each step: adding the missing brace for bug 2 moves every later line down by one.
+
+**Bug 1: Trailing comma (syntax)**
+
+Remove the trailing comma after the output declaration:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="buggy_workflow.nf" showLineNumbers startLineNumber=22 step="Before"
+    output:
+    path "${id}_result.txt",
+```
+
+```nextflow {2} title="buggy_workflow.nf" showLineNumbers startLineNumber=22 step="After"
+    output:
+    path "${id}_result.txt"
+```
+
+</CodeWalkthrough>
+
+With the comma gone, the parser runs to the end of the file looking for the brace that should close `processFiles`, and reports `Unexpected end of file`.
+
+**Bug 2: Missing closing brace (syntax)**
+
+Add the brace that closes `processFiles`:
+
+<CodeWalkthrough>
+
+```nextflow title="buggy_workflow.nf" showLineNumbers startLineNumber=25 step="Before"
+    script:
+    """
+    echo "Processing: ${name}"
+    cat ${input_file} > ${name}_result.txt
+    """
+```
+
+```nextflow {6} title="buggy_workflow.nf" showLineNumbers startLineNumber=25 step="After"
+    script:
+    """
+    echo "Processing: ${name}"
+    cat ${input_file} > ${name}_result.txt
+    """
+}
+```
+
+</CodeWalkthrough>
+
+Now the syntax parses, so the second pass runs.
+It reports every undefined variable at once, before the workflow runs:
+
+```console
+Error buggy_workflow.nf:86:29: `ids` is not defined
+Error buggy_workflow.nf:27:25: `name` is not defined
+Error buggy_workflow.nf:28:27: `name` is not defined
+Error buggy_workflow.nf:49:33: `i` is not defined
+```
+
+These four errors come from three bugs, 3, 4 and 5 below.
+The last one, `i`, is a Bash variable that Nextflow takes for one of its own, so it surfaces at compile time rather than as a runtime failure.
+Fix all three before re-running.
+
+**Bug 3: Wrong variable name**
+
+The process input is `id`, not `name`:
+
+<CodeWalkthrough>
+
+```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=27 step="Before"
+    echo "Processing: ${name}"
+    cat ${input_file} > ${name}_result.txt
+```
+
+```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=27 step="After"
+    echo "Processing: ${id}"
+    cat ${input_file} > ${id}_result.txt
+```
+
+</CodeWalkthrough>
+
+**Bug 4: Undefined channel**
+
+There's no `ids` channel; pass `input_ch` instead:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="Before"
+    heavy_ch = heavyProcess(ids)
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="After"
+    heavy_ch = heavyProcess(input_ch)
+```
+
+</CodeWalkthrough>
+
+**Bug 5: Unescaped Bash variable**
+
+Escape the Bash variable so Nextflow leaves it for the shell:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=49 step="Before"
+        echo "Heavy computation $i for ${id}"
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=49 step="After"
+        echo "Heavy computation \${i} for ${id}"
+```
+
+</CodeWalkthrough>
+
+With those fixed, the workflow compiles and starts to run.
+The first runtime error comes from `processFiles`, which expects a tuple but receives a bare value: `Input tuple does not match tuple declaration in process 'processFiles' -- offending value: Celine` (the name can differ).
+
+**Bug 6: Wrong channel shape for `processFiles`**
+
+Make the `map` return the tuple that `processFiles` expects:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=82 step="Before"
+        .map { row -> row.id }
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=82 step="After"
+        .map { row -> [row.id, file(row.introduction)] }
+```
+
+</CodeWalkthrough>
+
+That fixes `processFiles`, but `input_ch` now emits a two-element tuple, and `heavyProcess` is still handed the whole tuple where it expects a single value.
+The tuple is rendered into the script as `[Celine, /workspaces/training/side-quests/debugging/data/Celine_rep1_en.txt]`, which breaks the Bash command: the `Command error` section shows a syntax error.
+Nextflow reports the time limit of bug 8 alongside it, since the task is also killed for running too long.
+
+**Bug 7: Wrong channel shape for `heavyProcess`**
+
+Pass `heavyProcess` just the IDs:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="Before"
+    heavy_ch = heavyProcess(input_ch)
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="After"
+    heavy_ch = heavyProcess(input_ch.map { id, intro -> id })
+```
+
+</CodeWalkthrough>
+
+Now `heavyProcess` runs, but hits its time limit: `Process exceeded running time limit (1ms)`, which points to its `time` directive.
+
+**Bug 8: Unrealistic time limit**
+
+Give the process a realistic time limit:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=37 step="Before"
+    time '1 ms'
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=37 step="After"
+    time '100 s'
+```
+
+</CodeWalkthrough>
+
+Next comes a `Missing output file(s)` error, because the script writes `${id}.txt` but the output declaration expects `${id}_heavy.txt`.
+
+**Bug 9: Output file name mismatch**
+
+Make the script write the file the output declaration expects:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=50 step="Before"
+    done > ${id}.txt
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=50 step="After"
+    done > ${id}_heavy.txt
+```
+
+</CodeWalkthrough>
+
+The workflow now completes without an error, but the `files` output is empty: `handleFiles` never ran.
+Its input channel, `channel.fromPath("*.txt")`, matches no files in the launch directory, so the process is skipped rather than failing.
+
+**Bug 10: Wrong channel source**
+
+Take `handleFiles`' input from the previous process:
+
+<CodeWalkthrough>
+
+```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=88 step="Before"
+    file_ch = channel.fromPath("*.txt")
+    handleFiles(file_ch)
+```
+
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=88 step="After"
+    file_ch = handleFiles(heavy_ch)
+```
+
+</CodeWalkthrough>
+
+With that, the whole workflow runs end to end, and all three outputs have files in them.
+
+Here is the complete corrected workflow, also in `side-quests/solutions/debugging/buggy_workflow.nf`:
+
+<Code code={solution} lang="nextflow" title="buggy_workflow.nf" meta="showLineNumbers" />
+
+:::
+
+::::
+
+### Takeaway {#takeaway_6}
+
+The four-phase method scales: start with cheap checks (`-preview`), let error messages drive your next move, drop into forensic detail when needed, and verify each fix with `-resume`.
+
+The exercise covered every kind of error from both parts:
+
+- **Syntax errors**: missing braces, trailing commas, undefined variables
+- **Channel structure errors**: wrong channel shapes, undefined channels, a channel with no items
+- **Process errors**: output file mismatches, unescaped Bash variables
+- **Resource errors**: unrealistic time limits
+
+### What's next? {#whats-next_6}
+
+Review what you've learned in the [summary](summary.mdx), which also has a quick reference of error messages and tools.

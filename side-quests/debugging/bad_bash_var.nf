@@ -2,22 +2,22 @@
 
 process PROCESS_FILES {
     input:
-    val sample_name
+    val name
 
     output:
-    path "${sample_name}_output.txt"
+    path "${name}_output.txt"
 
     script:
     """
-    prefix="${sample_name}_output"
-    echo "Processing ${sample_name}" > ${prefix}.txt
+    prefix="${name}_output"
+    echo "Processing ${name}" > ${prefix}.txt
     """
 }
 
 workflow {
 
     // Create input channel
-    input_ch = channel.of('sample1', 'sample2', 'sample3')
+    input_ch = channel.of('Mateo', 'Raphael', 'Celine')
 
     // Call the process with the input channel
     PROCESS_FILES(input_ch)
