@@ -1,0 +1,29 @@
+name: Integration branch milestone
+
+# Puts every pull request merged into the course-refresh integration branch
+# in the "Road to 2027" milestone, whoever merges it.
+# pull_request_target runs this file from the base branch and never checks
+# out the pull request's code, so it is safe for pull requests from forks.
+# Delete this workflow once the integration branch is merged into master.
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [gvda-course-refresh-26.10]
+
+permissions: {}
+
+jobs:
+  milestone:
+    if: github.event.pull_request.merged == true && github.event.pull_request.milestone.title != 'Road to 2027'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write # set the milestone
+      issues: write # milestones are set through the issues API
+    steps:
+      - name: Set the milestone
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr edit "$PR" --repo "$REPO" --milestone "Road to 2027"
