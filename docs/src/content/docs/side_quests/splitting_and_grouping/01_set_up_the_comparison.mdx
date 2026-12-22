@@ -8,7 +8,7 @@ If you haven't yet, work through [Get started](index.mdx#get-started) on the ove
 
 In this part, you'll separate the six introductions into originals and translations with `filter`, then pair each original with its translation using `join`, ending with one item per character:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="Part 1 of the roadmap" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="Part 1 of the roadmap" />
 
 ## 1. Filter data into separate channels
 
@@ -18,7 +18,10 @@ We'll get there by separating the two types first, then joining them back togeth
 
 ### 1.1. Filter data with `filter`
 
-We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition. Let's say we only want the originals. We can do this by filtering the data based on the `type` field. Let's insert this before the `view` operator.
+We can use the [`filter` operator](https://www.nextflow.io/docs/latest/operator.html#filter) to filter the data based on a condition.
+Let's say we only want the originals.
+We can do this by filtering the data based on the `type` field.
+Let's insert this before the `view` operator.
 
 <CodeWalkthrough>
 
@@ -50,24 +53,26 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [golden_ochoa] revision: ad2d0d8a48
+Launching `main.nf` [drunk_goldberg] revision: ad2d0d8a48
 
-[[id:Celine, type:original], data/Celine_en.txt]
-[[id:Mateo, type:original], data/Mateo_en.txt]
-[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:original], data/Celine_rep1_en.txt]
+[[id:Mateo, type:original], data/Mateo_rep1_en.txt]
+[[id:Raphael, type:original], data/Raphael_rep1_en.txt]
 ```
 
 We have successfully filtered the data to only include the originals.
 
 Each item went through the `filter` unchanged if its meta map's `type` is `original`; the three translations were dropped:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-filter.drawio.svg" alt="filter keeps the items whose meta map has type original: of Celine's original and translation, only the original, with Celine_en.txt, passes." caption="What filter did to the items" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-filter.drawio.svg" alt="filter keeps the items whose meta map has type original: of Celine's original and translation, only the original, with Celine_rep1_en.txt, passes." caption="What filter did to the items" />
 
 Let's recap how this works.
 
-The `filter` operator takes a closure that is applied to each element in the channel. If the closure returns `true`, the element is included; if it returns `false`, the element is excluded.
+The `filter` operator takes a closure that is applied to each element in the channel.
+If the closure returns `true`, the element is included; if it returns `false`, the element is excluded.
 
-In our case, we want to keep only items where `meta.type == 'original'`. The closure's two parameters, `meta` and `intro`, receive the two elements of each item; the closure accesses the type with `meta.type` and checks if it equals `'original'`.
+In our case, we want to keep only items where `meta.type == 'original'`.
+The closure's two parameters, `meta` and `intro`, receive the two elements of each item; the closure accesses the type with `meta.type` and checks if it equals `'original'`.
 
 This filter is chained directly in the channel operation.
 
@@ -110,11 +115,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jovial_curie] revision: b08848a9a2
+Launching `main.nf` [magical_hypatia] revision: b08848a9a2
 
-[[id:Celine, type:original], data/Celine_en.txt]
-[[id:Mateo, type:original], data/Mateo_en.txt]
-[[id:Raphael, type:original], data/Raphael_en.txt]
+[[id:Celine, type:original], data/Celine_rep1_en.txt]
+[[id:Mateo, type:original], data/Mateo_rep1_en.txt]
+[[id:Raphael, type:original], data/Raphael_rep1_en.txt]
 ```
 
 We've successfully filtered the data and created a separate channel for the originals.
@@ -150,14 +155,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [chaotic_moriondo] revision: 50420c566c
+Launching `main.nf` [distraught_elion] revision: 50420c566c
 
-Original: [[id:Celine, type:original], data/Celine_en.txt]
-Translation: [[id:Celine, type:translation], data/Celine_fr.txt]
-Original: [[id:Mateo, type:original], data/Mateo_en.txt]
-Translation: [[id:Mateo, type:translation], data/Mateo_es.txt]
-Original: [[id:Raphael, type:original], data/Raphael_en.txt]
-Translation: [[id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [[id:Celine, type:original], data/Celine_rep1_en.txt]
+Translation: [[id:Celine, type:translation], data/Celine_rep1_fr.txt]
+Original: [[id:Mateo, type:original], data/Mateo_rep1_en.txt]
+Translation: [[id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+Original: [[id:Raphael, type:original], data/Raphael_rep1_en.txt]
+Translation: [[id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 The introductions are now split over two channels:
@@ -167,7 +172,8 @@ The introductions are now split over two channels:
 We've separated out the originals and the translations into two different channels, and used a closure supplied to `view()` to label them differently in the output: `ch_translations.view { item -> 'Translation: ' + item }{:nextflow}`.
 
 :::note
-The relative order of `Original:` and `Translation:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently. The order of items _within_ each label is always preserved.
+The relative order of `Original:` and `Translation:` lines can vary between runs, since the two `view()` calls belong to independent channels that execute concurrently.
+The order of items _within_ each label is always preserved.
 :::
 
 Separating the two types also gives you a place to treat them differently before they are paired up.
@@ -192,11 +198,12 @@ The originals and translations are now in separate channels; next, you'll join t
 The originals and translations are now in separate channels, but our analysis compares each original with its translation, so we need each pair together in a single item.
 To do that, we need to join the two channels back together, making sure to match each original with the right translation.
 
-Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join). If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
+Nextflow includes many methods for bringing channels together, but in this case the most appropriate operator is [`join`](https://www.nextflow.io/docs/latest/operator.html#join).
+If you are familiar with SQL, it acts like an inner `JOIN` on a key: only items with a match in both channels come out.
 
 ### 2.1. Use `map` and `join` to match up items by the character's ID
 
-If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first item in each tuple.
+If we check the [`join`](https://www.nextflow.io/docs/latest/operator.html#join) documentation, we can see that by default it joins two channels based on the first element in each tuple.
 
 #### 2.1.1. Check the data structure
 
@@ -242,14 +249,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [peaceful_heyrovsky] revision: 7f2006ea2c
+Launching `main.nf` [voluminous_heyrovsky] revision: 7f2006ea2c
 
-Original: [Celine, [id:Celine, type:original], data/Celine_en.txt]
-Translation: [Celine, [id:Celine, type:translation], data/Celine_fr.txt]
-Original: [Mateo, [id:Mateo, type:original], data/Mateo_en.txt]
-Original: [Raphael, [id:Raphael, type:original], data/Raphael_en.txt]
-Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_es.txt]
-Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_it.txt]
+Original: [Celine, [id:Celine, type:original], data/Celine_rep1_en.txt]
+Translation: [Celine, [id:Celine, type:translation], data/Celine_rep1_fr.txt]
+Original: [Mateo, [id:Mateo, type:original], data/Mateo_rep1_en.txt]
+Translation: [Mateo, [id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+Original: [Raphael, [id:Raphael, type:original], data/Raphael_rep1_en.txt]
+Translation: [Raphael, [id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 The `map` put a copy of the character's `id` at the front of each item, as a plain string, followed by the meta map and the file, unchanged:
@@ -306,11 +313,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [tender_thompson] revision: d3abdf9b67
+Launching `main.nf` [mighty_moriondo] revision: d3abdf9b67
 
-[Celine, [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
-[Mateo, [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
-[Raphael, [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
+[Celine, [id:Celine, type:original], data/Celine_rep1_en.txt, [id:Celine, type:translation], data/Celine_rep1_fr.txt]
+[Mateo, [id:Mateo, type:original], data/Mateo_rep1_en.txt, [id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+[Raphael, [id:Raphael, type:original], data/Raphael_rep1_en.txt, [id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 `join` matched each original with the translation that has the same key, and merged the two items into one, keeping the key only once:
@@ -325,9 +332,10 @@ It's a little hard to tell because it's so wide, but each tuple now has the form
 - `translation_meta_map`: The translation's meta map
 - `translation_intro`: The translation's file
 
-
 :::caution
-The `join` operator will discard any un-matched tuples. In this example, every original has a translation, but if this is not true you must use the parameter `remainder: true` to keep the unmatched tuples. Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
+The `join` operator will discard any un-matched tuples.
+In this example, every original has a translation, but if this is not true and you want to keep the unmatched tuples, use the parameter `remainder: true`.
+Check the [documentation](https://www.nextflow.io/docs/latest/operator.html#join) for more details.
 :::
 
 ### 2.2. Use `subMap` to keep the key as a map
@@ -371,11 +379,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nice_murdock] revision: b642d374d5
+Launching `main.nf` [exotic_saha] revision: b642d374d5
 
-[[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
-[[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
-[[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine], [id:Celine, type:original], data/Celine_rep1_en.txt, [id:Celine, type:translation], data/Celine_rep1_fr.txt]
+[[id:Mateo], [id:Mateo, type:original], data/Mateo_rep1_en.txt, [id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+[[id:Raphael], [id:Raphael, type:original], data/Raphael_rep1_en.txt, [id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 With `subMap`, the key is now a map that keeps only the `id` field, `[id:Celine]`, instead of the plain string `Celine`; the rest of each item is unchanged:
@@ -387,7 +395,9 @@ A map works as a joining key whenever the maps are equal; the whole meta map wou
 
 ### 2.3. Use a named closure in map
 
-The same `map` code still appears twice. To avoid duplication and reduce errors, we can use a named closure. A named closure allows us to create a reusable function that we can call in multiple places.
+The same `map` code still appears twice.
+To avoid duplication and reduce errors, we can use a named closure.
+A named closure allows us to create a reusable function that we can call in multiple places.
 
 To do so, we define the closure as a new variable, then pass it to `map` in place of the code it replaces:
 
@@ -436,7 +446,9 @@ To do so, we define the closure as a new variable, then pass it to `map` in plac
 </CodeWalkthrough>
 
 :::note
-The `map` operator has switched from using `{ }` to using `( )`. In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`. With a closure stored in a variable, you pass the variable in the parentheses: `.map(getKey)`.
+The `map` operator has switched from using `{ }` to using `( )`.
+In both cases, `map` receives a closure: `.map { ... }` is shorthand for `.map({ ... })`.
+With a closure stored in a variable, you pass the variable in the parentheses: `.map(getKey)`.
 :::
 
 Run the workflow once more to check everything is still working:
@@ -446,11 +458,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [compassionate_ekeblad] revision: a658ce9d4b
+Launching `main.nf` [disturbed_kowalevski] revision: a658ce9d4b
 
-[[id:Celine], [id:Celine, type:original], data/Celine_en.txt, [id:Celine, type:translation], data/Celine_fr.txt]
-[[id:Mateo], [id:Mateo, type:original], data/Mateo_en.txt, [id:Mateo, type:translation], data/Mateo_es.txt]
-[[id:Raphael], [id:Raphael, type:original], data/Raphael_en.txt, [id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine], [id:Celine, type:original], data/Celine_rep1_en.txt, [id:Celine, type:translation], data/Celine_rep1_fr.txt]
+[[id:Mateo], [id:Mateo, type:original], data/Mateo_rep1_en.txt, [id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+[[id:Raphael], [id:Raphael, type:original], data/Raphael_rep1_en.txt, [id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 The output is the same as before.
@@ -487,11 +499,11 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [lonely_turing] revision: a0962565d2
+Launching `main.nf` [chaotic_williams] revision: a0962565d2
 
-[[id:Celine], data/Celine_en.txt, data/Celine_fr.txt]
-[[id:Mateo], data/Mateo_en.txt, data/Mateo_es.txt]
-[[id:Raphael], data/Raphael_en.txt, data/Raphael_it.txt]
+[[id:Celine], data/Celine_rep1_en.txt, data/Celine_rep1_fr.txt]
+[[id:Mateo], data/Mateo_rep1_en.txt, data/Mateo_rep1_es.txt]
+[[id:Raphael], data/Raphael_rep1_en.txt, data/Raphael_rep1_it.txt]
 ```
 
 Each item now goes into `join` as just a key and a file, so each joined item has three elements: the key, the original and the translation:
@@ -502,7 +514,7 @@ Each item now goes into `join` as just a key and a file, so each joined item has
 
 You've separated the originals from the translations and paired them back up, one item per character, each holding an original and its translation:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions, 3 originals and 3 translations; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="What you built in Part 1" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-roadmap-a.drawio.svg" alt="Part 1 of the roadmap, set up the comparison: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character." caption="What you built in Part 1" />
 
 In this part, you've learned the skills from the [first takeaway](#takeaway-split), plus:
 

@@ -2,20 +2,20 @@
 title: Splitting and Grouping
 description: Nextflow provides powerful tools for reshaping the data that flows through a workflow.
 duration: 90
-builds_on:
-  - side_quests/metadata
 tableOfContents:
   maxHeadingLevel: 4
 ---
 
-Nextflow provides powerful tools for reshaping the data that flows through a workflow. Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
+Nextflow provides powerful tools for reshaping the data that flows through a workflow.
+Real data rarely arrives in the shape a process needs: related files are listed separately, work has to be spread out to run in parallel, and results have to be brought back together.
 
 In this side quest, you'll use channel operators to do all three.
 First, you'll split items apart and match them up into pairs.
 Then you'll parallelize the analysis using a scatter/gather pattern: scatter the data into small pieces that each run as a separate task, at the same time, then gather the results back together.
 Finally, you'll adapt the workflow to data with repeat measurements, which is where these techniques need the most care.
 
-Nextflow's channel system is at the heart of this flexibility. You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
+Nextflow's channel system is at the heart of this flexibility.
+You can create multiple channels from a single data source, reshape each one, and bring channels back together when needed, so the workflow can mirror the branching and converging paths of complex analyses.
 
 ## Learning goals
 
@@ -48,15 +48,16 @@ Before taking on this side quest, you should:
 Three characters, Celine, Mateo and Raphael, have each written a short self-introduction in English, in the style of the greetings from Hello Nextflow, and each introduction has been translated into the character's own language: French for Celine, Spanish for Mateo and Italian for Raphael.
 
 Each introduction is in its own file, with one sentence per line, and every translation follows the same three sentences as its original.
+Each file name gives the character, the repeat and the language: `rep1` marks the first introduction, and [Part 4](04_repeat_measurements.mdx) adds a second one, `rep2`.
 Here are Celine's introduction and its translation:
 
-```console title="data/Celine_en.txt"
+```console title="data/Celine_rep1_en.txt"
 Hello, I'm Celine.
 I am a moose.
 I live in the forest.
 ```
 
-```console title="data/Celine_fr.txt"
+```console title="data/Celine_rep1_fr.txt"
 Bonjour, je m'appelle Celine.
 Je suis un orignal.
 Je vis dans la forêt.
@@ -68,9 +69,9 @@ For each sentence, it counts the words in both versions, and divides the transla
 
 For Celine, it looks like this:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_en.txt and Celine_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 1.33, 1.00 and 1.00, and they go into the cohort report, cohort_report.csv." caption="How the comparison works, on Celine's introduction" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-concept.drawio.svg" alt="Celine's three sentences in Celine_rep1_en.txt and Celine_rep1_fr.txt, with their word counts: sentence 1 has 3 and 4 words, sentence 2 has 4 and 4, and sentence 3 has 5 and 5. The ratios of the translation's word count to the original's are 1.33, 1.00 and 1.00, and they go into the cohort report, cohort_report.csv." caption="How the comparison works, on Celine's introduction" />
 
-A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` would mean half as many again.
+A ratio below 1 means the translation uses fewer words than the original, and above 1, more: `0.75` means a quarter fewer words, and `1.50` means half as many again, as in Raphael's third sentence.
 The report also gives the mean of each character's ratios.
 The results for the whole cohort go in a CSV file with one row per character, the ratio for each sentence (`seg1` to `seg3`; `seg`, short for segment, here means a sentence), and the mean:
 
@@ -96,15 +97,15 @@ You start from a datasheet, `introductions.csv`, which lists the six files, with
 
 ```console title="introductions.csv"
 id,type,introduction
-Celine,original,data/Celine_en.txt
-Mateo,original,data/Mateo_en.txt
-Raphael,original,data/Raphael_en.txt
-Celine,translation,data/Celine_fr.txt
-Mateo,translation,data/Mateo_es.txt
-Raphael,translation,data/Raphael_it.txt
+Celine,original,data/Celine_rep1_en.txt
+Mateo,original,data/Mateo_rep1_en.txt
+Raphael,original,data/Raphael_rep1_en.txt
+Celine,translation,data/Celine_rep1_fr.txt
+Mateo,translation,data/Mateo_rep1_es.txt
+Raphael,translation,data/Raphael_rep1_it.txt
 ```
 
-The `main.nf` file already reads it into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and the path to its file.
+The `main.nf` file already reads it into a channel, using `splitCsv` and `map` to turn each row into a `[meta, intro]` tuple: a meta map of the introduction's metadata, and its file path, as a string.
 
 ```nextflow title="main.nf" showLineNumbers
 #!/usr/bin/env nextflow
@@ -122,7 +123,7 @@ workflow {
 If you completed the [Metadata and Meta Maps](../metadata/index.mdx) side quest, you'll recognize this pattern.
 When you run it, as you'll do in [Get started](#get-started) below, each row of the datasheet becomes one item in the channel:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_en.txt), becomes one item: a meta map with id and type, and the introduction file." caption="What the starting workflow does to each row of the datasheet" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-step-start.drawio.svg" alt="Each row of introductions.csv, with its id, type and introduction columns (Celine, original, data/Celine_rep1_en.txt), becomes one item: a meta map with id and type, and the introduction file." caption="What the starting workflow does to each row of the datasheet" />
 
 Each item is a `[meta, intro]` tuple, with the metadata separated from the file path.
 This structure is what lets you split and group the items based on their metadata fields.
@@ -134,7 +135,7 @@ Throughout this tutorial, we'll use the `ch_` prefix for all channel variables t
 ### The stepping stones
 
 You won't need to write the computing parts yourself.
-The two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
+Two processes in the `modules` directory do them, and they are your stepping stones: what each one expects as input tells you what shape the data needs to be in when it gets there.
 You don't need to read their code, since what matters is the shape of their inputs, but it's there under each diagram if you want to take a look.
 
 #### `COMPARE_COUNTS`: compare one sentence
@@ -145,7 +146,7 @@ The datasheet has no sentence numbers: you'll create them yourself, in Part 2.
 
 Here is its interface, with an example item:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_en.txt and Celine_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." caption="The COMPARE_COUNTS interface" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-compare-process.drawio.svg" alt="The interface of COMPARE_COUNTS. Its input is a tuple of val(key), path(original) and path(translation), for example the key id: Celine, seg: 1 with Celine_rep1_en.txt and Celine_rep1_fr.txt, whose first sentences are Hello, I'm Celine. and Bonjour, je m'appelle Celine. Its output is a tuple of val(key) and eval('cat ratio.txt'): the same key, and the ratio of the word counts, 1.33." caption="The COMPARE_COUNTS interface" />
 
 The output's [`eval`](https://www.nextflow.io/docs/latest/process.html#outputs) captures a value printed by a command rather than a file: here, the ratio that the script writes to `ratio.txt`.
 
@@ -226,9 +227,9 @@ Neither process can take the data as it is at the point where it would reach it.
 The first gap is between the starting channel and `COMPARE_COUNTS`.
 The starting channel has one item per file, with each original and its translation in separate items, and nothing about sentences.
 `COMPARE_COUNTS` needs one item per sentence, with the original and its translation side by side.
-The key changes too: `type` goes, since each item now holds both files, and the sentence number, `seg`, comes in:
+Instead of the meta map, each item needs a key without `type`, since each item now holds both files, and with the sentence number, `seg`:
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Celine, type: original with its file, Celine_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Celine, seg: 1 with both files, Celine_en.txt and Celine_fr.txt." caption="The first gap: from the starting channel to what COMPARE_COUNTS needs" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-gap-compare.drawio.svg" alt="What you have: the starting channel, 6 items, one per file, each a meta map such as id: Celine, type: original with its file, Celine_rep1_en.txt. What COMPARE_COUNTS needs: 9 items, one per character and sentence, each a key such as id: Celine, seg: 1 with both files, Celine_rep1_en.txt and Celine_rep1_fr.txt." caption="The first gap: from the starting channel to what COMPARE_COUNTS needs" />
 
 The second gap is between `COMPARE_COUNTS` and `REPORT`.
 The comparison gives one item per sentence, nine in all, each on its own.
@@ -244,9 +245,9 @@ You'll build the workflow in three parts:
 - **[Part 2: Run the comparison in parallel](02_run_in_parallel.mdx)**: make one item per pair and sentence, and run `COMPARE_COUNTS` on all of them.
 - **[Part 3: Gather and report the results](03_gather_and_report.mdx)**: bring each character's ratios back together, gather everyone into one item, and write the report with `REPORT`.
 
-In the diagram below, each teal channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
+In the diagram below, each blue channel shows its items as small boxes, so you can see how many there are and how they're nested; the text on the left says what each step does, and the text on the right says what the channel holds.
 
-<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three parts, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and blue for a comparison result. Part 1, set up the comparison: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Part 2, run the comparison in parallel: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Part 3, gather and report the results: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="The roadmap: the workflow in three parts" />
+<Diagram src="side_quests/splitting_and_grouping/img/sg-overview.drawio.svg" alt="The workflow in three parts, with each channel's items drawn as small boxes: light grey for originals, dark grey for translations, a band within a box for one sentence, and green for a comparison result. Part 1, set up the comparison: reading introductions.csv gives a channel of 6 introductions; identifying the originals and the translations splits it into 3 originals and 3 translations; pairing each original with its translation gives 3 pairs, one per character. Part 2, run the comparison in parallel: parallelizing the comparison by sentence gives a 3 by 3 grid of 9 sentence pairs, one per character (column) and sentence (row); nine arrows fan into a single COMPARE_COUNTS process, one task per sentence pair, and nine fan back out into a 3 by 3 grid of 9 comparison results. Part 3, gather and report the results: gathering each character's results gives 3 items, each with that character's three results; gathering everyone gives 1 item, the whole cohort; the REPORT process, one task for the cohort, writes cohort_report.csv with one row per character." caption="The roadmap: the workflow in three parts" />
 
 Then, in [Part 4](04_repeat_measurements.mdx), you'll adapt the workflow to repeat measurements, where each character has a second introduction with much longer sentences.
 
@@ -260,7 +261,7 @@ This pattern is common in data analysis, wherever related data has to be paired 
 
 If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
 
-<LaunchButtons />
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/nextflow-io/training?quickstart=1&ref=master)
 
 ### Move into the project directory
 
@@ -286,20 +287,20 @@ The `modules` directory also holds `report_repeats.nf`, a variant of `report.nf`
 ```console
 .
 ├── data
-│   ├── Celine_en.txt
-│   ├── Celine_fr.txt
+│   ├── Celine_rep1_en.txt
+│   ├── Celine_rep1_fr.txt
 │   ├── Celine_rep2_en.txt
 │   ├── Celine_rep2_fr.txt
 │   ├── challenges
 │   │   └── tumor_normal.csv
 │   ├── introductions.csv
 │   ├── introductions_repeats.csv
-│   ├── Mateo_en.txt
-│   ├── Mateo_es.txt
+│   ├── Mateo_rep1_en.txt
+│   ├── Mateo_rep1_es.txt
 │   ├── Mateo_rep2_en.txt
 │   ├── Mateo_rep2_es.txt
-│   ├── Raphael_en.txt
-│   ├── Raphael_it.txt
+│   ├── Raphael_rep1_en.txt
+│   ├── Raphael_rep1_it.txt
 │   ├── Raphael_rep2_en.txt
 │   └── Raphael_rep2_it.txt
 ├── main.nf
@@ -320,14 +321,14 @@ nextflow run main.nf
 # [!output]
 N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [astonishing_ramanujan] revision: e685c6f24b
+Launching `main.nf` [backstabbing_solvay] revision: e685c6f24b
 
-[[id:Celine, type:original], data/Celine_en.txt]
-[[id:Mateo, type:original], data/Mateo_en.txt]
-[[id:Raphael, type:original], data/Raphael_en.txt]
-[[id:Celine, type:translation], data/Celine_fr.txt]
-[[id:Mateo, type:translation], data/Mateo_es.txt]
-[[id:Raphael, type:translation], data/Raphael_it.txt]
+[[id:Celine, type:original], data/Celine_rep1_en.txt]
+[[id:Mateo, type:original], data/Mateo_rep1_en.txt]
+[[id:Raphael, type:original], data/Raphael_rep1_en.txt]
+[[id:Celine, type:translation], data/Celine_rep1_fr.txt]
+[[id:Mateo, type:translation], data/Mateo_rep1_es.txt]
+[[id:Raphael, type:translation], data/Raphael_rep1_it.txt]
 ```
 
 You should see the six items described in [The starting point](#the-starting-point).
