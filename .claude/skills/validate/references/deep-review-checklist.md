@@ -9,6 +9,7 @@ Use this checklist when reviewing a specific lesson file.
 - [ ] Heading levels match numbering depth (## for 1., ### for 1.1.)
 - [ ] Each major section has "### Takeaway"
 - [ ] Each major section has "### What's next?"
+      (or, when the sections are short steps of one build with no subsections, the page ends with a single `## Takeaway` and `## What's next?`)
 - [ ] Logical flow from simple to complex
 - [ ] Clear learning objectives stated or implied
 

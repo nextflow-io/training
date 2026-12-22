@@ -290,6 +290,9 @@ Introduction paragraph.
 ## 1. First section
 ```
 
+Each major section ends with a `### Takeaway` heading and a `### What's next?` heading.
+When a page's numbered sections are short steps of one build, with no subsections, a single `## Takeaway` and `## What's next?` after the last section close the whole page instead; Parts 2 to 4 of Splitting and Grouping are examples.
+
 New pages must be added to the site navigation in `docs/src/sidebar.mjs`, as a slug without the extension (e.g. `"hello_nextflow/01_hello_world"`).
 
 A lesson with a video gives it in the frontmatter, not in the body.
