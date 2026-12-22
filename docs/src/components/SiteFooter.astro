@@ -1,0 +1,83 @@
+---
+// The site-wide footer, at the bottom of the page frame (PageFrame.astro): full width, and at the bottom
+// of the window on short pages. The cookie settings button is wired up in Consent.astro.
+import EditLink from 'virtual:starlight/components/EditLink';
+
+const { t } = Astro.locals;
+const llmsTxt = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}llms.txt`;
+---
+
+{/* One line of items with separators. The edit link renders nothing on pages built outside the docs. */}
+<footer class="site-footer print:hidden">
+  <span>{t('nf.footer.content', { year: new Date().getFullYear() })}</span>
+  <a href="https://github.com/nextflow-io/training">GitHub</a>
+  <span class="edit">
+    <EditLink />
+  </span>
+  <a href={llmsTxt}>llms.txt</a>
+  <button type="button" id="consent-open">
+    Cookie settings
+  </button>
+</footer>
+
+<style>
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem 0;
+    margin-top: auto;
+    padding: 1rem var(--sl-content-pad-x);
+    border-top: 1px solid var(--nf-line);
+    /* Above the fixed "On this page" column, which would otherwise cover its right end. */
+    position: relative;
+    z-index: 1;
+    background-color: var(--sl-color-bg);
+    font-size: 13px;
+    color: var(--nf-muted);
+    text-align: center;
+  }
+  .site-footer > :not(:first-child)::before {
+    content: '·';
+    margin-inline: 0.75rem;
+    color: var(--nf-line-3);
+    text-decoration: none;
+    display: inline-block;
+  }
+  .edit:empty {
+    display: none;
+  }
+  .edit :global(div),
+  .edit :global(a) {
+    display: inline-flex;
+    align-items: center;
+  }
+  .site-footer a,
+  .edit :global(a) {
+    text-decoration: underline;
+  }
+  .site-footer :global(svg) {
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.25em;
+    vertical-align: -0.125em;
+  }
+  .site-footer a,
+  .site-footer :global(a),
+  #consent-open {
+    color: inherit;
+  }
+  .site-footer :global(a:hover),
+  #consent-open:hover {
+    color: var(--sl-color-white);
+  }
+  #consent-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+</style>

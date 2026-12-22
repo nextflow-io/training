@@ -1,0 +1,12 @@
+schemaVersion: "0.0.1"
+kind: "studio-config"
+session:
+  description: "Nextflow Training course environment: https://training.nextflow.io/"
+  template:
+    kind: "registry"
+    registry: "ghcr.io/nextflow-io/training-studios:latest"
+  # The repo is baked into the image
+  clone:
+    enabled: false
+  management:
+    isPrivate: true

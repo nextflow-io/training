@@ -1,3 +1,10 @@
+#!/usr/bin/env nextflow
+
 workflow {
-    ch_samplesheet = channel.fromPath("./data/samplesheet.csv")
+    ch_intros = channel.fromPath('./data/introductions.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, type: row.type], row.introduction]
+        }
+        .view()
 }

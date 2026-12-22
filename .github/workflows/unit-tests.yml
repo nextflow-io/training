@@ -1,0 +1,78 @@
+name: Unit tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unit-tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  site:
+    name: Site and Router Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: docs/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            docs/package-lock.json
+            docs/worker/package-lock.json
+
+      - name: Install site dependencies
+        working-directory: docs
+        run: npm ci
+
+      - name: Site tests
+        working-directory: docs
+        run: npm test
+
+      - name: Preview comment script
+        run: node --test '.github/scripts/*.test.mjs'
+
+      - name: Install Router Worker dependencies
+        working-directory: docs/worker
+        run: npm ci
+
+      - name: Router Worker tests
+        working-directory: docs/worker
+        run: npm test
+
+      - name: Router Worker type check
+        working-directory: docs/worker
+        run: npm run typecheck
+
+  translate:
+    name: Translation pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Offline: fixtures only, no API calls.
+      - name: Translation tests
+        working-directory: _scripts
+        run: uv run --with pytest pytest -q translate/tests

@@ -60,6 +60,6 @@ topics:
           type: eval
           description: The expression to obtain the version of the tool
 authors:
-  - "@FriederikeHanssen"
+  - "@your-name"
 maintainers:
-  - "@FriederikeHanssen"
+  - "@your-name"

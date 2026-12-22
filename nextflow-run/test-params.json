@@ -1,5 +1,6 @@
 {
-    "input": "data/greetings.csv",
+    "input": "data/names.csv",
     "batch": "json",
+    "language": "fr",
     "character": "stegosaurus"
 }
