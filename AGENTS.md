@@ -92,7 +92,7 @@ Full steps in CONTRIBUTING.md (Releasing).
 - Components (`Tabs`, `TabItem`, `Card`, `CardGrid`, `LinkCard`, `LinkButton`, `Code`, `CodeWalkthrough`, `Quiz`, `CourseInfo`) are auto-imported. Don't add import lines, except `?raw` code includes
 - **Heading numbering**: Must use `## 1.`, `### 1.1.` with trailing periods
 - **One sentence per line**: Put each sentence on its own source line, for cleaner git diffs. This is about line breaks in the source, not paragraph length: a paragraph can have several sentences
-- **Takeaway sections**: Each major section ends with "### Takeaway" and "### What's next?"
+- **Takeaway sections**: Each major section ends with "### Takeaway" and "### What's next?". When a page's numbered sections are short steps of one build, with no subsections, a single `## Takeaway` and `## What's next?` after the last section close the whole page instead (Parts 2 to 4 of Splitting and Grouping)
 - **Asides**: `:::note`, `:::tip`, `:::caution`, `:::danger`, optional title in brackets (`:::tip[Faster runs]`), closed by `:::`. Nest by giving the outer aside more colons (`::::note` around `:::tip`)
 - **Admonition types and collapsibles**: the same `:::` syntax takes the extra MkDocs Material types `abstract`, `info`, `success`, `question`, `warning`, `failure`, `bug`, `example`, `quote`, `exercise`, `solution`, `full-code`, `optional`, `courses`, `catalog` (`:::exercise[Title]`). Add `{collapsed}` to make it collapsible and closed (MkDocs `???`), or `{open}` for collapsible and open (`???+`): `:::solution[Solution]{collapsed}`. Any type can be collapsible. Rendered by `docs/src/markdown/admonitions.mjs`
 
