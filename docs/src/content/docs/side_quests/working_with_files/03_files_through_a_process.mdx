@@ -466,8 +466,9 @@ You can learn more about this in the [Metadata and meta maps](../metadata/index.
 
 ### Takeaway
 
-A wider glob pattern brings in every matching pair, but `fromFilePairs()` silently leaves out files without a partner.
-When several items share an output path, the last one overwrites the others, and the metadata gives you what you need to make each path unique.
+Widening the glob pattern is all it takes to run the same workflow on every pair; the process and the rest of the workflow don't change.
+Building each output path from enough metadata, here `${meta.id}/${meta.repeat}`, gives every output its own place, so none overwrites another.
+Keep in mind that `fromFilePairs()` leaves out any file without a partner.
 
 ### What's next?
 
