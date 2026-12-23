@@ -10,7 +10,7 @@ Open the `main.nf` workflow file to examine the workflow stub we're giving you a
 ```nextflow title="main.nf" showLineNumbers
 #!/usr/bin/env nextflow
 
-workflow  {
+workflow {
     main:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
@@ -43,15 +43,15 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [jolly_poitras] revision: c7ce88ee60
+Launching `main.nf` [jolly_poitras] revision: db06ff9a62
 
-[id:sampleA, character:squirrel, recording:/workspaces/training/side-quests/metadata/data/bonjour.txt]
-[id:sampleB, character:tux, recording:/workspaces/training/side-quests/metadata/data/guten_tag.txt]
-[id:sampleC, character:sheep, recording:/workspaces/training/side-quests/metadata/data/hallo.txt]
-[id:sampleD, character:turkey, recording:/workspaces/training/side-quests/metadata/data/hello.txt]
-[id:sampleE, character:stegosaurus, recording:/workspaces/training/side-quests/metadata/data/hola.txt]
-[id:sampleF, character:moose, recording:/workspaces/training/side-quests/metadata/data/salut.txt]
-[id:sampleG, character:turtle, recording:/workspaces/training/side-quests/metadata/data/ciao.txt]
+[id:sampleA, character:squirrel, greeting:/workspaces/training/side-quests/metadata/data/bonjour.txt]
+[id:sampleB, character:tux, greeting:/workspaces/training/side-quests/metadata/data/guten_tag.txt]
+[id:sampleC, character:sheep, greeting:/workspaces/training/side-quests/metadata/data/hallo.txt]
+[id:sampleD, character:turkey, greeting:/workspaces/training/side-quests/metadata/data/hello.txt]
+[id:sampleE, character:stegosaurus, greeting:/workspaces/training/side-quests/metadata/data/hola.txt]
+[id:sampleF, character:moose, greeting:/workspaces/training/side-quests/metadata/data/salut.txt]
+[id:sampleG, character:turtle, greeting:/workspaces/training/side-quests/metadata/data/ciao.txt]
 
 Outputs:
 
@@ -66,10 +66,10 @@ Each map entry corresponds to a column in our datasheet:
 
 - `id`
 - `character`
-- `recording`
+- `greeting`
 
 This makes it easy to access specific fields from each row.
-For example, we could access the file ID with `id` or the txt file path with `recording`.
+For example, we could access the file ID with `id` or the txt file path with `greeting`.
 
 :::info[(Optional) More about Groovy maps]{collapsed}
 
@@ -159,7 +159,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [lonely_golick] revision: 10a2598a59
+Launching `main.nf` [lonely_golick] revision: ca1d6abcdf
 
 squirrel
 tux
@@ -178,7 +178,7 @@ Outputs:
 
 This shows that we're able to access the values from the `character` column for each row.
 
-Now let's do something with this data: use the `character` and `recording` fields together to generate ASCII art using `COWPY`.
+Now let's do something with this data: use the `character` and `greeting` fields together to generate ASCII art using `COWPY`.
 
 ### Takeaway {#takeaway_1}
 
@@ -203,27 +203,27 @@ process COWPY {
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    path recording
+    path greeting
     val character
 
     output:
-    path "cowpy-${recording}"
+    path "cowpy-${greeting}"
 
     script:
     """
-    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${character} > cowpy-${greeting}
     """
 }
 ```
 
-As you can see, the process takes two separate inputs: a recording file and a character name.
+As you can see, the process takes two separate inputs: a greeting file and a character name.
 Importantly, we have values for both, but they are currently bundled inside each element in the channel.
 
 One way to extract multiple fields into separate channels is the [`multiMap`](https://www.nextflow.io/docs/latest/reference/operator.html#multimap) operator, which splits one channel into multiple named sub-channels in a single operation.
 
 ### 3.1. Add the `multiMap` operation
 
-Replace the `map` operation with `multiMap`:
+Replace the `map` operation with `multiMap`, and remove the `.view()` line, which can't take the output of `multiMap`:
 
 <CodeWalkthrough>
 
@@ -240,7 +240,7 @@ Replace the `map` operation with `multiMap`:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.recording
+            file: row.greeting
             character: row.character
         }
 ```
@@ -263,7 +263,7 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.recording
+            file: row.greeting
             character: row.character
         }
 
@@ -287,7 +287,7 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.recording
+            file: row.greeting
             character: row.character
         }
 
@@ -340,7 +340,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sad_lovelace] revision: 2fb579b3bd
+Launching `main.nf` [sad_lovelace] revision: f53d1b2058
 
 executor >  local (7)
 [1f/19f501] COWPY (2) | 7 of 7 ✔
@@ -424,41 +424,41 @@ Update `COWPY` to accept a tuple corresponding to the three elements in each row
 
 <CodeWalkthrough>
 
-```nextflow {7-8,11,15} title="modules/cowpy.nf" showLineNumbers step="Before"
+```nextflow {7-8} title="modules/cowpy.nf" showLineNumbers step="Before"
 // Generate ASCII art with cowpy
 process COWPY {
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    path recording
+    path greeting
     val character
 
     output:
-    path "cowpy-${recording}"
+    path "cowpy-${greeting}"
 
     script:
     """
-    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${character} > cowpy-${greeting}
     """
 }
 ```
 
-```nextflow {7,10,14} title="modules/cowpy.nf" showLineNumbers step="After"
+```nextflow {7} title="modules/cowpy.nf" showLineNumbers step="After"
 // Generate ASCII art with cowpy
 process COWPY {
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    tuple val(id), val(character), path(recording)
+    tuple val(id), val(character), path(greeting)
 
     output:
-    path "cowpy-${recording}"
+    path "cowpy-${greeting}"
 
     script:
     """
-    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${character} > cowpy-${greeting}
     """
 }
 ```
@@ -477,7 +477,7 @@ We still need to use a mapping operation to enumerate the elements we want to pa
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.recording
+            file: row.greeting
             character: row.character
         }
 ```
@@ -486,15 +486,15 @@ We still need to use a mapping operation to enumerate the elements we want to pa
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [row.id, row.character, row.recording]
+            [row.id, row.character, row.greeting]
         }
 ```
 
 </CodeWalkthrough>
 
 You might wonder why we can't just pass the entire Groovy map coming from `splitCsv` as is.
-It's because we need to tell Nextflow explicitly that the recording file needs to be handled as a path (i.e. it needs to be staged properly).
-That happens at the level of `COWPY`'s input interface, where the `recording` element is explicitly designated as a `path`.
+It's because we need to tell Nextflow explicitly that the greeting file needs to be handled as a path (i.e. it needs to be staged properly).
+That happens at the level of `COWPY`'s input interface, where the `greeting` element is explicitly designated as a `path`.
 
 ### 4.3. Update the call to the process
 
@@ -506,7 +506,7 @@ Finally, let's replace the two separate inputs in the process call with the sing
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [row.id, row.character, row.recording]
+            [row.id, row.character, row.greeting]
         }
 
     COWPY(ch_datasheet.file, ch_datasheet.character)
@@ -516,7 +516,7 @@ Finally, let's replace the two separate inputs in the process call with the sing
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [row.id, row.character, row.recording]
+            [row.id, row.character, row.greeting]
         }
 
     COWPY(ch_datasheet)
@@ -535,7 +535,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [reverent_bernard] revision: 745a78a291
+Launching `main.nf` [reverent_bernard] revision: 8033685e56
 
 executor >  local (7)
 [aa/d4f324] COWPY (4) | 7 of 7 ✔
@@ -593,11 +593,11 @@ $ cat results/cowpy-guten_tag.txt
 :::
 
 This is a slight improvement over the `multiMap` approach.
-But we still had to unpack the original Groovy map to create the input tuple, and there's a tight coupling between the process and the datasheet: the `COWPY` input definition now references the column names `id`, `character`, and `recording` directly.
+But we still had to unpack the original Groovy map to create the input tuple, and there's a tight coupling between the process and the datasheet: the `COWPY` input definition now references the column names `id`, `character`, and `greeting` directly.
 
 ```nextflow
 input:
-tuple val(id), val(character), path(recording)
+tuple val(id), val(character), path(greeting)
 ```
 
 If a collaborator uses a differently structured datasheet (with additional columns, or columns in a different order), this process won't work without modification.
@@ -618,7 +618,12 @@ Separate the metadata from the file with a meta map.
 ## 5. Use a meta map + file interface {#5-use-a-meta-map-file-interface}
 
 The solution is to separate two distinct concerns in the channel: the **metadata about each item**, and the **data file** itself.
-By bundling all metadata into a single map (the "meta map"), we get a consistent two-element tuple regardless of how many metadata columns the datasheet contains:
+By bundling all metadata into a single map (the "meta map"), we get a consistent two-element tuple regardless of how many metadata columns the datasheet contains.
+Each row of the datasheet becomes one item: the `id` and `character` values go into the meta map, and the greeting file stays on its own beside it.
+
+<Diagram src="side_quests/metadata/img/meta-map-tuple.drawio.svg" alt="The datasheet row sampleA, squirrel, data/bonjour.txt, with the columns id, character and greeting, goes through splitCsv and a map that builds [[id: row.id, character: row.character], row.greeting]. It becomes one item per row: a meta map holding sampleA and squirrel, and the file bonjour.txt." caption="How a datasheet row becomes a meta map and a file" />
+
+In a process, you declare this structure as a single tuple input:
 
 ```nextflow title="Syntax example"
 input:
@@ -638,7 +643,7 @@ Let's restructure the `map` operation to produce a `[meta, file]` tuple:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [row.id, row.character, row.recording]
+            [row.id, row.character, row.greeting]
         }
 
     COWPY(ch_datasheet)
@@ -651,7 +656,7 @@ Let's restructure the `map` operation to produce a `[meta, file]` tuple:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
         .view()
 
@@ -674,7 +679,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [modest_ochoa] revision: 50e03309d4
+Launching `main.nf` [modest_ochoa] revision: 375fd3b93b
 
 [[id:sampleA, character:squirrel], /workspaces/training/side-quests/metadata/data/bonjour.txt]
 [[id:sampleB, character:tux], /workspaces/training/side-quests/metadata/data/guten_tag.txt]
@@ -708,40 +713,40 @@ Update `COWPY` to accept the `[meta, file]` tuple structure:
 
 <CodeWalkthrough>
 
-```nextflow {7,10,14} title="modules/cowpy.nf" showLineNumbers step="Before"
+```nextflow {7,14} title="modules/cowpy.nf" showLineNumbers step="Before"
 // Generate ASCII art with cowpy
 process COWPY {
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    tuple val(id), val(character), path(recording)
+    tuple val(id), val(character), path(greeting)
 
     output:
-    path "cowpy-${recording}"
+    path "cowpy-${greeting}"
 
     script:
     """
-    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${character} > cowpy-${greeting}
     """
 }
 ```
 
-```nextflow {7,10,14} title="modules/cowpy.nf" showLineNumbers step="After"
+```nextflow {7,14} title="modules/cowpy.nf" showLineNumbers step="After"
 // Generate ASCII art with cowpy
 process COWPY {
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    tuple val(meta), path(recording)
+    tuple val(meta), path(greeting)
 
     output:
-    path "cowpy-${recording}"
+    path "cowpy-${greeting}"
 
     script:
     """
-    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${meta.character} > cowpy-${greeting}
     """
 }
 ```
@@ -761,7 +766,7 @@ Restore the `COWPY` call and connect its output for publishing:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
         .view()
 
@@ -775,7 +780,7 @@ Restore the `COWPY` call and connect its output for publishing:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 
     COWPY(ch_datasheet)
@@ -797,7 +802,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [curious_poisson] revision: f8f429c3df
+Launching `main.nf` [curious_poisson] revision: 4a2eeed4ed
 
 executor >  local (7)
 [06/3e38e9] COWPY (5) | 7 of 7 ✔

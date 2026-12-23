@@ -20,7 +20,7 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
     channel.fromPath('datasheet.csv')
         .splitCsv(header: true)
         .map { row ->
-            [ [id: row.id, character: row.character], row.recording ]
+            [ [id: row.id, character: row.character], row.greeting ]
         }
     ```
 
@@ -44,7 +44,7 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
 3.  **Using metadata inside a process:** Access any field via dot notation in the script block.
 
     ```nextflow
-    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${meta.character} > cowpy-${greeting}
     ```
 
 4.  **Organizing and renaming outputs by metadata value:** Use the `path` closure in the `output {}` block, with the `>>` operator to control both the target directory and the published file name.
@@ -66,7 +66,7 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
         if (!row.character) {
             error("Datasheet row '${row.id}' has no character")
         }
-        [ [id: row.id, character: row.character], row.recording ]
+        [ [id: row.id, character: row.character], row.greeting ]
     }
     ```
 
@@ -75,6 +75,8 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
 - [map operator](https://www.nextflow.io/docs/latest/operator.html#map)
 - [multiMap operator](https://www.nextflow.io/docs/latest/reference/operator.html#multimap)
 - [stdout output qualifier](https://www.nextflow.io/docs/latest/process.html#outputs)
+- [Output block `path` directive](https://docs.seqera.io/nextflow/workflow#path) and [publishing files with `>>`](https://docs.seqera.io/nextflow/workflow#publishing-files)
+- [`error()` function](https://docs.seqera.io/nextflow/reference/stdlib-namespaces/global#error-message-string--null-)
 
 ---
 

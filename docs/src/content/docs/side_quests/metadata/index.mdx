@@ -75,7 +75,7 @@ The editor opens with the project directory in focus.
 
 ### Explore the materials
 
-You'll find a main workflow file and a `data` directory containing a datasheet and a handful of data files.
+You'll find a main workflow file, a `data` directory containing a datasheet and a handful of data files, a `modules` directory with the two processes you'll use, and an `examples` directory with a short demonstration script.
 
 :::abstract[Directory contents]{collapsed}
 
@@ -84,14 +84,21 @@ You'll find a main workflow file and a `data` directory containing a datasheet a
 ├── data
 │   ├── bonjour.txt
 │   ├── ciao.txt
+│   ├── datasheet.csv
 │   ├── guten_tag.txt
 │   ├── hallo.txt
 │   ├── hello.txt
 │   ├── hola.txt
-│   ├── salut.txt
-│   └── datasheet.csv
+│   └── salut.txt
+├── examples
+│   └── map_demo.nf
 ├── main.nf
+├── modules
+│   ├── cowpy.nf
+│   └── langid.nf
 └── nextflow.config
+
+3 directories, 13 files
 ```
 
 :::
@@ -102,10 +109,10 @@ The datasheet lists the paths to the data files and some associated metadata, or
 
 - `id`: self-explanatory, an ID given to the file
 - `character`: a character name, that we will use later to draw different creatures
-- `data`: paths to `.txt` files that contain greetings in different languages
+- `greeting`: paths to `.txt` files that contain greetings in different languages
 
 ```console title="datasheet.csv"
-id,character,recording
+id,character,greeting
 sampleA,squirrel,/workspaces/training/side-quests/metadata/data/bonjour.txt
 sampleB,tux,/workspaces/training/side-quests/metadata/data/guten_tag.txt
 sampleC,sheep,/workspaces/training/side-quests/metadata/data/hallo.txt
@@ -117,7 +124,7 @@ sampleG,turtle,/workspaces/training/side-quests/metadata/data/ciao.txt
 
 Each data file contains some greeting text in one of five languages (fr: French, de: German, es: Spanish, it: Italian, en: English).
 
-We're going to use a tool called [`COWPY`](https://github.com/jeffbuttars/cowpy) to generate ASCII art of each character speaking its recorded greeting.
+We're going to use a tool called [`COWPY`](https://github.com/jeffbuttars/cowpy) to generate ASCII art of each character speaking its greeting.
 
 :::info[What does `COWPY` do?]{collapsed}
 

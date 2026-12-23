@@ -25,7 +25,7 @@ The failure mode depends on whether the column exists in the datasheet but is em
 In `data/datasheet.csv`, delete the `character` value of `sampleA`, leaving the column empty for that row, and save the file:
 
 ```csv {2} title="datasheet.csv" showLineNumbers
-id,character,recording
+id,character,greeting
 sampleA,,/workspaces/training/side-quests/metadata/data/bonjour.txt
 sampleB,tux,/workspaces/training/side-quests/metadata/data/guten_tag.txt
 ...
@@ -45,7 +45,7 @@ When Nextflow substitutes `${meta.character}{:nextflow}` into the command, the `
 ```console {7,12,17,29}
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distraught_lorenz] revision: 955602d59b
+Launching `main.nf` [distraught_lorenz] revision: 542303bc8a
 
 executor >  local (14)
 [b7/022eed] IDENTIFY_LANGUAGE (4) | 7 of 7 ✔
@@ -94,7 +94,7 @@ Checking the work directory's `.command.sh` file confirms the command was run wi
 Now remove the `character` column entirely, from the header and from every row:
 
 ```csv title="datasheet.csv" showLineNumbers
-id,recording
+id,greeting
 sampleA,/workspaces/training/side-quests/metadata/data/bonjour.txt
 sampleB,/workspaces/training/side-quests/metadata/data/guten_tag.txt
 ...
@@ -114,7 +114,7 @@ When the process script evaluates `${meta.character}{:nextflow}`, Nextflow liter
 ```console {7,12,17}
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [tiny_pesquet] revision: 955602d59b
+Launching `main.nf` [tiny_pesquet] revision: 542303bc8a
 
 executor >  local (14)
 [24/807c75] IDENTIFY_LANGUAGE (6) | 7 of 7 ✔
@@ -201,7 +201,7 @@ In `main.nf`, add a check to the `map` operation that builds the meta map:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 ```
 
@@ -212,7 +212,7 @@ In `main.nf`, add a check to the `map` operation that builds the meta map:
             if (!row.character) {
                 error("Datasheet row '${row.id}' has no character")
             }
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 ```
 
@@ -229,7 +229,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [boring_colden] revision: c6734e5af1
+Launching `main.nf` [boring_colden] revision: 0a122f76e9
 
 Datasheet row 'sampleA' has no character
 ```
@@ -249,9 +249,17 @@ To check a whole datasheet against a description of what each column must contai
 A process can also show in its interface that it needs a value, by taking it as an input of its own rather than reading it from the meta map:
 
 :::code-tabs
-```nextflow title="modules/cowpy.nf" showLineNumbers startLineNumber=6 label="Process definition"
-input:
-tuple val(meta), val(character), path(recording)
+```nextflow {2,9} title="modules/cowpy.nf" showLineNumbers startLineNumber=6 label="Process definition"
+    input:
+    tuple val(meta), val(character), path(greeting)
+
+    output:
+    tuple val(meta), path("cowpy-${greeting}")
+
+    script:
+    """
+    cat ${greeting} | cowpy -c ${character} > cowpy-${greeting}
+    """
 ```
 ```nextflow title="main.nf" label="Workflow call"
 COWPY(ch_languages.map { meta, file -> [meta, meta.character, file] })

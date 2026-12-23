@@ -14,7 +14,7 @@ cp -r ../solutions/metadata/1.5/* .
 
 :::
 
-We're going to use a tool called [`langid`](https://github.com/saffsd/langid.py) to identify the language in each recording file.
+We're going to use a tool called [`langid`](https://github.com/saffsd/langid.py) to identify the language in each greeting file.
 Given a snippet of text, it outputs a language prediction and a probability score to `stdout`.
 
 ## 1. Add a language identification step
@@ -45,7 +45,7 @@ process IDENTIFY_LANGUAGE {
 The input definition uses the same `tuple val(meta), path(file)` structure you built in [Part 1](01_meta_maps.mdx#5-use-a-meta-map-file-interface), so `ch_datasheet` can feed directly into this process without any adaptation.
 
 The output adds `stdout` as a third element: this captures the language prediction that `langid` prints to the console.
-The `sed` command strips the probability score and trailing newline, leaving just the two-letter language code.
+The `sed` command strips the probability score and `tr -d` strips the trailing newline, leaving just the two-letter language code.
 
 ### 1.1. Add a call to `IDENTIFY_LANGUAGE`
 
@@ -63,7 +63,7 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 
     COWPY(ch_datasheet)
@@ -80,7 +80,7 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 
     // Run langid to identify the language of each greeting
@@ -104,7 +104,7 @@ nextflow run main.nf -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [scruffy_khorana] revision: 1d1ec2b857
+Launching `main.nf` [scruffy_khorana] revision: d59e717708
 
 executor >  local (7)
 [e3/30f2da] IDENTIFY_LANGUAGE (7) | 7 of 7 ✔
@@ -257,7 +257,7 @@ into:
 [id: 'sampleA', character: 'squirrel', lang: 'fr']
 ```
 
-Hopefully you can see that if we change `map1` to `meta`, that's basically all we need in order to add the language predication to our meta map in our workflow.
+Hopefully you can see that if we change `map1` to `meta`, that's basically all we need in order to add the language prediction to our meta map in our workflow.
 
 Except for one thing!
 
@@ -272,7 +272,7 @@ So the code here would become:
 ```
 
 If you're having a hard time following why the `file` seems to be moving around in the `map` operation, imagine that instead of `[meta + [lang: lang_id], file]{:nextflow}`, that line reads `[new_map, file]`.
-This should make it more clear that we're simply leaving the `file` in its original place in second position in the tuple. We've just taken the `new_info` value and folded it into the map that's in first position.
+This should make it more clear that we're simply leaving the `file` in its original place in second position in the tuple. We've just taken the `lang_id` value and folded it into the map that's in first position.
 
 **And this brings us back to the `tuple val(meta), path(file)` channel structure!**
 
@@ -287,7 +287,7 @@ nextflow run main.nf -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [serene_almeida] revision: f55f2f98b9
+Launching `main.nf` [serene_almeida] revision: 499675e1db
 
 [e3/30f2da] IDENTIFY_LANGUAGE (7) | 7 of 7, cached: 7 ✔
 [06/3e38e9] COWPY (5)             | 7 of 7, cached: 7 ✔
@@ -369,7 +369,7 @@ Make the following changes to the workflow:
 
 <CodeWalkthrough>
 
-```nextflow {7} title="main.nf" showLineNumbers startLineNumber=14 step="Before"
+```nextflow {3,7} title="main.nf" showLineNumbers startLineNumber=14 step="Before"
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
     IDENTIFY_LANGUAGE.out
@@ -389,7 +389,7 @@ Make the following changes to the workflow:
         .map { meta, file ->
 
             def lang_group = "unknown"
-            if (meta.lang.equals("de") || meta.lang.equals('en')) {
+            if (meta.lang in ["de", "en"]) {
                 lang_group = "germanic"
             }
             else if (meta.lang in ["fr", "es", "it"]) {
@@ -421,7 +421,7 @@ nextflow run main.nf -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [gloomy_dubinsky] revision: 0f4b36d66d
+Launching `main.nf` [gloomy_dubinsky] revision: 75467ede5f
 
 [49/d83864] IDENTIFY_LANGUAGE (3) | 7 of 7, cached: 7 ✔
 [b2/2ea4f1] COWPY (6)             | 7 of 7, cached: 7 ✔
@@ -474,21 +474,21 @@ Add `meta` to the output so the output block can access `lang` and `lang_group` 
 
 ```nextflow {2} title="modules/cowpy.nf" showLineNumbers startLineNumber=9 step="Before"
     output:
-    path "cowpy-${recording}"
+    path "cowpy-${greeting}"
 
     script:
     """
-    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${meta.character} > cowpy-${greeting}
     """
 ```
 
 ```nextflow {2} title="modules/cowpy.nf" showLineNumbers startLineNumber=9 step="After"
     output:
-    tuple val(meta), path("cowpy-${recording}")
+    tuple val(meta), path("cowpy-${greeting}")
 
     script:
     """
-    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${meta.character} > cowpy-${greeting}
     """
 ```
 
@@ -531,11 +531,11 @@ We also remove the `ch_languages.view()` line since we don't need to inspect cha
 
 ### 4.3. Update the output block
 
-Add a `path` closure to the `output {}` block that uses the [`>>` operator](https://www.nextflow.io/docs/latest/workflow.html#dynamic-publish-path) to publish each file to an explicit target: its language-group subdirectory, under a name prefixed with its detected language:
+Add a `path` closure to the `output {}` block that uses the [`>>` operator](https://docs.seqera.io/nextflow/workflow#publishing-files) to publish each file to an explicit target: its language-group subdirectory, under a name prefixed with its detected language:
 
 <CodeWalkthrough>
 
-```nextflow {2,3} title="main.nf" showLineNumbers startLineNumber=39 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=39 step="Before"
 output {
     cowpy_art {
     }
@@ -566,7 +566,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [fabulous_gautier] revision: 955602d59b
+Launching `main.nf` [fabulous_gautier] revision: 542303bc8a
 
 executor >  local (14)
 [22/67ea9e] IDENTIFY_LANGUAGE (1) | 7 of 7 ✔

@@ -3,7 +3,7 @@
 include { COWPY } from './modules/cowpy.nf'
 include { IDENTIFY_LANGUAGE } from './modules/langid.nf'
 
-workflow  {
+workflow {
     main:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
@@ -11,7 +11,7 @@ workflow  {
             if (!row.character) {
                 error("Datasheet row '${row.id}' has no character")
             }
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 
     // Run langid to identify the language of each greeting
@@ -23,7 +23,7 @@ workflow  {
         .map { meta, file ->
 
             def lang_group = "unknown"
-            if (meta.lang.equals("de") || meta.lang.equals('en')) {
+            if (meta.lang in ["de", "en"]) {
                 lang_group = "germanic"
             }
             else if (meta.lang in ["fr", "es", "it"]) {
