@@ -136,6 +136,7 @@ Common exit codes to recognise:
 - **0**: success; if the task still failed, the cause is usually an output mismatch
 - **127**: command not found (software not installed in the container)
 - **137**: process killed, usually because it exceeded its memory limit
+- **143**: process stopped by Nextflow, for example because it exceeded its time limit
 
 #### 1.2.4. `ls` the directory: what files actually exist
 
@@ -319,7 +320,7 @@ ERROR ~ Script compilation failed
 
 The error points at line 59, just past the end of the file, not at line 52: the parser only discovers the brace is missing when it runs out of input.
 The error is the same one a normal run gives, because Nextflow compiles the script before it runs anything.
-The difference is that `-preview` also stops there when the script compiles, so you can check a change without launching tasks or pulling containers.
+The difference is that `-preview` stops after compiling even when compilation succeeds, so you can check a change without launching tasks or pulling containers.
 
 Add the closing brace back before moving on.
 
@@ -563,6 +564,8 @@ grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
 ```
 
 The components include the session ID, the process name, the full script body, the container, each input variable name and value, and a few framework constants.
+Your overall hashes will differ from the ones shown here, because the session ID is part of every hash, and so will the session and input-file entries.
+The process name, script, container and input-value entries match.
 The script body's hash (`9c14e0fb...`) is computed from the exact text shown, so any change to that text, including comments and whitespace, produces a different hash.
 
 :::tip[JSON output]
@@ -813,20 +816,19 @@ If the fix worked but tasks you didn't change also re-ran, use `-dump-hashes` to
 
 ### 6.2. A debugging profile
 
-You can bundle several of these tools into a profile so they're a single flag away:
+You can bundle several of these tools into a profile so they're a single flag away.
+Add a `debug` profile to the `profiles` block in `nextflow.config`, next to the existing ones:
 
-```nextflow title="nextflow.config (debug profile)" nextflow="config" showLineNumbers
-profiles {
+```nextflow title="nextflow.config" nextflow="config"
     debug {
         process {
             debug = true
             maxForks = 1
         }
     }
-}
 ```
 
-Then run with `-profile debug` whenever you need maximum visibility.
+Then add it to the profiles you run with whenever you need maximum visibility, for example `-profile docker,debug` for `introductions.nf`, which needs Docker for `cowpy`.
 `debug = true` streams every process's output to your terminal, and `maxForks = 1` runs one task at a time so that output is easier to follow.
 
 ### Takeaway {#takeaway_5}
@@ -1026,7 +1028,7 @@ Pass `heavyProcess` just the IDs:
 ```
 
 ```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="After"
-    heavy_ch = heavyProcess(input_ch.map { id, intro -> id })
+    heavy_ch = heavyProcess(input_ch.map { id, _intro -> id })
 ```
 
 </CodeWalkthrough>

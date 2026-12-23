@@ -21,7 +21,7 @@ workflow {
             ['Celine', 'Celine.txt'],
         )
         .view { item -> "Channel content: ${item}" }
-        .map { name, file_name -> name }
+        .map { name, _file_name -> name }
         .view { item -> "After mapping: ${item}" }
 
     PROCESS_FILES(input_ch)

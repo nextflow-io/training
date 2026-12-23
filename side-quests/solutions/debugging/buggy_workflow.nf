@@ -83,7 +83,7 @@ workflow {
 
     processed_ch = processFiles(input_ch)
 
-    heavy_ch = heavyProcess(input_ch.map { id, intro -> id })  // Fixed (bug 4: was ids; bug 7: pass only the id)
+    heavy_ch = heavyProcess(input_ch.map { id, _intro -> id })  // Fixed (bug 4: was ids; bug 7: pass only the id)
 
     handleFiles(heavy_ch)  // Fixed (bug 10): take the output of heavyProcess
 
