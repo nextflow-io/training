@@ -1,11 +1,11 @@
 #!/usr/bin/env nextflow
 
-include { GREETING_WORKFLOW } from './workflows/greeting'
-include { TRANSFORM_WORKFLOW } from './workflows/transform'
+include { GREETING_WORKFLOW } from './workflows/greeting.nf'
+include { TRANSFORM_WORKFLOW } from './workflows/transform.nf'
 
 workflow {
     main:
-    names = channel.of('Alice', 'Bob', 'Charlie')
+    names = channel.of('Mateo', 'Raphael', 'Celine')
 
     // Run the greeting workflow
     GREETING_WORKFLOW(names)
