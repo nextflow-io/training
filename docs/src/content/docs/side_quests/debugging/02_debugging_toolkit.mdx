@@ -830,6 +830,7 @@ Add a `debug` profile to the `profiles` block in `nextflow.config`, next to the 
 
 Then add it to the profiles you run with whenever you need maximum visibility, for example `-profile docker,debug` for `introductions.nf`, which needs Docker for `cowpy`.
 `debug = true` streams every process's output to your terminal, and `maxForks = 1` runs one task at a time so that output is easier to follow.
+It only shows what the scripts print: the cleaned-up `introductions.nf` writes everything to files, so you'll see no extra output until you add an `echo`, as in section 3.1.
 
 ### Takeaway {#takeaway_5}
 
@@ -1016,6 +1017,9 @@ Make the `map` return the tuple that `processFiles` expects:
 
 That fixes `processFiles`, but `input_ch` now emits a two-element tuple, and `heavyProcess` is still handed the whole tuple where it expects a single value.
 The tuple is rendered into the script as `[Celine, /workspaces/training/side-quests/debugging/data/Celine_rep1_en.txt]`, which breaks the Bash command: the `Command error` section shows a syntax error.
+Because `heavyProcess` still has its 1 ms time limit (bug 8), the error can also come out as `Process exceeded running time limit (1ms)`, with exit status 143.
+Which one you see varies from run to run; if you get the time limit, look in the task's `.command.sh` or `.command.err` to see the tuple in the command.
+Bugs 7 and 8 are independent, so you can fix them in either order.
 
 **Bug 7: Wrong channel shape for `heavyProcess`**
 
@@ -1033,7 +1037,7 @@ Pass `heavyProcess` just the IDs:
 
 </CodeWalkthrough>
 
-Now `heavyProcess` runs, but hits its time limit: `Process exceeded running time limit (1ms)`, which points to its `time` directive.
+Now `heavyProcess` gets the right input, but if you haven't fixed bug 8 yet, it hits its time limit: `Process exceeded running time limit (1ms)`, which points to its `time` directive.
 
 **Bug 8: Unrealistic time limit**
 
