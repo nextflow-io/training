@@ -4,7 +4,7 @@ description: Use VS Code and its Nextflow extension to write Nextflow code faste
 duration: 45
 ---
 
-import basicWorkflow from '../../../../../../side-quests/ide_features/basic_workflow.nf?raw';
+import basicWorkflow from '../../../../../../side-quests/dev_environment/basic_workflow.nf?raw';
 
 Modern Integrated Development Environments (IDEs) can dramatically transform your Nextflow development experience.
 This side quest focuses on VS Code and its Nextflow extension, which help you write code faster, catch errors early, and navigate complex workflows efficiently.
@@ -53,7 +53,7 @@ If you haven't yet done so, make sure to open the training environment as descri
 Let's move into the directory where the files for this tutorial are located.
 
 ```bash
-cd side-quests/ide_features
+cd side-quests/dev_environment
 ```
 
 You can set VSCode to focus on this directory:
@@ -63,10 +63,11 @@ code .
 ```
 
 The editor opens with the project directory in focus.
+If VS Code asks whether to open the git repository it found in the parent folders, say yes: section 8 uses it.
 
 #### Explore the materials
 
-The `ide_features` directory contains two example workflows, their modules, and a small set of data:
+The `dev_environment` directory contains two example workflows, their modules, and a small set of data:
 
 ```bash
 tree .
@@ -154,7 +155,7 @@ Here's how to organize your workspace efficiently for this session:
 - **Editor area**: for viewing and editing files. You can split it into several panes to compare files side by side.
 - **File Explorer** (![file explorer icon](../img/files_icon.png), `Ctrl/Cmd+Shift+E`): the files and folders of your project. Keep it open on the left to move between files.
 - **Integrated terminal** (`Ctrl+Shift+` backtick on both Windows and macOS): a terminal at the bottom of the window. Use it to run Nextflow and other commands.
-- **Problems panel** (`Ctrl+Shift+M`): the errors and problems VS Code detects. It's useful for spotting issues at a glance.
+- **Problems panel** (`Ctrl/Cmd+Shift+M`): the errors and problems VS Code detects. It's useful for spotting issues at a glance.
 
 You can drag panels around or hide them (`Ctrl/Cmd+B` toggles the sidebar) to customize your layout as you work through the examples.
 
@@ -248,6 +249,8 @@ For example, type `COWPY.out.art.` to see the operations you can apply to the ou
 Inside a process script block, type `task.` to see the available runtime properties:
 
 ![Task properties auto-completion](../img/autocomplete_task.png "Task property suggestions in a script block")
+
+When you've finished trying these out, delete the lines you typed (or undo them with `Ctrl/Cmd+Z`), so that they don't show up as errors in the next section.
 
 ### 3.3. Configuration
 
@@ -397,7 +400,6 @@ This shows:
 
 - The process definitions, `SHOUT` and `ADD_BANNER`
 - The workflow definitions: this file defines two workflows, `INTRODUCTIONS` and the entry workflow
-- The `params` and `output` blocks
 
 Start typing to filter the results.
 
@@ -409,7 +411,7 @@ Then right-click the `COWPY` process name and select "Find All References" from 
 
 ![Find references](../img/references.png "Every reference to COWPY across the workspace")
 
-This displays every place where `COWPY` is referenced in your workspace: its `include` and its call in both `basic_workflow.nf` and `complex_workflow.nf`.
+This displays every place where `COWPY` is referenced in your workspace: its `include`, its call and the uses of its output channel, `COWPY.out.art`, in both `basic_workflow.nf` and `complex_workflow.nf`.
 This insight is crucial for assessing the impact of a change to the `COWPY` process.
 
 ### 5.4. Outline panel
@@ -435,6 +437,8 @@ To see inside it, click the "Preview DAG" link above `workflow INTRODUCTIONS {` 
 
 You can use the nodes of this DAG to navigate to the corresponding process definitions: click a node, and the editor takes you to the process.
 When a workflow grows large, this can really help you find your way around the code and understand how the processes are connected.
+
+Before moving on, run `git checkout basic_workflow.nf` to bring back its inline `COWPY` process: the next sections use it.
 
 ### Takeaway {#takeaway_4}
 
@@ -531,10 +535,11 @@ VS Code immediately:
 
 Automatic formatting doesn't resolve every code style issue.
 The Nextflow language server keeps your code tidy, but it also respects your preferences in some areas.
-For example, if you remove the indentation inside the `script` block of a process, the formatter leaves it as it is, since you might prefer that style on purpose.
 
 There is currently no strict style enforcement for Nextflow, so the language server leaves you some flexibility.
 It does, however, consistently apply its formatting rules around method and function definitions.
+
+When you're done, run `git checkout basic_workflow.nf` to put the file back as it was.
 
 ### 7.2. Quick commenting
 
@@ -618,7 +623,7 @@ It shows the changes you've made to the example files, and lets you stage and co
 ![Source Control Panel](../img/source_control.png "The Source Control panel showing git changes")
 
 In GitHub Codespaces, some git features, particularly the keyboard shortcuts for Source Control, may not work as expected.
-You may also have declined to open the directory as a git repository during setup, which is fine for this training.
+If you declined to open the git repository when VS Code asked in section 0, the Source Control panel stays empty; that's fine for this training.
 
 ### 8.2. Running and inspecting workflows
 
@@ -634,16 +639,16 @@ Launching `basic_workflow.nf` [golden_mirzakhani] revision: 4f3c1bd022
 
 executor >  local (3)
 [17/aa36a9] COWPY (Raphael) | 3 of 3 ✔
-Processing introduction: Mateo (squirrel) -> /workspaces/training/side-quests/ide_features/data/Mateo_rep1_en.txt
-Processing introduction: Raphael (turtle) -> /workspaces/training/side-quests/ide_features/data/Raphael_rep1_en.txt
-Processing introduction: Celine (moose) -> /workspaces/training/side-quests/ide_features/data/Celine_rep1_en.txt
-Cowpy art for Mateo: /workspaces/training/side-quests/ide_features/work/ec/079975e144395b58089920df53e8a4/cowpy-Mateo_rep1_en.txt
-Cowpy art for Celine: /workspaces/training/side-quests/ide_features/work/72/d699905b16d248d24a887456d0d1fd/cowpy-Celine_rep1_en.txt
-Cowpy art for Raphael: /workspaces/training/side-quests/ide_features/work/17/aa36a934aa582f37ff61aba6987146/cowpy-Raphael_rep1_en.txt
+Processing introduction: Mateo (squirrel) -> /workspaces/training/side-quests/dev_environment/data/Mateo_rep1_en.txt
+Processing introduction: Raphael (turtle) -> /workspaces/training/side-quests/dev_environment/data/Raphael_rep1_en.txt
+Processing introduction: Celine (moose) -> /workspaces/training/side-quests/dev_environment/data/Celine_rep1_en.txt
+Cowpy art for Mateo: /workspaces/training/side-quests/dev_environment/work/ec/079975e144395b58089920df53e8a4/cowpy-Mateo_rep1_en.txt
+Cowpy art for Celine: /workspaces/training/side-quests/dev_environment/work/72/d699905b16d248d24a887456d0d1fd/cowpy-Celine_rep1_en.txt
+Cowpy art for Raphael: /workspaces/training/side-quests/dev_environment/work/17/aa36a934aa582f37ff61aba6987146/cowpy-Raphael_rep1_en.txt
 
 Outputs:
 
-  /workspaces/training/side-quests/ide_features/results
+  /workspaces/training/side-quests/dev_environment/results
 
   cowpy_art:
     - [Mateo, cowpy/cowpy-Mateo_rep1_en.txt]

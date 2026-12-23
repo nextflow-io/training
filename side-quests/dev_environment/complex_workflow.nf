@@ -4,9 +4,9 @@
  * Complex workflow example for IDE navigation training
  */
 
-include { COWPY } from './modules/cowpy'
-include { COUNT_WORDS } from './modules/count_words'
-include { SUMMARIZE } from './modules/utils'
+include { COWPY } from './modules/cowpy.nf'
+include { COUNT_WORDS } from './modules/count_words.nf'
+include { SUMMARIZE } from './modules/utils.nf'
 
 process SHOUT {
     tag "${id}"
