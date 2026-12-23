@@ -77,6 +77,9 @@ If you need to upgrade:
 curl -fsSL https://get.nf-test.com | bash
 ```
 
+This writes an `nf-test` launcher to the current directory, so run it outside your project and move the launcher onto your `PATH`, for example `mv nf-test ~/.local/bin/`.
+See the [nf-test installation docs](https://www.nf-test.com/docs/getting-started/) for details.
+
 :::
 
 ## The two parts
@@ -128,7 +131,7 @@ tree
 1 directory, 3 files
 ```
 
-The pipeline you'll be testing is a small one built from Hello Nextflow pieces.
+The pipeline you'll be testing is a small one that starts with Hello Nextflow's `sayHello`.
 It reads the names in `data/names.csv`, the same file as in [Hello Workflow](../../hello_nextflow/03_hello_workflow.mdx), and runs two processes on each one:
 
 1. **`sayHello`**: writes a greeting for the name to its own file (for example, `Hello, Mateo!` in `Mateo.txt`), as in Hello Nextflow
