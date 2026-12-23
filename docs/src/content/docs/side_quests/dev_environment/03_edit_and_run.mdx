@@ -8,9 +8,10 @@ In this part, you'll use the features that keep code tidy as it changes, then tr
 
 :::tip[Starting from here?]
 If you're joining at this part, follow [Get started](index.mdx#get-started) first.
-If you've worked through the previous part, make sure your example files are back as they were:
+If you've worked through the previous part, save any open edits, then put the example files back as they were, from the project directory:
 
 ```bash
+cd /workspaces/training/side-quests/dev_environment
 git checkout basic_workflow.nf nextflow.config
 ```
 
@@ -89,6 +90,13 @@ To edit several lines at once, VS Code offers multi-cursor editing:
 
 - **Multi-line selection**: hold **Ctrl+Alt** (or **Cmd+Option** on macOS) and use the arrow keys to add a cursor on each line
 - **Multi-line indenting**: select several lines and press **Tab** to indent them, or **Shift+Tab** to outdent them
+
+Try it on the `publish:` section of `complex_workflow.nf`, lines 100 to 104:
+
+1. Click at the start of `shouted` on line 100.
+2. Press **Ctrl+Alt+Down** (**Cmd+Option+Down** on macOS) four times, to add a cursor on each line down to `summary` on line 104.
+3. Type `// `: all five lines are commented out at once.
+4. Press **Escape** to go back to a single cursor, then **Ctrl/Cmd+Z** to undo the change.
 
 This is particularly useful for:
 

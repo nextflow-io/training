@@ -13,7 +13,7 @@ Now that you're comfortable with processes, workflows, channels and modules, you
 
 This side quest isn't a step-by-step build like the others.
 It's a collection of hints, tips and practical examples, in three parts.
-After the setup in [Get started](#get-started) and the first section of Part 1, each part and each section stands on its own, so feel free to jump to the features that will be most immediately useful to you.
+After the setup in [Get started](#get-started), each part and each section stands on its own, so feel free to jump to the features that will be most immediately useful to you.
 
 ## Learning goals
 
@@ -22,7 +22,7 @@ By the end of this side quest, you'll be able to use these IDE productivity feat
 - **Syntax highlighting**: understand what VS Code is showing you about your code structure
 - **Auto-completion**: use context-aware suggestions to write code faster
 - **Error detection and diagnostics**: catch syntax errors before you run your workflow
-- **Code navigation**: move quickly between processes, modules and definitions
+- **Code navigation**: move quickly between processes, modules and definitions, and work across the files of a project
 - **Formatting and organization**: keep a consistent, readable code style
 - **Version control and runs**: track changes and run workflows without leaving the editor
 
@@ -39,7 +39,7 @@ Before taking on this side quest, you should:
 
 ## The three parts
 
-- **[Part 1: Write code](01_write_code.mdx)**: set up the editor, then read and write code faster with syntax highlighting, auto-completion and error detection.
+- **[Part 1: Write code](01_write_code.mdx)**: read and write code faster with syntax highlighting, auto-completion and error detection.
 - **[Part 2: Navigate a project](02_navigate_a_project.mdx)**: move between processes, modules and definitions, and work across the files of a larger workflow.
 - **[Part 3: Edit and run](03_edit_and_run.mdx)**: keep code tidy with formatting and editing shortcuts, track changes with Git, and run workflows from the editor.
 
@@ -71,6 +71,35 @@ code .
 
 The editor opens with the project directory in focus.
 If VS Code asks whether to open the git repository it found in the parent folders, say yes: Part 3 uses it.
+
+### Set up your editor
+
+In GitHub Codespaces and in a local devcontainer, the Nextflow extension is already installed and configured for you.
+
+If you're running VS Code locally without the devcontainer, install it:
+
+1. Open VS Code
+2. Go to the Extensions view by clicking the extensions icon to the left: ![extensions icon](../img/extensions_icon.png) (shortcut `Ctrl/Cmd+Shift+X` if you're running VS Code locally)
+3. Search for "Nextflow"
+4. Install the official Nextflow extension
+
+![Install Nextflow Extension](../img/install_extension.png "The Nextflow extension in the Extensions view")
+
+Since you've been using VS Code throughout Hello Nextflow, you're already familiar with the basics.
+Here's how to organize your workspace efficiently for this session:
+
+- **Editor area**: for viewing and editing files. You can split it into several panes to compare files side by side.
+- **File Explorer** (![file explorer icon](../img/files_icon.png), `Ctrl/Cmd+Shift+E`): the files and folders of your project. Keep it open on the left to move between files.
+- **Integrated terminal** (`Ctrl+Shift+` backtick on both Windows and macOS): a terminal at the bottom of the window. Use it to run Nextflow and other commands.
+- **Problems panel** (`Ctrl/Cmd+Shift+M`): the errors and problems VS Code detects. It's useful for spotting issues at a glance.
+
+You can drag panels around or hide them (`Ctrl/Cmd+B` toggles the sidebar) to customize your layout as you work through the examples.
+
+Some of the features in this side quest have optional keyboard shortcuts.
+If you're working in GitHub Codespaces in your browser, some shortcuts may not work as expected, because your system or browser uses them for something else.
+If you're running VS Code locally, as you probably will be when you're writing your own workflows, the shortcuts work as described.
+
+On a Mac, some (not all) keyboard shortcuts use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>; the text shows these as `Ctrl/Cmd`.
 
 ### Explore the materials
 
@@ -133,6 +162,9 @@ Think you're ready to dive in?
 - [ ] I understand the goal of this course and its prerequisites
 - [ ] My codespace is up and running
 - [ ] I've set my working directory appropriately
+- [ ] The Nextflow extension is installed
 - [ ] I understand the assignment
 
 If you can check all the boxes, you're good to go.
+
+Start with [Part 1: Write code](01_write_code.mdx), on the next page.
