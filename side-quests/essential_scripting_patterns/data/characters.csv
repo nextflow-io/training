@@ -1,0 +1,6 @@
+id,language,character,habitat,nickname,age,introduction
+Mateo,es,squirrel,city_park,Teo,7,data/Mateo_rep1_es.txt
+Raphael,it,turtle,sunny_beach,,82,data/Raphael_rep1_it.txt
+Celine,fr,moose,forest,Cece,12,data/Celine_rep1_fr.txt
+Dolly,en,sheep,farm,,5,data/Dolly_rep1_en.txt
+Idris,ar,stegosaurus,desert,,150,data/Idris_rep1_ar.txt

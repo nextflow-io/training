@@ -1,0 +1,558 @@
+---
+title: 'Part 3: Adaptive processes'
+description: 'Use closures in process directives to set resources for each task and retry with more memory, and route items to different processes with branch and filter.'
+---
+
+In this part, you'll use closures in process directives, so that each task gets resources suited to its input and a failed task is retried with more memory.
+Then you'll use closures in operators to decide which characters go to which process.
+
+You'll continue with the `main.nf` and the modules you finished in Part 2.
+
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 2](02_strings_and_functions.mdx) into the `side-quests/essential_scripting_patterns` directory to use as your starting point:
+
+```bash
+cp -r ../solutions/essential_scripting_patterns/part2/* .
+```
+
+:::
+
+## 1. Dynamic directives
+
+So far we've used scripting in a process's `script:` block.
+Closures are also useful in process **directives**, the settings at the top of a process, such as how many CPUs or how much memory a task gets.
+A closure in a directive is evaluated for each task, so each task can get its own value.
+
+### 1.1. Resources for each input
+
+Real tools often need more resources for bigger inputs.
+Our introductions are tiny, but they do differ in size:
+
+```bash
+wc -c data/*.txt
+# [!output]
+ 73 data/Celine_rep1_fr.txt
+ 50 data/Dolly_rep1_en.txt
+ 92 data/Idris_rep1_ar.txt
+ 56 data/Mateo_rep1_es.txt
+ 74 data/Raphael_rep1_it.txt
+345 total
+```
+
+Let's give two CPUs to the tasks whose introduction is longer than 70 bytes, and one CPU to the others.
+Edit `modules/cowpy.nf` to add a dynamic `cpus` directive and a fixed `memory` directive:
+
+<CodeWalkthrough>
+
+```nextflow title="modules/cowpy.nf" showLineNumbers startLineNumber=3 step="Before"
+    tag "${meta.id}"
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+```
+
+```nextflow {5-6} title="modules/cowpy.nf" showLineNumbers startLineNumber=3 step="After"
+    tag "${meta.id}"
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    cpus { intro.size() > 70 ? 2 : 1 }
+    memory 1.GB
+```
+
+</CodeWalkthrough>
+
+The closure `{ intro.size() > 70 ? 2 : 1 }{:nextflow}` uses the ternary operator from Part 1, and `size()` gives the size of a file in bytes.
+The closure can use the process's inputs, here the `intro` file, because Nextflow evaluates it for each task, once the task's inputs are known.
+
+Run the workflow with the `-ansi-log false` option, which prints a line for each task, with its hash:
+
+```bash
+nextflow run main.nf -ansi-log false
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `main.nf` [golden_brahmagupta] - revision: a55516277a
+[62/118d0c] Submitted process > GENERATE_REPORT (Celine)
+[b6/7051c7] Submitted process > COWPY (Idris)
+[b6/5834cc] Submitted process > COWPY (Celine)
+[4e/d647b1] Submitted process > COWPY (Raphael)
+[8f/f51038] Submitted process > GENERATE_REPORT (Mateo)
+[f1/cbd118] Submitted process > COWPY (Dolly)
+[02/66f128] Submitted process > GENERATE_REPORT (Idris)
+[8a/a0d35a] Submitted process > GENERATE_REPORT (Raphael)
+[b4/73c96e] Submitted process > GENERATE_REPORT (Dolly)
+[53/3c9bff] Submitted process > COWPY (Mateo)
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Idris_report.txt
+    - reports/Raphael_report.txt
+    - reports/Dolly_report.txt
+
+  cowpy:
+    - cowpy/Idris_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+```
+
+Each task's `.command.run` file holds the `docker run` command that Nextflow used to start the task's container.
+Look at it for Celine's `COWPY` task, using the hash from your own output in place of the one shown here:
+
+```bash
+grep "docker run" work/b6/5834cc*/.command.run
+# [!output]
+    docker run -i --cpu-shares 2048 --memory 1024m -e "NXF_TASK_WORKDIR" -v /workspaces/training/side-quests/essential_scripting_patterns:/workspaces/training/side-quests/essential_scripting_patterns -w "$NXF_TASK_WORKDIR" --name $NXF_BOXID community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273 /bin/bash -ue /workspaces/training/side-quests/essential_scripting_patterns/work/b6/5834cc342266105c733db72131b07b/.command.sh
+```
+
+The command gives the task the CPU weight of 2 CPUs (`--cpu-shares 2048`, 1024 per CPU) and 1 GB of memory (`--memory 1024m`), as Celine's introduction is 73 bytes long.
+Try the same for Mateo's task, whose introduction is shorter: it gets 1 CPU (`--cpu-shares 1024`).
+
+### 1.2. Retry with more memory
+
+Another useful pattern is a retry strategy that uses `task.attempt`, the number of the current attempt at a task.
+Sometimes you don't know how much memory a task will need until you run it.
+
+`cowpy` needs very little memory, so let's add a stand-in for a step that needs more: a one-line Python command that fills about 700 MB of memory.
+At the same time, lower the memory to 256 MB, less than that step needs:
+
+<CodeWalkthrough>
+
+```nextflow {8} title="modules/cowpy.nf" showLineNumbers step="Before"
+process COWPY {
+
+    tag "${meta.id}"
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    cpus { intro.size() > 70 ? 2 : 1 }
+    memory 1.GB
+
+    input:
+    tuple val(meta), path(intro)
+
+    output:
+    path "${meta.id}_cowpy.txt"
+
+    script:
+    def thoughts = meta.age_group == 'elder' ? '--thoughts' : ''
+    """
+    cat ${intro} | cowpy ${thoughts} -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+}
+```
+
+```nextflow {8,19-20} title="modules/cowpy.nf" showLineNumbers step="After"
+process COWPY {
+
+    tag "${meta.id}"
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    cpus { intro.size() > 70 ? 2 : 1 }
+    memory 256.MB
+
+    input:
+    tuple val(meta), path(intro)
+
+    output:
+    path "${meta.id}_cowpy.txt"
+
+    script:
+    def thoughts = meta.age_group == 'elder' ? '--thoughts' : ''
+    """
+    # Stand-in for a step that needs about 700 MB of memory
+    python -c "x = b'x' * (700 * 1024 * 1024)"
+    cat ${intro} | cowpy ${thoughts} -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+}
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [friendly_lovelace] revision: a55516277a
+
+executor >  local (10)
+[6f/b60097] COWPY (Raphael)          | 0 of 5
+[7c/9e49ad] GENERATE_REPORT (Mateo)  | 5 of 5 ✔
+WARN: Killing running tasks (4)
+# [!output stderr]
+ERROR ~ Error executing process > 'COWPY (Celine)'
+
+Caused by:
+  Process `COWPY (Celine)` terminated with an error exit status (137)
+
+
+Command executed:
+
+  # Stand-in for a step that needs about 700 MB of memory
+  python -c "x = b'x' * (700 * 1024 * 1024)"
+  cat Celine_rep1_fr.txt | cowpy --thoughts -c moose > Celine_cowpy.txt
+
+Command exit status:
+  137
+
+Command output:
+  (empty)
+
+Command error:
+  .command.sh: line 3:    18 Killed                  python -c "x = b'x' * (700 * 1024 * 1024)"
+
+Work dir:
+  /workspaces/training/side-quests/essential_scripting_patterns/work/d7/68b3b089ac3c402446ee3722a51593
+
+Container:
+  community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
+
+Tip: view the complete command output by changing to the process work dir and entering the command `cat .command.out`
+
+ -- Check '.nextflow.log' file for details
+```
+
+Exit status 137 means that the task was killed, here for using more memory than it was given.
+This is a common situation with real tools: the memory a task needs depends on its input, and you can't always know it in advance.
+
+To make the workflow robust to this, let's retry a failed task with more memory each time, using another closure.
+Change the `memory` directive to multiply the base memory by `task.attempt`, and add the `errorStrategy` and `maxRetries` directives:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="modules/cowpy.nf" showLineNumbers startLineNumber=7 step="Before"
+    cpus { intro.size() > 70 ? 2 : 1 }
+    memory 256.MB
+```
+
+```nextflow {2-4} title="modules/cowpy.nf" showLineNumbers startLineNumber=7 step="After"
+    cpus { intro.size() > 70 ? 2 : 1 }
+    memory { 256.MB * task.attempt }
+    errorStrategy 'retry'
+    maxRetries 2
+```
+
+</CodeWalkthrough>
+
+Now, when a task fails, Nextflow runs it again, up to two more times, and the memory closure gives each attempt more memory than the last:
+
+- First attempt: 256 MB (`task.attempt` is 1)
+- Second attempt: 512 MB (`task.attempt` is 2)
+- Third attempt: 768 MB (`task.attempt` is 3)
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [irreverent_woese] revision: a55516277a
+
+executor >  local (15)
+[6c/c3c11e] COWPY (Idris)           | 5 of 5, retries: 5 ✔
+[9b/9921c6] GENERATE_REPORT (Dolly) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Idris_report.txt
+    - reports/Raphael_report.txt
+    - reports/Dolly_report.txt
+
+  cowpy:
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+    - cowpy/Idris_cowpy.txt
+
+[37/ce7869] NOTE: Process `COWPY (Mateo)` terminated with an error exit status (137) -- Execution is retried (1)
+[de/368206] NOTE: Process `COWPY (Celine)` terminated with an error exit status (137) -- Execution is retried (1)
+[2b/fb82ce] NOTE: Process `COWPY (Dolly)` terminated with an error exit status (137) -- Execution is retried (1)
+[e6/67980e] NOTE: Process `COWPY (Raphael)` terminated with an error exit status (137) -- Execution is retried (1)
+[a9/3cc133] NOTE: Process `COWPY (Idris)` terminated with an error exit status (137) -- Execution is retried (1)
+```
+
+Every task failed at first and succeeded on a retry, so the run completes.
+Depending on how much memory your machine lets a container use beyond its limit, a task can need a third attempt, so you may see one more retry for each task than shown here.
+
+Now take the stand-in back out of the script, as we don't need it going forward:
+
+<CodeWalkthrough>
+
+```nextflow {4-5} title="modules/cowpy.nf" showLineNumbers startLineNumber=18 step="Before"
+    script:
+    def thoughts = meta.age_group == 'elder' ? '--thoughts' : ''
+    """
+    # Stand-in for a step that needs about 700 MB of memory
+    python -c "x = b'x' * (700 * 1024 * 1024)"
+    cat ${intro} | cowpy ${thoughts} -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+```
+
+```nextflow title="modules/cowpy.nf" showLineNumbers startLineNumber=18 step="After"
+    script:
+    def thoughts = meta.age_group == 'elder' ? '--thoughts' : ''
+    """
+    cat ${intro} | cowpy ${thoughts} -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+```
+
+</CodeWalkthrough>
+
+The retry directives stay: they cost nothing when tasks succeed.
+
+### Takeaway
+
+In this section, you've learned to use closures in process directives:
+
+- **Resources for each input**: A closure in a directive, such as `cpus`, is evaluated for each task and can use the task's inputs
+- **Retry strategies**: `errorStrategy 'retry'` and `maxRetries` run a failed task again, and a closure using `task.attempt` gives each attempt more resources
+
+This makes workflows both more efficient (not asking for more than a task needs) and more robust (retrying with more resources when a task needs them).
+
+### What's next?
+
+Next, you'll use closures in operators to decide which characters go to which process.
+
+---
+
+## 2. Routing with operators
+
+In Part 1, you used `.map()` with scripting to transform each item of a channel.
+Many other [operators](https://docs.seqera.io/nextflow/reference/operator) take closures too, and some of them use the closure's answer to decide where each item goes.
+
+### 2.1. Routing with `.branch()`
+
+Let's say that only the characters who live among trees, in the forest or in a city park, should get cowpy art.
+The others should get a plain text banner instead, made by the `BANNER` process in `modules/banner.nf`, which writes the character's name and kind above their introduction.
+
+The `.branch()` operator splits one channel into several, by testing each item against a list of conditions:
+
+<Diagram src="side_quests/essential_scripting_patterns/img/esp-branch.drawio.svg" alt="The channel of five characters goes through branch. The branch woodland, for the habitats forest and city park, gets Mateo and Celine and feeds COWPY; the branch other gets Raphael, Dolly and Idris and feeds BANNER." caption="Routing the characters with branch" />
+
+First, include the `BANNER` process in `main.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=3 step="Before"
+include { COWPY } from './modules/cowpy.nf'
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=3 step="After"
+include { COWPY } from './modules/cowpy.nf'
+include { BANNER } from './modules/banner.nf'
+```
+
+</CodeWalkthrough>
+
+Then branch the characters by habitat, and send each branch to its process:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="main.nf" showLineNumbers startLineNumber=30 step="Before"
+    COWPY(ch_characters)
+    GENERATE_REPORT(ch_characters)
+
+    publish:
+    reports = GENERATE_REPORT.out
+    cowpy = COWPY.out
+}
+
+output {
+    reports {
+        path 'reports'
+    }
+    cowpy {
+        path 'cowpy'
+    }
+}
+```
+
+```nextflow {1-8,14,24-26} title="main.nf" showLineNumbers startLineNumber=30 step="After"
+    ch_routes = ch_characters
+        .branch { meta, _intro ->
+            woodland: meta.habitat in ['forest', 'city park']
+            other: true
+        }
+
+    COWPY(ch_routes.woodland)
+    BANNER(ch_routes.other)
+    GENERATE_REPORT(ch_characters)
+
+    publish:
+    reports = GENERATE_REPORT.out
+    cowpy = COWPY.out
+    banners = BANNER.out
+}
+
+output {
+    reports {
+        path 'reports'
+    }
+    cowpy {
+        path 'cowpy'
+    }
+    banners {
+        path 'banners'
+    }
+}
+```
+
+</CodeWalkthrough>
+
+Inside `.branch{}`, each line is a branch name, a colon, and a condition.
+Each item goes to the first branch whose condition is true: `in` checks whether the habitat is one of the listed values, and `other: true` catches every item that no earlier branch took.
+The result, `ch_routes`, holds one channel per branch, `ch_routes.woodland` and `ch_routes.other`.
+
+The closure takes both elements of each item, but uses only the meta map.
+The `_` at the start of `_intro` marks a parameter the closure doesn't use; without it, `nextflow lint` and the VS Code extension warn about it.
+
+Run the modified workflow, and look at one of the banners:
+
+```bash
+nextflow run main.nf
+cat results/banners/Raphael_banner.txt
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [nice_williams] revision: dd7d4d0a5f
+
+executor >  local (10)
+[3b/9b10f5] COWPY (Mateo)           | 2 of 2 ✔
+[bb/7f8f18] BANNER (Raphael)        | 3 of 3 ✔
+[fb/bdc4a6] GENERATE_REPORT (Mateo) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Raphael_report.txt
+    - reports/Idris_report.txt
+    - reports/Celine_report.txt
+    - reports/Dolly_report.txt
+    - reports/Mateo_report.txt
+
+  cowpy:
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+
+  banners:
+    - banners/Idris_banner.txt
+    - banners/Dolly_banner.txt
+    - banners/Raphael_banner.txt
+*** Raphael the turtle ***
+Ciao, sono Raphael.
+Sono una tartaruga.
+Mi piacciono le giornate di sole.
+```
+
+`COWPY` now runs for Mateo and Celine only, and `BANNER` for the other three.
+The `results/cowpy` directory still holds the art from earlier runs; the `Outputs:` list shows what this run published.
+
+### 2.2. Filter with truthiness
+
+Another way to control which items go where is the `.filter()` operator: its closure answers true or false for each item, and only the items for which it answers true continue.
+
+Nextflow, like many dynamic languages, has a concept of **truthiness** that decides which values count as `true` or `false` in a condition:
+
+- **Truthy**: values that aren't `null`, non-empty strings, non-zero numbers, non-empty collections
+- **Falsy**: `null`, empty strings `''`, zero `0`, empty collections `[]` or `[:]`, and `false`
+
+So `meta.id` on its own, without `!= null`, checks that the id exists and isn't empty.
+Let's use this to keep only the characters with the information we need.
+
+Add a filter before the branch:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="main.nf" showLineNumbers startLineNumber=30 step="Before"
+    ch_routes = ch_characters
+        .branch { meta, _intro ->
+```
+
+```nextflow {1-5,7} title="main.nf" showLineNumbers startLineNumber=30 step="After"
+    // Filter out incomplete or invalid characters
+    ch_valid = ch_characters
+        .filter { meta, _intro ->
+            meta.id && meta.character && meta.age >= 5
+        }
+
+    ch_routes = ch_valid
+        .branch { meta, _intro ->
+```
+
+</CodeWalkthrough>
+
+The filter expression combines truthiness with an explicit comparison:
+
+- `meta.id && meta.character` checks that both fields exist and are non-empty
+- `meta.age >= 5` checks the age
+
+The truthiness check is much shorter than writing out `meta.id != null && meta.id != '' && meta.character != null && meta.character != ''`.
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [scruffy_spence] revision: 6735a9076b
+
+executor >  local (10)
+[41/f191ce] COWPY (Celine)          | 2 of 2 ✔
+[59/d6a18f] BANNER (Idris)          | 3 of 3 ✔
+[98/16fc77] GENERATE_REPORT (Idris) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Dolly_report.txt
+    - reports/Mateo_report.txt
+    - reports/Celine_report.txt
+    - reports/Raphael_report.txt
+    - reports/Idris_report.txt
+
+  cowpy:
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+
+  banners:
+    - banners/Dolly_banner.txt
+    - banners/Raphael_banner.txt
+    - banners/Idris_banner.txt
+```
+
+All five characters pass the filter, so the same tasks run as before.
+`GENERATE_REPORT` still takes `ch_characters`, so the reports cover every character, whatever the filter keeps.
+A stricter condition, such as `meta.age >= 10`, would leave out Mateo and Dolly.
+
+### Takeaway
+
+In this section, you've learned to control where items go with the closures of operators:
+
+- **`.branch{}`**: Splits a channel into named channels, sending each item to the first branch whose condition is true
+- **`.filter{}`**: Keeps only the items for which the closure is true
+- **Truthiness**: `null`, empty strings, zero and empty collections count as false, so a field on its own checks that it is present and not empty
+
+### What's next?
+
+In [Part 4](04_robust_workflows.mdx), you'll make the workflow robust to missing data and invalid inputs, and report on each run when it ends.

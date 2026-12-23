@@ -245,7 +245,34 @@ export const sidebar = [
             "items": [
               "side_quests/dev_environment",
               "side_quests/debugging",
-              "side_quests/essential_scripting_patterns"
+              {
+                "label": "Essential Scripting Patterns",
+                "translations": {
+                  "ca": "Patrons Essencials de Scripting",
+                  "de": "Wesentliche Scripting-Muster",
+                  "es": "Patrones Esenciales de Scripting",
+                  "fr": "Modèles de Scripting Essentiels",
+                  "hi": "आवश्यक स्क्रिप्टिंग पैटर्न",
+                  "it": "Pattern Essenziali di Scripting",
+                  "ko": "필수 스크립팅 패턴",
+                  "pl": "Podstawowe Wzorce Skryptowania",
+                  "pt": "Padrões Essenciais de Scripting",
+                  "tr": "Temel Betik Kalıpları"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/essential_scripting_patterns",
+                  "side_quests/essential_scripting_patterns/01_dataflow_vs_scripting",
+                  "side_quests/essential_scripting_patterns/02_strings_and_functions",
+                  "side_quests/essential_scripting_patterns/03_adaptive_processes",
+                  "side_quests/essential_scripting_patterns/04_robust_workflows",
+                  "side_quests/essential_scripting_patterns/summary",
+                  {
+                    "label": "Challenges",
+                    "slug": "side_quests/essential_scripting_patterns/essential_scripting_patterns_challenges"
+                  }
+                ]
+              }
             ]
           },
           {
