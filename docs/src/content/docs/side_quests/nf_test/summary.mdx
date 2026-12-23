@@ -1,0 +1,89 @@
+---
+title: Summary
+description: 'A summary of the Testing with nf-test side quest: pipeline-level and process-level tests, snapshots and content assertions, and running every test at once.'
+---
+
+In this side quest, you've used nf-test to create and run tests for individual processes as well as end-to-end tests for the entire pipeline.
+You know the two main approaches to output validation, snapshots and direct content assertions, and when to use either one.
+You also know how to run tests either one by one or for an entire project.
+
+Applying these techniques in your own work will enable you to ensure that:
+
+- Your code works as expected
+- Changes don't break existing functionality
+- Other developers can contribute with confidence
+- Problems can be identified and fixed quickly
+- Output content matches expectations
+
+## Key patterns
+
+The snippets below show each pattern on its own.
+For the complete test files, see `side-quests/solutions/nf-test/`, with one directory per part.
+
+1.  **Set up and generate tests:** `nf-test init` sets up the project, and `nf-test generate` writes a test file to start from, for the pipeline or for each process.
+
+    ```bash
+    nf-test init
+    nf-test generate pipeline main.nf
+    nf-test generate process main.nf
+    ```
+
+2.  **Pipeline-level tests:** give the pipeline its inputs with full paths, since each test runs in a directory of its own, then check that it succeeded, ran every task, and published its files.
+
+    ```groovy
+    when {
+        params {
+            input = "${projectDir}/data/names.csv"
+        }
+    }
+
+    then {
+        assert workflow.success
+        assert workflow.trace.tasks().size() == 6
+        assert file("$launchDir/results/Mateo.txt").exists()
+    }
+    ```
+
+3.  **Process-level tests:** give the process its inputs in the `process` block, with `input[0]` for the first one.
+
+    ```groovy
+    process {
+        """
+        input[0] = "Mateo"
+        """
+    }
+    ```
+
+4.  **Two approaches to output validation:** a snapshot catches any change in the outputs, and content assertions check specific values.
+
+    ```groovy
+    // Snapshot: record the outputs once, then compare every run with them
+    assert snapshot(process.out).match()
+
+    // Content assertions: check what the first output file contains
+    assert path(process.out[0][0]).readLines().contains('Hello, Mateo!')
+    ```
+
+5.  **Run every test at once:** give `nf-test test` a directory instead of a file.
+
+    ```bash
+    nf-test test .
+    ```
+
+## Additional resources
+
+Check out the [nf-test documentation](https://www.nf-test.com/) for more advanced testing features and best practices.
+You might want to:
+
+- Add more comprehensive assertions to your tests
+- Write tests for edge cases and error conditions
+- Set up continuous integration to run tests automatically
+- Learn about other types of tests, like workflow, performance and stress tests
+- Explore more advanced content validation techniques
+
+Tests are living documentation of how your code should behave.
+The more tests you write, and the more specific your assertions are, the more confident you can be in your pipeline's reliability.
+
+## What's next?
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

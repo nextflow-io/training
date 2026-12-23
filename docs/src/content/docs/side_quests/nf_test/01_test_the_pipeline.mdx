@@ -1,0 +1,459 @@
+---
+title: 'Part 1: Test the pipeline'
+description: 'Set up nf-test in a Nextflow project, generate a pipeline-level test, make it pass, and add assertions about the tasks and the output files.'
+duration: 30
+---
+
+In this part, you'll set up nf-test in the project and write a pipeline-level test: one that runs the whole pipeline and checks the result.
+You'll start from the test that nf-test generates, make it pass, and then add assertions about the tasks that ran and the files the pipeline published.
+
+## 1. Initialize nf-test
+
+The `nf-test` package provides an initialization command that sets up a few things in order for you to start developing tests for your project.
+
+```bash
+nf-test init
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+Project configured. Configuration is stored in nf-test.config
+```
+
+It creates an `nf-test.config` file in the project directory, and a `tests` directory containing a configuration file stub, `tests/nextflow.config`.
+
+### Takeaway
+
+`nf-test init` sets up a project for nf-test, with an `nf-test.config` file and a `tests` directory.
+
+### What's next?
+
+Generate a test for the pipeline.
+
+---
+
+## 2. Generate a pipeline-level test
+
+nf-test comes with a set of tools for building test files, saving you the majority of the work.
+These come under the subcommand `generate`.
+
+### 2.1. Generate the test file
+
+Let's generate a test for the pipeline:
+
+```bash
+nf-test generate pipeline main.nf
+# [!output]
+
+Load source file '/workspaces/training/side-quests/nf-test/main.nf'
+Wrote pipeline test file '/workspaces/training/side-quests/nf-test/tests/main.nf.test
+
+SUCCESS: Generated 1 test files.
+```
+
+This creates a `main.nf.test` file within the `tests` directory.
+This is the pipeline-level test file.
+
+```bash
+tree tests/
+# [!output]
+tests/
+├── main.nf.test
+└── nextflow.config
+
+0 directories, 2 files
+```
+
+### 2.2. Examine the test file
+
+Open `tests/main.nf.test` to look at its contents:
+
+```groovy title="tests/main.nf.test"
+nextflow_pipeline {
+
+    name "Test Workflow main.nf"
+    script "main.nf"
+
+    test("Should run without failures") {
+
+        when {
+            params {
+                // define parameters here. Example:
+                // outdir = "tests/results"
+            }
+        }
+
+        then {
+            assert workflow.success
+        }
+
+    }
+
+}
+```
+
+The `nextflow_pipeline` block is the entry point for all pipeline-level tests.
+It contains the following:
+
+- `name`: the name of the test file
+- `script`: the path to the pipeline script
+
+The `test` block is the actual test.
+It contains the following:
+
+- `when`: the conditions under which the test should be run, including the parameters that will be used to run the pipeline
+- `then`: the assertions that should be made, which describe the expected outcomes of the pipeline
+
+In plain English, the logic of the test reads as follows:
+"**When** these _parameters_ are provided to this _pipeline_, **then** we expect to see these results."
+
+For now, the test only checks that the pipeline runs without failing.
+You'll turn it into a more useful test in the next section.
+
+### Takeaway
+
+`nf-test generate pipeline` writes a test file with a `when` block, for the inputs, and a `then` block, for the assertions.
+
+### What's next?
+
+Run the test.
+
+---
+
+## 3. Run the test
+
+Running a test shows you what nf-test does with the `when` and `then` blocks, and what happens when a test fails.
+
+### 3.1. Run the generated test
+
+Let's run the test to see what happens.
+
+```bash
+nf-test test tests/main.nf.test
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+
+Test Workflow main.nf
+
+  Test [916bc490] 'Should run without failures' FAILED (2.025s)
+
+  Assertion failed:
+
+  assert workflow.success
+         |        |
+         workflow false
+
+  Nextflow stdout:
+
+  Nextflow stderr:
+
+  Input file 'data/names.csv' does not exist # [!code highlight]
+
+
+
+FAILURE: Executed 1 tests in 2.03s (1 failed)
+```
+
+The test fails! What happened?
+
+nf-test ran the pipeline with the settings in the `when` block, which doesn't set any parameters, then checked the assertion in the `then` block, `assert workflow.success`.
+The pipeline failed, so the assertion failed, and nf-test reported the error message from Nextflow: `Input file 'data/names.csv' does not exist`.
+
+The file is there, though, so why can't Nextflow find it?
+Just like Nextflow, nf-test runs each test in a directory of its own, under `.nf-test/tests/`, to keep everything isolated.
+The pipeline's default input is a relative path, `data/names.csv`, and there is no `data` directory in the test's directory.
+
+### 3.2. Point the test at the input file
+
+To fix this, the test needs to give the pipeline the full path to the file.
+nf-test has a range of [global variables](https://www.nf-test.com/docs/testcases/global_variables/) for common situations like this one.
+The `projectDir` variable gives the root of the pipeline project, so `"${projectDir}/data/names.csv"` points at the file wherever the test runs.
+
+Set the `input` parameter in the `when` block:
+
+<CodeWalkthrough>
+
+```groovy {3,4} title="tests/main.nf.test" showLineNumbers startLineNumber=8 step="Before"
+        when {
+            params {
+                // define parameters here. Example:
+                // outdir = "tests/results"
+            }
+        }
+```
+
+```groovy {3} title="tests/main.nf.test" showLineNumbers startLineNumber=8 step="After"
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+```
+
+</CodeWalkthrough>
+
+Let's run the test again to see if it works.
+
+```bash
+nf-test test tests/main.nf.test
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+
+Test Workflow main.nf
+
+  Test [916bc490] 'Should run without failures' PASSED (2.572s)
+
+
+SUCCESS: Executed 1 tests in 2.581s
+```
+
+Success! The pipeline runs successfully and the test passes.
+Run it as many times as you like and you will always get the same result!
+
+### 3.3. See the pipeline run
+
+By default, nf-test hides the Nextflow output.
+To convince yourself that nf-test is definitely running the workflow, you can use the `--verbose` flag:
+
+```bash
+nf-test test tests/main.nf.test --verbose
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+
+Test Workflow main.nf
+
+  Test [916bc490] 'Should run without failures'
+    > N E X T F L O W  ~  version 26.10.7
+    > Launching `/workspaces/training/side-quests/nf-test/main.nf` [infallible_mestorf] - revision: 3f3c296f6a
+    > [45/ccb679] Submitted process > sayHello (Celine)
+    > [c5/363a39] Submitted process > sayHello (Mateo)
+    > [d5/ec3b65] Submitted process > sayHello (Raphael)
+    > [7f/6b75e7] Submitted process > convertToUpper (Celine.txt)
+    > [2f/dc3fce] Submitted process > convertToUpper (Raphael.txt)
+    > [dc/b114a9] Submitted process > convertToUpper (Mateo.txt)
+    >
+    > Outputs:
+    >
+    >   /workspaces/training/side-quests/nf-test/.nf-test/tests/916bc4909e47f8f3c0a5aa56ad519e1a/results
+    >
+    >   greetings:
+    >     - Mateo.txt
+    >     - Raphael.txt
+    >     - Celine.txt
+    >
+    >   upper_greetings:
+    >     - UPPER-Celine.txt
+    >     - UPPER-Mateo.txt
+    >     - UPPER-Raphael.txt
+    PASSED (2.563s)
+
+
+SUCCESS: Executed 1 tests in 2.588s
+```
+
+The pipeline ran its six tasks, and published its outputs to a `results` directory inside the test's own directory.
+
+### Takeaway
+
+nf-test runs each test in a directory of its own, so the test gives the pipeline its inputs with full paths, using variables such as `projectDir`.
+
+### What's next?
+
+Make the test check more than whether the pipeline succeeded.
+
+---
+
+## 4. Add assertions
+
+A test that only checks for success can miss a lot: a pipeline can succeed while quietly skipping a step or publishing the wrong files.
+In this section, you'll add assertions about the tasks that ran and the files the pipeline published.
+
+### 4.1. Check the number of tasks
+
+A simple check is to make sure the pipeline is running all the tasks you expect and not skipping any silently.
+The pipeline runs 6 tasks: one `sayHello` task and one `convertToUpper` task for each of the 3 names.
+
+Add an assertion to the test that checks the number of tasks.
+`workflow.trace.tasks()` gives the list of tasks the pipeline ran.
+
+Test names matter too.
+The generated name, "Should run without failures", fits a test that only checks for success.
+Once a test checks something more specific, give it a name that says what: if the test fails, its name tells you what's broken.
+A good test name starts with "Should" and describes the specific behavior or scenario being tested, for example "Should convert input to uppercase" or "Should handle empty input gracefully".
+
+Update the test's name to match what it now checks:
+
+<CodeWalkthrough>
+
+```groovy {1} title="tests/main.nf.test" showLineNumbers startLineNumber=6 step="Before"
+    test("Should run without failures") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+        }
+
+    }
+```
+
+```groovy {1,11} title="tests/main.nf.test" showLineNumbers startLineNumber=6 step="After"
+    test("Should run successfully with correct number of processes") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 6
+        }
+
+    }
+```
+
+</CodeWalkthrough>
+
+Let's run the test again to see if it works.
+
+```bash
+nf-test test tests/main.nf.test
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+
+Test Workflow main.nf
+
+  Test [2a392e03] 'Should run successfully with correct number of processes' PASSED (2.568s)
+
+
+SUCCESS: Executed 1 tests in 2.571s
+```
+
+Success! The test now checks the details of the pipeline, as well as its overall status.
+
+### 4.2. Check the output files
+
+Next, check that the pipeline published the files you expect.
+Add this as a separate test, with an informative name, to make the results easier to interpret.
+`launchDir` is the directory the test ran the pipeline from, so the published files are in `$launchDir/results`.
+
+<CodeWalkthrough>
+
+```groovy title="tests/main.nf.test" showLineNumbers startLineNumber=6 step="Before"
+    test("Should run successfully with correct number of processes") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 6
+        }
+
+    }
+```
+
+```groovy {16-33} title="tests/main.nf.test" showLineNumbers startLineNumber=6 step="After"
+    test("Should run successfully with correct number of processes") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 6
+        }
+
+    }
+
+    test("Should produce correct output files") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert file("$launchDir/results/Mateo.txt").exists()
+            assert file("$launchDir/results/Raphael.txt").exists()
+            assert file("$launchDir/results/Celine.txt").exists()
+            assert file("$launchDir/results/UPPER-Mateo.txt").exists()
+            assert file("$launchDir/results/UPPER-Raphael.txt").exists()
+            assert file("$launchDir/results/UPPER-Celine.txt").exists()
+        }
+
+    }
+```
+
+</CodeWalkthrough>
+
+Run the tests again to see if they work.
+
+```bash
+nf-test test tests/main.nf.test
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+
+Test Workflow main.nf
+
+  Test [2a392e03] 'Should run successfully with correct number of processes' PASSED (2.935s)
+  Test [59021504] 'Should produce correct output files' PASSED (2.582s)
+
+
+SUCCESS: Executed 2 tests in 5.545s
+```
+
+Success! The tests pass because the pipeline completed successfully, the correct number of tasks ran, and the output files were created.
+The two names also show you at a glance what each test checks.
+
+You could keep writing assertions to check more details of the pipeline, but for now, let's move on to testing its parts.
+
+### Takeaway
+
+Assertions in the `then` block check the details of a run: `workflow.trace.tasks()` for the tasks that ran, and `file(...).exists()` for the published files.
+A descriptive name for each test tells you what broke when it fails.
+
+### What's next?
+
+In [Part 2](02_test_the_processes.mdx), you'll test each process on its own.

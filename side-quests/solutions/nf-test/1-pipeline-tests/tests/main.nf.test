@@ -1,0 +1,40 @@
+nextflow_pipeline {
+
+    name "Test Workflow main.nf"
+    script "main.nf"
+
+    test("Should run successfully with correct number of processes") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 6
+        }
+
+    }
+
+    test("Should produce correct output files") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert file("$launchDir/results/Mateo.txt").exists()
+            assert file("$launchDir/results/Raphael.txt").exists()
+            assert file("$launchDir/results/Celine.txt").exists()
+            assert file("$launchDir/results/UPPER-Mateo.txt").exists()
+            assert file("$launchDir/results/UPPER-Raphael.txt").exists()
+            assert file("$launchDir/results/UPPER-Celine.txt").exists()
+        }
+
+    }
+
+}

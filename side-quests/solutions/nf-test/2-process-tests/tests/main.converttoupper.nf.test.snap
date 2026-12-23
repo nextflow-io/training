@@ -1,0 +1,16 @@
+{
+    "Should run without failures and produce correct output": {
+        "content": [
+            {
+                "0": [
+                    "UPPER-names.csv:md5,7dc6574a6a706ade92c69f9347532be9"
+                ]
+            }
+        ],
+        "timestamp": "2026-12-23T21:50:15.06244971",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
