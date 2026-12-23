@@ -17,7 +17,7 @@ Plugins extend Nextflow through several types of extension:
 | ----------------- | -------------------------------------------- | ---------------------------- |
 | Functions         | Add custom functions callable from workflows | `samplesheetToList()`        |
 | Workflow monitors | Respond to events like task completion       | Custom logging, Slack alerts |
-| Executors         | Add task execution backends                  | AWS Batch, Kubernetes        |
+| Executors         | Add task execution backends                  | AWS Batch, Google Batch      |
 | Filesystems       | Add storage backends                         | S3, Azure Blob               |
 
 Functions and workflow monitors (called "trace observers" in the Nextflow API) are the most common types for plugin authors.
@@ -167,7 +167,7 @@ The `include` statement imports `randomString` from a library that is proven, te
 Instead of each pipeline maintaining its own copy of the function, every pipeline that uses the plugin gets the same vetted implementation.
 This reduces duplicated code and the maintenance burden that comes with it.
 The syntax `include { function } from 'plugin/plugin-id'{:nextflow}` is the same `include` used for Nextflow modules, with a `plugin/` prefix.
-You can see the [source code for `randomString`](https://github.com/nextflow-io/nf-hello/blob/e67bddebfa589c7ae51f41bf780c92068dc09e93/plugins/nf-hello/src/main/nextflow/hello/HelloExtension.groovy#L110) in the nf-hello repository on GitHub.
+You can see the [source code for `randomString`](https://github.com/nextflow-io/nf-hello/blob/f686fbcf2346f3fc02b2288f567c016ab6bf2e50/plugins/nf-hello/src/main/nextflow/hello/HelloExtension.groovy#L110) in the nf-hello repository on GitHub.
 
 #### 2.1.4. Run it
 

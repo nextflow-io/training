@@ -48,7 +48,7 @@ See how a Spock test is structured.
 ## 2. Understanding Spock tests
 
 The plugin template uses [Spock](https://spockframework.org/), a testing framework for Groovy.
-Spock is already configured in the project (via `build.gradle`), so you don't need to add anything.
+Spock is already set up by the Nextflow Gradle plugin that `build.gradle` applies, so you don't need to add anything.
 
 If you've used testing tools before (like `pytest` in Python or `testthat` in R), Spock fills the same role: you write small functions that call your code with known inputs and check the outputs.
 The difference is that Spock uses labelled blocks (`given:`, `expect:`, `when:`, `then:`) that are similar to the sections of a Nextflow process or workflow.
@@ -308,6 +308,8 @@ VS Code will prompt you to open the application in your browser.
 Click through to your test class to see individual test results:
 
 ![Test report showing all tests passed](./img/test_report.png "The Gradle test report in the browser")
+
+If you did the exercise, the report lists three tests instead of two.
 
 The report shows each test method and whether it passed or failed.
 

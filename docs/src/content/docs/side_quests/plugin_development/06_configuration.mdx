@@ -23,6 +23,7 @@ These are the files you'll change:
 | `GreetingFactory.groovy`   | Read config values to control observer creation |
 | `GreetingConfig.groovy`    | New file: formal `ConfigScope` class            |
 | `build.gradle`             | Register the config class as an extension point |
+| `GreetingObserverTest.groovy` | Give the mock session a config; test the disabled case |
 | `nextflow.config`          | Add a `greeting {}{:nextflow}` block to test it |
 
 :::tip[Starting from here?]
@@ -411,6 +412,9 @@ Update `nf-greeting/src/test/groovy/training/plugin/GreetingObserverTest.groovy`
 ```
 
 </CodeWalkthrough>
+
+`Mock(Session)` creates a stand-in session for the test, and `getConfig() >> [...]` makes its `config` return that map.
+The code under `when:` runs the factory, and each line under `then:` must be true for the test to pass.
 
 ### 2.3. Build and test
 

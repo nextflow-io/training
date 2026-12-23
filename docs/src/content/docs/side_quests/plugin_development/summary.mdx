@@ -93,8 +93,8 @@ Nextflow automatically downloads the plugin from the registry on first use.
 - [ ] Implement extension class with `@Function` methods
 - [ ] Write unit tests and run with `make test`
 - [ ] Build and install with `make install`
-- [ ] Optionally add `TraceObserver` implementations for workflow events
-- [ ] Optionally add `ConfigScope` for plugin configuration
+- [ ] Optionally add `TraceObserver` implementations for workflow events, created by a `TraceObserverFactory` registered in `extensionPoints`
+- [ ] Optionally add a `ConfigScope` class for plugin configuration, registered in `extensionPoints`
 - [ ] Enable in `nextflow.config` with `plugins { id 'plugin-id@x.y.z' }`
 - [ ] Import functions with `include { fn } from 'plugin/plugin-id'`
 - [ ] Version and publish to the registry
@@ -141,7 +141,7 @@ workflow {
 | Type                | Class or annotation             | Purpose                                          |
 | ------------------- | ------------------------------- | ------------------------------------------------ |
 | Function            | `@Function`                     | Callable from workflows                          |
-| Trace observer      | `TraceObserver`                 | Hook into workflow lifecycle events              |
+| Trace observer      | `TraceObserver` + `TraceObserverFactory` | Hook into workflow lifecycle events              |
 | Configuration scope | `ConfigScope` with `@ScopeName` | Define plugin configuration in `nextflow.config` |
 
 ---

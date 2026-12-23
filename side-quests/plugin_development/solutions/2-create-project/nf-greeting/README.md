@@ -75,7 +75,7 @@ Plugins can be published to a central Nextflow registry to make them accessible 
 Follow these steps to publish the plugin to the Nextflow Registry:
 
 1. Create a file named `$HOME/.gradle/gradle.properties`, where `$HOME` is your home directory. Add the following properties:
-   - `npr.apiKey`: Your Nextflow Registry access token.
+    * `npr.apiKey`: Your Nextflow Registry access token.
 2. Package your plugin and publish it to the registry: `make release`.
 
 ## License
