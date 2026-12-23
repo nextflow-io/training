@@ -5,14 +5,12 @@ include { BANNER } from './modules/banner.nf'
 include { GENERATE_REPORT } from './modules/generate_report.nf'
 
 def validateInputs() {
-    // Check input parameter is provided
-    if (!params.input) {
-        error("Input CSV file path not provided. Please specify --input <file.csv>")
-    }
-
-    // Check CSV file exists
-    if (!file(params.input).exists()) {
-        error("Input CSV file not found: ${params.input}")
+    // Check the datasheet has every column the workflow reads
+    def required = ['id', 'language', 'character', 'habitat', 'age', 'introduction']
+    def columns = params.input.readLines()[0].tokenize(',')
+    def missing = required.findAll { column -> !(column in columns) }
+    if (missing) {
+        error("Datasheet ${params.input.name} is missing columns: ${missing.join(', ')}")
     }
 }
 
@@ -39,6 +37,10 @@ def parseCharacter(row) {
     }
 
     return tuple(character_meta + file_meta + [age_group: age_group], intro)
+}
+
+params {
+    input: Path
 }
 
 workflow {

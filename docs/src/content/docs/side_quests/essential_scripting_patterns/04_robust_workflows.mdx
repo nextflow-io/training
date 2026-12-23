@@ -8,6 +8,15 @@ Then you'll use event handlers to report on each run when it ends, whether it su
 
 You'll continue with the `main.nf` and the modules you finished in Part 3.
 
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 3](03_adaptive_processes.mdx) into the `side-quests/essential_scripting_patterns` directory to use as your starting point:
+
+```bash
+cp -r ../solutions/essential_scripting_patterns/part3/* .
+```
+
+:::
+
 ## 1. Missing values
 
 The `parseCharacter` function assumes that every column it reads is present and filled in.
@@ -244,8 +253,9 @@ Nextflow has built-in functions for this, `error()` and `log.warn`, which you ca
 
 ### 2.1. Validate the input
 
-Let's take the datasheet's path from a parameter, `--input`, instead of writing it in the workflow, and check it before using it.
-If the parameter is missing, or the file doesn't exist, the workflow calls `error()` to stop with a clear message.
+Let's take the datasheet's path from a parameter, `--input`, instead of writing it in the workflow.
+Declaring it in a `params` block with the `Path` type, as in Hello Nextflow, already gets you two checks for free: Nextflow stops the run if `--input` is missing or if the file doesn't exist.
+What Nextflow can't know is what the file should contain, so let's check that ourselves: if the datasheet lacks a column the workflow reads, the workflow calls `error()` to stop with a clear message.
 
 Add a validation function before `parseCharacter`:
 
@@ -257,18 +267,16 @@ include { GENERATE_REPORT } from './modules/generate_report.nf'
 def parseCharacter(row) {
 ```
 
-```nextflow {3-13} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+```nextflow {3-11} title="main.nf" showLineNumbers startLineNumber=5 step="After"
 include { GENERATE_REPORT } from './modules/generate_report.nf'
 
 def validateInputs() {
-    // Check input parameter is provided
-    if (!params.input) {
-        error("Input CSV file path not provided. Please specify --input <file.csv>")
-    }
-
-    // Check CSV file exists
-    if (!file(params.input).exists()) {
-        error("Input CSV file not found: ${params.input}")
+    // Check the datasheet has every column the workflow reads
+    def required = ['id', 'language', 'character', 'habitat', 'age', 'introduction']
+    def columns = params.input.readLines()[0].tokenize(',')
+    def missing = required.findAll { column -> !(column in columns) }
+    if (missing) {
+        error("Datasheet ${params.input.name} is missing columns: ${missing.join(', ')}")
     }
 }
 
@@ -277,17 +285,24 @@ def parseCharacter(row) {
 
 </CodeWalkthrough>
 
-Then call it at the start of the workflow, and read the datasheet from the parameter:
+`readLines()[0]` is the datasheet's header line, and `tokenize(',')` splits it into a list of column names.
+`findAll` keeps the required columns that aren't in that list, so `missing` is empty when all of them are there.
+
+Then declare the parameter before the workflow, call the function at the start of the workflow, and read the datasheet from the parameter:
 
 <CodeWalkthrough>
 
-```nextflow {3} title="main.nf" showLineNumbers startLineNumber=38 step="Before"
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=36 step="Before"
 workflow {
     main:
     ch_characters = channel.fromPath('./data/characters.csv')
 ```
 
-```nextflow {3-4} title="main.nf" showLineNumbers startLineNumber=38 step="After"
+```nextflow {1-3,7-8} title="main.nf" showLineNumbers startLineNumber=36 step="After"
+params {
+    input: Path
+}
+
 workflow {
     main:
     validateInputs()
@@ -303,25 +318,28 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [naughty_descartes] revision: 1ac868d7f9
+Launching `main.nf` [stoic_fibonacci] revision: 626e0cb419
 
-WARN: Access to undefined parameter `input` -- Initialise it to a default value eg. `params.input = some_value`
-Input CSV file path not provided. Please specify --input <file.csv>
+Parameter `input` is required but no value was provided
 ```
 
-Nextflow warns that `params.input` has no value, and the workflow stops straight away with our message, instead of failing in a more confusing way later.
+Nextflow stops before the workflow starts, because the parameter has no default.
+With a file that doesn't exist, such as `--input ./data/nonexistent.csv`, it stops the same way, with `Input file './data/nonexistent.csv' does not exist`.
 
-Now run it with a file that doesn't exist:
+To try our own check, make a copy of the datasheet without its `age` column (the sixth), then run the workflow on it:
 
 ```bash
-nextflow run main.nf --input ./data/nonexistent.csv
+cut -d, -f1-5,7 data/characters.csv > no_age.csv
+nextflow run main.nf --input no_age.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [fabulous_salas] revision: 1ac868d7f9
+Launching `main.nf` [small_hopper] revision: 626e0cb419
 
-Input CSV file not found: ./data/nonexistent.csv
+Datasheet no_age.csv is missing columns: age
 ```
+
+The workflow stops straight away with our message, instead of failing in a more confusing way later, when `parseCharacter` tries to read the age.
 
 Finally, run it with the datasheet:
 
@@ -330,7 +348,7 @@ nextflow run main.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [boring_becquerel] revision: 1ac868d7f9
+Launching `main.nf` [boring_becquerel] revision: 626e0cb419
 
 executor >  local (10)
 [0e/e95367] COWPY (Mateo)            | 2 of 2 ✔
@@ -370,13 +388,13 @@ Add the check to `parseCharacter`, before its `return` statement:
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers startLineNumber=34 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=32 step="Before"
     def age_group = character_meta.age > 10 ? 'elder' : 'young'
     return tuple(character_meta + file_meta + [age_group: age_group], intro)
 }
 ```
 
-```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=34 step="After"
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=32 step="After"
     def age_group = character_meta.age > 10 ? 'elder' : 'young'
 
     // Validate data makes sense
@@ -397,7 +415,7 @@ nextflow run main.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [compassionate_leavitt] revision: e2d433eec5
+Launching `main.nf` [compassionate_leavitt] revision: 8a07dcee5e
 
 executor >  local (10)
 [bf/b0066a] COWPY (Mateo)           | 2 of 2 ✔
@@ -435,6 +453,7 @@ In this section, you've learned to validate a workflow's input:
 
 - **`error()`**: Stops the workflow straight away with a clear message
 - **`log.warn`**: Prints a warning without stopping the workflow
+- **Typed parameters**: A `Path` parameter in a `params` block makes Nextflow check that the value is given and the file exists
 - **Early validation**: Checking the inputs before processing, to fail fast with a helpful message
 - **Validation functions**: Keeping the checks in a function, called at the start of the workflow
 
@@ -460,13 +479,13 @@ Add the handler at the start of the workflow block:
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers startLineNumber=44 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=46 step="Before"
 workflow {
     main:
     validateInputs()
 ```
 
-```nextflow {3-13} title="main.nf" showLineNumbers startLineNumber=44 step="After"
+```nextflow {3-13} title="main.nf" showLineNumbers startLineNumber=46 step="After"
 workflow {
     main:
     workflow.onComplete = {
@@ -496,7 +515,7 @@ nextflow run main.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [amazing_chandrasekhar] revision: 0a049b14a8
+Launching `main.nf` [amazing_chandrasekhar] revision: 647c388314
 
 executor >  local (10)
 [fe/c24541] COWPY (Celine)            | 2 of 2 ✔
@@ -539,7 +558,7 @@ Let's make the summary more useful, with a message that depends on how the run w
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers startLineNumber=46 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=48 step="Before"
     workflow.onComplete = {
         println ""
         println "Pipeline execution summary:"
@@ -552,7 +571,7 @@ Let's make the summary more useful, with a message that depends on how the run w
     }
 ```
 
-```nextflow {10-17} title="main.nf" showLineNumbers startLineNumber=46 step="After"
+```nextflow {10-17} title="main.nf" showLineNumbers startLineNumber=48 step="After"
     workflow.onComplete = {
         println ""
         println "Pipeline execution summary:"
@@ -582,7 +601,7 @@ nextflow run main.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sick_miescher] revision: e85b166a05
+Launching `main.nf` [sick_miescher] revision: 4ecc49a033
 
 executor >  local (10)
 [70/aa9d0b] COWPY (Mateo)             | 2 of 2 ✔
@@ -631,13 +650,13 @@ Add the handler after `onComplete`:
 
 <CodeWalkthrough>
 
-```nextflow title="main.nf" showLineNumbers startLineNumber=63 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=65 step="Before"
     }
 
     validateInputs()
 ```
 
-```nextflow {3-10} title="main.nf" showLineNumbers startLineNumber=63 step="After"
+```nextflow {3-10} title="main.nf" showLineNumbers startLineNumber=65 step="After"
     }
 
     workflow.onError = {
@@ -656,29 +675,29 @@ Add the handler after `onComplete`:
 
 `workflow.launchDir` is the directory you launched the workflow from, and assigning a string to a file's `text` property writes that string to the file.
 
-Run the workflow with a file that doesn't exist, then look at the log file:
+Run the workflow on the datasheet without an `age` column, then look at the log file:
 
 ```bash
-nextflow run main.nf --input ./data/nonexistent.csv
+nextflow run main.nf --input no_age.csv
 cat error.log
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [pedantic_brahmagupta] revision: 905f9ad4ae
+Launching `main.nf` [pedantic_brahmagupta] revision: a13d894c25
 
 Pipeline execution summary:
 ==========================
-Completed at: 2026-12-23T14:55:58.290291964Z
-Duration    : 465ms
+Completed at: 2026-12-23T23:10:40.228557501Z
+Duration    : 648ms
 Success     : false
 workDir     : /workspaces/training/side-quests/essential_scripting_patterns/work
 exit status : null
 ❌ Pipeline failed!
-Error: Input CSV file not found: ./data/nonexistent.csv
-Error message: Input CSV file not found: ./data/nonexistent.csv
+Error: Datasheet no_age.csv is missing columns: age
+Error message: Datasheet no_age.csv is missing columns: age
 Error details written to: /workspaces/training/side-quests/essential_scripting_patterns/error.log
-Input CSV file not found: ./data/nonexistent.csv
-Error: Input CSV file not found: ./data/nonexistent.csv
+Datasheet no_age.csv is missing columns: age
+Error: Datasheet no_age.csv is missing columns: age
 ```
 
 Both handlers ran: `onComplete` printed the summary, ending with the failure message, then `onError` printed the message and wrote it to `error.log`.

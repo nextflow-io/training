@@ -99,7 +99,7 @@ nextflow run challenge-1.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `challenge-1.nf` [tiny_payne] revision: c4dc95d8dd
+Launching `challenge-1.nf` [tiny_payne] revision: b8a007ffa2
 
 executor >  local (12)
 [bd/91d1d6] COWPY (Mateo)             | 2 of 2, retries: 2 ✔ # [!code highlight]
@@ -146,7 +146,7 @@ nextflow run challenge-1.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `challenge-1.nf` [tender_faraday] revision: c4dc95d8dd
+Launching `challenge-1.nf` [tender_faraday] revision: b8a007ffa2
 
 executor >  local (10)
 [d2/3bc859] COWPY (Celine)          | 0 of 2
@@ -234,7 +234,7 @@ Replace `branch` with `multiMap`, and send `BANNER` a copy of the meta map with 
 
 <CodeWalkthrough>
 
-```nextflow {1-4,7-8} title="challenge-2.nf" showLineNumbers startLineNumber=85 step="Before"
+```nextflow {1-4,7-8} title="challenge-2.nf" showLineNumbers startLineNumber=87 step="Before"
     ch_routes = ch_valid
         .branch { meta, _intro ->
             woodland: meta.habitat in ['forest', 'city park']
@@ -245,7 +245,7 @@ Replace `branch` with `multiMap`, and send `BANNER` a copy of the meta map with 
     BANNER(ch_routes.other)
 ```
 
-```nextflow {1-4,7-8} title="challenge-2.nf" showLineNumbers startLineNumber=85 step="After"
+```nextflow {1-4,7-8} title="challenge-2.nf" showLineNumbers startLineNumber=87 step="After"
     ch_both = ch_valid
         .multiMap { meta, intro ->
             art: [meta, intro]
@@ -269,7 +269,7 @@ nextflow run challenge-2.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `challenge-2.nf` [backstabbing_pesquet] revision: 094b90a4ad
+Launching `challenge-2.nf` [backstabbing_pesquet] revision: e681f9ed1d
 
 executor >  local (15)
 [a7/b04e07] COWPY (Celine)            | 5 of 5 ✔ # [!code highlight]
@@ -356,7 +356,7 @@ Part 1 shows `collect` on a list in [section 2.2](01_dataflow_vs_scripting.mdx#2
 
 Add the cast list after `ch_routes`:
 
-```nextflow {7-15} title="challenge-3.nf" showLineNumbers startLineNumber=85
+```nextflow {7-15} title="challenge-3.nf" showLineNumbers startLineNumber=87
     ch_routes = ch_valid
         .branch { meta, _intro ->
             woodland: meta.habitat in ['forest', 'city park']
@@ -387,7 +387,7 @@ nextflow run challenge-3.nf --input ./data/characters.csv
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `challenge-3.nf` [amazing_shockley] revision: 1dc19b78ef
+Launching `challenge-3.nf` [amazing_shockley] revision: 11f2ec94d9
 
 executor >  local (10)
 [15/f55f42] COWPY (Mateo)           | 2 of 2 ✔

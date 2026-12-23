@@ -99,8 +99,8 @@ For the complete workflow, see `side-quests/solutions/essential_scripting_patter
 10. **Validation:** `error()` stops the workflow with a clear message, and `log.warn` warns without stopping it ([Part 4](04_robust_workflows.mdx#2-validation-with-error-and-logwarn))
 
     ```nextflow
-    if (!file(params.input).exists()) {
-        error("Input CSV file not found: ${params.input}")
+    if (missing) {
+        error("Datasheet ${params.input.name} is missing columns: ${missing.join(', ')}")
     }
     if (meta.age > 100) {
         log.warn "Unusually high age for ${meta.id}: ${meta.age}"
