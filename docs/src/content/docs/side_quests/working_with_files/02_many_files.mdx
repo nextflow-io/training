@@ -6,6 +6,15 @@ description: 'Load several files with channel.fromPath and a glob pattern, read 
 In this part, you'll move from one file to many.
 You'll load files into a channel with a glob pattern, read the character, repeat and language from each file's name, and group each introduction with its translation.
 
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 1](01_one_file.mdx) into the `side-quests/working_with_files` directory to use as your starting point:
+
+```bash
+cp ../solutions/working_with_files/part1/main.nf main.nf
+```
+
+:::
+
 ## 1. Using the `fromPath()` channel factory
 
 So far we've been working with a single file at a time, but in Nextflow, we're typically going to want to create an input channel with multiple input files to process.

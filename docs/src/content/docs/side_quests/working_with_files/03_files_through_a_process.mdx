@@ -7,6 +7,15 @@ import analyzePair from '../../../../../../side-quests/working_with_files/module
 
 In this part, you'll put the pairs to work: you'll give each pair and its metadata to a process, widen the pattern to every introduction, and use the metadata to organize the outputs.
 
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 2](02_many_files.mdx) into the `side-quests/working_with_files` directory to use as your starting point:
+
+```bash
+cp ../solutions/working_with_files/part2/main.nf main.nf
+```
+
+:::
+
 ## 1. Run a process on the pairs
 
 We provide you with a pre-written process module called `ANALYZE_PAIR` that takes a tuple of metadata and a pair of files, and writes a short report about them.
@@ -216,7 +225,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [mad_mcnulty] revision: f0b0f12148
+Launching `main.nf` [mad_mcnulty] revision: 76671dc4bc
 
 executor >  local (1)
 [7f/1afa8b] ANALYZE_PAIR (Celine) | 1 of 1 ✔
@@ -304,7 +313,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [infallible_dalembert] revision: c69b47b703
+Launching `main.nf` [infallible_dalembert] revision: d6865ef8df
 
 executor >  local (7)
 [cb/f8812d] ANALYZE_PAIR (Raphael) | 7 of 7 ✔
@@ -405,7 +414,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sick_allen] revision: e0fb2df33a
+Launching `main.nf` [sick_allen] revision: abd83ecb68
 
 executor >  local (7)
 [37/6b401c] ANALYZE_PAIR (Raphael) | 7 of 7 ✔

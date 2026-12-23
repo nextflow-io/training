@@ -69,7 +69,7 @@ The key carries both the character and the repeat, so the lesson extracts both f
 - Dolly (`en` only) has no partner, so `fromFilePairs` leaves her out without a warning: a deliberate teaching point about what the factory does with incomplete pairs.
 - `fromFilePairs` sorts the files in a pair by name, so the original isn't always first: Idris's pair is `[Idris_rep1_ar.txt, Idris_rep1_en.txt]`, the others are English first.
   A process that takes the first file as the original gets Idris wrong; it should read each file's language from its name.
-- The glob lists the languages, unlike the `*_{1,2}` of paired sequencing reads.
+- The glob lists the languages, unlike the `*_R{1,2}` of paired sequencing reads.
   The `*_R{1,2}` shape is practised in File Input Processing's first challenge (paired FASTQ files).
 
 ## 4. Datasheets
