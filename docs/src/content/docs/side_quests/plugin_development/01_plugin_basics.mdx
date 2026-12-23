@@ -11,6 +11,23 @@ In this part, you'll learn how plugins extend Nextflow, then try three different
 
 ## 1. How plugins work
 
+A plugin is a package of code, written in Groovy or Java, that adds features to Nextflow without changing Nextflow itself.
+Plugins are versioned and released separately from Nextflow, so anyone can write one and you pick the ones a pipeline needs.
+
+Using a plugin takes three steps:
+
+1. **Declare it**: list it, with a version, in the `plugins {}` block of `nextflow.config`.
+2. **Nextflow installs it**: when the run starts, Nextflow downloads any declared plugin it doesn't already have from the [Nextflow Plugin Registry](https://registry.nextflow.io/), a central repository of community and official plugins, and keeps a copy in `$NXF_HOME/plugins` for later runs.
+3. **Nextflow loads it**: the plugin runs inside Nextflow, as part of the same run, and adds its features to it.
+
+How you then use those features depends on what the plugin adds:
+
+- **Functions**: you import them into a script with `include`, just like processes from a module.
+- **Workflow monitors**: they run on their own, whenever events such as a task finishing happen; you don't call them.
+- **Configuration options**: you set them in `nextflow.config`, in a scope the plugin defines, such as `validation {}` for nf-schema.
+
+You'll see all three in this part.
+
 Plugins extend Nextflow through several types of extension:
 
 | Extension type    | What it does                                 | Example                      |
@@ -25,7 +42,8 @@ Executors and filesystems are typically created by platform vendors.
 
 ### Takeaway {#takeaway_1}
 
-Plugins add functions, workflow monitors, executors or filesystems to Nextflow; functions and monitors are the kinds most plugin authors write.
+A plugin is declared in `nextflow.config`, downloaded from the registry and loaded into the run.
+It can add functions, which you import, workflow monitors, which run on their own, executors or filesystems; functions and monitors are the kinds most plugin authors write.
 
 ### What's next? {#whats-next_1}
 
@@ -74,10 +92,7 @@ Your output order and random strings will differ, and if you run the script agai
 
 #### 2.1.2. Configure the plugin
 
-Plugins are declared in `nextflow.config` using the `plugins {}` block.
-Nextflow automatically downloads them from the [Nextflow Plugin Registry](https://registry.nextflow.io/), a central repository of community and official plugins.
-
-Add the nf-hello plugin to your `nextflow.config`:
+Declare the nf-hello plugin in the `plugins {}` block of your `nextflow.config`:
 
 <CodeWalkthrough>
 
