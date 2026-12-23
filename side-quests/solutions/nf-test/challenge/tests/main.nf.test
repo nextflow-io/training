@@ -1,0 +1,23 @@
+nextflow_pipeline {
+
+    name "Test Workflow main.nf"
+    script "main.nf"
+
+    test("Should run every step and publish the results") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 8
+            assert file("$launchDir/results/batch/cowpy-batch-es-greetings.txt").exists()
+            assert path("$launchDir/results/batch/batch-es-report.txt").readLines().contains('Number of greetings processed: 3')
+        }
+
+    }
+
+}

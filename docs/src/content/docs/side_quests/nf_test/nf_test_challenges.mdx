@@ -1,0 +1,252 @@
+---
+title: 'Testing with nf-test: Challenges'
+description: 'Four challenges that apply the nf-test side quest to the finished Hello Nextflow pipeline: tests for translateGreeting, collectGreetings and cowpy, and for the whole pipeline.'
+---
+
+The challenges on this page build on what the [Testing with nf-test](index.mdx) side quest covers, with a few new pieces that the hints introduce, applied to a bigger pipeline: the finished pipeline from [Hello Nextflow](../../hello_nextflow/index.mdx), with its four processes in modules.
+The side quest tested `sayHello`; here you test the other three processes, then the whole pipeline.
+
+The pipeline is in its own directory, `side-quests/nf-test-challenge`, so that its tests don't mix with the side quest's.
+Move into it and set up nf-test there, as in [Part 1](01_test_the_pipeline.mdx#1-initialize-nf-test), then generate a test file for each module you will test and one for the pipeline, as in [Part 1](01_test_the_pipeline.mdx#21-generate-the-test-file) and [Part 2](02_test_the_processes.mdx#11-generate-the-process-tests):
+
+```bash
+cd /workspaces/training/side-quests/nf-test-challenge
+nf-test init
+nf-test generate process modules/translateGreeting.nf modules/collectGreetings.nf modules/cowpy.nf
+nf-test generate pipeline main.nf
+```
+
+The module tests are in `tests/modules/`, one for each of the three modules; the side quest already tested `sayHello`, so it doesn't get one.
+The `data/test` directory holds small input files for the process tests: a greeting, three translated greetings, and a file of collected greetings.
+
+| Challenge | What it adds |
+| --- | --- |
+| [1. Test `translateGreeting`](#challenge-1-test-translategreeting) | A process with two inputs |
+| [2. Test `collectGreetings`](#challenge-2-test-collectgreetings) | A list of files as input, and named outputs |
+| [3. Test `cowpy`](#challenge-3-test-cowpy) | A process that runs in a container |
+| [4. Test the whole pipeline](#challenge-4-test-the-whole-pipeline) | Every step at once |
+
+The solution files are in `../solutions/nf-test/challenge/tests/`.
+When you're done, `nf-test test .` should run four tests, all of them passing.
+
+---
+
+## Challenge 1: Test `translateGreeting`
+
+`translateGreeting` takes two inputs: a greeting file, and the code of the language to translate it into.
+
+Change `tests/modules/translateGreeting.nf.test` so that it translates `data/test/Mateo.txt` into French, then checks that the output says `Bonjour, Mateo!`.
+
+:::tip[Hint 1]{collapsed}
+
+Each input of the process gets its own line in the `process` block: `input[0]` for the first, `input[1]` for the second, as in [Part 2 section 1.3](02_test_the_processes.mdx#13-give-the-process-an-input).
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+Check the content of the output as in [Part 2 section 2.1](02_test_the_processes.mdx#21-replace-the-snapshot-with-content-assertions).
+
+:::
+
+:::solution[Solution]{collapsed}
+
+```groovy title="tests/modules/translateGreeting.nf.test"
+nextflow_process {
+
+    name "Test Process translateGreeting"
+    script "modules/translateGreeting.nf"
+    process "translateGreeting"
+
+    test("Should translate the greeting into French") {
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/data/test/Mateo.txt")
+                input[1] = 'fr'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out[0][0]).readLines().contains('Bonjour, Mateo!')
+        }
+
+    }
+
+}
+```
+
+:::
+
+---
+
+## Challenge 2: Test `collectGreetings`
+
+`collectGreetings` takes three inputs: a list of greeting files, a batch name and a language code.
+It has two named outputs: `outfile`, the greetings in one file, and `report`, which says how many greetings it collected.
+
+Change `tests/modules/collectGreetings.nf.test` so that it collects the three translated greetings in `data/test`, then checks that `outfile` has three lines and that `report` says `Number of greetings processed: 3`.
+
+:::tip[Hint 1]{collapsed}
+
+A list of files is written as a list in square brackets, `[file(...), file(...), file(...)]`.
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+A named output is available by its name: `process.out.report` instead of `process.out[1]`, so its first file is `process.out.report[0]`.
+
+:::
+
+:::solution[Solution]{collapsed}
+
+```groovy title="tests/modules/collectGreetings.nf.test"
+nextflow_process {
+
+    name "Test Process collectGreetings"
+    script "modules/collectGreetings.nf"
+    process "collectGreetings"
+
+    test("Should collect the greetings and count them") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("${projectDir}/data/test/es-Mateo.txt"),
+                    file("${projectDir}/data/test/es-Raphael.txt"),
+                    file("${projectDir}/data/test/es-Celine.txt")
+                ]
+                input[1] = 'test'
+                input[2] = 'es'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.outfile[0]).readLines().size() == 3
+            assert path(process.out.report[0]).readLines().contains('Number of greetings processed: 3')
+        }
+
+    }
+
+}
+```
+
+:::
+
+---
+
+## Challenge 3: Test `cowpy`
+
+`cowpy` draws a file's text as ASCII art, with a character of your choice, and runs in a container.
+
+Change `tests/modules/cowpy.nf.test` so that it draws `data/test/test-es-greetings.txt` with the `tux` character, then checks that the art still contains `Hola, Mateo!`.
+
+:::tip[Hint 1]{collapsed}
+
+nf-test runs the process with the pipeline's `nextflow.config`, which enables Docker, so the test needs nothing extra to run the container.
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+In the art, each line of text sits between the borders of the speech bubble, so `readLines().contains(...)` won't find the greeting on a line of its own.
+`path(...).text` gives the whole file as one string, and `.contains(...)` on that string finds the greeting anywhere in it.
+
+:::
+
+:::solution[Solution]{collapsed}
+
+```groovy title="tests/modules/cowpy.nf.test"
+nextflow_process {
+
+    name "Test Process cowpy"
+    script "modules/cowpy.nf"
+    process "cowpy"
+
+    test("Should draw the greetings with a character") {
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/data/test/test-es-greetings.txt")
+                input[1] = 'tux'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out[0][0]).text.contains('Hola, Mateo!')
+        }
+
+    }
+
+}
+```
+
+:::
+
+---
+
+## Challenge 4: Test the whole pipeline
+
+Change `tests/main.nf.test` so that it runs the pipeline on `data/names.csv` and checks that:
+
+1. The pipeline succeeds
+2. It ran every task: three greetings, three translations, one collection and one drawing
+3. It published the drawing, `cowpy-batch-es-greetings.txt`, and a report that says `Number of greetings processed: 3`
+
+:::tip[Hint 1]{collapsed}
+
+The pipeline's other parameters have defaults in `nextflow.config` (`language = 'es'`, `batch = 'batch'`, `character = 'turkey'`), so the test only needs to set `input`, as in [Part 1 section 3.2](01_test_the_pipeline.mdx#32-point-the-test-at-the-input-file).
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+The published files are in `$launchDir/results/batch/`, as in [Part 1 section 4.2](01_test_the_pipeline.mdx#42-check-the-output-files): the drawing, `cowpy-batch-es-greetings.txt`, and the report, `batch-es-report.txt`.
+
+:::
+
+:::solution[Solution]{collapsed}
+
+```groovy title="tests/main.nf.test"
+nextflow_pipeline {
+
+    name "Test Workflow main.nf"
+    script "main.nf"
+
+    test("Should run every step and publish the results") {
+
+        when {
+            params {
+                input = "${projectDir}/data/names.csv"
+            }
+        }
+
+        then {
+            assert workflow.success
+            assert workflow.trace.tasks().size() == 8
+            assert file("$launchDir/results/batch/cowpy-batch-es-greetings.txt").exists()
+            assert path("$launchDir/results/batch/batch-es-report.txt").readLines().contains('Number of greetings processed: 3')
+        }
+
+    }
+
+}
+```
+
+:::
+
+---
+
+## What's next?
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

@@ -3,22 +3,26 @@
 /*
  * Pipeline parameters
  */
-params.input_file = "greetings.csv"
+params {
+    input: Path = 'data/names.csv'
+}
 
 /*
- * Use echo to print 'Hello World!' to standard out
+ * Use echo to print a greeting to a file
  */
 process sayHello {
 
+    tag "${name}"
+
     input:
-    val greeting
+    val name
 
     output:
-    path "${greeting}-output.txt"
+    path "${name}.txt"
 
     script:
     """
-    echo '$greeting' > '$greeting-output.txt'
+    echo 'Hello, ${name}!' > '${name}.txt'
     """
 }
 
@@ -26,6 +30,8 @@ process sayHello {
  * Use a text replace utility to convert the greeting to uppercase
  */
 process convertToUpper {
+
+    tag "${input_file}"
 
     input:
     path input_file
@@ -35,24 +41,27 @@ process convertToUpper {
 
     script:
     """
-    cat $input_file | tr '[a-z]' '[A-Z]' > UPPER-${input_file}
+    cat ${input_file} | tr '[a-z]' '[A-Z]' > 'UPPER-${input_file}'
     """
 }
 
 workflow {
+
     main:
     // create a channel for inputs from a CSV file
-    greeting_ch = channel.fromPath(params.input_file).splitCsv().flatten()
+    name_ch = channel.fromPath(params.input)
+        .splitCsv()
+        .map { row -> row[0] }
 
     // emit a greeting
-    sayHello(greeting_ch)
+    greetings_ch = sayHello(name_ch)
 
     // convert the greeting to uppercase
-    convertToUpper(sayHello.out)
+    upper_ch = convertToUpper(greetings_ch)
 
     publish:
-    greetings = sayHello.out
-    upper_greetings = convertToUpper.out
+    greetings = greetings_ch
+    upper_greetings = upper_ch
 }
 
 output {

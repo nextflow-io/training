@@ -1,0 +1,25 @@
+nextflow_process {
+
+    name "Test Process cowpy"
+    script "modules/cowpy.nf"
+    process "cowpy"
+
+    test("Should draw the greetings with a character") {
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/data/test/test-es-greetings.txt")
+                input[1] = 'tux'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out[0][0]).text.contains('Hola, Mateo!')
+        }
+
+    }
+
+}

@@ -1,0 +1,25 @@
+nextflow_process {
+
+    name "Test Process translateGreeting"
+    script "modules/translateGreeting.nf"
+    process "translateGreeting"
+
+    test("Should translate the greeting into French") {
+
+        when {
+            process {
+                """
+                input[0] = file("${projectDir}/data/test/Mateo.txt")
+                input[1] = 'fr'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out[0][0]).readLines().contains('Bonjour, Mateo!')
+        }
+
+    }
+
+}

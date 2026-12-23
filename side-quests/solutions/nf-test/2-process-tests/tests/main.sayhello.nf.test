@@ -1,10 +1,10 @@
 nextflow_process {
 
-    name "Test Process convertToUpper"
+    name "Test Process sayHello"
     script "main.nf"
-    process "convertToUpper"
+    process "sayHello"
 
-    test("Should run without failures and produce correct output") {
+    test("Should run without failures and contain expected greeting") {
 
         when {
             params {
@@ -13,14 +13,15 @@ nextflow_process {
             }
             process {
                 """
-                input[0] = "${projectDir}/greetings.csv"
+                input[0] = "Mateo"
                 """
             }
         }
 
         then {
             assert process.success
-            assert snapshot(process.out).match()
+            assert path(process.out[0][0]).readLines().contains('Hello, Mateo!')
+            assert !path(process.out[0][0]).readLines().contains('HELLO, MATEO!')
         }
 
     }

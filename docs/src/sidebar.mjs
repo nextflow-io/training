@@ -328,7 +328,32 @@ export const sidebar = [
               "tr": "Nextflow'un Genişletilmiş Evreni"
             },
             "items": [
-              "side_quests/nf_test",
+              {
+                "label": "Testing with nf-test",
+                "translations": {
+                  "ca": "Proves amb nf-test",
+                  "de": "Testen mit nf-test",
+                  "es": "Pruebas con nf-test",
+                  "fr": "Tests avec nf-test",
+                  "hi": "nf-test के साथ परीक्षण",
+                  "it": "Test con nf-test",
+                  "ko": "nf-test를 활용한 테스트",
+                  "pl": "Testowanie z nf-test",
+                  "pt": "Testando com nf-test",
+                  "tr": "nf-test ile Test Etme"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/nf_test",
+                  "side_quests/nf_test/01_test_the_pipeline",
+                  "side_quests/nf_test/02_test_the_processes",
+                  "side_quests/nf_test/summary",
+                  {
+                    "label": "Challenges",
+                    "slug": "side_quests/nf_test/nf_test_challenges"
+                  }
+                ]
+              },
               {
                 "label": "Plugin Development",
                 "translations": {
