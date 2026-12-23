@@ -168,10 +168,10 @@ nf-test ran the pipeline with the settings in the `when` block, which doesn't se
 The pipeline failed, so the assertion failed, and nf-test reported the error message from Nextflow: `Input file 'data/names.csv' does not exist`.
 
 The file is there, though, so why can't Nextflow find it?
-Just like Nextflow, nf-test runs each test in a directory of its own, under `.nf-test/tests/`, to keep everything isolated.
+Just like Nextflow, nf-test runs each test in a directory of its own, under the hidden `.nf-test/tests/` directory in your project, to keep everything isolated.
 The pipeline runs there, with its own `work` directory (and its `results` directory, once the run succeeds), next to nf-test's own records, and none of the files in your project:
 
-<Diagram src="side_quests/nf_test/img/nft-test-directory.drawio.svg" alt="On the left, your project directory, nf-test/, holds main.nf, data/names.csv, tests/main.nf.test and the results/ directory of your own run. An arrow labelled nf-test test points to the test's own directory on the right, .nf-test/tests/916bc490…/, which holds nf-test's own meta/ and output/ directories and the run's work/ directory, plus a results/ directory once the run succeeds, but no data/ directory." caption="nf-test runs the pipeline in the test's own directory" />
+<Diagram src="side_quests/nf_test/img/nft-test-directory.drawio.svg" alt="On the left, your project directory, nf-test/, holds main.nf, data/names.csv, tests/main.nf.test, the results/ directory of your own run, and the hidden .nf-test/ directory. An arrow labelled nf-test test points to the test's own directory on the right, .nf-test/tests/916bc490…/ inside the project, which holds nf-test's own meta/ and output/ directories and the run's work/ directory, plus a results/ directory once the run succeeds, but no data/ directory." caption="nf-test runs the pipeline in the test's own directory" />
 
 The pipeline's default input is a relative path, `data/names.csv`, and there is no `data` directory in the test's directory.
 
@@ -179,7 +179,7 @@ The pipeline's default input is a relative path, `data/names.csv`, and there is 
 
 To fix this, the test needs to give the pipeline the full path to the file.
 nf-test has a range of [global variables](https://www.nf-test.com/docs/testcases/global_variables/) for common situations like this one.
-The `projectDir` variable gives the root of the pipeline project, so `"${projectDir}/data/names.csv"` points at the file wherever the test runs.
+The `projectDir` variable gives the directory that holds `nf-test.config`, here the project root, so `"${projectDir}/data/names.csv"` points at the file wherever the test runs.
 
 Set the `input` parameter in the `when` block:
 
