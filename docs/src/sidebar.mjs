@@ -336,6 +336,7 @@ export const sidebar = [
                   "de": "Plugin-Entwicklung",
                   "es": "Desarrollo de Plugins",
                   "fr": "Développement de plugins",
+                  "hi": "प्लगइन विकास",
                   "it": "Sviluppo di Plugin",
                   "ko": "플러그인 개발",
                   "pl": "Tworzenie wtyczek",
@@ -351,8 +352,7 @@ export const sidebar = [
                   "side_quests/plugin_development/04_build_and_test",
                   "side_quests/plugin_development/05_observers",
                   "side_quests/plugin_development/06_configuration",
-                  "side_quests/plugin_development/summary",
-                  "side_quests/plugin_development/next_steps"
+                  "side_quests/plugin_development/summary"
                 ]
               }
             ]

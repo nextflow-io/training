@@ -30,5 +30,5 @@ workflow {
         .view { reversed -> "Reversed: $reversed" }
 
     SAY_HELLO(greeting_ch)
-    SAY_HELLO.out.view { file -> "Decorated: ${file.text.trim()}" }
+    SAY_HELLO.out.view { greeting_file -> "Decorated: ${greeting_file.text.trim()}" }
 }

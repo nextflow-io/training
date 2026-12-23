@@ -12,12 +12,12 @@ process SAY_HELLO {
     input:
         val greeting
     output:
-        path 'greeting.txt'
+        path "${greeting}.txt"
     script:
     // Use our custom plugin function to decorate the greeting
     def decorated = decorateGreeting(greeting)
     """
-    echo '$decorated' > greeting.txt
+    echo '$decorated' > ${greeting}.txt
     """
 }
 
@@ -31,5 +31,5 @@ workflow {
         .view { reversed -> "Reversed: $reversed" }
 
     SAY_HELLO(greeting_ch)
-    SAY_HELLO.out.view { file -> "Decorated: ${file.text.trim()}" }
+    SAY_HELLO.out.view { greeting_file -> "Decorated: ${greeting_file.text.trim()}" }
 }

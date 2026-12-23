@@ -1,12 +1,12 @@
 ---
 title: 'Part 4: Testing'
-description: Plugins are standalone software that pipeline developers need to trust.
+description: Write unit tests for your plugin's functions with the Spock framework, run them with make test, and read the test report.
 duration: 15
 ---
 
 Plugins are standalone software that pipeline developers need to trust.
 Testing each feature independently, outside of a pipeline, ensures the plugin works correctly before anyone integrates it into a workflow.
-In this section, you'll write and run tests using the Spock testing framework.
+In this part, you'll write and run tests using the Spock testing framework.
 
 :::tip[Starting from here?]
 If you're joining at this part, copy the solution from Part 3 to use as your starting point:
@@ -15,20 +15,13 @@ If you're joining at this part, copy the solution from Part 3 to use as your sta
 cp -r solutions/3-custom-functions/* .
 ```
 
-Then change into the plugin directory:
-
-```bash
-cd nf-greeting
-```
 :::
 
-Make sure you're in the plugin directory:
+Change into the plugin directory:
 
 ```bash
 cd nf-greeting
 ```
-
----
 
 ## 1. Why test?
 
@@ -42,6 +35,14 @@ Tests are valuable because:
 - They give you confidence to make changes without breaking things
 - They serve as documentation showing how functions should be used
 
+### Takeaway {#takeaway_1}
+
+A build only shows that the code compiles; unit tests check that each function returns the right output for a given input.
+
+### What's next? {#whats-next_1}
+
+See how a Spock test is structured.
+
 ---
 
 ## 2. Understanding Spock tests
@@ -50,7 +51,7 @@ The plugin template uses [Spock](https://spockframework.org/), a testing framewo
 Spock is already configured in the project (via `build.gradle`), so you don't need to add anything.
 
 If you've used testing tools before (like `pytest` in Python or `testthat` in R), Spock fills the same role: you write small functions that call your code with known inputs and check the outputs.
-The difference is that Spock uses labelled blocks (`given:`, `expect:`, `when:`, `then:`) that are similar to a Nextflow process or workflow.
+The difference is that Spock uses labelled blocks (`given:`, `expect:`, `when:`, `then:`) that are similar to the sections of a Nextflow process or workflow.
 
 Here's the basic structure:
 
@@ -65,6 +66,14 @@ def 'should reverse a greeting'() {   // [!annotate] **Test name in quotes**: De
 ```
 
 This structure makes tests readable: "Given an extension object, expect that `reverseGreeting('Hello')` equals `'olleH'`."
+
+### Takeaway {#takeaway_2}
+
+Spock tests use labelled blocks: `given:` sets up what the test needs, and each line of `expect:` is a check that must be `true`.
+
+### What's next? {#whats-next_2}
+
+Write tests for your two functions.
 
 ---
 
@@ -97,7 +106,7 @@ class GreetingExtensionTest extends Specification {  // [!annotate] All Spock te
 
 Add a test method inside the class body.
 The `given:` block creates a `GreetingExtension` instance, and the `expect:` block checks that `reverseGreeting` correctly reverses two different inputs.
-This tests the function directly, without running a pipeline.
+This tests the function directly, without running a workflow.
 
 <CodeWalkthrough>
 
@@ -126,7 +135,7 @@ class GreetingExtensionTest extends Specification {
 
     def 'should reverse a greeting'() {
         given:
-        def ext = new GreetingExtension()            // [!annotate] Create an instance of your extension to test directly, without running a pipeline
+        def ext = new GreetingExtension()            // [!annotate] Create an instance of your extension to test directly, without running a workflow
 
         expect:
         ext.reverseGreeting('Hello') == 'olleH'     // [!annotate] Each line in `expect:` is an assertion; the test passes only if all are `true`
@@ -144,7 +153,7 @@ This one verifies that `decorateGreeting` wraps the input string with `***` on e
 
 <CodeWalkthrough>
 
-```groovy {18} title="GreetingExtensionTest.groovy" showLineNumbers step="Before"
+```groovy title="GreetingExtensionTest.groovy" showLineNumbers step="Before"
 package training.plugin
 
 import spock.lang.Specification
@@ -196,26 +205,58 @@ class GreetingExtensionTest extends Specification {
 
 </CodeWalkthrough>
 
+### Takeaway {#takeaway_3}
+
+Each test creates the extension directly and calls its functions with known inputs, so it checks them without running a workflow.
+
+### What's next? {#whats-next_3}
+
+Run the tests.
+
 ---
 
 ## 4. Run the tests
 
 ```bash
 make test
-```
+# [!output]
+./gradlew test
+> Task :compileJava NO-SOURCE
+> Task :compileGroovy UP-TO-DATE
+> Task :processResources NO-SOURCE
+> Task :classes UP-TO-DATE
+> Task :extensionPoints UP-TO-DATE
+> Task :jar
+> Task :compileSpecFileJava NO-SOURCE
+> Task :compileSpecFileGroovy NO-SOURCE
+> Task :processSpecFileResources NO-SOURCE
+> Task :specFileClasses UP-TO-DATE
 
-:::example[Test output]{collapsed}
+> Task :generateSpec
+Saved plugin spec to /workspaces/training/side-quests/plugin_development/nf-greeting/build/resources/main/META-INF/spec.json
 
-```console
-BUILD SUCCESSFUL in 7s
+> Task :packagePlugin UP-TO-DATE
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :compileTestGroovy
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+> Task :test
+
+[Incubating] Problems report is available at: file:///workspaces/training/side-quests/plugin_development/nf-greeting/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 4s # [!code highlight]
 7 actionable tasks: 4 executed, 3 up-to-date
 ```
 
-**Where are the test results?** Gradle hides detailed output when all tests pass.
-"BUILD SUCCESSFUL" means everything worked.
-If any test fails, you'll see detailed error messages.
-
-:::
+Gradle hides the detailed results when all tests pass, so "BUILD SUCCESSFUL" means everything worked.
+If any test fails, you'll see detailed error messages instead.
 
 ::::exercise[Add an edge case test]{collapsed}
 
@@ -242,6 +283,14 @@ An empty string reversed is still an empty string.
 :::
 
 ::::
+
+### Takeaway {#takeaway_4}
+
+`make test` runs all the tests, and reports details only when something fails.
+
+### What's next? {#whats-next_4}
+
+Look at the detailed results in the test report.
 
 ---
 
@@ -274,22 +323,14 @@ Go back to the main project directory:
 cd ..
 ```
 
----
+### Takeaway {#takeaway_5}
 
-## Takeaway
+The HTML report in `build/reports/tests/test/` shows the result of each test.
 
-You learned that:
+### What's next? {#whats-next_5}
 
-- Spock tests use a readable `given:`/`expect:` structure
-- Use `make test` to run tests and `build/reports/tests/test/` for the HTML report
-- Tests verify behavior and serve as documentation for how functions should be used
-
----
-
-## What's next?
-
-So far, your plugin adds custom functions that pipelines can call.
+So far, your plugin adds custom functions that workflows can call.
 Plugins can also react to workflow events (a task completing, a file being published, the pipeline finishing) using trace observers.
-In the next section, you'll build an observer that counts completed tasks and prints a summary when the pipeline finishes.
+In the next part, you'll build an observer that counts completed tasks and prints a summary when the pipeline finishes.
 
 <LinkButton href="05_observers.mdx" variant="primary" icon="right-arrow">Continue to Part 5</LinkButton>

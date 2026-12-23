@@ -1,6 +1,6 @@
 ---
 title: 'Part 6: Configuration'
-description: Your plugin has custom functions and an observer, but everything is hardcoded.
+description: Let users configure your plugin from nextflow.config, and declare its options with a config scope so Nextflow recognizes them.
 duration: 20
 ---
 
@@ -9,15 +9,13 @@ Users can't turn the task counter off, or change the decorator, without editing 
 
 In Part 1, you used `validation {}{:nextflow}` and `co2footprint {}{:nextflow}` blocks in `nextflow.config` to control how nf-schema and nf-co2footprint behaved.
 Those config blocks exist because the plugin authors built that capability in.
-In this section, you'll do the same for your own plugin.
-
-**Objectives:**
+In this part, you'll do the same for your own plugin:
 
 1. Let users customize the greeting decorator's prefix and suffix
 2. Let users enable or disable the plugin through `nextflow.config`
 3. Register a formal config scope so Nextflow recognizes the `greeting {}{:nextflow}` block
 
-**What you'll change:**
+These are the files you'll change:
 
 | File                       | Change                                          |
 | -------------------------- | ----------------------------------------------- |
@@ -25,7 +23,7 @@ In this section, you'll do the same for your own plugin.
 | `GreetingFactory.groovy`   | Read config values to control observer creation |
 | `GreetingConfig.groovy`    | New file: formal `@ConfigScope` class           |
 | `build.gradle`             | Register the config class as an extension point |
-| `nextflow.config`          | Add a `greeting {}{:nextflow}` block to test it   |
+| `nextflow.config`          | Add a `greeting {}{:nextflow}` block to test it |
 
 :::tip[Starting from here?]
 If you're joining at this part, copy the solution from Part 5 to use as your starting point:
@@ -33,13 +31,10 @@ If you're joining at this part, copy the solution from Part 5 to use as your sta
 ```bash
 cp -r solutions/5-observers/* .
 ```
+
 :::
 
-:::note[Official documentation]
 For comprehensive configuration details, see the [Nextflow config scopes documentation](https://nextflow.io/docs/latest/developer/config-scopes.html).
-:::
-
----
 
 ## 1. Make the decorator configurable
 
@@ -63,9 +58,38 @@ greeting {
 
 ### 1.1. Add the configuration reading (this will fail!)
 
-Edit `GreetingExtension.groovy` to read configuration in `init()` and use it in `decorateGreeting()`:
+Edit `nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy` to read the configuration in `init()` and use it in `decorateGreeting()`:
 
-```groovy {7-8,18} title="GreetingExtension.groovy" showLineNumbers startLineNumber=35
+<CodeWalkthrough>
+
+```groovy {21} title="GreetingExtension.groovy" showLineNumbers startLineNumber=28 step="Before"
+@CompileStatic
+class GreetingExtension extends PluginExtensionPoint {
+
+    @Override
+    protected void init(Session session) {
+    }
+
+    /**
+     * Reverse a greeting string
+     */
+    @Function
+    String reverseGreeting(String greeting) {
+        return greeting.reverse()
+    }
+
+    /**
+     * Decorate a greeting with celebratory markers
+     */
+    @Function
+    String decorateGreeting(String greeting) {
+        return "*** ${greeting} ***"
+    }
+
+}
+```
+
+```groovy {6-8,24} title="GreetingExtension.groovy" showLineNumbers startLineNumber=28 step="After"
 @CompileStatic
 class GreetingExtension extends PluginExtensionPoint {
 
@@ -76,46 +100,102 @@ class GreetingExtension extends PluginExtensionPoint {
         suffix = session.config.navigate('greeting.suffix', '***') as String
     }
 
-    // ... other methods unchanged ...
+    /**
+     * Reverse a greeting string
+     */
+    @Function
+    String reverseGreeting(String greeting) {
+        return greeting.reverse()
+    }
 
     /**
-    * Decorate a greeting with celebratory markers
-    */
+     * Decorate a greeting with celebratory markers
+     */
     @Function
     String decorateGreeting(String greeting) {
         return "${prefix} ${greeting} ${suffix}"
     }
+
+}
 ```
+
+</CodeWalkthrough>
+
+### 1.2. Observe the error
 
 Try to build:
 
 ```bash
 cd nf-greeting && make assemble
-```
+# [!output]
+./gradlew assemble
+> Task :compileJava NO-SOURCE
 
-### 1.2. Observe the error
-
-The build fails:
-
-```console
 > Task :compileGroovy FAILED
+# [!output stderr]
 startup failed:
-/workspaces/training/side-quests/plugin_development/nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy: 30: [Static type checking] - The variable [prefix] is undeclared.
- @ line 30, column 9.
+/workspaces/training/side-quests/plugin_development/nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy: 34: [Static type checking] - The variable [prefix] is undeclared. # [!code highlight]
+ @ line 34, column 9.
            prefix = session.config.navigate('greeting.prefix', '***') as String
            ^
 
-/workspaces/training/side-quests/plugin_development/nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy: 31: [Static type checking] - The variable [suffix] is undeclared.
+/workspaces/training/side-quests/plugin_development/nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy: 35: [Static type checking] - The variable [suffix] is undeclared. # [!code highlight]
+ @ line 35, column 9.
+           suffix = session.config.navigate('greeting.suffix', '***') as String
+           ^
+
+/workspaces/training/side-quests/plugin_development/nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy: 51: [Static type checking] - The variable [prefix] is undeclared.
+ @ line 51, column 19.
+           return "${prefix} ${greeting} ${suffix}"
+                     ^
+
+/workspaces/training/side-quests/plugin_development/nf-greeting/src/main/groovy/training/plugin/GreetingExtension.groovy: 51: [Static type checking] - The variable [suffix] is undeclared.
+ @ line 51, column 41.
+   turn "${prefix} ${greeting} ${suffix}"
+                                 ^
+
+4 errors
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileGroovy'.
+> Compilation failed; see the compiler error output for details.
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 2s
+1 actionable task: 1 executed
+make: *** [Makefile:7: assemble] Error 1
 ```
 
+The build fails.
 In Groovy (and Java), you must _declare_ a variable before using it.
-The code tries to assign values to `prefix` and `suffix`, but the class has no fields with those names.
+The code tries to assign values to `prefix` and `suffix`, and to read them, but the class has no fields with those names.
+
+This "declare before use" rule is fundamental to Java and Groovy, but unfamiliar if you come from Python or R, where variables spring into existence when you first assign them.
 
 ### 1.3. Fix by declaring instance variables
 
 Add variable declarations at the top of the class, right after the opening brace:
 
-```groovy {4-5} title="GreetingExtension.groovy" showLineNumbers startLineNumber=35
+<CodeWalkthrough>
+
+```groovy title="GreetingExtension.groovy" showLineNumbers startLineNumber=28 step="Before"
+@CompileStatic
+class GreetingExtension extends PluginExtensionPoint {
+
+    @Override
+    protected void init(Session session) {
+        // Read configuration with defaults
+        prefix = session.config.navigate('greeting.prefix', '***') as String
+        suffix = session.config.navigate('greeting.suffix', '***') as String
+    }
+```
+
+```groovy {4-5} title="GreetingExtension.groovy" showLineNumbers startLineNumber=28 step="After"
 @CompileStatic
 class GreetingExtension extends PluginExtensionPoint {
 
@@ -128,9 +208,9 @@ class GreetingExtension extends PluginExtensionPoint {
         prefix = session.config.navigate('greeting.prefix', '***') as String
         suffix = session.config.navigate('greeting.suffix', '***') as String
     }
-
-    // ... rest of class unchanged ...
 ```
+
+</CodeWalkthrough>
 
 These two lines declare **instance variables** (also called fields) that belong to each `GreetingExtension` object.
 The `private` keyword means only code inside this class can access them.
@@ -140,14 +220,9 @@ When the plugin loads, Nextflow calls the `init()` method, which overwrites thes
 If the user hasn't set anything, `navigate()` returns the same default, so the behavior is unchanged.
 The `decorateGreeting()` method then reads these fields each time it runs.
 
-:::tip[Learning from errors]
-This "declare before use" pattern is fundamental to Java/Groovy but unfamiliar if you come from Python or R where variables spring into existence when you first assign them.
-Experiencing this error once helps you recognize and fix it quickly in the future.
-:::
-
 ### 1.4. Build and test
 
-Build and install:
+Build and install the plugin, then go back to the workflow directory:
 
 ```bash
 make install && cd ..
@@ -180,23 +255,59 @@ greeting {
 
 </CodeWalkthrough>
 
-Run the pipeline:
+Run the workflow:
 
 ```bash
 nextflow run greet.nf -ansi-log false
-```
-
-```console title="Output (partial)"
-Decorated: >>> Hola <<<
-Decorated: >>> Hallo <<<
-...
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [happy_stone] - revision: e4f3ac9e3e
+WARN: Unrecognized config option 'greeting.prefix' # [!code highlight]
+WARN: Unrecognized config option 'greeting.suffix' # [!code highlight]
+Pipeline is starting! 🚀
+Reversed: olleH
+Reversed: ruojnoB
+Reversed: aloH
+Reversed: oaiC
+Reversed: ollaH
+[7f/a74485] Submitted process > SAY_HELLO (5)
+[b0/42d13c] Submitted process > SAY_HELLO (4)
+[e4/a8b81f] Submitted process > SAY_HELLO (1)
+[41/fe155c] Submitted process > SAY_HELLO (3)
+[8b/ec2386] Submitted process > SAY_HELLO (2)
+Decorated: >>> Hallo <<< # [!code highlight]
+Decorated: >>> Hello <<< # [!code highlight]
+Decorated: >>> Ciao <<< # [!code highlight]
+Decorated: >>> Hola <<< # [!code highlight]
+Decorated: >>> Bonjour <<< # [!code highlight]
+📁 Published: Hello.txt
+📁 Published: Hola.txt
+📁 Published: Hallo.txt
+📁 Published: Bonjour.txt
+📁 Published: Ciao.txt
+📊 Tasks completed so far: 1
+📊 Tasks completed so far: 3
+📊 Tasks completed so far: 2
+📊 Tasks completed so far: 4
+📊 Tasks completed so far: 5
+Pipeline complete! 👋
+📈 Final task count: 5
 ```
 
 The decorator now uses the custom prefix and suffix from the config file.
 
-Note that Nextflow prints an "Unrecognized config option" warning because nothing has declared `greeting` as a valid scope yet.
-The value still gets read correctly via `navigate()`, but Nextflow flags it as unrecognized.
-You will fix this in Section 3.
+Nextflow also prints an "Unrecognized config option" warning for each option, because nothing has declared `greeting` as a valid scope yet.
+The values still get read correctly by `navigate()`, but Nextflow flags them as unrecognized.
+You'll fix this in section 3.
+
+### Takeaway {#takeaway_1}
+
+`session.config.navigate()` reads a value from `nextflow.config`, with a default for when the user hasn't set it, and `init()` is the place to read the values the plugin's functions use.
+Variables must be declared before use in Groovy and Java, so the values are stored in fields of the class.
+
+### What's next? {#whats-next_1}
+
+Let users switch the observers off from the config.
 
 ---
 
@@ -205,37 +316,42 @@ You will fix this in Section 3.
 The observer factory currently creates observers unconditionally.
 Users should be able to disable the plugin entirely through configuration.
 
-The factory has access to the Nextflow session and its configuration, so it is the right place to read the `enabled` setting and decide whether to create observers.
+### 2.1. Read the setting in the factory
+
+The factory has access to the Nextflow session and its configuration, so it is the right place to read an `enabled` setting and decide whether to create observers.
+Edit `nf-greeting/src/main/groovy/training/plugin/GreetingFactory.groovy`:
 
 <CodeWalkthrough>
 
 ```groovy title="GreetingFactory.groovy" showLineNumbers startLineNumber=31 step="Before"
-@Override
-Collection<TraceObserver> create(Session session) {
-    return [
-        new GreetingObserver(),
-        new TaskCounterObserver()
-    ]
-}
+    @Override
+    Collection<TraceObserver> create(Session session) {
+        return [
+            new GreetingObserver(),
+            new TaskCounterObserver()
+        ]
+    }
 ```
 
 ```groovy {3-4} title="GreetingFactory.groovy" showLineNumbers startLineNumber=31 step="After"
-@Override
-Collection<TraceObserver> create(Session session) {
-    final enabled = session.config.navigate('greeting.enabled', true)
-    if (!enabled) return []
+    @Override
+    Collection<TraceObserver> create(Session session) {
+        final enabled = session.config.navigate('greeting.enabled', true)
+        if (!enabled) return []
 
-    return [
-        new GreetingObserver(),
-        new TaskCounterObserver()
-    ]
-}
+        return [
+            new GreetingObserver(),
+            new TaskCounterObserver()
+        ]
+    }
 ```
 
 </CodeWalkthrough>
 
 The factory now reads `greeting.enabled` from the config and returns an empty list if the user has set it to `false`.
 When the list is empty, no observers are created, so the plugin's lifecycle hooks are silently skipped.
+
+### 2.2. Update the factory test
 
 The factory test from Part 5 passes a bare `Mock(Session)`, which has no config, so `navigate()` now fails with a `NullPointerException`.
 Update `nf-greeting/src/test/groovy/training/plugin/GreetingObserverTest.groovy` to give the mock session a config, and add a test for the disabled case:
@@ -285,23 +401,35 @@ Update `nf-greeting/src/test/groovy/training/plugin/GreetingObserverTest.groovy`
 
 </CodeWalkthrough>
 
-### 2.1. Build and test
+### 2.3. Build and test
 
-Rebuild and install the plugin:
+Rebuild and install the plugin, and run the tests:
 
 ```bash
-cd nf-greeting && make install && cd ..
+cd nf-greeting && make install && make test && cd ..
+# [!output]
+...
+BUILD SUCCESSFUL in 1s
+...
+BUILD SUCCESSFUL in 1s
 ```
 
-Run the pipeline to confirm everything still works:
+The first "BUILD SUCCESSFUL" comes from `make install`, the second from `make test`.
+
+Run the workflow to confirm everything still works:
 
 ```bash
 nextflow run greet.nf -ansi-log false
+# [!output]
+...
+📊 Tasks completed so far: 5
+Pipeline complete! 👋
+📈 Final task count: 5
 ```
 
 ::::exercise[Disable the plugin entirely]{collapsed}
 
-Try setting `greeting.enabled = false` in `nextflow.config` and run the pipeline again.
+Try setting `greeting.enabled = false` in `nextflow.config` and run the workflow again.
 What changes in the output?
 
 :::solution[Solution]{collapsed}
@@ -318,14 +446,46 @@ greeting {
 }
 ```
 
-The "Pipeline is starting!", "Pipeline complete!", and task count messages all disappear because the factory returns an empty list when `enabled` is false.
-The pipeline itself still runs, but no observers are active.
+```bash
+nextflow run greet.nf -ansi-log false
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [hungry_jang] - revision: e4f3ac9e3e
+WARN: Unrecognized config option 'greeting.enabled'
+Reversed: olleH
+Reversed: ruojnoB
+Reversed: aloH
+Reversed: oaiC
+Reversed: ollaH
+[5c/7d9c30] Submitted process > SAY_HELLO (2)
+[53/7431c5] Submitted process > SAY_HELLO (4)
+[50/2a6884] Submitted process > SAY_HELLO (5)
+[b4/fed178] Submitted process > SAY_HELLO (3)
+[76/2a8376] Submitted process > SAY_HELLO (1)
+Decorated: *** Bonjour ***
+Decorated: *** Ciao ***
+Decorated: *** Hallo ***
+Decorated: *** Hola ***
+Decorated: *** Hello ***
+```
 
-Remember to set `enabled` back to `true` (or remove the line) before continuing.
+The "Pipeline is starting!" and "Pipeline complete!" messages, the published-file messages and the task counts all disappear, because the factory returns an empty list when `enabled` is false.
+The workflow itself still runs, but no observers are active.
+The decorator goes back to `***`, since this config no longer sets a prefix or suffix.
+
+Put the `prefix` and `suffix` settings back, and remove the `enabled` line, before continuing.
 
 :::
 
 ::::
+
+### Takeaway {#takeaway_2}
+
+The factory can read the configuration too, and decide which observers to create, or none at all.
+
+### What's next? {#whats-next_2}
+
+Declare the plugin's options formally, so that Nextflow recognizes them.
 
 ---
 
@@ -338,16 +498,16 @@ A `ConfigScope` class fills that gap.
 It declares what options your plugin accepts, their types, and their defaults.
 It does **not** replace your `navigate()` calls. Instead, it works alongside them:
 
-![](./img/mermaid-fb139af663b4f518.svg "ConfigScope and navigate working side by side")
+<Diagram src="side_quests/plugin_development/img/pd-config-scope.drawio.svg" alt="GreetingConfig, a ConfigScope class, declares the valid options, and validates and documents the greeting block in nextflow.config. The config provides values to navigate(), which reads them at runtime for the plugin code: the factory and the extension." caption="ConfigScope and navigate() working side by side" />
 
 Without a `ConfigScope` class, `navigate()` still works, but:
 
 - Nextflow warns about unrecognized options (as you've seen)
-- No IDE autocompletion for users writing `nextflow.config`
+- Users writing `nextflow.config` get no IDE autocompletion
 - Configuration options aren't self-documenting
 - Type conversion is manual (`as String`, `as boolean`)
 
-Registering a formal config scope class fixes the warning and addresses all three issues.
+Registering a formal config scope class fixes the warning and addresses the other three issues.
 This is the same mechanism behind the `validation {}{:nextflow}` and `co2footprint {}{:nextflow}` blocks you used in Part 1.
 
 ### 3.1. Create the config class
@@ -405,73 +565,65 @@ class GreetingConfig implements ConfigScope { // [!annotate] Required interface 
 }
 ```
 
-Key points:
-
-- **`@ScopeName('greeting')`**: Maps to the `greeting { }` block in config
-- **`implements ConfigScope`**: Required interface for config classes
-- **`@ConfigOption`**: Each field becomes a configuration option
-- **`@Description`**: Documents the scope and each option for language server support (imported from `nextflow.script.dsl`). The class-level `@Description` is required: without it, the build fails when it generates the plugin's config spec.
-- **Constructors**: Both no-arg and Map constructors are needed
+`@Description`, imported from `nextflow.script.dsl`, documents the scope and each option for the language server.
+The class-level `@Description` is required: without it, the build fails when it generates the plugin's config spec.
 
 ### 3.2. Register the config class
 
 Creating the class is not enough on its own.
-Nextflow needs to know it exists, so you register it in `build.gradle` alongside the other extension points.
+Nextflow needs to know it exists, so you register it in `nf-greeting/build.gradle` alongside the other extension points:
 
 <CodeWalkthrough>
 
-```groovy title="build.gradle" step="Before"
-extensionPoints = [
-    'training.plugin.GreetingExtension',
-    'training.plugin.GreetingFactory'
-]
+```groovy {3} title="build.gradle" showLineNumbers startLineNumber=12 step="Before"
+    extensionPoints = [
+        'training.plugin.GreetingExtension',
+        'training.plugin.GreetingFactory'
+    ]
 ```
 
-```groovy {4} title="build.gradle" step="After"
-extensionPoints = [
-    'training.plugin.GreetingExtension',
-    'training.plugin.GreetingFactory',
-    'training.plugin.GreetingConfig'
-]
+```groovy {3-4} title="build.gradle" showLineNumbers startLineNumber=12 step="After"
+    extensionPoints = [
+        'training.plugin.GreetingExtension',
+        'training.plugin.GreetingFactory',
+        'training.plugin.GreetingConfig'
+    ]
 ```
 
 </CodeWalkthrough>
 
-Note the difference between the factory and extension points registration:
+Note the difference between the two kinds of registration:
 
-- **`extensionPoints` in `build.gradle`**: Compile-time registration. Tells the Nextflow plugin system which classes implement extension points.
-- **Factory `create()` method**: Runtime registration. The factory creates observer instances when a workflow actually starts.
+- **`extensionPoints` in `build.gradle`**: compile-time registration. It tells the Nextflow plugin system which classes implement extension points.
+- **The factory's `create()` method**: runtime registration. The factory creates observer instances when a workflow actually starts.
 
 ### 3.3. Build and test
 
 ```bash
 cd nf-greeting && make install && cd ..
 nextflow run greet.nf -ansi-log false
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [nostalgic_boltzmann] - revision: e4f3ac9e3e
+Pipeline is starting! 🚀
+Reversed: olleH
+Reversed: ruojnoB
+...
 ```
 
-The pipeline behavior is identical, but the "Unrecognized config option" warning is gone.
+The workflow behavior is identical, but the "Unrecognized config option" warnings are gone.
 
-:::note[What changed and what didn't]
-Your `GreetingFactory` and `GreetingExtension` still use `session.config.navigate()` to read values at runtime.
-None of that code changed.
+Your `GreetingFactory` and `GreetingExtension` still use `session.config.navigate()` to read values at runtime, and none of that code changed.
 The `ConfigScope` class is a parallel declaration that tells Nextflow what options exist.
 Both pieces are needed: `ConfigScope` declares, `navigate()` reads.
-:::
 
 Your plugin now has the same structure as the plugins you used in Part 1.
 When nf-schema exposes a `validation {}{:nextflow}` block or nf-co2footprint exposes a `co2footprint {}{:nextflow}` block, they use exactly this pattern: a `ConfigScope` class with annotated fields, registered as an extension point.
 Your `greeting {}{:nextflow}` block works the same way.
 
----
+### Takeaway {#takeaway_3}
 
-## Takeaway
-
-You learned that:
-
-- `session.config.navigate()` **reads** config values at runtime
-- `@ConfigScope` classes **declare** what config options exist; they work alongside `navigate()`, not instead of it
-- Configuration can be applied to both observers and extension functions
-- Instance variables must be declared before use in Groovy/Java; `init()` populates them from config when the plugin loads
+A `@ConfigScope` class **declares** the config options that exist, while `navigate()` **reads** them: the class works alongside `navigate()`, not instead of it.
 
 | Use case                            | Recommended approach                                        |
 | ----------------------------------- | ----------------------------------------------------------- |
@@ -479,11 +631,9 @@ You learned that:
 | Production plugin with many options | Add a `ConfigScope` class alongside your `navigate()` calls |
 | Plugin you'll share publicly        | Add a `ConfigScope` class alongside your `navigate()` calls |
 
----
-
-## What's next?
+### What's next? {#whats-next_3}
 
 Your plugin now has all the pieces of a production plugin: custom functions, trace observers, and user-facing configuration.
-The final step is packaging it for distribution.
+The final step is packaging it for distribution, which the summary covers.
 
 <LinkButton href="summary.mdx" variant="primary" icon="right-arrow">Continue to Summary</LinkButton>

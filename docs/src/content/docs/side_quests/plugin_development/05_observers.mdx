@@ -1,12 +1,12 @@
 ---
-title: 'Part 5: Trace Observers'
-description: Trace observers let your plugin respond to workflow events, such as a task completing, a file being published, or the pipeline finishing.
+title: 'Part 5: Trace observers'
+description: Build a trace observer that counts completed tasks and reports published files, and register it through the plugin's factory.
 duration: 15
 ---
 
 Trace observers let your plugin respond to workflow events, such as a task completing, a file being published, or the pipeline finishing.
 This enables use cases like custom reports, Slack notifications, metrics collection, or integration with external monitoring systems.
-In this section, you'll build an observer that counts completed tasks and prints a summary.
+In this part, you'll build an observer that counts completed tasks and prints a summary.
 
 :::tip[Starting from here?]
 If you're joining at this part, copy the solution from Part 4 to use as your starting point:
@@ -14,21 +14,15 @@ If you're joining at this part, copy the solution from Part 4 to use as your sta
 ```bash
 cp -r solutions/4-build-and-test/* .
 ```
-:::
 
----
+:::
 
 ## 1. Understanding the existing trace observer
 
-The "Pipeline is starting!" message when you ran the pipeline came from the `GreetingObserver` class in your plugin.
+The "Pipeline is starting!" message when you ran the workflow came from the `GreetingObserver` class in your plugin.
+Open `nf-greeting/src/main/groovy/training/plugin/GreetingObserver.groovy` to look at the observer code:
 
-Look at the observer code:
-
-```bash
-cat nf-greeting/src/main/groovy/training/plugin/GreetingObserver.groovy
-```
-
-```groovy {30,32-34,37-39} title="Output"
+```groovy {30,32-34,37-39} title="GreetingObserver.groovy" showLineNumbers
 /*
  * Copyright 2025, Seqera Labs
  *
@@ -77,7 +71,7 @@ There are two things to notice here:
 1. **`class GreetingObserver implements TraceObserver`**: `TraceObserver` is an interface defined by Nextflow. If your class implements this interface, Nextflow can hook into it and call your methods when events happen.
 2. **`@Override`**: The `TraceObserver` interface defines methods like `onFlowCreate` and `onFlowComplete`. When you write methods with these names and add the `@Override` annotation, Nextflow calls them at the appropriate time. Any methods you don't override are ignored.
 
-The full set of lifecycle events you can hook into at the time of writing are:
+The main lifecycle events you can hook into are:
 
 | Method              | When it's called        |
 | ------------------- | ----------------------- |
@@ -89,6 +83,14 @@ The full set of lifecycle events you can hook into at the time of writing are:
 | `onFilePublish`     | A file is published     |
 
 For a complete list, see the [TraceObserver interface](https://github.com/nextflow-io/nextflow/blob/master/modules/nextflow/src/main/groovy/nextflow/trace/TraceObserver.groovy) in the Nextflow source.
+
+### Takeaway {#takeaway_1}
+
+An observer is a class that implements `TraceObserver` and overrides the methods for the events it wants to react to.
+
+### What's next? {#whats-next_1}
+
+Write an observer of your own.
 
 ---
 
@@ -128,27 +130,17 @@ class TaskCounterObserver implements TraceObserver {  // [!annotate] Create a cl
 }
 ```
 
-This is the minimum needed:
-
-- Import the required classes (`TraceObserver`, `TaskHandler`, `TraceRecord`)
-- Create a class that `implements TraceObserver`
-- Override `onProcessComplete` to do something when a task finishes
-
 ### 2.2. Register the observer
 
-The `GreetingFactory` creates observers.
-`GreetingPlugin` registers the factory with Nextflow, alongside `GreetingExtension`, and when a workflow starts, the factory creates each observer that hooks into its lifecycle events:
-
-![GreetingPlugin registers GreetingExtension, which provides the @Function methods callable from workflows, and GreetingFactory, which creates GreetingObserver; GreetingObserver hooks into lifecycle events such as onFlowCreate and onProcessComplete.](./img/mermaid-b474be7ef724bbf8.svg "How the plugin classes connect to Nextflow")
-
 A new observer reaches Nextflow only if the factory creates it.
-Take a look at the factory:
+`GreetingPlugin` registers the factory with Nextflow, alongside `GreetingExtension`, and when a workflow starts, the factory creates each observer, which then hooks into the workflow's lifecycle events:
 
-```bash
-cat nf-greeting/src/main/groovy/training/plugin/GreetingFactory.groovy
-```
+<Diagram src="side_quests/plugin_development/img/pd-plugin-classes.drawio.svg" alt="GreetingPlugin registers GreetingExtension and GreetingFactory. GreetingExtension provides the @Function methods, callable from workflows. GreetingFactory creates GreetingObserver, which hooks into lifecycle events such as onFlowCreate and onProcessComplete." caption="How the plugin classes connect to Nextflow" />
 
-```groovy {29,31-33} title="Output"
+So the new observer needs to go into the factory.
+Open `nf-greeting/src/main/groovy/training/plugin/GreetingFactory.groovy` to take a look:
+
+```groovy {29,31-34} title="GreetingFactory.groovy" showLineNumbers
 /*
  * Copyright 2025, Seqera Labs
  *
@@ -192,28 +184,26 @@ Edit `GreetingFactory.groovy` to add the new observer:
 <CodeWalkthrough>
 
 ```groovy {3} title="GreetingFactory.groovy" showLineNumbers startLineNumber=31 step="Before"
-@Override
-Collection<TraceObserver> create(Session session) {
-    return List.<TraceObserver>of(new GreetingObserver())
-}
+    @Override
+    Collection<TraceObserver> create(Session session) {
+        return List.<TraceObserver>of(new GreetingObserver())
+    }
 ```
 
 ```groovy {3-6} title="GreetingFactory.groovy" showLineNumbers startLineNumber=31 step="After"
-@Override
-Collection<TraceObserver> create(Session session) {
-    return [
-        new GreetingObserver(),
-        new TaskCounterObserver()
-    ]
-}
+    @Override
+    Collection<TraceObserver> create(Session session) {
+        return [
+            new GreetingObserver(),
+            new TaskCounterObserver()
+        ]
+    }
 ```
 
 </CodeWalkthrough>
 
-:::note[Groovy list syntax]
-We've replaced the Java-style `List.<TraceObserver>of(...)` with Groovy's simpler list literal `[...]`.
+This replaces the Java-style `List.<TraceObserver>of(...)` with Groovy's simpler list literal `[...]`.
 Both return a `Collection`, but the Groovy syntax is more readable when adding multiple items.
-:::
 
 The template's unit test for the factory expects exactly one observer, so it fails now that the factory creates two.
 Update `nf-greeting/src/test/groovy/training/plugin/GreetingObserverTest.groovy` to expect both:
@@ -239,33 +229,41 @@ Update `nf-greeting/src/test/groovy/training/plugin/GreetingObserverTest.groovy`
 
 ### 2.3. Build, install, and test
 
+Rebuild and install the plugin, then run the workflow:
+
 ```bash
 cd nf-greeting && make install && cd ..
 nextflow run greet.nf -ansi-log false
-```
-
-:::tip[Why `-ansi-log false`?]
-By default, Nextflow's ANSI progress display overwrites previous lines to show a clean, updating view of progress.
-This means you'd only see the *final* task count, not the intermediate messages.
-
-Using `-ansi-log false` disables this behavior and shows all output sequentially, which is essential when testing observers that print messages during execution.
-:::
-
-You should see "✓ Task completed!" printed five times (once per task), interleaved with the existing pipeline output:
-
-```console title="Output (partial)"
-...
-[2f/8687bb] Submitted process > SAY_HELLO (3)
-✓ Task completed!
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [focused_fourier] - revision: 54301d87b9
+Pipeline is starting! 🚀
+Reversed: olleH
+Reversed: ruojnoB
+Reversed: aloH
+Reversed: oaiC
+Reversed: ollaH
+[85/111bc0] Submitted process > SAY_HELLO (4)
+[bf/a3895f] Submitted process > SAY_HELLO (2)
+[28/91f0b3] Submitted process > SAY_HELLO (3)
+[6a/2ec321] Submitted process > SAY_HELLO (5)
+[72/dcf4a6] Submitted process > SAY_HELLO (1)
+✓ Task completed! # [!code highlight]
 Decorated: *** Bonjour ***
-[90/742702] Submitted process > SAY_HELLO (5)
-✓ Task completed!
+✓ Task completed! # [!code highlight]
 Decorated: *** Ciao ***
-✓ Task completed!
-...
+✓ Task completed! # [!code highlight]
+Decorated: *** Hola ***
+✓ Task completed! # [!code highlight]
+Decorated: *** Hallo ***
+✓ Task completed! # [!code highlight]
+Decorated: *** Hello ***
 Pipeline complete! 👋
 ```
 
+As in Part 2, `-ansi-log false` prints all the output in order, so you can see every message the observer prints while the workflow runs.
+
+"✓ Task completed!" is printed five times, once per task, interleaved with the existing workflow output.
 The observer is working.
 Each time a task finishes, Nextflow calls `onProcessComplete`, and our implementation prints a message.
 
@@ -281,7 +279,7 @@ This confirms the full edit-build-run cycle works for observers.
 The minimal observer proves the hook works, but it doesn't track anything.
 
 A class can hold variables (called fields or instance variables) that persist for the lifetime of the object.
-This means an observer can accumulate state across multiple events during a pipeline run.
+This means an observer can accumulate state across multiple events during a workflow run.
 
 The next version adds a counter variable (`taskCount`) that starts at zero.
 Each time a task completes, the counter goes up by one.
@@ -289,7 +287,7 @@ When the entire workflow finishes, the observer prints the final total.
 
 Update `TaskCounterObserver.groovy` with the highlighted changes:
 
-```groovy {5,15,19-20,23-25} title="nf-greeting/src/main/groovy/training/plugin/TaskCounterObserver.groovy" showLineNumbers
+```groovy {5,10,15,19-20,23-26} title="nf-greeting/src/main/groovy/training/plugin/TaskCounterObserver.groovy" showLineNumbers
 package training.plugin
 
 import groovy.transform.CompileStatic
@@ -319,52 +317,49 @@ class TaskCounterObserver implements TraceObserver {
 }
 ```
 
-In summary:
-
-- `taskCount` persists across method calls, accumulating a count over the whole run
-- `onProcessComplete` increments the counter and prints the running total each time a task finishes
-- `onFlowComplete` runs once at the end, printing the final count
-
 Rebuild and test:
 
 ```bash
 cd nf-greeting && make install && cd ..
 nextflow run greet.nf -ansi-log false
-```
-
-:::example[Output]{collapsed}
-
-```console
+# [!output]
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [suspicious_gilbert] - revision: bef1bea9f0
+Launching `greet.nf` [fervent_tesla] - revision: 54301d87b9
 Pipeline is starting! 🚀
 Reversed: olleH
 Reversed: ruojnoB
 Reversed: aloH
 Reversed: oaiC
 Reversed: ollaH
-[4f/af5498] Submitted process > SAY_HELLO (1)
-[7b/bdad9f] Submitted process > SAY_HELLO (5)
-[01/79859f] Submitted process > SAY_HELLO (4)
-[0b/7872eb] Submitted process > SAY_HELLO (3)
-[f7/0f23a3] Submitted process > SAY_HELLO (2)
+[da/5f7477] Submitted process > SAY_HELLO (4)
+[c0/bc046d] Submitted process > SAY_HELLO (5)
+[de/359402] Submitted process > SAY_HELLO (1)
+[44/1d83ed] Submitted process > SAY_HELLO (2)
+[74/3b785b] Submitted process > SAY_HELLO (3)
 Decorated: *** Hallo ***
 Decorated: *** Hello ***
-📊 Tasks completed so far: 1
-📊 Tasks completed so far: 2
-📊 Tasks completed so far: 3
+📊 Tasks completed so far: 1 # [!code highlight]
+📊 Tasks completed so far: 2 # [!code highlight]
+📊 Tasks completed so far: 3 # [!code highlight]
 Decorated: *** Ciao ***
-Decorated: *** Hola ***
-📊 Tasks completed so far: 4
-📊 Tasks completed so far: 5
+📊 Tasks completed so far: 4 # [!code highlight]
 Decorated: *** Bonjour ***
+📊 Tasks completed so far: 5 # [!code highlight]
+Decorated: *** Hola ***
 Pipeline complete! 👋
-📈 Final task count: 5
+📈 Final task count: 5 # [!code highlight]
 ```
 
-The counter messages are interleaved with task submissions because observers run as tasks complete.
+The counter messages are interleaved with the rest of the output because the observer reacts as each task completes.
+Several tasks can complete at almost the same time, so the messages can also come out in a slightly different order from one run to the next.
 
-:::
+### Takeaway {#takeaway_2}
+
+A new observer implements `TraceObserver` and must be created by the factory to take effect; its fields keep their values across events, so it can accumulate state over the whole run.
+
+### What's next? {#whats-next_2}
+
+Make the observer react to published files too.
 
 ---
 
@@ -373,13 +368,15 @@ The counter messages are interleaved with task submissions because observers run
 The observer can also respond when files are published.
 The `onFilePublish` method receives the destination and source paths, which you can use to log, validate, or process published outputs.
 
-### 3.1. Add a publish directory
+### 3.1. Publish the output files
 
-First, update `greet.nf` so the `SAY_HELLO` process publishes its output files:
+First, update `greet.nf` so the `SAY_HELLO` process publishes its output files.
+Each task currently writes a file called `greeting.txt`, so five files with the same name would be published to the same place, each one overwriting the last.
+Name each output after its greeting instead:
 
 <CodeWalkthrough>
 
-```nextflow title="greet.nf" showLineNumbers startLineNumber=10 step="Before"
+```nextflow {5,9} title="greet.nf" showLineNumbers startLineNumber=10 step="Before"
 process SAY_HELLO {
     input:
         val greeting
@@ -394,18 +391,18 @@ process SAY_HELLO {
 }
 ```
 
-```nextflow {2} title="greet.nf" showLineNumbers startLineNumber=10 step="After"
+```nextflow {2,6,11} title="greet.nf" showLineNumbers startLineNumber=10 step="After"
 process SAY_HELLO {
     publishDir 'results'
     input:
         val greeting
     output:
-        path 'greeting.txt'
+        path "${greeting}.txt"
     script:
     // Use our custom plugin function to decorate the greeting
     def decorated = decorateGreeting(greeting)
     """
-    echo '$decorated' > greeting.txt
+    echo '$decorated' > ${greeting}.txt
     """
 }
 ```
@@ -457,41 +454,51 @@ class TaskCounterObserver implements TraceObserver {
 ```bash
 cd nf-greeting && make install && cd ..
 nextflow run greet.nf -ansi-log false
-```
-
-You should see "Published:" messages for each output file alongside the task counter output:
-
-```console title="Output (partial)"
-...
-📁 Published: greeting.txt
-📁 Published: greeting.txt
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [nasty_heisenberg] - revision: e4f3ac9e3e
+Pipeline is starting! 🚀
+Reversed: olleH
+Reversed: ruojnoB
+Reversed: aloH
+Reversed: oaiC
+Reversed: ollaH
+[37/308bf0] Submitted process > SAY_HELLO (1)
+[92/75e797] Submitted process > SAY_HELLO (2)
+[51/bdb6d4] Submitted process > SAY_HELLO (3)
+[a1/706fa6] Submitted process > SAY_HELLO (4)
+Decorated: *** Hello ***
+Decorated: *** Bonjour ***
+Decorated: *** Hola ***
+[ee/9893a7] Submitted process > SAY_HELLO (5)
+Decorated: *** Ciao ***
+📁 Published: Hello.txt # [!code highlight]
+📁 Published: Ciao.txt # [!code highlight]
+📁 Published: Hola.txt # [!code highlight]
+📁 Published: Bonjour.txt # [!code highlight]
 📊 Tasks completed so far: 1
 📊 Tasks completed so far: 2
-...
+📊 Tasks completed so far: 3
+📊 Tasks completed so far: 4
+Decorated: *** Hallo ***
+📁 Published: Hallo.txt # [!code highlight]
+📊 Tasks completed so far: 5
 Pipeline complete! 👋
 📈 Final task count: 5
 ```
 
+There's a "Published:" message for each output file, alongside the task counter output.
 The `onFilePublish` method fires each time Nextflow publishes a file to the `results` directory.
 This pattern is useful for building audit logs, triggering downstream actions, or validating outputs as they are produced.
 
----
+### Takeaway {#takeaway_3}
 
-## Takeaway
+`onFilePublish` lets an observer react to each published file, with access to its source and destination paths.
 
-You learned that:
-
-- Trace observers hook into workflow lifecycle events like `onFlowCreate`, `onProcessComplete`, `onFilePublish`, and `onFlowComplete`
-- Create observers by implementing `TraceObserver` and registering them in a Factory
-- Observers can hold instance variables to accumulate state across events
-- Observers are useful for custom logging, metrics collection, notifications, and reporting
-
----
-
-## What's next?
+### What's next? {#whats-next_3}
 
 The task counter works, but it's always on.
 In a real plugin, users should be able to enable or disable features, or adjust behavior, from `nextflow.config` without editing the plugin source code.
-The next section shows how to make your observer configurable and how to share your finished plugin with others.
+The next part shows how to make your plugin configurable.
 
 <LinkButton href="06_configuration.mdx" variant="primary" icon="right-arrow">Continue to Part 6</LinkButton>
