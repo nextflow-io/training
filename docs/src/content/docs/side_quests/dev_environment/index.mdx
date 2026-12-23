@@ -116,6 +116,7 @@ The two workflows have different jobs:
 There's nothing to build in this side quest.
 Your assignment is to try each feature on the example files as you read about it, so that you know it's there when you need it.
 Several sections ask you to break or rearrange code on purpose; when you're done, `git checkout basic_workflow.nf` puts the file back as it was.
+Save your edits first so that `git checkout` can undo them (in Codespaces in the browser, VS Code saves them automatically).
 
 #### Check that you're ready
 
@@ -417,7 +418,7 @@ This insight is crucial for assessing the impact of a change to the `COWPY` proc
 ### 5.4. Outline panel
 
 The Outline panel, in the Explorer sidebar (click ![Explorer icon](../img/files_icon.png)), gives you an overview of all the symbols in the current file.
-It shows processes, workflows and other key elements in a hierarchy, so you can see the structure of your code and move around in it.
+It lists the processes and workflows of the current file, so you can see its structure and move around in it.
 
 ![Outline panel](../img/outline.png "The Outline panel in the Explorer sidebar")
 
@@ -520,7 +521,7 @@ Consistent formatting isn't just about looks: it makes complex workflows easier 
 
 Open `basic_workflow.nf` and deliberately mess up the formatting:
 
-- Remove some indentation: select the whole document and press <kbd>Shift</kbd>+<kbd>Tab</kbd> several times, to remove as much indentation as possible.
+- Remove some indentation: select the whole `workflow` block and press <kbd>Shift</kbd>+<kbd>Tab</kbd> several times, to remove as much indentation as possible.
 - Add extra spaces: in the `channel.fromPath` statement, add 30 spaces after the `(`.
 - Break a line awkwardly: add a line break between the `->` of the `.view` closure and the `"Processing introduction: ...` string, but not before the closing `}`.
 
@@ -528,7 +529,7 @@ Now press `Shift+Alt+F` (or `Shift+Option+F` on macOS) to format the document.
 
 VS Code immediately:
 
-- Restores the indentation, so the process structure is clear again
+- Restores the indentation, so the workflow structure is clear again
 - Aligns similar elements consistently
 - Removes unnecessary whitespace
 - Keeps readable line breaks
