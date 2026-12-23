@@ -12,8 +12,8 @@ Your own `main.nf` stays as it is.
 | Challenge                                                                    | What it adds                                    | Covered in depth in                                                                                     |
 | ---------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [1. Retry only when memory runs out](#challenge-1-retry-only-when-memory-runs-out) | A dynamic `errorStrategy`                  | [`errorStrategy` reference](https://www.nextflow.io/docs/latest/reference/process.html#errorstrategy)   |
-| [2. Send every character to both processes](#challenge-2-send-every-character-to-both-processes) | The `multiMap()` operator | [Splitting and Grouping](../splitting_and_grouping/index.mdx)                                           |
-| [3. Print a cast list by age group](#challenge-3-print-a-cast-list-by-age-group) | `groupBy` on a collected list                | [Splitting and Grouping](../splitting_and_grouping/index.mdx)                                           |
+| [2. Send every character to both processes](#challenge-2-send-every-character-to-both-processes) | The `multiMap()` operator | [Metadata and Meta Maps](../metadata/index.mdx#13-emit-sub-channels-with-multimap)                       |
+| [3. Print a cast list by age group](#challenge-3-print-a-cast-list-by-age-group) | `groupBy` on a collected list                | [Standard library types](https://www.nextflow.io/docs/latest/reference/stdlib-types.html)               |
 
 The solution files are in `../solutions/essential_scripting_patterns/`, one directory per challenge.
 To run a solution directly, launch it from the `side-quests/essential_scripting_patterns` directory:
@@ -314,7 +314,7 @@ WARN: Unusually high age for Idris: 150
 
 All five characters go through both `COWPY` and `BANNER`, and Mateo's and Celine's banners are named after their nicknames.
 
-To learn more about sending items to several places and gathering them again, see the [Splitting and Grouping](../splitting_and_grouping/index.mdx) side quest.
+To see `multiMap` used to split metadata into separate channels, see [Emit sub-channels with `multiMap`](../metadata/index.mdx#13-emit-sub-channels-with-multimap) in the Metadata and Meta Maps side quest.
 
 :::
 
@@ -377,7 +377,7 @@ Add the cast list after `ch_routes`:
 
 The channel `collect()` gathers the meta maps of the valid characters into one list, so the closure in `view` sees them all at once.
 Inside it, `groupBy` makes a map from each age group to its characters, the list `collect` turns each entry into a line, with `*.id` to take the names, and `join('\n')` puts the lines together.
-The groups come in the order their first character arrives, so `young` and `elder` can swap places from one run to the next.
+The groups come in the order their first character appears in the datasheet, so `young`, with Mateo, comes first.
 
 Run the workflow:
 

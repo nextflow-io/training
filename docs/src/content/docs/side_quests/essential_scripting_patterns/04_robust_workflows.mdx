@@ -678,7 +678,8 @@ Input CSV file not found: ./data/nonexistent.csv
 Error: Input CSV file not found: ./data/nonexistent.csv
 ```
 
-Both handlers ran: `onError` printed the message and wrote it to `error.log`, and `onComplete` printed the summary, ending with the failure message.
+Both handlers ran: `onComplete` printed the summary, ending with the failure message, then `onError` printed the message and wrote it to `error.log`.
+The last two lines are Nextflow's own error message and the contents of `error.log`, from the `cat` command.
 
 ### Takeaway
 
