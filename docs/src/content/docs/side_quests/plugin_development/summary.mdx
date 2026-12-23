@@ -107,8 +107,8 @@ Nextflow automatically downloads the plugin from the registry on first use.
 
 ```groovy
 @Function
-String myFunction(String input, String optional = 'default') {
-    return input.toUpperCase()
+String myFunction(String input, String suffix = '!') {
+    return input.toUpperCase() + suffix
 }
 ```
 

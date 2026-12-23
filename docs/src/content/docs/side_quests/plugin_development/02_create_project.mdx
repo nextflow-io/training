@@ -338,7 +338,7 @@ Pipeline complete! 👋 # [!code highlight]
 Your output order and work directory hashes will differ.
 
 The `-ansi-log false` flag turns off the animated progress display, which redraws its lines as tasks progress.
-Without it, messages printed by an observer while the workflow runs can be drawn over; with it, all the output is printed in order.
+Without it, messages printed by an observer can be drawn over; with it, all the output is printed in order.
 
 The "Pipeline is starting!" and "Pipeline complete!" messages look familiar from the nf-hello plugin in Part 1, but this time they come from the `GreetingObserver` in your own plugin.
 The workflow itself is unchanged; the observer runs automatically because it's registered in the factory.

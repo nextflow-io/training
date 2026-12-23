@@ -297,7 +297,7 @@ Output: Ciao
 Pipeline complete! 👋
 ```
 
-As in Part 2, `-ansi-log false` keeps every message: the workflow now prints lines while tasks are still running, and the animated progress display would draw over the "Pipeline complete!" message.
+As in Part 2, `-ansi-log false` keeps every message; without it, the animated progress display can draw over observer messages such as "Pipeline complete!".
 
 Your first custom plugin function is working in a real workflow.
 The same `include { ... } from 'plugin/...'` pattern you used with nf-hello and nf-schema in Part 1 works with your own plugin.
