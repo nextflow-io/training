@@ -1,0 +1,205 @@
+---
+title: 'Part 2: Navigate a project'
+description: 'Move between processes, modules and definitions with go to definition, symbol navigation, find all references and the DAG view, and work across the files of a larger project.'
+duration: 15
+---
+
+In this part, you'll move around a workflow and a project: from a process call to its definition, through a file's symbols, and across the files of a larger workflow.
+
+:::tip[Starting from here?]
+If you're joining at this part, follow [Get started](index.mdx#get-started) first.
+If you've worked through the previous part, save any open edits, then put the example files back as they were, from the project directory:
+
+```bash
+cd /workspaces/training/side-quests/dev_environment
+git checkout basic_workflow.nf nextflow.config
+```
+
+:::
+
+## 1. Code navigation and symbol management
+
+Efficient navigation is crucial when working with complex workflows that span multiple files.
+To see it in action, replace the process definition in `basic_workflow.nf` with an `include` of the module we've provided, `modules/cowpy.nf`, which holds the same process:
+
+<CodeWalkthrough>
+
+```nextflow title="basic_workflow.nf" showLineNumbers startLineNumber=3 step="Before"
+process COWPY {
+    tag "${id}"
+
+    // Container directive for reproducibility
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(id), val(character), path(introduction)
+
+    output:
+    tuple val(id), path("cowpy-${introduction}"), emit: art
+
+    script:
+    """
+    cat ${introduction} | cowpy -c ${character} > cowpy-${introduction}
+    """
+}
+```
+
+```nextflow {1} title="basic_workflow.nf" showLineNumbers startLineNumber=3 step="After"
+include { COWPY } from './modules/cowpy.nf'
+```
+
+</CodeWalkthrough>
+
+### 1.1. Go to definition
+
+If you mouse over a process name like `COWPY`, you'll see a popup with the module interface (inputs and outputs):
+
+![Hover popup](../img/syntax.png "The module interface popup for COWPY")
+
+This is particularly valuable when writing workflows, as it shows you the module interface without opening the module file.
+
+You can jump to the definition of any process, module or variable with **Ctrl/Cmd-click**.
+Mouse over the link to the module file in the `include` line at the top of the script, and follow the link as suggested:
+
+![Follow link](../img/follow_link.png "The link to the module file at the top")
+
+The same works for process names.
+Go back to `basic_workflow.nf` and try it on the `COWPY` process name in the workflow block.
+This takes you directly to the process definition, which here is at the top of the module file, but could be part-way through a much larger file.
+
+To go back to where you were, use **Alt+←** (or **Ctrl+-** on Mac).
+This is a powerful way to explore code without losing your place.
+
+Now let's explore navigation in a larger workflow, `complex_workflow.nf`.
+It uses processes from three module files, and defines two processes of its own.
+Exploring a multi-file structure like this by hand can be slow; jumping to definitions makes it much more manageable.
+
+1. Open `complex_workflow.nf`
+2. Navigate to the module files from the `include` lines at the top
+3. Use **Alt+←** (or **Ctrl+-**) to navigate back
+4. Navigate to the definition of `COWPY` from its call in the `INTRODUCTIONS` workflow. This takes you to the process in `modules/cowpy.nf`.
+5. Navigate back again
+6. Navigate to the definition of `SHOUT` from its call in the `INTRODUCTIONS` workflow. `SHOUT` is defined in the same file, so you stay in `complex_workflow.nf`, but you still jump to the process definition, and you can still navigate back to where you were.
+
+### 1.2. Symbol navigation
+
+With `complex_workflow.nf` still open, you can get an overview of all the symbols in the file by typing `@` into the search bar at the top of VS Code (the keyboard shortcut is `Ctrl/Cmd+Shift+O`, but it may not work in Codespaces).
+This opens the symbol navigation panel, which lists all the symbols in the current file:
+
+![Symbol navigation](../img/symbols.png "The symbol list for complex_workflow.nf")
+
+This shows:
+
+- The process definitions, `SHOUT` and `ADD_BANNER`
+- The workflow definitions: this file defines two workflows, `INTRODUCTIONS` and the entry workflow
+
+Start typing to filter the results.
+
+### 1.3. Find all references
+
+Knowing where a process or variable is used throughout your codebase can be very helpful.
+For instance, to find all the references to the `COWPY` process, start by navigating to its definition: open `modules/cowpy.nf` directly, or use **Ctrl/Cmd-click** as above.
+Then right-click the `COWPY` process name and select "Find All References" from the context menu:
+
+![Find references](../img/references.png "Every reference to COWPY across the workspace")
+
+This displays every place where `COWPY` is referenced in your workspace: its `include`, its call and the uses of its output channel, `COWPY.out.art`, in both `basic_workflow.nf` and `complex_workflow.nf`.
+This insight is crucial for assessing the impact of a change to the `COWPY` process.
+
+### 1.4. Outline panel
+
+The Outline panel, in the Explorer sidebar (click ![Explorer icon](../img/files_icon.png)), gives you an overview of all the symbols in the current file.
+It lists the processes and workflows of the current file, so you can see its structure and move around in it.
+
+![Outline panel](../img/outline.png "The Outline panel in the Explorer sidebar")
+
+Use the Outline panel to navigate quickly to different parts of your code without using the file browser.
+
+### 1.5. DAG visualization
+
+The Nextflow extension can visualize your workflow as a Directed Acyclic Graph (DAG), which shows the data flow and the dependencies between processes.
+Open `complex_workflow.nf` and click the "Preview DAG" link above `workflow {`, the second `workflow` block in the file:
+
+![DAG preview](../img/dag_preview.png "DAG preview of the entry workflow")
+
+This is just the entry workflow, which calls `INTRODUCTIONS` as a single step.
+To see inside it, click the "Preview DAG" link above `workflow INTRODUCTIONS {` further up:
+
+![DAG preview inner workflow](../img/dag_preview_inner.png "DAG preview of the INTRODUCTIONS workflow")
+
+You can use the nodes of this DAG to navigate to the corresponding process definitions: click a node to open the file that defines its process.
+When a workflow grows large, this can really help you find your way around the code and understand how the processes are connected.
+
+Before moving on, run `git checkout basic_workflow.nf` to bring back its inline `COWPY` process: the rest of the side quest uses it.
+
+### Takeaway {#takeaway_1}
+
+You can navigate complex workflows efficiently using go to definition, symbol search, find all references and DAG visualization to understand code structure and dependencies.
+
+### What's next? {#whats-next_1}
+
+Learn how to work effectively across the interconnected files of a larger Nextflow project.
+
+---
+
+## 2. Working across multiple files
+
+Real Nextflow development involves working with many interconnected files.
+Let's explore how VS Code helps you manage them.
+
+### 2.1. Quick file navigation
+
+With `complex_workflow.nf` open, you'll notice that it includes several modules.
+Let's practice moving between them quickly.
+
+Press **Ctrl+P** (or **Cmd+P**) and start typing "cow".
+VS Code shows you the matching files.
+Select `modules/cowpy.nf` to jump there instantly.
+This is much faster than clicking through the File Explorer when you know roughly which file you're looking for.
+
+Try this with other patterns:
+
+- Type "count" to find the word-counting module file (`count_words.nf`)
+- Type "utils" to find the utilities file (`utils.nf`)
+- Type "config" to jump to the configuration file (`nextflow.config`)
+
+### 2.2. Split editor for multi-file development
+
+When working with modules, you often need to see the main workflow and a module definition at the same time.
+Let's set this up:
+
+1. Open `complex_workflow.nf`
+2. Open `modules/cowpy.nf` in a new tab
+3. Right-click the `modules/cowpy.nf` tab and select "Split Right"
+4. Now you can see both files side by side
+
+![Split editor](../img/split_editor.png "The workflow and the module side by side")
+
+This is invaluable when:
+
+- Checking a module's interface while writing the call to it, when the popup isn't enough
+- Comparing similar processes across different modules
+- Debugging the data flow between the workflow and its modules
+
+### 2.3. Project-wide search
+
+Sometimes you need to find where a pattern is used across your whole project.
+Press `Ctrl/Cmd+Shift+F` to open the search panel, and try searching for `container`:
+
+![Project search](../img/project_search.png "Search results for container across the project")
+
+This shows you every file that uses the `container` directive.
+If you've already run a workflow, files in `work/` show up too; the files you wrote are the ones outside it.
+This kind of search helps you:
+
+- See which processes use containers
+- Find examples of a directive
+- Keep modules consistent with each other
+
+### Takeaway {#takeaway_2}
+
+You can manage multi-file projects using quick file navigation, split editors and project-wide search to work efficiently across workflows and modules.
+
+### What's next? {#whats-next_2}
+
+Continue to [Part 3: Edit and run](03_edit_and_run.mdx), to keep your workflows organized and readable, and to fit VS Code into the rest of your development work.
