@@ -5,6 +5,11 @@ description: "Find the cause of a failure when the error message isn't enough, w
 
 import pipeline from '../../../../../../side-quests/debugging/introductions.nf?raw';
 
+:::tip[Starting from here?]
+If you're joining at this part, set up as described in [Get started](index.mdx#get-started) and move into the `side-quests/debugging` directory.
+This part works on the shipped `introductions.nf`; if you've changed it, restore it with `git checkout introductions.nf`.
+:::
+
 When an error message doesn't immediately tell you what's wrong, you reach for the toolkit.
 This part introduces six techniques, applied in order to the same small pipeline, so you can see how the tools fit together in a real development workflow:
 
@@ -791,9 +796,7 @@ Tie all the tools together into a systematic methodology.
 
 ## 6. A systematic debugging approach
 
-With each technique covered individually, here is how they combine into a workflow you can apply to any pipeline failure.
-
-### 6.1. The four-phase method
+With each technique covered individually, here is how they combine into a workflow you can apply to any pipeline failure, the four-phase method.
 
 **Phase 1: Parse first (seconds).**
 Run `nextflow run workflow.nf -preview`.
@@ -813,9 +816,10 @@ Make the smallest change that addresses the root cause.
 Re-run with `-resume`.
 If the fix worked but tasks you didn't change also re-ran, use `-dump-hashes` to find out why.
 
-### 6.2. A debugging profile
+To have several of these tools a single flag away, you can bundle them into a profile.
 
-You can bundle several of these tools into a profile so they're a single flag away.
+### 6.1. Add a debugging profile
+
 Add a `debug` profile to the `profiles` block in `nextflow.config`, next to the existing ones:
 
 ```nextflow title="nextflow.config" nextflow="config"
@@ -827,9 +831,33 @@ Add a `debug` profile to the `profiles` block in `nextflow.config`, next to the 
     }
 ```
 
-Then add it to the profiles you run with whenever you need maximum visibility, for example `-profile docker,debug` for `introductions.nf`, which needs Docker for `cowpy`.
 `debug = true` streams every process's output to your terminal, and `maxForks = 1` runs one task at a time so that output is easier to follow.
-It only shows what the scripts print: the cleaned-up `introductions.nf` writes everything to files, so you'll see no extra output until you add an `echo`, as in section 3.1.
+
+### 6.2. Run with the debugging profile
+
+Add the profile to the ones you run with whenever you need maximum visibility.
+`introductions.nf` needs Docker for `cowpy`, so use `-profile docker,debug`:
+
+```bash
+nextflow run introductions.nf -profile docker,debug
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `introductions.nf` [spontaneous_rutherford] revision: 5e0c6958b1
+
+executor >  local (4)
+[3b/7325c5] COUNT_LINES (3) | 3 of 3 ✔
+[8b/64d692] REPORT          | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/debugging/results
+
+  report: report.txt
+```
+
+The tasks run one at a time, but there's no extra output: the profile only shows what the scripts print, and the cleaned-up `introductions.nf` writes everything to files.
+Add an `echo` to a process, as in section 3.1, and its output appears in the terminal.
 
 ### Takeaway {#takeaway_5}
 

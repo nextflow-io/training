@@ -5,16 +5,15 @@
  * This workflow contains several intentional bugs for learning purposes
  */
 
-params{
-    // Parameters with missing validation
+params {
+    // Datasheet of introductions to process
     input: Path = 'data/introductions.csv'
-    output: String = 'results'
 }
 
 /*
  * Process with input/output mismatch
  */
-process processFiles {
+process PROCESS_FILES {
 
     input:
     tuple val(id), path(input_file)
@@ -31,7 +30,7 @@ process processFiles {
 /*
  * Process with resource issues
  */
-process heavyProcess {
+process HEAVY_PROCESS {
 
     time '1 ms'
 
@@ -53,7 +52,7 @@ process heavyProcess {
 /*
  * Process with file handling issues
  */
-process handleFiles {
+process HANDLE_FILES {
 
     input:
     path input_file
@@ -80,17 +79,17 @@ workflow {
         .splitCsv(header: true)
         .map { row -> row.id }
 
-    processed_ch = processFiles(input_ch)
+    processed_ch = PROCESS_FILES(input_ch)
 
-    heavy_ch = heavyProcess(ids)
+    heavy_ch = HEAVY_PROCESS(ids)
 
     file_ch = channel.fromPath("*.txt")
-    handleFiles(file_ch)
+    HANDLE_FILES(file_ch)
 
     publish:
     processed = processed_ch
     heavy = heavy_ch
-    files = handleFiles.out
+    files = HANDLE_FILES.out
 }
 
 output {

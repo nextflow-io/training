@@ -5,16 +5,15 @@
  * All 10 intentional bugs are fixed; each fix is marked with its bug number
  */
 
-params{
-    // Parameters with missing validation
+params {
+    // Datasheet of introductions to process
     input: Path = 'data/introductions.csv'
-    output: String = 'results'
 }
 
 /*
  * Process with input/output mismatch
  */
-process processFiles {
+process PROCESS_FILES {
 
     input:
     tuple val(id), path(input_file)
@@ -32,7 +31,7 @@ process processFiles {
 /*
  * Process with resource issues
  */
-process heavyProcess {
+process HEAVY_PROCESS {
 
     time '100 s'  // Fixed (bug 8): realistic time limit
 
@@ -54,7 +53,7 @@ process heavyProcess {
 /*
  * Process with file handling issues
  */
-process handleFiles {
+process HANDLE_FILES {
 
     input:
     path input_file
@@ -81,16 +80,16 @@ workflow {
         .splitCsv(header: true)
         .map { row -> [row.id, file(row.introduction)] }  // Fixed (bug 6): tuple of id and introduction file
 
-    processed_ch = processFiles(input_ch)
+    processed_ch = PROCESS_FILES(input_ch)
 
-    heavy_ch = heavyProcess(input_ch.map { id, _intro -> id })  // Fixed (bug 4: was ids; bug 7: pass only the id)
+    heavy_ch = HEAVY_PROCESS(input_ch.map { id, _intro -> id })  // Fixed (bug 4: was ids; bug 7: pass only the id)
 
-    handleFiles(heavy_ch)  // Fixed (bug 10): take the output of heavyProcess
+    HANDLE_FILES(heavy_ch)  // Fixed (bug 10): take the output of HEAVY_PROCESS
 
     publish:
     processed = processed_ch
     heavy = heavy_ch
-    files = handleFiles.out
+    files = HANDLE_FILES.out
 }
 
 output {

@@ -16,7 +16,7 @@ Its corrected version is in `../solutions/debugging/buggy_workflow.nf`.
 ## Challenge: Debug a buggy workflow
 
 `buggy_workflow.nf` is a different pipeline that contains several intentional bugs, covering the kinds of error from Part 1 and the tools from Part 2.
-Use the [four-phase method](02_debugging_toolkit.mdx#61-the-four-phase-method) to fix it.
+Use the [four-phase method](02_debugging_toolkit.mdx#6-a-systematic-debugging-approach) to fix it.
 
 ::::exercise[Debug buggy_workflow.nf]
 
@@ -27,10 +27,10 @@ nextflow run buggy_workflow.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `buggy_workflow.nf` [disturbed_blackwell] revision: 05ce36e35f
+Launching `buggy_workflow.nf` [disturbed_blackwell] revision: 148d46b38f
 
-Error buggy_workflow.nf:25:12: Unexpected input: '\n'
-│  25 |     script:
+Error buggy_workflow.nf:24:12: Unexpected input: '\n'
+│  24 |     script:
 ╰     |            ^
 # [!output stderr]
 ERROR ~ Script compilation failed
@@ -38,7 +38,7 @@ ERROR ~ Script compilation failed
  -- Check '.nextflow.log' file for details
 ```
 
-The parser points at line 25 (`script:`), but the real culprit is just above it: the trailing comma after the `output:` declaration on line 23 leaves the parser expecting another output, so it fails when it reaches `script:`.
+The parser points at line 24 (`script:`), but the real culprit is just above it: the trailing comma after the `output:` declaration on line 22 leaves the parser expecting another output, so it fails when it reaches `script:`.
 This is the first of several errors to work through.
 
 **Suggested approach:**
@@ -64,27 +64,27 @@ Remove the trailing comma after the output declaration:
 
 <CodeWalkthrough>
 
-```nextflow {2} title="buggy_workflow.nf" showLineNumbers startLineNumber=22 step="Before"
+```nextflow {2} title="buggy_workflow.nf" showLineNumbers startLineNumber=21 step="Before"
     output:
     path "${id}_result.txt",
 ```
 
-```nextflow {2} title="buggy_workflow.nf" showLineNumbers startLineNumber=22 step="After"
+```nextflow {2} title="buggy_workflow.nf" showLineNumbers startLineNumber=21 step="After"
     output:
     path "${id}_result.txt"
 ```
 
 </CodeWalkthrough>
 
-With the comma gone, the parser runs to the end of the file looking for the brace that should close `processFiles`, and reports `Unexpected end of file`.
+With the comma gone, the parser runs to the end of the file looking for the brace that should close `PROCESS_FILES`, and reports `Unexpected end of file`.
 
 **Bug 2: Missing closing brace (syntax)**
 
-Add the brace that closes `processFiles`:
+Add the brace that closes `PROCESS_FILES`:
 
 <CodeWalkthrough>
 
-```nextflow title="buggy_workflow.nf" showLineNumbers startLineNumber=25 step="Before"
+```nextflow title="buggy_workflow.nf" showLineNumbers startLineNumber=24 step="Before"
     script:
     """
     echo "Processing: ${name}"
@@ -92,7 +92,7 @@ Add the brace that closes `processFiles`:
     """
 ```
 
-```nextflow {6} title="buggy_workflow.nf" showLineNumbers startLineNumber=25 step="After"
+```nextflow {6} title="buggy_workflow.nf" showLineNumbers startLineNumber=24 step="After"
     script:
     """
     echo "Processing: ${name}"
@@ -107,10 +107,10 @@ Now the syntax parses, so the second pass runs.
 It reports every undefined variable at once, before the workflow runs:
 
 ```console
-Error buggy_workflow.nf:86:29: `ids` is not defined
-Error buggy_workflow.nf:27:25: `name` is not defined
-Error buggy_workflow.nf:28:27: `name` is not defined
-Error buggy_workflow.nf:49:33: `i` is not defined
+Error buggy_workflow.nf:85:30: `ids` is not defined
+Error buggy_workflow.nf:26:25: `name` is not defined
+Error buggy_workflow.nf:27:27: `name` is not defined
+Error buggy_workflow.nf:48:33: `i` is not defined
 ```
 
 These four errors come from three bugs, 3, 4 and 5 below.
@@ -123,12 +123,12 @@ The process input is `id`, not `name`:
 
 <CodeWalkthrough>
 
-```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=27 step="Before"
+```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=26 step="Before"
     echo "Processing: ${name}"
     cat ${input_file} > ${name}_result.txt
 ```
 
-```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=27 step="After"
+```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=26 step="After"
     echo "Processing: ${id}"
     cat ${input_file} > ${id}_result.txt
 ```
@@ -141,12 +141,12 @@ There's no `ids` channel; pass `input_ch` instead:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="Before"
-    heavy_ch = heavyProcess(ids)
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=85 step="Before"
+    heavy_ch = HEAVY_PROCESS(ids)
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="After"
-    heavy_ch = heavyProcess(input_ch)
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=85 step="After"
+    heavy_ch = HEAVY_PROCESS(input_ch)
 ```
 
 </CodeWalkthrough>
@@ -157,58 +157,58 @@ Escape the Bash variable so Nextflow leaves it for the shell:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=49 step="Before"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=48 step="Before"
         echo "Heavy computation $i for ${id}"
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=49 step="After"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=48 step="After"
         echo "Heavy computation \${i} for ${id}"
 ```
 
 </CodeWalkthrough>
 
 With those fixed, the workflow compiles and starts to run.
-The first runtime error comes from `processFiles`, which expects a tuple but receives a bare value: ``Input tuple does not match tuple declaration in process `processFiles` -- offending value: Celine`` (the name can differ).
+The first runtime error comes from `PROCESS_FILES`, which expects a tuple but receives a bare value: ``Input tuple does not match tuple declaration in process `PROCESS_FILES` -- offending value: Celine`` (the name can differ).
 
-**Bug 6: Wrong channel shape for `processFiles`**
+**Bug 6: Wrong channel shape for `PROCESS_FILES`**
 
-Make the `map` return the tuple that `processFiles` expects:
+Make the `map` return the tuple that `PROCESS_FILES` expects:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=82 step="Before"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=81 step="Before"
         .map { row -> row.id }
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=82 step="After"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=81 step="After"
         .map { row -> [row.id, file(row.introduction)] }
 ```
 
 </CodeWalkthrough>
 
-That fixes `processFiles`, but `input_ch` now emits a two-element tuple, and `heavyProcess` is still handed the whole tuple where it expects a single value.
+That fixes `PROCESS_FILES`, but `input_ch` now emits a two-element tuple, and `HEAVY_PROCESS` is still handed the whole tuple where it expects a single value.
 The tuple is rendered into the script as `[Celine, /workspaces/training/side-quests/debugging/data/Celine_rep1_en.txt]`, which breaks the Bash command: the `Command error` section shows a syntax error.
-Because `heavyProcess` still has its 1 ms time limit (bug 8), the error can also come out as `Process exceeded running time limit (1ms)`.
+Because `HEAVY_PROCESS` still has its 1 ms time limit (bug 8), the error can also come out as `Process exceeded running time limit (1ms)`.
 Which one you see varies from run to run; if you get the time limit, look in the task's `.command.sh` or `.command.err` to see the tuple in the command.
 Bugs 7 and 8 are independent, so you can fix them in either order.
 
-**Bug 7: Wrong channel shape for `heavyProcess`**
+**Bug 7: Wrong channel shape for `HEAVY_PROCESS`**
 
-Pass `heavyProcess` just the IDs:
+Pass `HEAVY_PROCESS` just the IDs:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="Before"
-    heavy_ch = heavyProcess(input_ch)
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=85 step="Before"
+    heavy_ch = HEAVY_PROCESS(input_ch)
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=86 step="After"
-    heavy_ch = heavyProcess(input_ch.map { id, _intro -> id })
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=85 step="After"
+    heavy_ch = HEAVY_PROCESS(input_ch.map { id, _intro -> id })
 ```
 
 </CodeWalkthrough>
 
-Now `heavyProcess` gets the right input, but if you haven't fixed bug 8 yet, it hits its time limit: `Process exceeded running time limit (1ms)`, which points to its `time` directive.
+Now `HEAVY_PROCESS` gets the right input, but if you haven't fixed bug 8 yet, it hits its time limit: `Process exceeded running time limit (1ms)`, which points to its `time` directive.
 
 **Bug 8: Unrealistic time limit**
 
@@ -216,11 +216,11 @@ Give the process a realistic time limit:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=37 step="Before"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=36 step="Before"
     time '1 ms'
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=37 step="After"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=36 step="After"
     time '100 s'
 ```
 
@@ -234,32 +234,32 @@ Make the script write the file the output declaration expects:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=50 step="Before"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=49 step="Before"
     done > ${id}.txt
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=50 step="After"
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=49 step="After"
     done > ${id}_heavy.txt
 ```
 
 </CodeWalkthrough>
 
-The workflow now completes without an error, but the `files` output is empty: `handleFiles` never ran.
+The workflow now completes without an error, but the `files` output is empty: `HANDLE_FILES` never ran.
 Its input channel, `channel.fromPath("*.txt")`, matches no files in the launch directory, so the process is skipped rather than failing.
 
 **Bug 10: Wrong channel source**
 
-Take `handleFiles`' input from the previous process:
+Take `HANDLE_FILES`' input from the previous process:
 
 <CodeWalkthrough>
 
-```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=88 step="Before"
+```nextflow {1-2} title="buggy_workflow.nf" showLineNumbers startLineNumber=87 step="Before"
     file_ch = channel.fromPath("*.txt")
-    handleFiles(file_ch)
+    HANDLE_FILES(file_ch)
 ```
 
-```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=88 step="After"
-    handleFiles(heavy_ch)
+```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=87 step="After"
+    HANDLE_FILES(heavy_ch)
 ```
 
 </CodeWalkthrough>
