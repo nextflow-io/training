@@ -49,7 +49,7 @@ Dolly has no translation.
 
 ### 3.2. Greetings
 
-Single-line greeting files named for the greeting (`bonjour.txt`, `hola.txt`), used by Metadata and Meta Maps.
+Single-line greeting files named for the greeting (`bonjour.txt`, `hola.txt`), used by Metadata and Meta Maps, whose datasheet lists them in a `greeting` column.
 New side quests use introductions instead, since a one-line file can't show splitting, line counts or size differences.
 
 ### 3.3. File-name convention
@@ -87,6 +87,9 @@ One superset of columns; each side quest's CSV uses a subset, in this order:
 | `nickname`     | _(empty for some)_         | Essential Scripting Patterns (Elvis operator)               |
 | `age`          | `12`                       | Essential Scripting Patterns (numbers, conditionals)        |
 | `introduction` | `data/Celine_rep1_en.txt`  | Splitting and Grouping, any side quest that processes files |
+| `greeting`     | `data/bonjour.txt`         | Metadata and Meta Maps                                      |
+
+A column that holds a file path is named for what the file contains (`introduction`, `greeting`), never `file`, `path` or `data`.
 
 Hello's `names.csv` stays headerless (`name,lang,character`), as Hello teaches reading it that way.
 
