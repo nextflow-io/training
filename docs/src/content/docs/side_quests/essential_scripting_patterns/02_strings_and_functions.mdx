@@ -36,7 +36,7 @@ Make the following change to the `map` closure in `main.nf`:
         }
 ```
 
-```nextflow {10-14,17} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+```nextflow {10,12-13,16} title="main.nf" showLineNumbers startLineNumber=7 step="After"
         .map { row ->
             // Scripting for data transformation
             def character_meta = [
@@ -64,7 +64,7 @@ This uses three string processing features:
 2. **Pattern matching**: the `=~` operator matches a string against a pattern, and returns a matcher object
 3. **Captured groups**: `m[0]` is the first match, and `m[0][1]`, `m[0][2]` and so on are the parts of it captured by each pair of parentheses
 
-If the name doesn't match, `m` is falsy, so the ternary operator gives an empty map, `[:]`, instead.
+If the name doesn't match, the ternary operator gives an empty map, `[:]`, instead.
 
 Let's break down the pattern `^(.+)_(rep\d+)_([a-z]{2})\.txt$`:
 
@@ -163,7 +163,7 @@ output {
 }
 ```
 
-```nextflow {3,7,13-15} title="main.nf" showLineNumbers startLineNumber=25 step="After"
+```nextflow {3,7,14-16} title="main.nf" showLineNumbers startLineNumber=25 step="After"
         }
 
     COWPY(ch_characters)
@@ -483,9 +483,7 @@ It reads every `$` in the script string as the start of something it should fill
 `${USER}` has a problem of its own: it is valid syntax, so Nextflow would look for a Nextflow variable named `USER`, which doesn't exist.
 
 The script string goes through two rounds: Nextflow fills in its variables when it creates each task, and the shell runs the result.
-A `$` that is meant for the shell has to get through the first round untouched:
-
-<Diagram src="side_quests/essential_scripting_patterns/img/esp-interpolation.drawio.svg" alt="Two lines of the script in modules/generate_report.nf, echo Character: ${meta.id} and echo Processed by: \${USER}, go through two rounds. Nextflow fills in ${meta.id} and removes the backslash when it creates the task, giving echo Character: Celine and echo Processed by: ${USER} in .command.sh. The shell fills in ${USER} when the task runs, giving Character: Celine and Processed by: root in Celine_report.txt." caption="Who fills in what" />
+A `$` that is meant for the shell has to get through the first round untouched.
 
 ### 3.3. Escape the shell variables
 
@@ -518,6 +516,10 @@ Fix the error by putting a backslash (`\`) in front of the `$` of each shell var
 </CodeWalkthrough>
 
 The backslash tells Nextflow "don't fill this in; pass it on to the shell".
+
+Here is what happens to two of these lines in each round:
+
+<Diagram src="side_quests/essential_scripting_patterns/img/esp-interpolation.drawio.svg" alt="Two lines of the script in modules/generate_report.nf, echo Character: ${meta.id} and echo Processed by: \${USER}, go through two rounds. Nextflow fills in ${meta.id} and removes the backslash when it creates the task, giving echo Character: Celine and echo Processed by: ${USER} in .command.sh. The shell fills in ${USER} when the task runs, giving Character: Celine and Processed by: root in Celine_report.txt." caption="Who fills in what" />
 
 Run the workflow again:
 
@@ -558,6 +560,7 @@ Date: Wed Dec 23 02:54:56 PM UTC 2026
 ```
 
 The report now records who made it, where and when; your user, host name and date will be different.
+The shell has to know `USER` for this to work: Codespaces sets it, but elsewhere you may need to set it yourself, or the task fails with `USER: unbound variable`.
 
 ### Takeaway
 

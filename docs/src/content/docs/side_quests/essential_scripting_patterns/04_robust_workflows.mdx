@@ -536,7 +536,7 @@ Let's make the summary more useful, with a message that depends on how the run w
 
 <CodeWalkthrough>
 
-```nextflow {10} title="main.nf" showLineNumbers startLineNumber=46 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=46 step="Before"
     workflow.onComplete = {
         println ""
         println "Pipeline execution summary:"
@@ -628,7 +628,7 @@ Add the handler after `onComplete`:
 
 <CodeWalkthrough>
 
-```nextflow {1} title="main.nf" showLineNumbers startLineNumber=63 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=63 step="Before"
     }
 
     validateInputs()

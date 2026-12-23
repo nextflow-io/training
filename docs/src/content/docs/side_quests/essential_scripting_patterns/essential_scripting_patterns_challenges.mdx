@@ -160,6 +160,7 @@ Success     : false
 workDir     : /workspaces/training/side-quests/essential_scripting_patterns/work
 exit status : 1
 ❌ Pipeline failed!
+Error: null
 WARN: Unusually high age for Idris: 150
 WARN: Killing running tasks (1)
 # [!output stderr]
@@ -181,8 +182,6 @@ Command exit status:
 Command output:
   (empty)
 
-Command error:
-
 Work dir:
   /workspaces/training/side-quests/essential_scripting_patterns/work/5e/5ca7be239b6c93aaed40abbb4a3bf1
 
@@ -192,8 +191,11 @@ Container:
 Tip: when you have fixed the problem you can continue the execution adding the option `-resume` to the run command line
 
  -- Check '.nextflow.log' file for details
+Error message: null
 Error details written to: /workspaces/training/side-quests/essential_scripting_patterns/error.log
 ```
+
+The handlers print `null` for the error message here: `workflow.errorMessage` holds what the failed command wrote to its standard error, and `exit 1` writes nothing.
 
 To check other kinds of failure, such as a time limit, see the [`errorStrategy` reference](https://www.nextflow.io/docs/latest/reference/process.html#errorstrategy) and the [`task.exitStatus` property](https://www.nextflow.io/docs/latest/reference/process.html#task).
 

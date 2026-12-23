@@ -114,7 +114,7 @@ At the same time, lower the memory to 256 MB, less than that step needs:
 
 <CodeWalkthrough>
 
-```nextflow {8,19} title="modules/cowpy.nf" showLineNumbers step="Before"
+```nextflow {8} title="modules/cowpy.nf" showLineNumbers step="Before"
 process COWPY {
 
     tag "${meta.id}"
@@ -355,7 +355,7 @@ Then branch the characters by habitat, and send each branch to its process:
 
 <CodeWalkthrough>
 
-```nextflow {1,7} title="main.nf" showLineNumbers startLineNumber=30 step="Before"
+```nextflow {1} title="main.nf" showLineNumbers startLineNumber=30 step="Before"
     COWPY(ch_characters)
     GENERATE_REPORT(ch_characters)
 

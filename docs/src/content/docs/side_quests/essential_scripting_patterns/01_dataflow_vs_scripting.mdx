@@ -482,7 +482,7 @@ workflow {
 }
 ```
 
-```nextflow {9-14} title="collect.nf" showLineNumbers startLineNumber=3 step="After"
+```nextflow {10-14} title="collect.nf" showLineNumbers startLineNumber=3 step="After"
 workflow {
     def names = ['Mateo', 'Raphael', 'Celine']
 
@@ -546,7 +546,7 @@ Add these lines at the end of the workflow in `collect.nf`:
 }
 ```
 
-```nextflow {6-9} title="collect.nf" showLineNumbers startLineNumber=12 step="After"
+```nextflow {7-10} title="collect.nf" showLineNumbers startLineNumber=12 step="After"
     // List.collect() - transforms each element, keeps the structure
     def upper_names = names.collect { name ->
         name.toUpperCase()
