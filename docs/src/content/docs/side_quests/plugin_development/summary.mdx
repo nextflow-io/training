@@ -1,0 +1,171 @@
+---
+title: Summary
+description: Recap of the Plugin Development side quest, how to version and publish a plugin, and where to go next.
+---
+
+You have completed the Plugin Development side quest.
+This page recaps what you built in each part, covers distribution, and suggests where to go next.
+
+---
+
+## What you learned
+
+### Part 1: Plugin basics
+
+You discovered how Nextflow plugins work from a user's perspective.
+You installed nf-hello, nf-schema and nf-co2footprint, configured them via `nextflow.config`, and saw how plugins can validate inputs, add functions, and hook into pipeline lifecycle events.
+
+### Part 2: Create a plugin project
+
+You created a new plugin project using the `nextflow plugin create` command, and learned the project structure that Nextflow expects: source files, build configuration, and the Makefile commands that build and install the plugin.
+
+### Part 3: Custom functions
+
+You implemented your first extension point by creating `@Function`-annotated methods in a `PluginExtensionPoint` class.
+You built `reverseGreeting` and `decorateGreeting`, then imported and called them from a workflow.
+
+### Part 4: Testing
+
+You wrote unit tests for your custom functions using the Spock testing framework.
+You learned how to run tests with `make test` and verify that your plugin behaves correctly before installing it.
+
+### Part 5: Trace observers
+
+You implemented the `TraceObserver` trait to hook into pipeline lifecycle events.
+You worked with `GreetingObserver` (reacting to pipeline start and completion) and built `TaskCounterObserver` (counting completed tasks and reporting published files), then registered them through a `TraceObserverFactory`.
+
+### Part 6: Configuration
+
+You made your plugin configurable through `nextflow.config` using `session.config.navigate()` to read values at runtime.
+You added a `ConfigScope` class to formally declare your plugin's options, eliminating the "Unrecognized config option" warnings and enabling IDE support.
+
+---
+
+## Distribution
+
+Once your plugin is working locally, you can share it with others through the Nextflow plugin registry.
+
+### Versioning
+
+Follow [semantic versioning](https://semver.org/) for your releases:
+
+| Version change            | When to use                       | Example                                    |
+| ------------------------- | --------------------------------- | ------------------------------------------ |
+| **MAJOR** (1.0.0 → 2.0.0) | Breaking changes                  | Removing a function, changing return types |
+| **MINOR** (1.0.0 → 1.1.0) | New features, backward compatible | Adding a new function                      |
+| **PATCH** (1.0.0 → 1.0.1) | Bug fixes, backward compatible    | Fixing a bug in existing function          |
+
+Update the version in `build.gradle` before each release:
+
+```groovy title="build.gradle"
+version = '1.0.0'  // Use semantic versioning: MAJOR.MINOR.PATCH
+```
+
+### Publishing to the registry
+
+The [Nextflow plugin registry](https://registry.nextflow.io/) is the official way to share plugins with the community.
+
+The publishing workflow:
+
+1. Claim your plugin name on the [registry](https://registry.nextflow.io/) (sign in with your GitHub account)
+2. Configure your API credentials in `~/.gradle/gradle.properties`
+3. Run tests to verify everything works: `make test`
+4. Publish with `make release`
+
+For step-by-step instructions, see the [official publishing documentation](https://www.nextflow.io/docs/latest/guides/gradle-plugin.html#publishing-a-plugin).
+
+Once published, users install your plugin without any local setup:
+
+```nextflow title="nextflow.config"
+plugins {
+    id 'nf-greeting@1.0.0'
+}
+```
+
+Nextflow automatically downloads the plugin from the registry on first use.
+
+---
+
+## Plugin development checklist
+
+- [ ] Java 21+ installed
+- [ ] Create project with `nextflow plugin create <name> <org>`
+- [ ] Implement extension class with `@Function` methods
+- [ ] Write unit tests and run with `make test`
+- [ ] Build and install with `make install`
+- [ ] Optionally add `TraceObserver` implementations for workflow events, created by a `TraceObserverFactory` registered in `extensionPoints`
+- [ ] Optionally add a `ConfigScope` class for plugin configuration, registered in `extensionPoints`
+- [ ] Enable in `nextflow.config` with `plugins { id 'plugin-id@x.y.z' }`
+- [ ] Import functions with `include { fn } from 'plugin/plugin-id'`
+- [ ] Version and publish to the registry
+
+---
+
+## Key code patterns
+
+**Function definition:**
+
+```groovy
+@Function
+String myFunction(String input, String suffix = '!') {
+    return input.toUpperCase() + suffix
+}
+```
+
+**Plugin configuration:**
+
+```groovy title="build.gradle"
+nextflowPlugin {
+    provider = 'my-org'
+    className = 'my.org.MyPlugin'
+    extensionPoints = ['my.org.MyExtension']
+}
+```
+
+**Using in workflows:**
+
+```nextflow
+include { myFunction } from 'plugin/my-plugin'
+
+workflow {
+    channel.of('a', 'b', 'c')
+        .map { item -> myFunction(item) }
+        .view()
+}
+```
+
+---
+
+## Extension point summary
+
+| Type                | Class or annotation             | Purpose                                          |
+| ------------------- | ------------------------------- | ------------------------------------------------ |
+| Function            | `@Function`                     | Callable from workflows                          |
+| Trace observer      | `TraceObserver` + `TraceObserverFactory` | Hook into workflow lifecycle events              |
+| Configuration scope | `ConfigScope` with `@ScopeName` | Define plugin configuration in `nextflow.config` |
+
+---
+
+## What's next?
+
+The fastest way to deepen your understanding is to build something real.
+Pick a use case from your own work: a custom function that your team uses repeatedly, an observer that sends notifications on pipeline completion, or a config scope that standardizes options across your organization's pipelines.
+Start small, get it working, then iterate.
+
+Before you start, browse the [Nextflow Plugin Registry](https://registry.nextflow.io/) to see what's already available: you'll find plugins for input validation, cloud platform integration, notifications, provenance tracking, and more.
+
+Reading the code of existing plugins is one of the best ways to learn patterns and conventions that go beyond introductory examples:
+
+- [nf-hello](https://github.com/nextflow-io/nf-hello) is the official minimal plugin example, a good starting point for new projects and a useful reference when you need to check how something is structured.
+- The [`plugins` directory of the Nextflow repository](https://github.com/nextflow-io/nextflow/tree/master/plugins) contains the source code of the official plugins, such as nf-amazon and nf-google, including more complex examples such as executors and filesystem implementations.
+
+The Nextflow documentation covers topics beyond this training:
+
+- [Using plugins](https://www.nextflow.io/docs/latest/plugins/using-plugins.html): installing and configuring plugins
+- [Developing plugins](https://www.nextflow.io/docs/latest/plugins/developing-plugins.html): the most comprehensive plugin development reference
+- [Config scopes](https://nextflow.io/docs/latest/developer/config-scopes.html): creating configuration scopes for plugins
+- [Plugin registry](https://www.nextflow.io/docs/latest/plugins/plugin-registry.html): publishing to and using the registry
+
+If you have questions, or build a plugin you'd like to share, the community is there to help: ask on the [Nextflow Slack](https://www.nextflow.io/slack-invite.html) or the [community forum](https://community.seqera.io/), and raise technical questions and feature requests in [GitHub discussions](https://github.com/nextflow-io/nextflow/discussions).
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

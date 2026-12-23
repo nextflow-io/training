@@ -1,0 +1,126 @@
+---
+/** The lesson video's thumbnail and links. The thumbnail opens VideoModal; without JS, links go to YouTube. */
+import { getEntry } from 'astro:content';
+import { icon } from '../icons.mjs';
+
+const { entry, locale } = Astro.locals.starlightRoute;
+const { video, video_playlist: playlist, video_transcript: transcript } = entry.data;
+const t = Astro.locals.t;
+const list = playlist ? `&list=${playlist}` : '';
+const watch = `https://www.youtube.com/watch?v=${video}${list}`;
+if (transcript && !(await getEntry('docs', transcript))) {
+  throw new Error(`${entry.id}: video_transcript "${transcript}" is not a page`);
+}
+const prefix = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${locale ? `${locale}/` : ''}`;
+---
+
+<div class="wrap">
+  <div class="card">
+    <a class="thumb" href={watch} data-video-open>
+      <img src={`https://i.ytimg.com/vi/${video}/mqdefault.jpg`} alt="" width="320" height="180" loading="lazy" />
+      <span class="play">
+        <Fragment set:html={icon('play', 20)} />
+        {t('nf.video.watch')}
+      </span>
+    </a>
+    <a class="nf-btn-2" href={watch} data-popout>
+      <Fragment set:html={icon('popout', 14)} />
+      {t('nf.video.popout')}
+    </a>
+    <ul>
+      {transcript && (
+        <li>
+          <a href={`${prefix}${transcript}/`}>
+            <Fragment set:html={icon('file', 14)} />
+            {t('nf.video.transcript')}
+          </a>
+        </li>
+      )}
+      {playlist && (
+        <li>
+          <a href={`https://www.youtube.com/playlist?list=${playlist}`}>
+            <Fragment set:html={icon('list', 14)} />
+            {t('nf.video.playlist')}
+          </a>
+        </li>
+      )}
+    </ul>
+  </div>
+</div>
+
+<style>
+  .wrap {
+    container-type: inline-size;
+  }
+  /* Buttons beside the thumbnail when there is room (under the title on mid-width screens) */
+  @container (min-width: 440px) {
+    .card {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      grid-template-rows: auto 1fr;
+      column-gap: 16px;
+    }
+    .thumb {
+      grid-row: 1 / span 2;
+      align-self: start;
+    }
+    .card > .nf-btn-2 {
+      margin-top: 0;
+    }
+  }
+  .thumb {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--nf-line);
+    border-radius: var(--nf-radius-md);
+  }
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .play {
+    position: absolute;
+    inset: auto 8px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 4px 10px 4px 6px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.75);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .thumb:hover .play {
+    background: var(--nf-green);
+    color: #000;
+  }
+  .nf-btn-2 {
+    justify-content: center;
+    width: 100%;
+    min-height: 32px;
+    margin-top: 8px;
+    padding: 4px 12px;
+    font-size: 13px;
+  }
+  ul {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    color: var(--nf-muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  li a:hover {
+    color: var(--nf-link);
+  }
+</style>

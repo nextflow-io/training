@@ -17,18 +17,11 @@ import nextflow.script.dsl.Description
  *     }
  */
 @ScopeName('greeting')
+@Description('Options for the nf-greeting plugin')
 class GreetingConfig implements ConfigScope {
 
-    GreetingConfig() {}
-
-    GreetingConfig(Map opts) {
-        this.enabled = opts.enabled as Boolean ?: true
-        this.prefix = opts.prefix as String ?: '***'
-        this.suffix = opts.suffix as String ?: '***'
-    }
-
     @ConfigOption
-    @Description('Enable or disable the plugin entirely')
+    @Description("Enable or disable the plugin's observers")
     boolean enabled = true
 
     @ConfigOption

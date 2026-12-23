@@ -1,11 +1,11 @@
 plugins {
-    id 'io.nextflow.nextflow-plugin' version '1.0.0-beta.10'
+    id 'io.nextflow.nextflow-plugin' version '1.0.0-beta.15'
 }
 
 version = '0.1.0'
 
 nextflowPlugin {
-    nextflowVersion = '26.04.0'
+    nextflowVersion = '26.10.0'
 
     provider = 'training'
     className = 'training.plugin.GreetingPlugin'

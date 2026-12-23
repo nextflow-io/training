@@ -1,5 +1,9 @@
-// Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+/*
+ * Generate ASCII art with cowpy (https://github.com/jeffbuttars/cowpy)
+ */
 process cowpy {
+
+    tag "${character}"
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
     conda 'conda-forge::cowpy==1.1.5'

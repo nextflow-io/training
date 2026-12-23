@@ -13,7 +13,7 @@ workflow  {
 
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
-    IDENTIFY_LANGUAGE.out
+    ch_languages = IDENTIFY_LANGUAGE.out
         .map { meta, file, lang_id ->
             [meta + [lang: lang_id], file]
         }
@@ -29,7 +29,6 @@ workflow  {
 
             [meta + [lang_group: lang_group], file]
         }
-        .set { ch_languages }
 
     COWPY(ch_languages)
 

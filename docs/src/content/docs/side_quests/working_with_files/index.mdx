@@ -1,0 +1,160 @@
+---
+title: File Input Processing
+description: Load files into a Nextflow workflow, read metadata from their names, pair related files, and organize the outputs by that metadata.
+duration: 105
+---
+
+Data analysis workflows often involve processing large numbers of files.
+Nextflow provides powerful tools to handle files efficiently, helping you organize and process your data with minimal code.
+
+In this side quest, you'll explore how Nextflow handles files, from a single file to whole collections of them.
+You'll learn how to read metadata from file names, a common requirement in data analysis, and how to keep related files together as they flow through a workflow.
+
+## Learning goals
+
+By the end of this side quest, you'll be able to:
+
+- Create Path objects from file path strings using Nextflow's `file()` method
+- Access file attributes such as name, extension, and parent directory
+- Handle both local and remote files transparently using URIs
+- Use channels to automate file handling with `channel.fromPath()` and `channel.fromFilePairs()`
+- Extract and structure metadata from file names using string manipulation
+- Group related files using pattern matching and glob expressions
+- Integrate file operations into Nextflow processes with proper input handling
+- Organize process outputs using metadata-driven directory structures
+
+These skills will help you build workflows that can handle different kinds of file inputs with great flexibility.
+
+## Prerequisites
+
+Before taking on this side quest, you should:
+
+- Have completed the [Hello Nextflow](../../hello_nextflow/index.mdx) tutorial or equivalent beginner's course.
+- Be comfortable using basic Nextflow concepts and mechanisms (processes, channels, operators)
+
+## The data
+
+The characters from Hello Nextflow have each written a short self-introduction in English, and most of the introductions have been translated into the character's own language.
+Each introduction is in its own file, with one sentence per line:
+
+```console title="data/Celine_rep1_fr.txt"
+Bonjour, je m'appelle Celine.
+Je suis un orignal.
+Je vis dans la forêt.
+```
+
+The file names follow a consistent pattern, `<character>_<repeat>_<language>.txt`: `Celine_rep1_fr.txt` is Celine's first introduction, in French.
+Celine, Mateo and Raphael have written a second, longer introduction too (`rep2`), Idris has one introduction in English and Arabic, and Dolly's introduction has no translation.
+
+You'll use the information in these names to organize the files, the way you would with data files named by sample, condition or date.
+
+## The three parts
+
+- **[Part 1: One file](01_one_file.mdx)**: turn a path into a file Nextflow can work with, read its attributes, give it to a process, and load it from the internet.
+- **[Part 2: Many files](02_many_files.mdx)**: load several files with a glob pattern, read metadata from their names, and group each introduction with its translation.
+- **[Part 3: Files through a process](03_files_through_a_process.mdx)**: analyze every pair with a process, and organize the outputs by the metadata.
+
+---
+
+## Get started
+
+### Open the training codespace
+
+If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
+
+<LaunchButtons />
+
+### Move into the project directory
+
+Let's move into the directory where the files for this tutorial are located.
+
+```bash
+cd side-quests/working_with_files
+```
+
+You can set VSCode to focus on this directory:
+
+```bash
+code .
+```
+
+The editor opens with the project directory in focus.
+
+### Explore the materials
+
+You'll find a simple workflow file called `main.nf`, a `modules` directory with three process modules, a `nextflow.config` file, and a `data` directory with the introductions.
+The `data/challenges` directory and the `analyze_reads.nf` module are for the [challenges](working_with_files_challenges.mdx) at the end.
+
+:::abstract[Directory contents]{collapsed}
+
+```console
+.
+├── data
+│   ├── Celine_rep1_en.txt
+│   ├── Celine_rep1_fr.txt
+│   ├── Celine_rep2_en.txt
+│   ├── Celine_rep2_fr.txt
+│   ├── challenges
+│   │   ├── patientA_rep1_normal_R1_001.fastq.gz
+│   │   ├── patientA_rep1_normal_R2_001.fastq.gz
+│   │   ├── patientA_rep1_tumor_R1_001.fastq.gz
+│   │   ├── patientA_rep1_tumor_R2_001.fastq.gz
+│   │   ├── patientA_rep2_normal_R1_001.fastq.gz
+│   │   ├── patientA_rep2_normal_R2_001.fastq.gz
+│   │   ├── patientA_rep2_tumor_R1_001.fastq.gz
+│   │   ├── patientA_rep2_tumor_R2_001.fastq.gz
+│   │   ├── patientB_rep1_normal_R1_001.fastq.gz
+│   │   ├── patientB_rep1_normal_R2_001.fastq.gz
+│   │   ├── patientB_rep1_tumor_R1_001.fastq.gz
+│   │   ├── patientB_rep1_tumor_R2_001.fastq.gz
+│   │   ├── patientC_rep1_normal_R1_001.fastq.gz
+│   │   ├── patientC_rep1_normal_R2_001.fastq.gz
+│   │   ├── patientC_rep1_tumor_R1_001.fastq.gz
+│   │   └── patientC_rep1_tumor_R2_001.fastq.gz
+│   ├── Dolly_rep1_en.txt
+│   ├── Idris_rep1_ar.txt
+│   ├── Idris_rep1_en.txt
+│   ├── Mateo_rep1_en.txt
+│   ├── Mateo_rep1_es.txt
+│   ├── Mateo_rep2_en.txt
+│   ├── Mateo_rep2_es.txt
+│   ├── Raphael_rep1_en.txt
+│   ├── Raphael_rep1_it.txt
+│   ├── Raphael_rep2_en.txt
+│   └── Raphael_rep2_it.txt
+├── main.nf
+├── modules
+│   ├── analyze_pair.nf
+│   ├── analyze_reads.nf
+│   └── count_lines.nf
+└── nextflow.config
+```
+
+:::
+
+The `nextflow.config` file sets one option, `workflow.output.mode = 'copy'`, so that the workflow's outputs are published as copies of the files rather than as links to them.
+
+### Your assignment
+
+Your challenge is to write a Nextflow workflow that will:
+
+1. **Load** input files using Nextflow's file handling methods
+2. **Extract** metadata (character, repeat, language) from the file name structure
+3. **Group** each introduction with its translation using `channel.fromFilePairs()`
+4. **Process** the pairs with a provided analysis module
+5. **Organize** outputs into a directory structure based on the extracted metadata
+
+If you get stuck, the workflow as it stands at the end of each part is in `../solutions/working_with_files/`, in the `part1`, `part2` and `part3` directories.
+
+### Check that you're ready
+
+Think you're ready to dive in?
+
+- [ ] I understand the goal of this course and its prerequisites
+- [ ] My codespace is up and running
+- [ ] I've set my working directory appropriately
+- [ ] I understand the assignment
+
+If you can check all the boxes, you're good to go.
+
+Start with [Part 1](01_one_file.mdx), on the next page.

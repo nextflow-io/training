@@ -1,14 +1,14 @@
 name: Draft release
 
 # Creates a draft GitHub release once translations are up to date.
-# Publishing the draft triggers docs.yml, which deploys the versioned site.
+# Publishing the draft triggers docs-deploy.yml, which deploys the versioned site.
 # See CONTRIBUTING.md (Releasing) for the full process.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version, e.g. 3.9 or 3.9.1"
+        description: "Release version, e.g. 4.1 or 4.1.1"
         type: string
         required: true
       skip_translation_check:
@@ -42,7 +42,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-            echo "::error::Version '$VERSION' must look like 3.9 or 3.9.1"
+            echo "::error::Version '$VERSION' must look like 4.1 or 4.1.1"
             exit 1
           fi
           if gh release view "$VERSION" >/dev/null 2>&1; then

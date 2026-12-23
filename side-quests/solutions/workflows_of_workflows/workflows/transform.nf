@@ -1,7 +1,7 @@
 #!/usr/bin/env nextflow
 
-include { SAY_HELLO_UPPER } from '../modules/say_hello_upper'
-include { REVERSE_TEXT } from '../modules/reverse_text'
+include { SAY_HELLO_UPPER } from '../modules/say_hello_upper.nf'
+include { REVERSE_TEXT } from '../modules/reverse_text.nf'
 
 workflow TRANSFORM_WORKFLOW {
     take:

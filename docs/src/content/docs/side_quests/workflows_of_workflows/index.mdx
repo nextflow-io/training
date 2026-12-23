@@ -1,0 +1,765 @@
+---
+title: Workflows of Workflows
+description: Compose a pipeline from smaller named workflows, connected through their take and emit blocks.
+duration: 30
+---
+
+import greetingStart from '../../../../../../side-quests/workflows_of_workflows/workflows/greeting.nf?raw';
+import greetingDone from '../../../../../../side-quests/solutions/workflows_of_workflows/workflows/greeting.nf?raw';
+import transformStart from '../../../../../../side-quests/workflows_of_workflows/workflows/transform.nf?raw';
+import transformDone from '../../../../../../side-quests/solutions/workflows_of_workflows/workflows/transform.nf?raw';
+
+When you're developing a pipeline, you often find yourself creating similar sequences of processes for different data types or analysis steps.
+You might end up copying and pasting these process sequences, leading to duplicated code that's hard to maintain; or you might create one massive workflow that's difficult to understand and modify.
+
+One of the most powerful features of Nextflow is its ability to compose complex pipelines from smaller, reusable workflow modules.
+This modular approach makes pipelines easier to develop, test, and maintain.
+
+## Learning goals
+
+In this side quest, we'll explore how to develop workflow modules that can be tested and used separately, compose those modules into a larger pipeline, and manage data flow between modules.
+
+By the end of this side quest, you'll be able to:
+
+- Organize a pipeline as logical, reusable workflow units
+- Develop each workflow on its own, then compose them
+- Chain workflows into a larger pipeline
+- Understand how named workflows can be reused in other pipelines
+- Make your code more maintainable and easier to understand
+
+These skills will help you build complex pipelines while maintaining clean, maintainable code structure.
+
+## Prerequisites
+
+Before taking on this side quest you should:
+
+- Have completed the [Hello Nextflow](../../hello_nextflow/index.mdx) tutorial or equivalent beginner's course.
+- Be comfortable using basic Nextflow concepts and mechanisms (processes, channels, operators, modules)
+
+---
+
+## Get started
+
+### Open the training codespace
+
+If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
+
+<LaunchButtons />
+
+### Move into the project directory
+
+Let's move into the directory where the files for this tutorial are located.
+
+```bash
+cd side-quests/workflows_of_workflows
+```
+
+You can set VS Code to focus on this directory:
+
+```bash
+code .
+```
+
+The editor opens with the project directory in focus.
+
+### Explore the materials
+
+The project directory holds a `main.nf` file that you will progressively update, two pre-written workflow scripts and the modules they use:
+
+```bash
+tree .
+# [!output]
+.
+├── main.nf
+├── modules
+│   ├── reverse_text.nf
+│   ├── say_hello.nf
+│   ├── say_hello_upper.nf
+│   ├── timestamp_greeting.nf
+│   └── validate_name.nf
+├── nextflow.config
+└── workflows
+    ├── greeting.nf
+    └── transform.nf
+
+2 directories, 9 files
+```
+
+- `main.nf`: the entry workflow, which has no processes yet
+- `workflows/greeting.nf` and `workflows/transform.nf`: two standalone workflows, which you'll make composable
+- `modules/`: the process definitions the two workflows use
+  - `validate_name.nf`: checks that a name is well-formed
+  - `say_hello.nf`: writes a greeting to a file
+  - `timestamp_greeting.nf`: adds a timestamp to a greeting
+  - `say_hello_upper.nf`: converts a greeting to uppercase
+  - `reverse_text.nf`: reverses the text of a file
+- `nextflow.config`: sets the output directory to `results`
+
+The greetings are for three of the characters from Hello Nextflow: Mateo, Raphael and Celine.
+
+### Your assignment
+
+Your challenge is to turn the two standalone workflows into composable ones, and compose them into a main workflow:
+
+- A `GREETING_WORKFLOW` that validates names, creates greetings, and adds timestamps
+- A `TRANSFORM_WORKFLOW` that converts text to uppercase and reverses it
+
+The finished pipeline chains both workflows into a single data flow:
+
+1. **Validate**: check that each name is well-formed
+2. **Greet**: generate a greeting for each valid name
+3. **Timestamp**: record when each greeting was created
+4. **Uppercase**: convert the timestamped greeting to uppercase
+5. **Reverse**: reverse the uppercased text
+
+The first three steps belong to `GREETING_WORKFLOW`, and the last two belong to `TRANSFORM_WORKFLOW`:
+
+<Diagram src="side_quests/workflows_of_workflows/img/wow-pipeline.drawio.svg" alt="The names Mateo, Raphael and Celine go into GREETING_WORKFLOW, which runs VALIDATE_NAME, SAY_HELLO and TIMESTAMP_GREETING in turn. The greetings from SAY_HELLO are published to greetings/. The timestamped greetings go into TRANSFORM_WORKFLOW, which runs SAY_HELLO_UPPER and REVERSE_TEXT; their results are published to upper/ and reversed/." caption="The finished pipeline: two workflows, one data flow" />
+
+Each workflow starts as a script you can run on its own; making it composable lets you wire it into a larger pipeline.
+
+### Check that you're ready
+
+Think you're ready to dive in?
+
+- [ ] I understand the goal of this course and its prerequisites
+- [ ] My codespace is up and running
+- [ ] I've set my working directory appropriately
+- [ ] I understand the assignment
+
+If you can check all the boxes, you're good to go.
+
+---
+
+## 1. Add the greeting workflow to the pipeline
+
+The greeting workflow validates names and generates timestamped greetings.
+
+### 1.1. Review and run the greeting workflow
+
+Open `workflows/greeting.nf` and take a look at the code:
+
+<Code code={greetingStart} lang="nextflow" title="workflows/greeting.nf" meta="showLineNumbers" />
+
+This is a complete, self-contained workflow with the same structure you saw in Hello Nextflow.
+It hardcodes the input names, chains three processes, and publishes two outputs.
+
+Run it to verify everything works:
+
+```bash
+nextflow run workflows/greeting.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `workflows/greeting.nf` [cheesy_visvesvaraya] revision: 944ad1a4e2
+
+executor >  local (9)
+[7a/9fb002] VAL…_NAME (validating Raphael) | 3 of 3 ✔
+[8f/fc1b5f] SAY_HELLO (greeting Raphael)   | 3 of 3 ✔
+[e0/f75a3e] TIM…amping Raphael-output.txt) | 3 of 3 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/workflows_of_workflows/results
+
+  greetings:
+    - Mateo-output.txt
+    - Celine-output.txt
+    - Raphael-output.txt
+
+  timestamped:
+    - timestamped_Celine-output.txt
+    - timestamped_Mateo-output.txt
+    - timestamped_Raphael-output.txt
+```
+
+To make it composable with other workflows, a few things need to change.
+
+### 1.2. Make the workflow composable
+
+To make a workflow composable, three things need to change: the workflow gets a name, its inputs move to a `take:` block, and its outputs move to an `emit:` block.
+The `publish:` section and the `output {}` block go, since publishing belongs in the entry workflow.
+
+The `take:` and `emit:` blocks are the workflow's interface: what goes in, and what comes out for other workflows to use.
+
+<Diagram src="side_quests/workflows_of_workflows/img/wow-interface.drawio.svg" alt="GREETING_WORKFLOW takes one input, names_ch, which goes into VALIDATE_NAME, then SAY_HELLO and TIMESTAMP_GREETING. It emits two outputs: greetings, from SAY_HELLO, and timestamped, from TIMESTAMP_GREETING." caption="The interface of a composable workflow" />
+
+The following sections make these changes one by one.
+
+#### 1.2.1. Name the workflow
+
+Give the workflow a name so it can be imported from a parent workflow.
+
+<CodeWalkthrough>
+
+```nextflow {1} title="workflows/greeting.nf" showLineNumbers startLineNumber=7 step="Before"
+workflow {
+```
+
+```nextflow {1} title="workflows/greeting.nf" showLineNumbers startLineNumber=7 step="After"
+workflow GREETING_WORKFLOW {
+```
+
+</CodeWalkthrough>
+
+With a name, the workflow can be imported into other scripts.
+
+#### 1.2.2. Declare inputs with `take:`
+
+Replace the hardcoded channel declaration with a `take:` block that declares what inputs the workflow expects.
+The `take:` block goes before `main:`, and the `names_ch = channel.of(...)` line and the blank line after it are removed.
+
+<CodeWalkthrough>
+
+```nextflow {3-4} title="workflows/greeting.nf" showLineNumbers startLineNumber=7 step="Before"
+workflow GREETING_WORKFLOW {
+    main:
+    names_ch = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Chain processes: validate -> create greeting -> add timestamp
+    validated_ch = VALIDATE_NAME(names_ch)
+    greetings_ch = SAY_HELLO(validated_ch)
+    timestamped_ch = TIMESTAMP_GREETING(greetings_ch)
+```
+
+```nextflow {2-3} title="workflows/greeting.nf" showLineNumbers startLineNumber=7 step="After"
+workflow GREETING_WORKFLOW {
+    take:
+    names_ch // Input channel with names
+
+    main:
+    // Chain processes: validate -> create greeting -> add timestamp
+    validated_ch = VALIDATE_NAME(names_ch)
+    greetings_ch = SAY_HELLO(validated_ch)
+    timestamped_ch = TIMESTAMP_GREETING(greetings_ch)
+```
+
+</CodeWalkthrough>
+
+The `take:` block declares the channel by name only.
+The parent workflow defines what goes into it.
+
+#### 1.2.3. Declare outputs with `emit:`
+
+Replace the `publish:` section with an `emit:` block that names the outputs, and remove the `output {}` block.
+
+<CodeWalkthrough>
+
+```nextflow {2-4,6-12} title="workflows/greeting.nf" showLineNumbers startLineNumber=16 step="Before"
+
+    publish:
+    greetings = greetings_ch
+    timestamped = timestamped_ch
+}
+
+output {
+    greetings {
+    }
+    timestamped {
+    }
+}
+```
+
+```nextflow {2-4} title="workflows/greeting.nf" showLineNumbers startLineNumber=16 step="After"
+
+    emit:
+    greetings = greetings_ch // Original greetings
+    timestamped = timestamped_ch // Timestamped greetings
+}
+```
+
+</CodeWalkthrough>
+
+The `emit:` block exposes named outputs that parent workflows can access as `GREETING_WORKFLOW.out.greetings` and `GREETING_WORKFLOW.out.timestamped`.
+
+#### 1.2.4. Verify the result and test it
+
+After all three changes, the complete file should look like this:
+
+<Code code={greetingDone} lang="nextflow" title="workflows/greeting.nf" meta="{7-9,17-19} showLineNumbers" />
+
+Now try running it directly:
+
+```bash
+nextflow run workflows/greeting.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `workflows/greeting.nf` [sick_lovelace] revision: cef93b4ad7
+# [!output stderr]
+No entry workflow specified -- script must define an entry workflow, a single process, agent, or named workflow, or be a code snippet
+```
+
+This introduces a key concept: the **entry workflow**.
+Nextflow uses an unnamed `workflow {}` block as the entry point when you run a script directly.
+`GREETING_WORKFLOW` is named, so Nextflow doesn't know how to run it on its own.
+Despite the wording of the error message, a script that holds only a named workflow has nothing to run: Nextflow needs an unnamed `workflow {}` block.
+
+That's intentional: composable workflows are designed to be called from an entry workflow, not run directly.
+The solution is an entry workflow in `main.nf` that imports and calls `GREETING_WORKFLOW`.
+
+### 1.3. Update and test the main workflow
+
+Now update the main workflow to call the greeting workflow.
+
+#### 1.3.1. Include the greeting workflow and call it
+
+Add the `include` statement, update the workflow body to call `GREETING_WORKFLOW` and replace the `channel.empty()` placeholder in `publish:`:
+
+<CodeWalkthrough>
+
+```nextflow {8} title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+workflow {
+    main:
+    names = channel.of('Mateo', 'Raphael', 'Celine')
+
+    publish:
+    greetings = channel.empty()
+}
+```
+
+```nextflow {3,9-10,13} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { GREETING_WORKFLOW } from './workflows/greeting.nf'
+
+workflow {
+    main:
+    names = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Run the greeting workflow
+    GREETING_WORKFLOW(names)
+
+    publish:
+    greetings = GREETING_WORKFLOW.out.greetings
+}
+```
+
+</CodeWalkthrough>
+
+The entry workflow stays unnamed so that Nextflow uses it as the pipeline entry point.
+
+#### 1.3.2. Update the output block
+
+Add a `path` directive to route published greetings into a `greetings/` subdirectory:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=16 step="Before"
+output {
+    greetings {
+    }
+}
+```
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=16 step="After"
+output {
+    greetings {
+        path 'greetings'
+    }
+}
+```
+
+</CodeWalkthrough>
+
+#### 1.3.3. Run the workflow
+
+Run the workflow to test that it works:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [scruffy_lagrange] revision: bb83dc6a24
+
+executor >  local (9)
+[ea/ab9b8e] GRE…_NAME (validating Raphael) | 3 of 3 ✔
+[91/25e587] GRE…Y_HELLO (greeting Raphael) | 3 of 3 ✔
+[73/faa474] GRE…amping Raphael-output.txt) | 3 of 3 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/workflows_of_workflows/results
+
+  greetings:
+    - greetings/Mateo-output.txt
+    - greetings/Celine-output.txt
+    - greetings/Raphael-output.txt
+```
+
+The greeting files are published to `results/greetings/`.
+
+:::abstract[Directory contents]{collapsed}
+
+```console title="results"
+results
+├── Celine-output.txt
+├── greetings
+│   ├── Celine-output.txt
+│   ├── Mateo-output.txt
+│   └── Raphael-output.txt
+├── Mateo-output.txt
+├── Raphael-output.txt
+├── timestamped_Celine-output.txt
+├── timestamped_Mateo-output.txt
+└── timestamped_Raphael-output.txt
+```
+
+The six files from the standalone run in section 1.1 (`Mateo-output.txt`, `timestamped_Mateo-output.txt`, and so on) are still in `results/`, alongside the new `greetings/` subdirectory.
+That's expected: nothing in this side quest deletes them, and section 2.1 reads them as its input.
+
+:::
+
+:::abstract[File contents]{collapsed}
+
+```console title="results/greetings/Mateo-output.txt"
+Hello, Mateo!
+```
+
+:::
+
+The main workflow calls `GREETING_WORKFLOW` and wires its output directly to the `publish:` section.
+
+`GREETING_WORKFLOW.out.timestamped` isn't wired to `publish:` here.
+Starting in section 2, that channel becomes the input to `TRANSFORM_WORKFLOW` instead of a published output in its own right.
+In the standalone run in section 1.1, `timestamped` had nothing else to feed into, so it was published directly.
+
+### Takeaway
+
+In this section, you've learned several important concepts:
+
+- **Named workflows**: creating a named workflow (`GREETING_WORKFLOW`) that can be imported and reused
+- **Workflow interfaces**: defining clear inputs with `take:` and outputs with `emit:` to create a composable workflow
+- **Entry points**: understanding that Nextflow needs an unnamed entry workflow to run a script
+- **Workflow composition**: importing and using a named workflow within another workflow
+- **Workflow namespaces**: accessing workflow outputs using the `.out` namespace (`GREETING_WORKFLOW.out.greetings`)
+
+You now have a working greeting workflow that:
+
+- Takes a channel of names as input
+- Validates each name
+- Creates a greeting for each valid name
+- Adds timestamps to the greetings
+- Emits both original and timestamped greetings, though only the original greetings are published to `results/` at this stage
+
+You can now use the greeting workflow as a component in larger pipelines.
+nf-test can also test a named workflow on its own; the [nf-test side quest](../nf_test/index.mdx) introduces the tool.
+
+### What's next?
+
+Make the transform workflow composable in the same way, and chain it after the greeting workflow.
+
+---
+
+## 2. Add the transformation workflow to the pipeline
+
+The transform workflow applies text transformations to the timestamped greetings.
+
+### 2.1. Review and run the workflow
+
+Open `workflows/transform.nf` and take a look at the code:
+
+<Code code={transformStart} lang="nextflow" title="workflows/transform.nf" meta="showLineNumbers" />
+
+This standalone workflow reads the timestamped greeting files that `greeting.nf` published to the `results/` directory, converts them to uppercase, then reverses the text.
+
+Run it to verify it works with the greeting results from section 1.1:
+
+```bash
+nextflow run workflows/transform.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `workflows/transform.nf` [mighty_mandelbrot] revision: 3cd20f704d
+
+executor >  local (6)
+[48/8fe4d3] SAY…stamped_Celine-output.txt) | 3 of 3 ✔
+[20/f012fa] REV…stamped_Celine-output.txt) | 3 of 3 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/workflows_of_workflows/results
+
+  upper:
+    - UPPER-timestamped_Mateo-output.txt
+    - UPPER-timestamped_Raphael-output.txt
+    - UPPER-timestamped_Celine-output.txt
+
+  reversed:
+    - REVERSED-UPPER-timestamped_Mateo-output.txt
+    - REVERSED-UPPER-timestamped_Raphael-output.txt
+    - REVERSED-UPPER-timestamped_Celine-output.txt
+```
+
+To make it composable with `GREETING_WORKFLOW`, the same three changes from section 1.2 apply.
+
+### 2.2. Make it composable
+
+Apply the same three changes as in section 1.2: name the workflow, replace the hardcoded input with `take:`, and replace `publish:` and `output {}` with `emit:`.
+
+The finished file should look like this:
+
+<Code code={transformDone} lang="nextflow" title="workflows/transform.nf" meta="{6-8,15-17} showLineNumbers" />
+
+The transform workflow is now composable and ready to be imported into the main workflow.
+
+### 2.3. Update and test the main workflow
+
+Now update the main workflow to call the transformation workflow.
+
+#### 2.3.1. Include the transformation workflow and call it
+
+Add the include statement, a call to `TRANSFORM_WORKFLOW` chained on the timestamped greetings, and the two new `publish:` entries:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+include { GREETING_WORKFLOW } from './workflows/greeting.nf'
+
+workflow {
+    main:
+    names = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Run the greeting workflow
+    GREETING_WORKFLOW(names)
+
+    publish:
+    greetings = GREETING_WORKFLOW.out.greetings
+}
+```
+
+```nextflow {4,13-14,18-19} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { GREETING_WORKFLOW } from './workflows/greeting.nf'
+include { TRANSFORM_WORKFLOW } from './workflows/transform.nf'
+
+workflow {
+    main:
+    names = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Run the greeting workflow
+    GREETING_WORKFLOW(names)
+
+    // Run the transform workflow
+    TRANSFORM_WORKFLOW(GREETING_WORKFLOW.out.timestamped)
+
+    publish:
+    greetings = GREETING_WORKFLOW.out.greetings
+    upper = TRANSFORM_WORKFLOW.out.upper
+    reversed = TRANSFORM_WORKFLOW.out.reversed
+}
+```
+
+</CodeWalkthrough>
+
+This will run the transformation workflow on the timestamped greetings.
+
+#### 2.3.2. Update the output block
+
+Add `upper` and `reversed` entries to the `output {}` block, each with a `path` directive for its subdirectory:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=22 step="Before"
+output {
+    greetings {
+        path 'greetings'
+    }
+}
+```
+
+```nextflow {5-10} title="main.nf" showLineNumbers startLineNumber=22 step="After"
+output {
+    greetings {
+        path 'greetings'
+    }
+    upper {
+        path 'upper'
+    }
+    reversed {
+        path 'reversed'
+    }
+}
+```
+
+</CodeWalkthrough>
+
+This will publish the final outputs to the appropriate directories.
+
+#### 2.3.3. Run the complete pipeline
+
+Run the pipeline to test that it all works:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [thirsty_cray] revision: dd4b2bcab2
+
+executor >  local (15)
+[06/831eb5] GRE…_NAME (validating Raphael) | 3 of 3 ✔
+[21/36ab61] GRE…Y_HELLO (greeting Raphael) | 3 of 3 ✔
+[bd/66992b] GRE…amping Raphael-output.txt) | 3 of 3 ✔
+[01/9f1ba8] TRA…tamped_Raphael-output.txt) | 3 of 3 ✔
+[6f/311430] TRA…tamped_Raphael-output.txt) | 3 of 3 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/workflows_of_workflows/results
+
+  greetings:
+    - greetings/Celine-output.txt
+    - greetings/Mateo-output.txt
+    - greetings/Raphael-output.txt
+
+  upper:
+    - upper/UPPER-timestamped_Celine-output.txt
+    - upper/UPPER-timestamped_Mateo-output.txt
+    - upper/UPPER-timestamped_Raphael-output.txt
+
+  reversed:
+    - reversed/REVERSED-UPPER-timestamped_Mateo-output.txt
+    - reversed/REVERSED-UPPER-timestamped_Celine-output.txt
+    - reversed/REVERSED-UPPER-timestamped_Raphael-output.txt
+```
+
+:::abstract[Directory contents: the new subdirectories]{collapsed}
+
+```console title="results"
+results
+├── greetings
+│   ├── Celine-output.txt
+│   ├── Mateo-output.txt
+│   └── Raphael-output.txt
+├── reversed
+│   ├── REVERSED-UPPER-timestamped_Celine-output.txt
+│   ├── REVERSED-UPPER-timestamped_Mateo-output.txt
+│   └── REVERSED-UPPER-timestamped_Raphael-output.txt
+└── upper
+    ├── UPPER-timestamped_Celine-output.txt
+    ├── UPPER-timestamped_Mateo-output.txt
+    └── UPPER-timestamped_Raphael-output.txt
+```
+
+The listing leaves out the files from the standalone runs in sections 1.1 and 2.1 (`Mateo-output.txt`, `timestamped_Mateo-output.txt`, `UPPER-timestamped_Mateo-output.txt`, and so on), which are still at the top of `results/`.
+That's expected: nothing in this side quest deletes them.
+
+:::
+
+:::abstract[File contents]{collapsed}
+
+```console title="results/reversed/REVERSED-UPPER-timestamped_Mateo-output.txt"
+!OETAM ,OLLEH ]54:12:51 32-21-6202[
+```
+
+Your timestamp will be different.
+
+:::
+
+The pipeline is working end to end: the greetings have been timestamped, uppercased and reversed.
+
+### Takeaway {#takeaway_1}
+
+You should now have a complete pipeline that:
+
+- Processes names through the greeting workflow
+- Feeds the timestamped greetings into the transform workflow
+- Produces both uppercase and reversed versions of the greetings
+
+### What's next? {#whats-next_1}
+
+Review the patterns you've used in this side quest.
+
+---
+
+## Summary
+
+In this side quest, we've explored the powerful concept of workflow composition in Nextflow, which allows us to build complex pipelines from smaller, reusable components.
+
+This modular approach offers several advantages over monolithic pipelines:
+
+- Each workflow can be developed as a standalone script first, then made composable
+- Workflows can be reused across different pipelines
+- The overall pipeline structure becomes more readable and maintainable
+- Changes to one workflow don't necessarily affect others if the interfaces remain consistent
+
+Applying these techniques in your own work will enable you to build more sophisticated Nextflow pipelines that can handle complex data processing tasks while remaining maintainable and scalable.
+
+### Key patterns
+
+1.  **Workflow structure**: We defined clear inputs and outputs for each workflow using the `take:` and `emit:` syntax, creating well-defined interfaces between components, and wrapped workflow logic within the `main:` block.
+
+    ```nextflow
+    workflow EXAMPLE_WORKFLOW {
+        take:
+        // Input channels are declared here
+        input_ch
+
+        main:
+        // Workflow logic goes here
+        // This is where processes are called and channels are manipulated
+        result_ch = SOME_PROCESS(input_ch)
+
+        emit:
+        // Output channels are declared here
+        output_ch = result_ch
+    }
+    ```
+
+2.  **Workflow imports**: We built two independent workflow modules and imported them into a main pipeline with `include` statements.
+
+    ```nextflow
+    include { WORKFLOW_NAME } from './path/to/workflow.nf'
+    ```
+
+3.  **Entry points**: Nextflow requires an unnamed entry workflow to know where to start execution.
+    This entry workflow calls your named workflows.
+
+    - Unnamed workflow (entry point)
+
+    ```nextflow
+    workflow {
+        // This is the entry point when the script is run
+        main:
+        input_ch = channel.of('Mateo', 'Raphael', 'Celine')
+        NAMED_WORKFLOW(input_ch)
+    }
+    ```
+
+    - Named workflow (called from another workflow)
+
+    ```nextflow
+    workflow NAMED_WORKFLOW {
+        // Called from another workflow, such as the entry workflow
+        take:
+        input_ch
+
+        main:
+        input_ch.view()
+    }
+    ```
+
+4.  **Managing data flow**: We learned how to access workflow outputs using the namespace notation (`WORKFLOW_NAME.out.channel_name`) and pass them to other workflows.
+
+    ```nextflow
+    WORKFLOW_A(input_ch)
+    WORKFLOW_B(WORKFLOW_A.out.some_channel)
+    ```
+
+### Additional resources
+
+- [Nextflow workflow documentation](https://docs.seqera.io/nextflow/workflow)
+- [The `include` statement](https://docs.seqera.io/nextflow/reference/syntax#include)
+
+---
+
+## What's next?
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

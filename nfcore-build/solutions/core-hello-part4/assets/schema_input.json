@@ -2,28 +2,27 @@
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "https://raw.githubusercontent.com/core/hello/master/assets/schema_input.json",
     "title": "core/hello pipeline - params.input schema",
-    "description": "Schema for the greetings file provided with params.input",
+    "description": "Schema for the names file provided with params.input",
     "type": "array",
     "items": {
         "type": "object",
         "properties": {
-            "greeting": {
+            "name": {
                 "type": "string",
                 "pattern": "^\\S.*$",
-                "errorMessage": "Greeting must be provided and cannot be empty or start with whitespace"
+                "errorMessage": "Name must be provided and cannot be empty or start with whitespace"
             },
             "language": {
                 "type": "string",
-                "enum": ["en", "fr", "es", "it", "de"],
-                "errorMessage": "Language must be one of: en, fr, es, it, de"
+                "enum": ["es", "fr", "it", "nl", "ar", "ja", "en"],
+                "errorMessage": "Language must be one of: es, fr, it, nl, ar, ja, en"
             },
-            "score": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 100,
-                "errorMessage": "Score must be an integer with a value between 0 and 100"
+            "character": {
+                "type": "string",
+                "pattern": "^\\S+$",
+                "errorMessage": "Character must be a single word with no whitespace"
             }
         },
-        "required": ["greeting"]
+        "required": ["name"]
     }
 }

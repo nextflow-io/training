@@ -1,18 +1,18 @@
 /*
- * Use echo to print 'Hello World!' to a file
+ * Use echo to print a greeting to a file
  */
 process sayHello {
 
-    publishDir 'results', mode: 'copy'
+    tag "${name}"
 
     input:
-    val greeting
+    val name
 
     output:
-    path "${greeting}-output.txt"
+    path "${name}.txt"
 
     script:
     """
-    echo '$greeting' > '$greeting-output.txt'
+    echo 'Hello, ${name}!' > '${name}.txt'
     """
 }

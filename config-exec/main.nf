@@ -1,7 +1,8 @@
 #!/usr/bin/env nextflow
 
+// Include modules
 include { sayHello } from './modules/sayHello.nf'
-include { convertToUpper } from './modules/convertToUpper.nf'
+include { translateGreeting } from './modules/translateGreeting.nf'
 include { collectGreetings } from './modules/collectGreetings.nf'
 include { cowpy } from './modules/cowpy.nf'
 
@@ -10,6 +11,7 @@ include { cowpy } from './modules/cowpy.nf'
  */
 params {
     input: Path
+    language: String
     batch: String
     character: String
 }
@@ -18,41 +20,42 @@ workflow {
 
     main:
     // create a channel for inputs from a CSV file
-    greeting_ch = channel.fromPath(params.input)
+    name_ch = channel.fromPath(params.input)
                         .splitCsv()
-                        .map { line -> line[0] }
-    sayHello(greeting_ch)
-    convertToUpper(sayHello.out)
-    collectGreetings(convertToUpper.out.collect(), params.batch)
-    cowpy(collectGreetings.out.outfile, params.character)
+                        .map { row -> row[0] }
+    // emit a greeting
+    greetings_ch = sayHello(name_ch)
+    // translate the greeting
+    translated_ch = translateGreeting(greetings_ch, params.language)
+    // collect all the greetings into one file
+    collected_out = collectGreetings(translated_ch.collect(), params.batch, params.language)
+    // generate ASCII art of the greetings with cowpy
+    cowpy_ch = cowpy(collected_out.outfile, params.character)
 
     publish:
-    first_output = sayHello.out
-    uppercased = convertToUpper.out
-    collected = collectGreetings.out.outfile
-    batch_report = collectGreetings.out.report
-    cowpy_art = cowpy.out
+    greetings = greetings_ch
+    translated = translated_ch
+    collected = collected_out.outfile
+    batch_report = collected_out.report
+    cowpy_art = cowpy_ch
 }
 
 output {
-    first_output {
-        path 'full_pipeline/intermediates'
-        mode 'copy'
+    greetings {
+        path "${params.batch}/intermediates"
     }
-    uppercased {
-        path 'full_pipeline/intermediates'
-        mode 'copy'
+    translated {
+        path "${params.batch}/intermediates"
     }
     collected {
-        path 'full_pipeline/intermediates'
-        mode 'copy'
+        path "${params.batch}/intermediates"
     }
     batch_report {
-        path 'full_pipeline'
+        path "${params.batch}"
         mode 'copy'
     }
     cowpy_art {
-        path 'full_pipeline'
+        path "${params.batch}"
         mode 'copy'
     }
 }

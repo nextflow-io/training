@@ -87,7 +87,7 @@ workflow PIPELINE_INITIALISATION {
 
     ch_samplesheet = channel.fromPath(params.input)
         .splitCsv()
-        .map { line -> line[0] }
+        .map { row -> row[0] }
 
     emit:
     samplesheet = ch_samplesheet

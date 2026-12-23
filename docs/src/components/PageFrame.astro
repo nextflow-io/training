@@ -1,0 +1,20 @@
+---
+import Default from '@astrojs/starlight/components/PageFrame.astro';
+import SiteFooter from './SiteFooter.astro';
+---
+
+<Default>
+  <slot name="header" slot="header" />
+  <slot name="sidebar" slot="sidebar" />
+  <slot />
+  <SiteFooter />
+</Default>
+
+<style>
+  /* The frame fills the window (Starlight's .page is a 100vh column), so the footer sits at its bottom. */
+  :global(.main-frame) {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+  }
+</style>

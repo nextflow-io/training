@@ -1,0 +1,760 @@
+---
+title: 'Part 1: Plugin basics'
+description: Learn how plugins extend Nextflow, then add two function plugins and an observer plugin to a workflow and configure them.
+duration: 30
+---
+
+import helloStart from '../../../../../../side-quests/plugin_development/hello.nf?raw';
+import greetingsSchema from '../../../../../../side-quests/plugin_development/greetings_schema.json?raw';
+
+In this part, you'll learn how plugins extend Nextflow, then try three different plugins to see them in action.
+
+A plugin is a package of code, written in Groovy or Java, that adds features to Nextflow without changing Nextflow itself.
+Plugins are versioned and released separately from Nextflow, so anyone can write one and you pick the ones a pipeline needs.
+
+Using a plugin takes three steps:
+
+1. **Declare it**: list it, with a version, in the `plugins {}` block of `nextflow.config`.
+2. **Nextflow installs it**: when the run starts, Nextflow downloads any declared plugin it doesn't already have from the [Nextflow Plugin Registry](https://registry.nextflow.io/), a central repository of community and official plugins, and keeps a copy in `$NXF_HOME/plugins` for later runs.
+3. **Nextflow loads it**: the plugin runs inside Nextflow, as part of the same run, and adds its features to it.
+
+How you then use those features depends on what the plugin adds:
+
+- **Functions**: you import them into a script with `include`, just like processes from a module.
+- **Workflow monitors**: they run on their own, whenever events such as a task finishing happen; you don't call them.
+- **Configuration options**: you set them in `nextflow.config`, in a scope the plugin defines, such as `validation {}` for nf-schema.
+
+You'll see all three in this part.
+
+Plugins extend Nextflow through several types of extension:
+
+| Extension type    | What it does                                 | Example                      |
+| ----------------- | -------------------------------------------- | ---------------------------- |
+| Functions         | Add custom functions callable from workflows | `samplesheetToList()`        |
+| Workflow monitors | Respond to events like task completion       | Custom logging, Slack alerts |
+| Executors         | Add task execution backends                  | AWS Batch, Google Batch      |
+| Filesystems       | Add storage backends                         | S3, Azure Blob               |
+
+Functions and workflow monitors (called "trace observers" in the Nextflow API) are the most common types for plugin authors.
+Executors and filesystems are typically created by platform vendors.
+
+## 1. Use function plugins
+
+Function plugins add callable functions that you import into your workflows.
+You'll try two: nf-hello (a simple example) and nf-schema (a widely used real-world plugin).
+Both exercises modify the same `hello.nf` workflow, so you can see how plugins enhance an existing workflow.
+
+### 1.1. nf-hello: replace hand-written code
+
+The [nf-hello](https://github.com/nextflow-io/nf-hello) plugin provides a `randomString` function that generates random strings.
+The workflow already defines its own inline version of this function, which you'll replace with the one from the plugin.
+
+#### 1.1.1. See the starting point
+
+Open `hello.nf`:
+
+<Code code={helloStart} lang="nextflow" title="hello.nf" meta="showLineNumbers" />
+
+The workflow defines its own `randomString` function inline, then uses it to append a random ID to each greeting.
+
+Run it:
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `hello.nf` [boring_wilson] revision: 1b752ce631
+
+executor >  local (5)
+[1c/473d63] SAY_HELLO (1) | 5 of 5 ✔
+Output: Ciao_oxgc5I2A
+Output: Hallo_E7gUh3hS
+Output: Hola_XdLSgCIK
+Output: Bonjour_G9CXJueK
+Output: Hello_GceZsoNM
+```
+
+Your output order and random strings will differ, and if you run the script again you'll get a different set of random greetings.
+
+#### 1.1.2. Configure the plugin
+
+Declare the nf-hello plugin in the `plugins {}` block of your `nextflow.config`:
+
+<CodeWalkthrough>
+
+```nextflow title="nextflow.config" step="Before"
+// Configuration for plugin development exercises
+```
+
+```nextflow {2-4} title="nextflow.config" step="After"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+}
+```
+
+</CodeWalkthrough>
+
+#### 1.1.3. Use the plugin function
+
+Replace the inline `randomString` function with the plugin version:
+
+<CodeWalkthrough>
+
+```nextflow {7-14} title="hello.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+params {
+    input: Path = 'greetings.csv'
+}
+
+/**
+ * Generate a random alphanumeric string
+ */
+def randomString(int length) {
+    def chars = ('a'..'z') + ('A'..'Z') + ('0'..'9')
+    def random = new Random()
+    return (1..length).collect { chars[random.nextInt(chars.size())] }.join()
+}
+
+process SAY_HELLO {
+    input:
+        val greeting
+    output:
+        stdout
+    script:
+    """
+    echo '$greeting'
+    """
+}
+
+workflow {
+    greeting_ch = channel.fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> "${row.greeting}_${randomString(8)}" }
+    SAY_HELLO(greeting_ch)
+    SAY_HELLO.out.view { result -> "Output: ${result.trim()}" }
+}
+```
+
+```nextflow {3} title="hello.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { randomString } from 'plugin/nf-hello'
+
+params {
+    input: Path = 'greetings.csv'
+}
+
+process SAY_HELLO {
+    input:
+        val greeting
+    output:
+        stdout
+    script:
+    """
+    echo '$greeting'
+    """
+}
+
+workflow {
+    greeting_ch = channel.fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> "${row.greeting}_${randomString(8)}" }
+    SAY_HELLO(greeting_ch)
+    SAY_HELLO.out.view { result -> "Output: ${result.trim()}" }
+}
+```
+
+</CodeWalkthrough>
+
+The `include` statement imports `randomString` from a library that is proven, tested, and maintained by a broader pool of contributors who can spot and fix bugs.
+Instead of each pipeline maintaining its own copy of the function, every pipeline that uses the plugin gets the same vetted implementation.
+This reduces duplicated code and the maintenance burden that comes with it.
+The syntax `include { function } from 'plugin/plugin-id'{:nextflow}` is the same `include` used for Nextflow modules, with a `plugin/` prefix.
+You can see the [source code for `randomString`](https://github.com/nextflow-io/nf-hello/blob/f686fbcf2346f3fc02b2288f567c016ab6bf2e50/plugins/nf-hello/src/main/nextflow/hello/HelloExtension.groovy#L110) in the nf-hello repository on GitHub.
+
+#### 1.1.4. Run it
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Downloading plugin nf-hello@0.5.0
+Launching `hello.nf` [elegant_franklin] revision: a0cc990336
+
+Pipeline is starting! 🚀
+executor >  local (5)
+[14/d4e65e] SAY_HELLO (3) | 5 of 5 ✔
+Output: Bonjour_dpyhepcc
+Output: Hello_advsjjnk
+Output: Hallo_vylttwhy
+Output: Ciao_zumzssuc
+Output: Hola_gzlznqte
+Pipeline complete! 👋
+```
+
+Your random strings will differ.
+
+The output still has random suffixes, but now `randomString` comes from the nf-hello plugin instead of inline code.
+The "Pipeline is starting!" and "Pipeline complete!" messages are new.
+These come from the plugin's observer component, which you'll explore in Part 5.
+
+Nextflow downloads plugins automatically the first time they're used, so any pipeline that declares `nf-hello@0.5.0` gets the exact same tested `randomString` function without copying code between projects.
+
+You've now seen the three steps for using a function plugin: declare it in `nextflow.config`, import the function with `include`, and call it in your workflow.
+The next exercise applies these same steps to a real-world plugin.
+
+### 1.2. nf-schema: validated CSV parsing
+
+The [nf-schema](https://github.com/nextflow-io/nf-schema) plugin is one of the most widely used Nextflow plugins.
+It provides `samplesheetToList`, a function that parses CSV and TSV files using a JSON schema that defines the expected columns and types.
+
+The workflow currently reads `greetings.csv` using `splitCsv` and a manual `map`, but nf-schema can replace this with validated, schema-driven parsing.
+A JSON schema file, `greetings_schema.json`, is already provided in the exercise directory.
+
+:::info[What is a schema?]{collapsed}
+
+A schema is a formal description of what valid data looks like.
+It defines things like which columns are expected, what type each value should be (string, number, etc.), and which fields are required.
+
+Think of it as a contract: if the input data doesn't match the schema, the tool can catch the problem early instead of letting it cause confusing errors later in the pipeline.
+
+:::
+
+#### 1.2.1. Look at the schema
+
+Open `greetings_schema.json`:
+
+<Code code={greetingsSchema} lang="json" title="greetings_schema.json" />
+
+The schema defines two columns (`greeting` and `language`) and marks `greeting` as required.
+If someone passes a CSV missing the `greeting` column, nf-schema catches the error before the pipeline runs.
+
+#### 1.2.2. Add nf-schema to the config
+
+Update `nextflow.config` to include both plugins:
+
+<CodeWalkthrough>
+
+```nextflow title="nextflow.config" step="Before"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+}
+```
+
+```nextflow {4} title="nextflow.config" step="After"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+}
+```
+
+</CodeWalkthrough>
+
+#### 1.2.3. Update hello.nf to use samplesheetToList
+
+Replace the `splitCsv` input with `samplesheetToList`:
+
+<CodeWalkthrough>
+
+```nextflow {21-23} title="hello.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+include { randomString } from 'plugin/nf-hello'
+
+params {
+    input: Path = 'greetings.csv'
+}
+
+process SAY_HELLO {
+    input:
+        val greeting
+    output:
+        stdout
+    script:
+    """
+    echo '$greeting'
+    """
+}
+
+workflow {
+    greeting_ch = channel.fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> "${row.greeting}_${randomString(8)}" }
+    SAY_HELLO(greeting_ch)
+    SAY_HELLO.out.view { result -> "Output: ${result.trim()}" }
+}
+```
+
+```nextflow {4,22-24} title="hello.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { randomString } from 'plugin/nf-hello'
+include { samplesheetToList } from 'plugin/nf-schema'
+
+params {
+    input: Path = 'greetings.csv'
+}
+
+process SAY_HELLO {
+    input:
+        val greeting
+    output:
+        stdout
+    script:
+    """
+    echo '$greeting'
+    """
+}
+
+workflow {
+    def samplesheet_list = samplesheetToList(params.input, 'greetings_schema.json')
+    greeting_ch = channel.fromList(samplesheet_list)
+        .map { row -> "${row[0]}_${randomString(8)}" }
+    SAY_HELLO(greeting_ch)
+    SAY_HELLO.out.view { result -> "Output: ${result.trim()}" }
+}
+```
+
+</CodeWalkthrough>
+
+The custom `splitCsv` and `map` parsing code is replaced with `samplesheetToList`, a proven, tested function that also validates the samplesheet against the schema before the pipeline runs.
+This reduces the maintenance burden of hand-written parsing logic while improving the experience for pipeline users, who get clear error messages when their input does not match the expected format.
+Each row becomes a list of values in column order, so `row[0]` is the greeting and `row[1]` is the language.
+
+#### 1.2.4. Run it
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Downloading plugin nf-schema@2.6.1
+Launching `hello.nf` [nice_panini] revision: d623d17e9b
+
+Pipeline is starting! 🚀
+executor >  local (5)
+[f5/c4f27a] SAY_HELLO (1) | 5 of 5 ✔
+Output: Ciao_bzidvbag
+Output: Bonjour_uvqsdnlx
+Output: Hallo_fgqzorld
+Output: Hola_tdwrsohk
+Output: Hello_dhzoxuuh
+Pipeline complete! 👋
+```
+
+Your random strings will differ.
+
+The output is the same, but now the schema validates the CSV structure before the pipeline runs.
+In real pipelines with complex sample sheets and many columns, this kind of validation prevents errors that manual `splitCsv` and `map` code would miss.
+
+#### 1.2.5. See validation in action
+
+To see what schema validation catches, try introducing errors into `greetings.csv`.
+
+Rename the required `greeting` column to `message`:
+
+```csv {1} title="greetings.csv"
+message,language
+Hello,English
+Bonjour,French
+Hola,Spanish
+Ciao,Italian
+Hallo,German
+```
+
+Run the workflow:
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `hello.nf` [mad_mcnulty] revision: d623d17e9b
+
+Pipeline is starting! 🚀
+# [!output stderr]
+ERROR ~ Validation of samplesheet failed!
+
+ -- Check '.nextflow.log' file for details
+Pipeline complete! 👋
+The following errors have been detected in greetings.csv:
+
+-> Entry 1: Missing required field(s): greeting
+-> Entry 2: Missing required field(s): greeting
+-> Entry 3: Missing required field(s): greeting
+-> Entry 4: Missing required field(s): greeting
+-> Entry 5: Missing required field(s): greeting
+
+ -- Check script 'hello.nf' at line: 22 or see '.nextflow.log' file for more details
+```
+
+The pipeline refuses to run because the schema requires a `greeting` column and can't find one.
+The "Pipeline complete!" message still appears, because the nf-hello observer runs when the workflow ends, whether or not it succeeded.
+
+Now restore the required column but rename the optional `language` column to `lang`:
+
+```csv {1} title="greetings.csv"
+greeting,lang
+Hello,English
+Bonjour,French
+Hola,Spanish
+Ciao,Italian
+Hallo,German
+```
+
+This time the pipeline runs, but prints a warning:
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `hello.nf` [goofy_lalande] revision: d623d17e9b
+
+Pipeline is starting! 🚀
+WARN: Found the following unidentified headers in greetings.csv: # [!code highlight]
+	- lang # [!code highlight]
+
+executor >  local (5)
+[db/cd040f] SAY_HELLO (4) | 5 of 5 ✔
+Output: Hallo_wyoytiny
+Output: Hola_gvrctvas
+Output: Hello_ezbwquhs
+Output: Bonjour_atdykbry
+Output: Ciao_nwtcrrxm
+Pipeline complete! 👋
+```
+
+Required columns cause hard errors; optional columns cause warnings.
+This is the kind of early feedback that saves debugging time in real pipelines with dozens of columns.
+
+#### 1.2.6. Configure validation behavior
+
+The warning about `lang` is useful, but you can control its severity through configuration.
+Plugins can include their own configuration scopes that control their behavior.
+The nf-schema plugin includes the configuration scope `validation`; by changing its settings, you can change how nf-schema behaves.
+
+Add a `validation` block to `nextflow.config` to make unrecognized headers cause an error instead of a warning:
+
+<CodeWalkthrough>
+
+```nextflow title="nextflow.config" step="Before"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+}
+```
+
+```nextflow {7-11} title="nextflow.config" step="After"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+}
+
+validation {
+    logging {
+        unrecognisedHeaders = "error"
+    }
+}
+```
+
+</CodeWalkthrough>
+
+Run the workflow again with the same `lang` column still in place:
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `hello.nf` [mad_mirzakhani] revision: d623d17e9b
+
+Pipeline is starting! 🚀
+Pipeline complete! 👋
+# [!output stderr]
+Found the following unidentified headers in greetings.csv:
+	- lang
+ -- Check script 'hello.nf' at line: 22 or see '.nextflow.log' file for more details
+```
+
+The pipeline now fails instead of warning.
+The workflow code didn't change; only the configuration did.
+
+Restore `greetings.csv` to its original state:
+
+```csv title="greetings.csv"
+greeting,language
+Hello,English
+Bonjour,French
+Hola,Spanish
+Ciao,Italian
+Hallo,German
+```
+
+Then remove the `validation` block from `nextflow.config`:
+
+```nextflow title="nextflow.config"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+}
+```
+
+### Takeaway {#takeaway_1}
+
+Function plugins provide functions that you import with `include` and call in your workflow code.
+You declare a plugin in the `plugins {}` block of `nextflow.config`, import its functions with `include { function } from 'plugin/plugin-id'{:nextflow}`, and change its behavior through its own configuration scope, such as `validation {}{:nextflow}`.
+
+### What's next? {#whats-next_1}
+
+Try a different type of plugin, one that works without any `include` statements at all.
+
+---
+
+## 2. Use an observer plugin: nf-co2footprint
+
+Not all plugins provide functions to import.
+The [nf-co2footprint](https://github.com/nextflow-io/nf-co2footprint) plugin uses a **trace observer** to monitor your pipeline's resource usage and estimate its carbon footprint.
+You don't need to change any workflow code; just add it to the config.
+
+### 2.1. Add nf-co2footprint to the config
+
+Update `nextflow.config`:
+
+<CodeWalkthrough>
+
+```nextflow title="nextflow.config" step="Before"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+}
+```
+
+```nextflow {5} title="nextflow.config" step="After"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+    id 'nf-co2footprint@1.3.0'
+}
+```
+
+</CodeWalkthrough>
+
+### 2.2. Run the workflow
+
+The plugin produces several INFO and WARN messages during execution.
+These are normal for a small example running on a training machine.
+This is the full log; in your terminal, the progress display may draw over some of these lines as it updates:
+
+```bash
+nextflow run hello.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Downloading plugin nf-co2footprint@1.3.0
+nf-co2footprint plugin  ~  version 1.3.0
+Launching `hello.nf` [irreverent_lamarck] revision: d623d17e9b
+
+INFO - [nf-co2footprint] 🔕 Repeated task-specific messages (🔁) are only logged once in the console. Further occurrences are logged at DEBUG level, appearing only in the `.nextflow.log` file.
+WARN - [nf-co2footprint] Target zone null not found. Attempting to retrieve carbon intensity for fallback zone GLOBAL. # [!code highlight]
+INFO - [nf-co2footprint] Electricity Maps API key is not set. To retrieve real-time carbon intensity values, please provide a key with the parameter `emApiKey`.
+	💡 You can obtain a key for ElectricityMaps at https://portal.electricitymaps.com/auth/login.
+INFO - [nf-co2footprint] Using fallback carbon intensity from GLOBAL from CI table: 480.0 gCO₂eq/kWh.
+WARN - [nf-co2footprint] Executor 'null' not mapped.
+WARN - [nf-co2footprint] Fallback to: `machineType = null`, `pue = 1.0`. To eliminate this warning you can set `machineType` in the config to one of [local, compute cluster, cloud].
+Pipeline is starting! 🚀
+executor >  local (5)
+[4d/e0bfce] SAY_HELLO (4) | 5 of 5 ✔
+Output: Hallo_wxnoobst
+Output: Bonjour_merkwwmw
+Output: Hola_plzstofl
+Output: Hello_hupifjea
+Output: Ciao_yepskrme
+Pipeline complete! 👋
+WARN - [nf-co2footprint] 🔁 The reported CPU usage is 0.0 for task 3.
+WARN - [nf-co2footprint] No CPU model detected. Using default CPU power draw value (11.41 W).
+	🔖 To fix this warning, please refer to https://nextflow-io.github.io/nf-co2footprint/usage/faq/#cpu-model.
+WARN - [nf-co2footprint] 🔁 Requested memory is null for task 3. Using maximum consumed memory/`peak_rss` (0 GB) for CO₂e footprint computation.
+INFO - [nf-co2footprint] 🌱 The workflow run used 0 Wh of electricity, resulting in the release of 0 g of CO₂ equivalents into the atmosphere. # [!code highlight]
+WARN - [nf-co2footprint] Could not find CPU model "" in given TDP data table. Using default CPU power draw value (11.41 W).
+	🔖 To fix this warning, please refer to https://nextflow-io.github.io/nf-co2footprint/usage/faq/#cpu-model.
+```
+
+The warnings about zone, executor, CPU model, and memory appear because the plugin can't detect the full hardware details of a training environment.
+In a production environment (for example an HPC cluster or cloud), these values would be available and the estimates more accurate.
+
+Near the end, the `INFO` line with 🌱 gives an estimate for the whole run; for a run this small it shows 0 or a tiny value.
+The summary file in the next section gives the full figures.
+
+### 2.3. View the report
+
+The plugin generates output files in your working directory:
+
+```bash
+ls co2footprint_*
+# [!output]
+co2footprint_report_20261223-55731230.html
+co2footprint_summary_20261223-55731230.txt
+co2footprint_trace_20261223-55731230.txt
+```
+
+The file names end with the date and time of the run, so yours will differ.
+Take a look at the summary:
+
+```bash
+cat co2footprint_summary_*.txt
+# [!output]
+Total CO₂e footprint measures of this workflow run (including cached tasks):
+  CO₂e emissions: 20 mg
+  Energy consumption: 42.18 mWh
+  CO₂e emissions (market): -
+
+Which equals:
+  - 1.16E-4 km travelled by car
+  - It takes one tree 58.09s to sequester the equivalent amount of CO₂ from the atmosphere
+  - 4.05E-5 % of a flight from Paris to London
+
+The calculation of these values is based on the carbon footprint computation method developed in the Green Algorithms project:
+  Lannelongue, L., Grealey, J., Inouye, M., Green Algorithms: Quantifying the Carbon Footprint of Computation.
+  Adv. Sci. 2021, 2100707. https://doi.org/10.1002/advs.202100707
+
+nf-co2footprint plugin version: 1.3.0
+
+nf-co2footprint options:
+  ci: 480.0
+  ciMarket: null
+  ignoreCpuModel: false
+  location: null
+  machineType: null
+  powerdrawCpuDefault: null
+  powerdrawMem: 0.3725
+  pue: 1.0
+  customCpuTdpFile: null
+  provenanceFile: co2footprint_provenance_20261223-55731230.json
+  reportFile: co2footprint_report_20261223-55731230.html
+  summaryFile: co2footprint_summary_20261223-55731230.txt
+  traceFile: co2footprint_trace_20261223-55731230.txt
+```
+
+Your numbers will differ.
+
+The first section shows the raw energy and emissions figures.
+The "Which equals" section puts those numbers in perspective by converting them to familiar equivalents.
+The summary then cites the [Green Algorithms](https://doi.org/10.1002/advs.202100707) research paper that the calculation method is based on, and lists the plugin's configuration options.
+
+### 2.4. Configure the plugin
+
+The "Target zone null" warning from section 2.2 appeared because the plugin had no location configured.
+The nf-co2footprint plugin defines a `co2footprint` configuration scope where you can set your geographic location.
+
+Add a `co2footprint` block to `nextflow.config`:
+
+<CodeWalkthrough>
+
+```nextflow title="nextflow.config" step="Before"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+    id 'nf-co2footprint@1.3.0'
+}
+```
+
+```nextflow {8-10} title="nextflow.config" step="After"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-hello@0.5.0'
+    id 'nf-schema@2.6.1'
+    id 'nf-co2footprint@1.3.0'
+}
+
+co2footprint {
+    location = 'GB'
+}
+```
+
+</CodeWalkthrough>
+
+You can use your own country code instead if you prefer (for example `'US'`, `'DE'` or `'FR'`).
+
+Run the workflow, and look for the line about carbon intensity:
+
+```bash
+nextflow run hello.nf
+# [!output]
+...
+INFO - [nf-co2footprint] Using fallback carbon intensity from GB from CI table: 163.92 gCO₂eq/kWh. # [!code highlight]
+...
+```
+
+The zone warning is gone.
+The plugin now uses GB-specific carbon intensity (163.92 gCO₂eq/kWh) instead of the global fallback (480.0 gCO₂eq/kWh).
+In Part 6, you'll create a configuration scope for your own plugin.
+
+This plugin works entirely through the observer mechanism, hooking into workflow lifecycle events to collect resource metrics and generate its report when the pipeline completes.
+
+### Takeaway {#takeaway_2}
+
+Observer plugins work automatically once declared in the config, with no `include` needed.
+Like function plugins, they can define their own configuration scope, such as `co2footprint {}{:nextflow}`.
+Together with function plugins, these are the two most common types of plugin, but as the table at the start of this part shows, plugins can also add executors and filesystems.
+
+### What's next? {#whats-next_2}
+
+Find out where to discover more plugins, and prepare your directory for building your own.
+
+---
+
+## 3. Discover plugins
+
+### 3.1. Browse the registry
+
+The [Nextflow Plugin Registry](https://registry.nextflow.io/) is the central hub for finding available plugins.
+
+![The nf-hello plugin page on registry.nextflow.io](./img/plugin-registry-nf-hello.png "The nf-hello plugin page in the registry")
+
+Each plugin page shows its provider, project URL, latest version and download count.
+The **Details** tab lists the minimum Nextflow version, the release date and a link to the release notes, and the **Versions** tab lists every release.
+
+### 3.2. Prepare for plugin development
+
+The following parts (2 to 6) use a separate workflow file, `greet.nf`, which relies on nf-schema but not on nf-hello or nf-co2footprint.
+
+Update `nextflow.config` to keep only nf-schema:
+
+```nextflow title="nextflow.config"
+// Configuration for plugin development exercises
+plugins {
+    id 'nf-schema@2.6.1'
+}
+```
+
+Remove the co2footprint output files:
+
+```bash
+rm -f co2footprint_*
+```
+
+The `hello.nf` file keeps your Part 1 work for reference; from now on, you'll work with `greet.nf`.
+
+### Takeaway {#takeaway_3}
+
+The [Nextflow Plugin Registry](https://registry.nextflow.io/) lists the available plugins, with the versions of each one and a link to its project.
+
+### What's next? {#whats-next_3}
+
+The following parts show you how to build your own plugin.
+If you're not interested in plugin development, you can stop here or skip ahead to the [Summary](summary.mdx).
+
+<LinkButton href="02_create_project.mdx" variant="primary" icon="right-arrow">Continue to Part 2</LinkButton>

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Started by connect-client, which sets CONNECT_TOOL_PORT and CONNECT_TOOL_PATH_PREFIX.
+# Adapted from seqeralabs/studio-templates (Apache-2.0).
+
+trap 'kill -TERM "$child" 2>/dev/null' SIGTERM
+trap 'kill -INT "$child" 2>/dev/null' SIGINT
+
+"$VSCODE_ROOT/bin/openvscode-server" \
+    --without-connection-token \
+    --host 0.0.0.0 \
+    --port "$CONNECT_TOOL_PORT" \
+    --default-folder /workspace/training \
+    --disable-workspace-trust \
+    ${CONNECT_TOOL_PATH_PREFIX:+--server-base-path="$CONNECT_TOOL_PATH_PREFIX"} &
+
+child=$!
+wait "$child"

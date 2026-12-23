@@ -1,0 +1,146 @@
+/* Lesson pages: type, asides, Takeaway boxes, pagination and the table of contents */
+
+:root {
+  --sl-text-h1: 2.5rem;
+}
+@media (min-width: 50em) {
+  :root {
+    --sl-text-h1: 3rem;
+  }
+}
+h1#_top {
+  font-weight: 600;
+  line-height: 1.05;
+}
+:root {
+  --sl-text-h4: 17px;
+  --sl-text-h5: 15px;
+}
+/* The `---` before each section */
+.sl-markdown-content hr {
+  margin-block: 48px;
+}
+.sl-markdown-content h2 {
+  font-family: var(--nf-font-display);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.sl-markdown-content :is(h3, h4, h5) {
+  font-family: var(--nf-font-body);
+  font-weight: 600;
+}
+.sl-markdown-content h3 {
+  font-size: 20px;
+}
+.sl-markdown-content :not(pre) > code {
+  padding: 1px 5px;
+  border: 1px solid var(--nf-line);
+  border-radius: var(--nf-radius-sm);
+  background: var(--nf-soft);
+}
+
+/* Takeaway: the heading and what follows it (grouped by src/markdown/takeaways.mjs), on a full-width band. */
+/* The shadow paints the band sideways; clip-path keeps it to the section's height. */
+.sl-markdown-content .nf-takeaway {
+  margin-top: 40px;
+  padding-block: 28px;
+  background: var(--nf-mint-soft);
+  box-shadow: 0 0 0 100vmax var(--nf-mint-soft);
+  clip-path: inset(0 -100vmax);
+}
+.sl-markdown-content .nf-takeaway > .sl-heading-wrapper:first-child {
+  margin-top: 0;
+}
+
+/* Pagination: two cards with Degular titles */
+.pagination-links a {
+  padding: 16px 20px;
+  border: 1px solid var(--nf-card-border);
+  border-radius: var(--nf-radius-md);
+  box-shadow: none;
+  color: var(--nf-muted);
+  font-size: 14px;
+}
+.pagination-links a:hover {
+  border-color: var(--nf-link);
+}
+.pagination-links .link-title {
+  color: var(--nf-ink);
+  font-family: var(--nf-font-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+/* Right-hand table of contents. It sits above the page, with a background behind the table only, */
+/* so takeaway bands pass behind it and still reach the window edge on wide screens. */
+.right-sidebar {
+  z-index: 1;
+  border-inline-start: 0;
+  background: linear-gradient(var(--sl-color-bg), var(--sl-color-bg)) 0 0 / var(--sl-sidebar-width) 100% no-repeat;
+}
+/* starlight-quiz's progress block sits straight under the table of contents. */
+.right-sidebar .sl-quiz-progress--toc:not([hidden]) {
+  display: block;
+  margin-top: 24px;
+}
+starlight-toc h2,
+mobile-starlight-toc h2 {
+  color: var(--nf-ink);
+  font-family: var(--nf-font-body);
+  font-size: 14px;
+  font-weight: 600;
+}
+/* The line beside the table, drawn by the script in TableOfContents.astro; a plain line until it runs. */
+starlight-toc nav:not(:has(> .nf-toc-track)) > ul {
+  border-left: 1px solid var(--nf-line);
+}
+starlight-toc nav {
+  position: relative;
+}
+.nf-toc-track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.nf-toc-track path {
+  fill: none;
+  stroke: var(--nf-line);
+}
+.nf-toc-track .read {
+  stroke: color-mix(in srgb, var(--nf-green) 35%, var(--nf-bg));
+}
+.nf-toc-track .now {
+  stroke: var(--nf-green);
+  stroke-width: 3;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nf-toc-track.ready :is(.read, .now) {
+    transition: stroke-dasharray 0.25s ease;
+  }
+}
+/* The script reads the indent back, so it is registered as a length: computed in px. */
+@property --nf-toc-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+starlight-toc a {
+  --nf-toc-x: calc(1rem * var(--depth));
+  padding-inline-start: calc(var(--nf-toc-x) + 0.875rem);
+  color: var(--nf-muted);
+  font-size: 13px;
+}
+starlight-toc nav > ul > li + li {
+  margin-top: 6px;
+}
+starlight-toc a:hover {
+  color: var(--nf-link);
+}
+starlight-toc a[aria-current='true'] {
+  color: var(--nf-link);
+}
