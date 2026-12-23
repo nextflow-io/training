@@ -1,0 +1,761 @@
+---
+title: 'Part 2: Many files'
+description: 'Load several files with channel.fromPath and a glob pattern, read metadata from their names, and group related files with channel.fromFilePairs.'
+---
+
+In this part, you'll move from one file to many.
+You'll load files into a channel with a glob pattern, read the character, repeat and language from each file's name, and group each introduction with its translation.
+
+## 1. Using the `fromPath()` channel factory
+
+So far we've been working with a single file at a time, but in Nextflow, we're typically going to want to create an input channel with multiple input files to process.
+
+A naive way to do that would be to combine the `file()` method with [`channel.of()`](https://www.nextflow.io/docs/latest/reference/channel.html#of) like this:
+
+```nextflow title="Syntax example"
+ch_files = channel.of(file('data/Celine_rep1_en.txt'),
+                      file('data/Celine_rep1_fr.txt'))
+```
+
+That works, but it's clunky.
+
+This is where [`channel.fromPath()`](https://www.nextflow.io/docs/latest/reference/channel.html#frompath) comes in: a convenient channel factory that bundles all the functionality we need to generate a channel from one or more static file strings as well as glob patterns.
+
+### 1.1. Add the channel factory
+
+Let's update our workflow to use `channel.fromPath`.
+
+<CodeWalkthrough>
+
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+
+    // Count the lines in the file
+    COUNT_LINES(myFile)
+```
+
+```nextflow {1-3,6,12,15} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_fr.txt')
+    ch_files.view { intro -> "Found file: $intro" }
+
+    // Print file attributes
+    /* Comment these out for now, we'll come back to them!
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+    */
+
+    // Count the lines in the file
+    // COUNT_LINES(myFile)
+```
+
+</CodeWalkthrough>
+
+We've also commented out the code that prints out the attributes for now, and added a `.view` statement to print out just the file name instead.
+The closure given to `view` names each item of the channel `intro`, since each item is an introduction file.
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [lethal_fourier] revision: e4c8a5ad29
+
+Found file: /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+As you can see, the file path is being loaded as a `Path` type object in the channel.
+This is similar to what `file()` would have done, except now we have a channel that we can load more files into if we want.
+
+Use `file()` when you need a single Path object, for example to check whether a file exists or to read its attributes.
+Use `channel.fromPath()` when you need a channel of files, especially with glob patterns, or when the files will flow through processes.
+
+### 1.2. View attributes of files in a channel
+
+In our first pass at using the channel factory, we simplified the code and just printed out the file name.
+
+Let's go back to printing out the full file attributes, now for each file in the channel:
+
+<CodeWalkthrough>
+
+```nextflow {3,5-12,15} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_fr.txt')
+    ch_files.view { intro -> "Found file: $intro" }
+
+    // Print file attributes
+    /* Comment these out for now, we'll come back to them!
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+    */
+
+    // Count the lines in the file
+    // COUNT_LINES(myFile)
+```
+
+```nextflow {3-9,12} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_fr.txt')
+    ch_files.view { intro ->
+        println "File object class: ${intro.class}"
+        println "File name: ${intro.name}"
+        println "Simple name: ${intro.simpleName}"
+        println "Extension: ${intro.extension}"
+        println "Parent directory: ${intro.parent}"
+    }
+
+    // Count the lines in the file
+    COUNT_LINES(ch_files)
+```
+
+</CodeWalkthrough>
+
+We're also re-enabling the `COUNT_LINES` process call, now on the channel, to verify that file processing still works correctly with our channel-based approach.
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [tiny_heisenberg] revision: fd52a425c3
+
+executor >  local (1)
+[64/63f2fc] COUNT_LINES (1) | 1 of 1 ✔
+File object class: class sun.nio.fs.UnixPath
+File name: Celine_rep1_fr.txt
+Simple name: Celine_rep1_fr
+Extension: txt
+Parent directory: /workspaces/training/side-quests/working_with_files/data
+Processing file: Celine_rep1_fr.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+And there you are, same results as before but now we have the file in a channel, so we can add more.
+
+### 1.3. Use a glob to match multiple files
+
+There are several ways we could load more files into the channel.
+Here we're going to show you how to use glob patterns, which are a convenient way to match and retrieve file and directory names based on wildcard characters.
+The process of matching these patterns is called "globbing" or "filename expansion".
+
+Let's say we want to retrieve both versions of Celine's first introduction, the English original and the French translation:
+
+```console
+Celine_rep1_en.txt
+Celine_rep1_fr.txt
+```
+
+Since the only difference between the file names is the language, we can use the wildcard character `*` to stand in for it as follows:
+
+```console
+Celine_rep1_*.txt
+```
+
+That is the glob pattern we need.
+
+Now all we need to do is update the file path in the channel factory to use that glob pattern as follows:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_fr.txt')
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+```
+
+</CodeWalkthrough>
+
+Nextflow will automatically recognize that this is a glob pattern and will handle it appropriately.
+
+Run the workflow to test that out:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [goofy_torvalds] revision: f4a1b9207a
+
+executor >  local (2)
+[a8/1c1b0c] COUNT_LINES (1) | 2 of 2 ✔
+File object class: class sun.nio.fs.UnixPath
+File name: Celine_rep1_fr.txt
+Simple name: Celine_rep1_fr
+Extension: txt
+Parent directory: /workspaces/training/side-quests/working_with_files/data
+File object class: class sun.nio.fs.UnixPath
+File name: Celine_rep1_en.txt
+Simple name: Celine_rep1_en
+Extension: txt
+Parent directory: /workspaces/training/side-quests/working_with_files/data
+Processing file: Celine_rep1_en.txt
+3
+
+Processing file: Celine_rep1_fr.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+As you can see, we now have two Path objects in our channel, which shows that Nextflow has done the filename expansion correctly, and has loaded and processed both files as expected.
+
+Using this method, we can retrieve as many or as few files as we want just by changing the glob pattern.
+If we made it more generous, for example `data/*.txt`, we could grab all the introductions in the `data` directory.
+
+### Takeaway
+
+`channel.fromPath()` creates a channel of Path objects, one item per file, from a path or a glob pattern that matches several files.
+Each item has the same attributes as a Path object made with `file()`, and you can inspect the channel's contents with `.view()`.
+
+### What's next?
+
+Read the metadata that the file names hold.
+
+---
+
+## 2. Extract metadata from file names
+
+In many fields, it's very common to have metadata encoded in the names of the files that contain the data.
+For example, data files are often named in a way that encodes the sample, the condition, the date or the instrument.
+
+If the file names are constructed according to a consistent convention, you can extract that metadata in a standardized manner and use it in the course of your analysis.
+That is a big 'if', of course, and you should be very cautious whenever you rely on file name structure; but the reality is that this approach is very widely used, so let's have a look at how it's done in Nextflow.
+
+In the case of our example data, we know that the file names include consistently structured metadata.
+For example, the file name `Celine_rep1_fr.txt` encodes the following:
+
+- character: `Celine`
+- repeat: `rep1` (the first introduction)
+- language: `fr` (French)
+
+We're going to modify our workflow to retrieve this information in three steps:
+
+<Diagram src="side_quests/working_with_files/img/wwf-name-to-meta.drawio.svg" alt="The file Celine_rep1_fr.txt goes through three steps. simpleName gives the string Celine_rep1_fr. tokenize('_') splits it into the list Celine, rep1, fr. A map with named fields turns that into id: Celine, repeat: 1, lang: fr." caption="From a file name to a map of metadata" />
+
+1. Retrieve the `simpleName` of the file, which includes the metadata
+2. Separate the metadata using a method called `tokenize()`
+3. Use a map to organize the metadata
+
+### 2.1. Retrieve the `simpleName`
+
+The `simpleName` is the file attribute that you saw in Part 1: the file name stripped of its path and extension.
+
+Make the following edits to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow {3-9} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.view { intro ->
+        println "File object class: ${intro.class}"
+        println "File name: ${intro.name}"
+        println "Simple name: ${intro.simpleName}"
+        println "Extension: ${intro.extension}"
+        println "Parent directory: ${intro.parent}"
+    }
+```
+
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.map { intro ->
+        [ intro.simpleName, intro ]
+    }
+    .view()
+```
+
+</CodeWalkthrough>
+
+This retrieves the `simpleName` and associates it with the full file object using a `map()` operation.
+
+Run the workflow to test that it works:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [chaotic_varahamihira] revision: 62bf713539
+
+executor >  local (2)
+[93/b720eb] COUNT_LINES (1) | 2 of 2 ✔
+[Celine_rep1_fr, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt] # [!code highlight]
+[Celine_rep1_en, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt] # [!code highlight]
+Processing file: Celine_rep1_en.txt
+3
+
+Processing file: Celine_rep1_fr.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+Each element in the channel is now a tuple containing the `simpleName` and the original file object.
+
+### 2.2. Extract the metadata from the `simpleName`
+
+At this point, the metadata we want is embedded in the `simpleName`, but we can't access individual items directly.
+So we need to split the `simpleName` into its components.
+Fortunately, those components are simply separated by underscores in the original file name, so we can apply a common Nextflow method called `tokenize()` that is perfect for this task.
+
+Make the following edits to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.map { intro ->
+        [ intro.simpleName, intro ]
+    }
+```
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.map { intro ->
+        [ intro.simpleName.tokenize('_'), intro ]
+    }
+```
+
+</CodeWalkthrough>
+
+The `tokenize()` method will split the `simpleName` string wherever it finds underscores, and will return a list containing the substrings.
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [angry_euclid] revision: 6d2bb4d469
+
+executor >  local (2)
+[e9/522d42] COUNT_LINES (1) | 2 of 2 ✔
+[[Celine, rep1, fr], /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt] # [!code highlight]
+[[Celine, rep1, en], /workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt] # [!code highlight]
+Processing file: Celine_rep1_fr.txt
+3
+
+Processing file: Celine_rep1_en.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+Now the tuple for each element in our channel contains the list of metadata (_e.g._ `[Celine, rep1, fr]`) and the original file object.
+
+That's great!
+We've broken down the information from a single string into a list of strings.
+We can now handle each part of the information separately.
+
+### 2.3. Use a map to organize the metadata
+
+Our metadata is just a flat list at the moment.
+It's easy enough to use but difficult to read.
+
+```console
+[Celine, rep1, fr]
+```
+
+What is the item at index 2?
+Can you tell without referring back to the original explanation of the metadata structure?
+
+This is a great opportunity to use a key-value store, where every item has a set of keys and their associated values, so you can easily refer to each key to get the corresponding value.
+
+In our example, that means going from this organization:
+
+```nextflow
+data = ['Celine', 1, 'fr']
+
+println data[2]
+```
+
+To this one:
+
+```nextflow
+data = [id: 'Celine', repeat: 1, lang: 'fr']
+
+println data.lang
+```
+
+In Nextflow, that's called a [map](https://nextflow.io/docs/latest/script.html#maps).
+
+Let's convert our flat list into a map now.
+Make the following edits to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.map { intro ->
+        [ intro.simpleName.tokenize('_'), intro ]
+    }
+```
+
+```nextflow {4-12} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.map { intro ->
+        def (name, repeat, lang) = intro.simpleName.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+                lang: lang,
+            ],
+            intro
+        ]
+    }
+```
+
+</CodeWalkthrough>
+
+The key changes here are:
+
+- **Destructuring assignment**: `def (name, repeat, lang) = ...` extracts the tokenized values into named variables in one line
+- **Map literal syntax**: `[id: name, repeat: ...]` creates a map where each key (like `id`) is associated with a value (like `name`)
+- **Nested structure**: The outer list `[..., intro]` pairs the metadata map with the original file object
+
+We also simplified the repeat using a string replacement method called `replace()`, to keep only the number: `repeat.replace('rep', '')` turns `rep1` into `1`.
+
+Let's run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [suspicious_leavitt] revision: 7e16233953
+
+executor >  local (2)
+[12/279cb0] COUNT_LINES (2) | 2 of 2 ✔
+[[id:Celine, repeat:1, lang:fr], /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt] # [!code highlight]
+[[id:Celine, repeat:1, lang:en], /workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt] # [!code highlight]
+Processing file: Celine_rep1_fr.txt
+3
+
+Processing file: Celine_rep1_en.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+Now the metadata is neatly labeled (_e.g._ `[id:Celine, repeat:1, lang:fr]`) so it's a lot easier to tell what is what.
+
+It'll also be a lot easier to actually make use of elements of metadata in the workflow, and will make our code easier to read and more maintainable.
+
+### Takeaway
+
+File names are strings, so you can read metadata from them with string methods: `tokenize()` splits a name into its parts, and `replace()` tidies a part up.
+The `.map()` operator transforms each channel item, and a map with named fields, such as `[id: name, repeat: ...]`, makes the metadata more readable and maintainable than a list of positions.
+
+### What's next?
+
+Keep each introduction together with its translation.
+
+---
+
+## 3. Handle paired files
+
+Many datasets come as pairs of files that belong together and are best handled as a unit.
+That is the case of our example data, where each introduction has a translation:
+
+```console
+data/Celine_rep1_en.txt
+data/Celine_rep1_fr.txt
+```
+
+Nextflow provides a specialized channel factory for working with paired files like this, called `channel.fromFilePairs()`, which automatically groups files based on a shared naming pattern.
+That allows you to keep the files of a pair together with less effort.
+
+We're going to modify our workflow to take advantage of this.
+It's going to take two steps:
+
+1. Switch the channel factory to `channel.fromFilePairs()`
+2. Extract and map the metadata
+
+### 3.1. Switch the channel factory to `channel.fromFilePairs()`
+
+To use `channel.fromFilePairs`, we need to specify the pattern that Nextflow should use to identify the two members of a pair.
+
+Going back to our example data, we can formalize the naming pattern as follows:
+
+```console
+data/Celine_rep1_{en,fr}.txt
+```
+
+This is similar to the glob pattern we used earlier, except this specifically enumerates the substrings (either `en` or `fr`) that identify the two members of the pair.
+The rest of the name, here `Celine_rep1`, is what the two files have in common, and Nextflow uses it to identify the pair.
+
+Let's update the workflow `main.nf` accordingly:
+
+<CodeWalkthrough>
+
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromPath
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.map { intro ->
+        def (name, repeat, lang) = intro.simpleName.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+                lang: lang,
+            ],
+            intro
+        ]
+    }
+    .view()
+```
+
+```nextflow {1-3,15-16} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    /* Comment out the mapping for now, we'll come back to it!
+    ch_files.map { intro ->
+        def (name, repeat, lang) = intro.simpleName.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+                lang: lang,
+            ],
+            intro
+        ]
+    }
+    */
+    ch_files.view()
+```
+
+</CodeWalkthrough>
+
+We've switched the channel factory and adapted the file matching pattern, and while we were at it, we commented out the map operation.
+We'll add that back in later, with a few modifications.
+
+Run the workflow to test it:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [dreamy_majorana] revision: 05e475a5ae
+
+[-        ] COUNT_LINES -
+[Celine_rep1, [/workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt]] # [!code highlight]
+# [!output stderr]
+ERROR ~ Error executing process > 'COUNT_LINES (1)'
+
+Caused by:
+  Not a valid path value: 'Celine_rep1'
+
+
+Tip: you can replicate the issue by changing to the process work dir and entering the command `bash .command.run`
+
+ -- Check '.nextflow.log' file for details
+```
+
+Uh-oh, this time the run failed!
+
+The relevant bit of the error message is here:
+
+```console
+Not a valid path value: 'Celine_rep1'
+```
+
+That is because we've changed the channel factory.
+Until now, the original input channel only contained the file paths.
+All the metadata manipulation we've been doing didn't actually affect the channel contents.
+
+Now that we're using the `.fromFilePairs` channel factory, the contents of the resulting channel are different.
+We see only one channel element, composed of a tuple containing two items: the part of the `simpleName` shared by the two files, which serves as an identifier, and a list containing the two file objects, in the format `id, [ file1, file2 ]`.
+
+That's great, because Nextflow has done the hard work of finding the shared part of the names and using it as an identifier for the pair.
+
+However, it does break our current workflow.
+If we wanted to still run `COUNT_LINES` the same way without changing the process, we would have to apply a mapping operation to extract the file paths.
+But we're not going to do that, because our ultimate goal is to use a different process, `ANALYZE_PAIR`, that handles file pairs appropriately.
+
+So let's simply comment out (or delete) the call to `COUNT_LINES` and move on.
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=24 step="Before"
+    // Count the lines in the file
+    COUNT_LINES(ch_files)
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=24 step="After"
+    // Count the lines in the file
+    // COUNT_LINES(ch_files)
+```
+
+</CodeWalkthrough>
+
+You can also comment out or delete the `COUNT_LINES` include statement, but that will have no functional effect.
+
+Now let's run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [loquacious_crick] revision: bad3ba3322
+
+[Celine_rep1, [/workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt]] # [!code highlight]
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+Yay, this time the workflow succeeds!
+
+However, we still need to get the metadata out of the identifier.
+
+### 3.2. Extract and organize metadata from file pairs
+
+Our `map` operation from before won't work because it doesn't match the data structure, but we can modify it to work.
+
+We already have the character and the repeat in the string that `fromFilePairs()` used as an identifier, so we can use that to extract the metadata without getting the `simpleName` from the Path object like we did before.
+
+Uncomment the map operation in the workflow and make the following edits:
+
+<CodeWalkthrough>
+
+```nextflow {3-5,10,12,15-16} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    /* Comment out the mapping for now, we'll come back to it!
+    ch_files.map { intro ->
+        def (name, repeat, lang) = intro.simpleName.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+                lang: lang,
+            ],
+            intro
+        ]
+    }
+    */
+    ch_files.view()
+```
+
+```nextflow {3-4,10,13} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    ch_files.map { key, intros ->
+        def (name, repeat) = key.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+            ],
+            intros
+        ]
+    }
+    .view()
+```
+
+</CodeWalkthrough>
+
+This time the map starts from `key, intros` instead of just `intro`, and `tokenize()` is applied to the pair's identifier, `key`, instead of to `intro.simpleName`.
+
+Notice also that the language is no longer part of the metadata.
+Each item now holds two files in two languages, so the language belongs to each file rather than to the pair; it's still in each file's name if you need it.
+
+Let's run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [grave_bhabha] revision: 1804fbea08
+
+[[id:Celine, repeat:1], [/workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt]]
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+And there it is: we have the metadata map (`[id:Celine, repeat:1]`) in the first position of the output tuple, followed by the list of paired files, as intended.
+
+Of course, this will only pick up and process that specific pair of files.
+If you want to experiment with processing multiple pairs, you can try adding wildcards into the input pattern and see what happens.
+For example, try using `data/Celine_*_{en,fr}.txt`, which also matches Celine's second introduction.
+
+### Takeaway
+
+[`channel.fromFilePairs()`](https://www.nextflow.io/docs/latest/reference/channel.html#fromfilepairs) finds related files and groups them into `[id, [file1, file2]]` tuples, where the `id` is the part of the name that the files share.
+You can then extract the metadata from that identifier rather than from each file.
+
+### What's next?
+
+In [Part 3](03_files_through_a_process.mdx), you'll give the pairs to a process, and organize its outputs by the metadata.

@@ -1,0 +1,472 @@
+---
+title: 'Part 3: Files through a process'
+description: 'Give the file pairs and their metadata to a process, process every pair in one go, and organize the outputs by the metadata.'
+---
+
+import analyzePair from '../../../../../../side-quests/working_with_files/modules/analyze_pair.nf?raw';
+
+In this part, you'll put the pairs to work: you'll give each pair and its metadata to a process, widen the pattern to every introduction, and use the metadata to organize the outputs.
+
+## 1. Run a process on the pairs
+
+We provide you with a pre-written process module called `ANALYZE_PAIR` that takes a tuple of metadata and a pair of files, and writes a short report about them.
+In a real analysis, this could be any step that works on related files together.
+
+### 1.1. Import the process and examine the code
+
+To use this process in the workflow, we just need to add a module include statement before the workflow block.
+
+Make the following edit to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+include { COUNT_LINES } from './modules/count_lines.nf'
+
+workflow {
+```
+
+```nextflow {4} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { COUNT_LINES } from './modules/count_lines.nf'
+include { ANALYZE_PAIR } from './modules/analyze_pair.nf'
+
+workflow {
+```
+
+</CodeWalkthrough>
+
+The process takes the metadata map and the two files of a pair, and writes a report named after the character:
+
+<Diagram src="side_quests/working_with_files/img/wwf-analyze-pair.drawio.svg" alt="ANALYZE_PAIR takes the metadata map id: Celine, repeat: 1 as meta, and the two files Celine_rep1_en.txt and Celine_rep1_fr.txt as intros. It writes Celine_stats.txt, which gives the character, the repeat, and for each file its language and its numbers of lines and words." caption="What ANALYZE_PAIR does with a pair" />
+
+You can open the module file to examine its code:
+
+<Code code={analyzePair} lang="nextflow" title="modules/analyze_pair.nf" meta="showLineNumbers" />
+
+For each file of the pair, the script reads the language from the file name, then counts the file's lines and words.
+It doesn't assume that the original comes first: it relies on the file names, which matters when you add more pairs in section 2.
+
+The `tag` directive labels each task with the character's name in the console; it's written as a closure (`{ ... }`) because `meta` only exists once the task runs.
+We call the metadata map `meta` by convention; for a deeper dive into meta maps, see the [Metadata and meta maps](../metadata/index.mdx) side quest.
+
+With the `ANALYZE_PAIR` process imported and its code reviewed, we can add a call to it in the workflow.
+
+### 1.2. Name the remapped input channel
+
+To run the process on our example data, we'll need to do two things:
+
+1. Give a name to the remapped channel
+2. Add a call to the process
+
+We previously applied the mapping manipulations directly to the input channel.
+In order to feed the remapped contents to the `ANALYZE_PAIR` process (and do so in a way that is clear and easy to read) we want to create a new channel named `ch_pairs`.
+
+We can do that by assigning the result of the `map` operation to a new variable, the same way `ch_files` is assigned.
+
+In the main workflow, change `ch_files.map {}` to `ch_pairs = ch_files.map {}`, remove the `.view()` operator, and add a line testing that we can refer to the channel by name:
+
+<CodeWalkthrough>
+
+```nextflow {3,13} title="main.nf" showLineNumbers startLineNumber=8 step="Before"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    ch_files.map { key, intros ->
+        def (name, repeat) = key.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+            ],
+            intros
+        ]
+    }
+    .view()
+```
+
+```nextflow {3,14-15} title="main.nf" showLineNumbers startLineNumber=8 step="After"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    ch_pairs = ch_files.map { key, intros ->
+        def (name, repeat) = key.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+            ],
+            intros
+        ]
+    }
+
+    // Temporary: peek into ch_pairs
+    ch_pairs.view()
+```
+
+</CodeWalkthrough>
+
+Let's run this:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [hungry_stone] revision: f5f935b5b0
+
+[[id:Celine, repeat:1], [/workspaces/training/side-quests/working_with_files/data/Celine_rep1_en.txt, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt]]
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+This confirms we can now refer to the channel by name.
+
+### 1.3. Call the process on the data
+
+Now let's actually call the `ANALYZE_PAIR` process on the `ch_pairs` channel.
+
+In the main workflow, make the following code changes:
+
+1. Use `tuple()` instead of `[]` in the `map` operation, to make it explicit that each item is a tuple, matching the process's `tuple` input
+2. Replace the `.view()` call with a call to `ANALYZE_PAIR(ch_pairs)`, and remove the commented-out `COUNT_LINES` call
+3. Replace `channel.empty()` with `ANALYZE_PAIR.out` in the `publish:` section
+4. Add a `path` closure to the `output {}` block
+
+<CodeWalkthrough>
+
+```nextflow {7,13,16-17,19-20,23} title="main.nf" showLineNumbers startLineNumber=6 step="Before"
+workflow {
+    main:
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    ch_pairs = ch_files.map { key, intros ->
+        def (name, repeat) = key.tokenize('_')
+        [
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+            ],
+            intros
+        ]
+    }
+
+    // Temporary: peek into ch_pairs
+    ch_pairs.view()
+
+    // Count the lines in the file
+    // COUNT_LINES(ch_files)
+
+    publish:
+    analysis_results = channel.empty()
+}
+
+output {
+    analysis_results {
+    }
+}
+```
+
+```nextflow {7,13,16-17,20,25} title="main.nf" showLineNumbers startLineNumber=6 step="After"
+workflow {
+    main:
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+    ch_pairs = ch_files.map { key, intros ->
+        def (name, repeat) = key.tokenize('_')
+        tuple(
+            [
+                id: name,
+                repeat: repeat.replace('rep', ''),
+            ],
+            intros
+        )
+    }
+
+    // Run the analysis
+    ANALYZE_PAIR(ch_pairs)
+
+    publish:
+    analysis_results = ANALYZE_PAIR.out
+}
+
+output {
+    analysis_results {
+        path { meta, stats -> "${meta.id}" }
+    }
+}
+```
+
+</CodeWalkthrough>
+
+The `path` closure in the `output {}` block receives each output item, here the metadata map and the report, which the closure calls `stats`, and returns the directory to publish it in.
+Here we use `meta.id` to organize results by character.
+
+Let's run this:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [mad_mcnulty] revision: f0b0f12148
+
+executor >  local (1)
+[7f/1afa8b] ANALYZE_PAIR (Celine) | 1 of 1 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+    - [{id: Celine, repeat: '1'}, Celine/Celine_stats.txt]
+```
+
+The outputs are published to a `results` directory, so have a look in there:
+
+```bash
+tree results
+# [!output]
+results
+└── Celine
+    └── Celine_stats.txt
+
+1 directory, 1 file
+```
+
+And at the report itself:
+
+```bash
+cat results/Celine/Celine_stats.txt
+# [!output]
+Character: Celine
+Repeat: 1
+Celine_rep1_en.txt (en): 3 lines, 12 words
+Celine_rep1_fr.txt (fr): 3 lines, 13 words
+```
+
+The process took our inputs and created a new file containing the metadata and a few numbers about each file, as designed.
+Splendid!
+
+### Takeaway
+
+A process can take a tuple of a metadata map and a list of files, `tuple val(meta), path(intros)`, so the metadata travels with the files it describes.
+The `output {}` block can then use that metadata in a `path` closure to decide where each output is published.
+
+### What's next?
+
+Process every pair, not just Celine's first.
+
+---
+
+## 2. Process all the pairs
+
+Of course, this is just processing a single pair of files for a single character, which is not exactly the kind of high throughput you're hoping to get with Nextflow.
+You'll probably want to process a lot more data at a time.
+
+### 2.1. Include all the introductions
+
+Like `channel.fromPath()`, `channel.fromFilePairs()` accepts a glob pattern, which means it can match any number of files.
+Therefore if we want to include all the characters, we can simply widen the pattern.
+
+Let's be as greedy as possible: we'll use `*` for the character and the repeat, and list every language in the braces.
+`fromFilePairs()` groups the files whose names match the `*` in the same way, so each character's introduction ends up with its translation:
+
+<Diagram src="side_quests/working_with_files/img/wwf-file-pairs.drawio.svg" alt="fromFilePairs('data/*_{en,es,fr,it,ar}.txt') groups the files in data by the part of their names that the star matches. Celine_rep1_en.txt and Celine_rep1_fr.txt become the pair Celine_rep1; Idris_rep1_ar.txt and Idris_rep1_en.txt become the pair Idris_rep1, Arabic first, because the files are sorted by name; and so on, seven pairs in all. Dolly_rep1_en.txt has no partner, so it is left out." caption="How fromFilePairs groups the introductions" />
+
+Make the following edit to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=8 step="Before"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/Celine_rep1_{en,fr}.txt')
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=8 step="After"
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/*_{en,es,fr,it,ar}.txt')
+```
+
+</CodeWalkthrough>
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [infallible_dalembert] revision: c69b47b703
+
+executor >  local (7)
+[cb/f8812d] ANALYZE_PAIR (Raphael) | 7 of 7 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+    - [{id: Idris, repeat: '1'}, Idris/Idris_stats.txt]
+    - [{id: Celine, repeat: '1'}, Celine/Celine_stats.txt]
+    - [{id: Mateo, repeat: '1'}, Mateo/Mateo_stats.txt]
+    - [{id: Mateo, repeat: '2'}, Mateo/Mateo_stats.txt]
+    - [{id: Raphael, repeat: '2'}, Raphael/Raphael_stats.txt]
+    - [{id: Celine, repeat: '2'}, Celine/Celine_stats.txt]
+    - [{id: Raphael, repeat: '1'}, Raphael/Raphael_stats.txt]
+```
+
+The process ran once for each of the seven pairs.
+
+Where's Dolly?
+Her introduction has no translation, so `Dolly_rep1_en.txt` has no partner, and `fromFilePairs()` leaves out any file that doesn't make a complete pair, without a warning.
+That's worth remembering when you use it on your own data: check that the number of pairs is the number you expect.
+
+Idris's pair is the only one with the Arabic file first, because `fromFilePairs()` sorts the files of each pair by name, and `Idris_rep1_ar.txt` comes before `Idris_rep1_en.txt`.
+`ANALYZE_PAIR` reads each file's language from its name, so its report is still right:
+
+```bash
+cat results/Idris/Idris_stats.txt
+# [!output]
+Character: Idris
+Repeat: 1
+Idris_rep1_ar.txt (ar): 3 lines, 9 words
+Idris_rep1_en.txt (en): 3 lines, 13 words
+```
+
+Now look at the results directory:
+
+```bash
+tree results
+# [!output]
+results
+├── Celine
+│   └── Celine_stats.txt
+├── Idris
+│   └── Idris_stats.txt
+├── Mateo
+│   └── Mateo_stats.txt
+└── Raphael
+    └── Raphael_stats.txt
+
+4 directories, 4 files
+```
+
+Success!
+We have analyzed all the introductions in one go!
+Right?
+
+Maybe not.
+If you look more closely, we have a problem: Celine, Mateo and Raphael each have two introductions, but only one report each!
+Both repeats publish a file with the same name in the same directory, so the second one overwrites the first.
+
+### 2.2. Make the published files unique
+
+Since we have access to the metadata, we can use it to make the published files unique by including differentiating metadata, either in the directory structure or in the file names themselves.
+
+Here, we'll add a directory level for the repeat, so each repeat's report goes in its own directory:
+
+<Diagram src="side_quests/working_with_files/img/wwf-output-layout.drawio.svg" alt="Before: both of Celine's reports, from repeats 1 and 2, are published as results/Celine/Celine_stats.txt, so the second overwrites the first. After: they are published as results/Celine/1/Celine_stats.txt and results/Celine/2/Celine_stats.txt." caption="Publishing by character, then by character and repeat" />
+
+Make the following change to the `output {}` block:
+
+<CodeWalkthrough>
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=28 step="Before"
+output {
+    analysis_results {
+        path { meta, stats -> "${meta.id}" }
+    }
+}
+```
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=28 step="After"
+output {
+    analysis_results {
+        path { meta, stats -> "${meta.id}/${meta.repeat}" }
+    }
+}
+```
+
+</CodeWalkthrough>
+
+Now run the pipeline one more time, but be sure to remove the results directory first to give yourself a clean workspace:
+
+```bash
+rm -r results
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [sick_allen] revision: e0fb2df33a
+
+executor >  local (7)
+[37/6b401c] ANALYZE_PAIR (Raphael) | 7 of 7 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+    - [{id: Raphael, repeat: '2'}, Raphael/2/Raphael_stats.txt]
+    - [{id: Mateo, repeat: '1'}, Mateo/1/Mateo_stats.txt]
+    - [{id: Idris, repeat: '1'}, Idris/1/Idris_stats.txt]
+    - [{id: Celine, repeat: '2'}, Celine/2/Celine_stats.txt]
+    - [{id: Celine, repeat: '1'}, Celine/1/Celine_stats.txt]
+    - [{id: Mateo, repeat: '2'}, Mateo/2/Mateo_stats.txt]
+    - [{id: Raphael, repeat: '1'}, Raphael/1/Raphael_stats.txt]
+```
+
+Check the results directory now:
+
+```bash
+tree results
+# [!output]
+results
+├── Celine
+│   ├── 1
+│   │   └── Celine_stats.txt
+│   └── 2
+│       └── Celine_stats.txt
+├── Idris
+│   └── 1
+│       └── Idris_stats.txt
+├── Mateo
+│   ├── 1
+│   │   └── Mateo_stats.txt
+│   └── 2
+│       └── Mateo_stats.txt
+└── Raphael
+    ├── 1
+    │   └── Raphael_stats.txt
+    └── 2
+        └── Raphael_stats.txt
+
+11 directories, 7 files
+```
+
+And there it is, all our metadata, neatly organized.
+That's success!
+
+There's a lot more you can do once you have your metadata loaded into a map like this:
+
+1. Create organized output directories based on the metadata
+2. Make decisions in processes based on metadata values
+3. Split, join, and recombine data based on metadata values
+
+This pattern of keeping metadata explicit and attached to the data (rather than encoded in file names) is a core best practice in Nextflow that enables building robust, maintainable analysis workflows.
+You can learn more about this in the [Metadata and meta maps](../metadata/index.mdx) side quest.
+
+### Takeaway
+
+A wider glob pattern brings in every matching pair, but `fromFilePairs()` silently leaves out files without a partner.
+When several items share an output path, the last one overwrites the others, and the metadata gives you what you need to make each path unique.
+
+### What's next?
+
+Review what you've learned in the [summary](summary.mdx), then try the [challenges](working_with_files_challenges.mdx).

@@ -1,0 +1,663 @@
+---
+title: 'Part 1: One file'
+description: 'Turn a path into a file Nextflow can work with, read its attributes, give it to a process, and load it from the internet.'
+---
+
+import startMain from '../../../../../../side-quests/working_with_files/main.nf?raw';
+import countLines from '../../../../../../side-quests/working_with_files/modules/count_lines.nf?raw';
+
+In this part, you'll work with a single file: Celine's introduction in French, `data/Celine_rep1_fr.txt`.
+You'll see the difference between a path written as text and a file that Nextflow can work with, give the file to a process, then load the same file from the internet.
+
+## 1. Basic file operations
+
+### 1.1. Identify the type of an object with `.class`
+
+Take a look at the workflow file `main.nf`:
+
+<Code code={startMain} lang="nextflow" title="main.nf" meta="showLineNumbers" />
+
+This is a mini-workflow (without any processes) that refers to a single file path in its workflow, then prints it to the console, along with its class.
+
+:::info[What is `.class`?]{collapsed}
+
+In Nextflow, `.class` tells us what type of object we're working with.
+It's like asking "what kind of thing is this?" to find out whether it's a string, a number, a file, or something else.
+This will help us illustrate the difference between a plain string and a Path object in the next sections.
+
+:::
+
+Let's run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [nostalgic_faraday] revision: d593bd41d3
+
+data/Celine_rep1_fr.txt is of class class java.lang.String
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+As you can see, Nextflow printed the string path exactly as we wrote it.
+
+This is just text output; Nextflow hasn't done anything special with it yet.
+We've also confirmed that as far as Nextflow is concerned, this is only a string (of class `java.lang.String`).
+That makes sense, since we haven't yet told Nextflow that it corresponds to a file.
+
+### 1.2. Create a Path object with `file()`
+
+We can tell Nextflow how to handle files by creating [Path objects](https://www.nextflow.io/docs/latest/reference/stdlib-types.html#path) from path strings.
+A path string is just text that Nextflow treats as characters, while a Path object is a reference to the file itself, which Nextflow can work with:
+
+<Diagram src="side_quests/working_with_files/img/wwf-string-vs-path.drawio.svg" alt="The string 'data/Celine_rep1_fr.txt' is only text. file('data/Celine_rep1_fr.txt') turns it into a Path object, which points to the file on disk by its absolute path, /workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt, and knows the file's attributes: name Celine_rep1_fr.txt, simpleName Celine_rep1_fr, extension txt, and parent, the data directory." caption="A path string and a Path object" />
+
+In our workflow, we can convert the string path `data/Celine_rep1_fr.txt` to a Path object using the `file()` method, which provides access to file properties and operations.
+
+Edit the `main.nf` to wrap the string with `file()` as follows:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    // Create a Path object from a string path
+    myFile = 'data/Celine_rep1_fr.txt'
+
+    println "${myFile} is of class ${myFile.class}"
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    println "${myFile} is of class ${myFile.class}"
+```
+
+</CodeWalkthrough>
+
+Now run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [extravagant_fermat] revision: 2a78bcdc50
+
+/workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt is of class class sun.nio.fs.UnixPath
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+This time, you see the full absolute path instead of the relative path we provided as input.
+
+Nextflow has converted our string into a Path object and resolved it to the actual file location on the system.
+The file path is now absolute, as in `/workspaces/training/side-quests/working_with_files/data/Celine_rep1_fr.txt`.
+
+Notice also that the Path object class is `sun.nio.fs.UnixPath`: this is Nextflow's way of representing local files.
+As we'll see later, remote files will have different class names (such as `nextflow.file.http.XPath` for HTTP files), but they all work exactly the same way and can be used identically in your workflows.
+
+### 1.3. Access file attributes
+
+Why is this helpful?
+Well, now that Nextflow understands that `myFile` is a Path object and not just a string, we can access the various attributes of the Path object.
+
+Let's update our workflow to print out the built-in file attributes:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    println "${myFile} is of class ${myFile.class}"
+```
+
+```nextflow {4-9} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [sad_gauss] revision: 9efdd55aff
+
+File object class: class sun.nio.fs.UnixPath
+File name: Celine_rep1_fr.txt
+Simple name: Celine_rep1_fr
+Extension: txt
+Parent directory: /workspaces/training/side-quests/working_with_files/data
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+You see the various file attributes printed to the console above.
+
+The `simpleName` is the file name without its directory and without its extension.
+There's also a `baseName` attribute, which removes only the last extension: for `Celine_rep1_fr.txt`, both give `Celine_rep1_fr`, but for a compressed file such as `reads.fastq.gz`, `baseName` gives `reads.fastq` and `simpleName` gives `reads`.
+
+### 1.4. Feed the file to a process
+
+The difference between strings and Path objects becomes critical when you start building actual workflows with processes.
+So far we've verified that Nextflow is now treating our input file as a file, but let's see if we can actually run something on that file in a process.
+
+#### 1.4.1. Import the process and examine the code
+
+We provide you with a pre-written process module called `COUNT_LINES` that takes a file input and counts how many lines are in it.
+
+To use the process in the workflow, you just need to add an include statement before the workflow block:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+workflow {
+```
+
+```nextflow {3} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { COUNT_LINES } from './modules/count_lines.nf'
+
+workflow {
+```
+
+</CodeWalkthrough>
+
+You can open the module file to examine its code:
+
+<Code code={countLines} lang="nextflow" title="modules/count_lines.nf" meta="showLineNumbers" />
+
+As you can see, it's a fairly straightforward little script that prints the name of the file it received, then counts how many lines the file contains.
+
+:::info[What does `debug true` do?]{collapsed}
+
+The `debug true` directive in the process definition causes Nextflow to print the output from your script (like the line count, `3`) directly in the console.
+Without this, you would only see the process execution status but not the actual output from your script.
+
+For more information on debugging Nextflow processes, see the [Troubleshooting Workflows](../debugging/index.mdx) side quest.
+
+:::
+
+With the module imported and its code examined, we can call the process from the workflow.
+
+#### 1.4.2. Add a call to `COUNT_LINES`
+
+Now that the process is available to the workflow, we can add a call to the `COUNT_LINES` process to run it on the input file.
+
+Make the following edits to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow {4-9} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+```
+
+```nextflow {11-12} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+
+    // Count the lines in the file
+    COUNT_LINES(myFile)
+```
+
+</CodeWalkthrough>
+
+And now run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [shrivelled_meninsky] revision: 9ea986ceab
+
+File object class: class sun.nio.fs.UnixPath
+File name: Celine_rep1_fr.txt
+Simple name: Celine_rep1_fr
+Extension: txt
+Parent directory: /workspaces/training/side-quests/working_with_files/data
+executor >  local (1)
+[4b/57b2c4] COUNT_LINES | 1 of 1 ✔
+Processing file: Celine_rep1_fr.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+This shows we are able to operate on the file appropriately inside a process.
+The file has three lines, one per sentence.
+
+Before running the script, Nextflow _staged_ the file: it made it available in the task's working directory, with a link to the original file, so the script could refer to it by its name alone:
+
+<Diagram src="side_quests/working_with_files/img/wwf-staging.drawio.svg" alt="The file Celine_rep1_fr.txt in the data directory is linked into the task's working directory, work/a1/b2c3d4…, next to the script .command.sh, which refers to the file by its name alone: wc -l &lt; Celine_rep1_fr.txt." caption="Nextflow stages the input file into the task directory" />
+
+The key to this smooth operation is that we're explicitly telling Nextflow that our input is a file and should be treated as such.
+
+### 1.5. Troubleshoot basic file input errors
+
+This often trips up newcomers to Nextflow, so let's take a few minutes to look at what happens when you do it wrong.
+
+There are two main places where you can get the file handling wrong: at the level of the workflow, and at the level of the process.
+
+#### 1.5.1. Workflow-level error
+
+Let's see what happens if we revert to treating the file as a string when we specify the input in the workflow block.
+
+Make the following edits to the workflow, making sure to comment out the path-specific print statements:
+
+<CodeWalkthrough>
+
+```nextflow {2,6-9} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+```
+
+```nextflow {2,6-11} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Create a Path object from a string path
+    myFile = 'data/Celine_rep1_fr.txt'
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    /*
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+    */
+```
+
+</CodeWalkthrough>
+
+And now run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [zen_aryabhata] revision: 43843e0774
+
+File object class: class java.lang.String
+[-        ] COUNT_LINES -
+# [!output stderr]
+ERROR ~ Error executing process > 'COUNT_LINES'
+
+Caused by:
+  Not a valid path value: 'data/Celine_rep1_fr.txt'
+
+
+Tip: you can replicate the issue by changing to the process work dir and entering the command `bash .command.run`
+
+ -- Check '.nextflow.log' file for details
+```
+
+This is the important bit:
+
+```console
+Not a valid path value: 'data/Celine_rep1_fr.txt'
+```
+
+When you specify a `path` input, Nextflow validates that you're passing actual file references, not just strings.
+This error is telling you that `'data/Celine_rep1_fr.txt'` is not a valid path value because it's a string, not a Path object.
+
+Nextflow immediately detected the problem and stopped before even starting the process.
+
+#### 1.5.2. Process-level error
+
+The other place we might forget to specify we want Nextflow to treat the input as a file is in the process definition.
+For this test, keep the workflow in its broken state from 1.5.1, with a plain string instead of `file()`.
+
+Make the following edit to the module:
+
+<CodeWalkthrough>
+
+```nextflow {5} title="modules/count_lines.nf" showLineNumbers step="Before"
+process COUNT_LINES {
+    debug true
+
+    input:
+    path input_file
+```
+
+```nextflow {5} title="modules/count_lines.nf" showLineNumbers step="After"
+process COUNT_LINES {
+    debug true
+
+    input:
+    val input_file
+```
+
+</CodeWalkthrough>
+
+And now run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [stoic_lovelace] revision: 43843e0774
+
+File object class: class java.lang.String
+executor >  local (1)
+[42/b2bc64] COUNT_LINES | 0 of 1 ✘
+# [!output stderr]
+ERROR ~ Error executing process > 'COUNT_LINES'
+
+Caused by:
+  Process `COUNT_LINES` terminated with an error exit status (1)
+
+
+Command executed:
+
+  echo "Processing file: data/Celine_rep1_fr.txt"
+  wc -l < data/Celine_rep1_fr.txt
+
+Command exit status:
+  1
+
+Command output:
+  Processing file: data/Celine_rep1_fr.txt
+
+Command error:
+  Processing file: data/Celine_rep1_fr.txt
+  .command.sh: line 3: data/Celine_rep1_fr.txt: No such file or directory
+
+Work dir:
+  /workspaces/training/side-quests/working_with_files/work/42/b2bc648a25fbc55e4675ff93ebac72
+
+Tip: when you have fixed the problem you can continue the execution adding the option `-resume` to the run command line
+
+ -- Check '.nextflow.log' file for details
+```
+
+This shows a lot of details about the error.
+These are the most relevant sections:
+
+```console
+Command executed:
+
+  echo "Processing file: data/Celine_rep1_fr.txt"
+  wc -l < data/Celine_rep1_fr.txt
+```
+
+```console
+Command error:
+  .command.sh: line 3: data/Celine_rep1_fr.txt: No such file or directory
+```
+
+This says the system couldn't find the file; however if you look up the path, there is a file by that name in that location.
+
+When we ran this, Nextflow passed the string value through to the script, but it didn't _stage_ the actual file in the working directory.
+So the process tried to use the relative string, `data/Celine_rep1_fr.txt`, but that file doesn't exist within the process working directory.
+
+Taken together, these two examples show you how important it is to tell Nextflow if an input should be handled as a file.
+
+Now undo both intentional errors before continuing.
+In the workflow, restore `file()` and the print statements:
+
+<CodeWalkthrough>
+
+```nextflow {2,6-11} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Create a Path object from a string path
+    myFile = 'data/Celine_rep1_fr.txt'
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    /*
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+    */
+```
+
+```nextflow {2,6-9} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+
+    // Print file attributes
+    println "File object class: ${myFile.class}"
+    println "File name: ${myFile.name}"
+    println "Simple name: ${myFile.simpleName}"
+    println "Extension: ${myFile.extension}"
+    println "Parent directory: ${myFile.parent}"
+```
+
+</CodeWalkthrough>
+
+In the module, change the input back to `path`:
+
+<CodeWalkthrough>
+
+```nextflow {5} title="modules/count_lines.nf" showLineNumbers step="Before"
+process COUNT_LINES {
+    debug true
+
+    input:
+    val input_file
+```
+
+```nextflow {5} title="modules/count_lines.nf" showLineNumbers step="After"
+process COUNT_LINES {
+    debug true
+
+    input:
+    path input_file
+```
+
+</CodeWalkthrough>
+
+With both fixes applied, the workflow correctly stages and processes the input file again.
+
+### Takeaway
+
+A path string is just text, while a Path object, made with `file()`, is a reference to a file that Nextflow can work with.
+You can read a Path object's [attributes](https://www.nextflow.io/docs/latest/working-with-files.html#getting-file-attributes), such as `name`, `simpleName`, `extension` and `parent`.
+A process only stages a file into its working directory when it receives a Path object in a `path` input; a string, or a `val` input, leaves the script looking for a file that isn't there.
+
+### What's next?
+
+Use the same file from the internet instead of from your local disk.
+
+---
+
+## 2. Using remote files
+
+One of the key features of Nextflow is the ability to switch seamlessly between local files (on the same machine) and remote files accessible over the internet.
+
+If you're doing it right, you should never need to change the logic of your workflow to accommodate files coming from different locations.
+All you need to do to use a remote file is to specify the appropriate prefix in the file path when you're supplying it to the workflow.
+
+For example, `/path/to/data` has no prefix, indicating that it's a 'normal' local file path, whereas `s3://path/to/data` includes the `s3://` prefix, indicating that it's located in Amazon's S3 object storage.
+
+Many different protocols are supported:
+
+- HTTP(S)/FTP (http://, https://, ftp://)
+- Amazon S3 (s3://)
+- Azure Blob Storage (az://)
+- Google Cloud Storage (gs://)
+
+To use any of these, simply specify the relevant prefix in the string, which is then technically called a Uniform Resource Identifier (URI) instead of a file path.
+Nextflow will handle authentication and staging the files to the right place, downloading or uploading and all other file operations you would expect.
+
+The key strength of this system is that it enables us to switch between environments without changing any pipeline logic.
+For example, you can develop with a small, local test set before switching to a full-scale test set located in remote storage simply by changing the URI.
+
+### 2.1. Use a file from the internet
+
+Let's test this out by switching the local path we're providing to our workflow with an HTTPS path pointing to a copy of the same file that is stored in GitHub.
+This only works if you have an active internet connection.
+
+Open `main.nf` again and change the input path as follows:
+
+<CodeWalkthrough>
+
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+```
+
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Use a remote file from the internet
+    myFile = file('https://raw.githubusercontent.com/nextflow-io/training/master/side-quests/working_with_files/data/Celine_rep1_fr.txt')
+```
+
+</CodeWalkthrough>
+
+Let's run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [compassionate_einstein] revision: e1a631a65e
+
+File object class: class nextflow.file.http.XPath
+File name: Celine_rep1_fr.txt
+Simple name: Celine_rep1_fr
+Extension: txt
+Parent directory: /nextflow-io/training/master/side-quests/working_with_files/data
+executor >  local (1)
+[2d/abdad7] COUNT_LINES | 1 of 1 ✔
+Processing file: Celine_rep1_fr.txt
+3
+
+
+Outputs:
+
+  /workspaces/training/side-quests/working_with_files/results
+
+  analysis_results:
+```
+
+It works!
+You can see that very little has changed.
+
+The one difference in the console output is that the path object class is now `nextflow.file.http.XPath`, whereas for the local path the class was `sun.nio.fs.UnixPath`.
+You don't need to remember these classes; we just mention this to demonstrate that Nextflow identifies and handles the different locations appropriately.
+
+Behind the scenes, Nextflow downloaded the file to a staging directory located within the work directory.
+That staged file can then be treated as a local file and linked into the relevant process directory.
+
+You can check that by listing the task's working directory, using the hash from the `COUNT_LINES` line of your own output:
+
+```bash
+ls -l work/2d/abdad7*/
+# [!output]
+total 0
+lrwxr-xr-x 1 root root 177 Dec 23 01:47 Celine_rep1_fr.txt -> /workspaces/training/side-quests/working_with_files/work/stage-741c8c02-0e20-466b-9e38-7f60464af2a3/24/c1374dac7d3d2e84339f7e316391ef/Celine_rep1_fr.txt
+```
+
+The link points to a staged copy of the remote file that Nextflow downloaded automatically.
+
+Note that for larger files, the downloading step will take some extra time compared to running on local files.
+However, Nextflow checks whether it already has a staged copy to avoid unnecessary downloads.
+So if you run again on the same file and haven't deleted the staged file, Nextflow will use the staged copy.
+
+This shows how easy it is to switch between local and remote data using Nextflow, which is a key feature of Nextflow.
+
+:::note[Globs and directories need a protocol that can list files]
+You can't use glob patterns or directory paths with HTTPS, because HTTPS cannot list multiple files, so you must specify exact file URLs.
+However, cloud storage protocols such as `s3://`, `az://` and `gs://` can use both glob patterns and directory paths:
+
+```nextflow title="Cloud storage examples (not runnable in this environment)"
+// S3 with a glob pattern: would match multiple files
+ch_s3_files = channel.fromPath('s3://my-bucket/data/*.txt')
+
+// Azure Blob Storage with a glob pattern
+ch_azure_files = channel.fromPath('az://container/data/*_rep1_*.txt')
+
+// Google Cloud Storage with a glob pattern
+ch_gcs_files = channel.fromPath('gs://bucket/data/Celine_*.txt')
+```
+
+You'll work with glob patterns in [Part 2](02_many_files.mdx).
+:::
+
+### 2.2. Switch back to the local file
+
+We're going to go back to using our local example files for the rest of this side quest, so let's switch the workflow input back to the original file:
+
+<CodeWalkthrough>
+
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+    // Use a remote file from the internet
+    myFile = file('https://raw.githubusercontent.com/nextflow-io/training/master/side-quests/working_with_files/data/Celine_rep1_fr.txt')
+```
+
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+    // Create a Path object from a string path
+    myFile = file('data/Celine_rep1_fr.txt')
+```
+
+</CodeWalkthrough>
+
+The workflow is now back to using the local input file.
+
+### Takeaway
+
+Remote data is accessed with a URI (HTTP, FTP, S3, Azure, Google Cloud), and Nextflow downloads and stages it for the processes that use it, so you never need to write that logic yourself.
+Local and remote files produce different object types but work identically, so you can switch between local and remote data without changing the workflow.
+HTTP and HTTPS only work with single files, while cloud storage also supports glob patterns and directories.
+
+### What's next?
+
+In [Part 2](02_many_files.mdx), you'll load many files at once, read metadata from their names, and group related files together.
