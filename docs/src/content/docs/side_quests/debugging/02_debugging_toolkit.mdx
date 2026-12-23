@@ -997,7 +997,7 @@ Escape the Bash variable so Nextflow leaves it for the shell:
 </CodeWalkthrough>
 
 With those fixed, the workflow compiles and starts to run.
-The first runtime error comes from `processFiles`, which expects a tuple but receives a bare value: `Input tuple does not match tuple declaration in process 'processFiles' -- offending value: Celine` (the name can differ).
+The first runtime error comes from `processFiles`, which expects a tuple but receives a bare value: ``Input tuple does not match tuple declaration in process `processFiles` -- offending value: Celine`` (the name can differ).
 
 **Bug 6: Wrong channel shape for `processFiles`**
 
@@ -1017,7 +1017,7 @@ Make the `map` return the tuple that `processFiles` expects:
 
 That fixes `processFiles`, but `input_ch` now emits a two-element tuple, and `heavyProcess` is still handed the whole tuple where it expects a single value.
 The tuple is rendered into the script as `[Celine, /workspaces/training/side-quests/debugging/data/Celine_rep1_en.txt]`, which breaks the Bash command: the `Command error` section shows a syntax error.
-Because `heavyProcess` still has its 1 ms time limit (bug 8), the error can also come out as `Process exceeded running time limit (1ms)`, with exit status 143.
+Because `heavyProcess` still has its 1 ms time limit (bug 8), the error can also come out as `Process exceeded running time limit (1ms)`.
 Which one you see varies from run to run; if you get the time limit, look in the task's `.command.sh` or `.command.err` to see the tuple in the command.
 Bugs 7 and 8 are independent, so you can fix them in either order.
 
