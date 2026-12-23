@@ -453,6 +453,7 @@ They suit logging, notifications and cleanup, and you define them in the workflo
 
 The most commonly used event handler is `onComplete`, which runs when the workflow finishes, whether it succeeded or failed.
 Here you assign the handlers in the `main:` section; since Nextflow 25.10, an entry workflow can also declare them as `onComplete:` and `onError:` sections, alongside `main:` and `publish:`.
+Those sections don't run if the workflow fails while it is being set up, as it does when input validation stops it, which is why this side quest assigns the handlers instead.
 Let's use it to print a summary of each run.
 
 Add the handler at the start of the workflow block:
