@@ -263,7 +263,11 @@ export const sidebar = [
                   "side_quests/debugging",
                   "side_quests/debugging/01_common_errors",
                   "side_quests/debugging/02_debugging_toolkit",
-                  "side_quests/debugging/summary"
+                  "side_quests/debugging/summary",
+                  {
+                    "label": "Challenge",
+                    "slug": "side_quests/debugging/debugging_challenges"
+                  }
                 ]
               },
               "side_quests/essential_scripting_patterns"
