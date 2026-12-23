@@ -14,7 +14,7 @@ process PROCESS_FILES {
 
     """
     echo "Processing ${name} on ${timestamp}" > ${output_prefix}.txt
-    echo "Using undefined variable: ${undefined_var}" >> ${output_prefix}.txt  // ERROR: undefined_var not defined
+    echo "Using undefined variable: ${undefined_var}" >> ${output_prefix}.txt
     """
 }
 

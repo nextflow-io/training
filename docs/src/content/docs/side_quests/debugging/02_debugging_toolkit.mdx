@@ -86,7 +86,8 @@ The work directory confirms it.
 The error message gives you the path.
 Copy it from your own terminal output; yours will have a different hash.
 
-Every task directory holds the same set of hidden files, next to the task's input and output files:
+Every task directory holds a set of hidden files, next to the task's input and output files.
+These are the ones you'll use most:
 
 <Diagram src="side_quests/debugging/img/dbg-work-dir.drawio.svg" alt="The task directory work/cb/bd0eb3… holds .command.sh, the script as Nextflow ran it; .command.run, the wrapper that sets up and runs it; .command.out and .command.err, what the script printed to stdout and stderr; .exitcode, its exit status; Mateo_rep1_en.txt, the input staged by Nextflow; and Mateo_count.txt, the output the script wrote." caption="The work directory of the failed task" />
 
@@ -242,7 +243,7 @@ Learn how to validate workflow logic before running anything, with `-preview`.
 ## 2. Validate workflow logic with `-preview` {#2-validate-workflow-logic-with-preview}
 
 Before running an expensive workflow, you can ask Nextflow to _compile_ it and report what _would_ execute, without running any tasks.
-This catches syntax errors and bad workflow structure in seconds rather than minutes.
+This checks the syntax and the workflow structure without launching any tasks or pulling any containers.
 
 ### 2.1. Preview the working pipeline
 
@@ -317,7 +318,8 @@ ERROR ~ Script compilation failed
 ```
 
 The error points at line 59, just past the end of the file, not at line 52: the parser only discovers the brace is missing when it runs out of input.
-The error is identical to what you'd see if you ran the workflow normally, but it took seconds and didn't pull a container or run any tasks.
+The error is the same one a normal run gives, because Nextflow compiles the script before it runs anything.
+The difference is that `-preview` also stops there when the script compiles, so you can check a change without launching tasks or pulling containers.
 
 Add the closing brace back before moving on.
 
@@ -633,7 +635,7 @@ grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
 The overall cache hash changed (`1f2198ed...` → `56144007...`).
 So did the script hash (`9c14e0fb...` → `294e2b21...`), because Nextflow hashes the script body literally, including the comment.
 
-Any change inside a `script:`, `stub:`, or `shell:` block invalidates the cache, even comments and whitespace.
+Any change to the block that runs (`script:`, or `stub:` under `-stub-run`) invalidates the cache, even comments and whitespace.
 
 Remove the comment before the next experiment.
 
@@ -793,7 +795,7 @@ With each technique covered individually, here is how they combine into a workfl
 
 **Phase 1: Parse first (seconds).**
 Run `nextflow run workflow.nf -preview`.
-This catches syntax errors, missing process definitions, and bad workflow structure before anything expensive runs.
+This checks syntax and workflow structure without launching any tasks.
 
 **Phase 2: Read the error (minutes).**
 For runtime failures, the Nextflow error message names the failing process and includes the work directory.
@@ -1099,11 +1101,11 @@ Here is the complete corrected workflow, also in `side-quests/solutions/debuggin
 
 The four-phase method scales: start with cheap checks (`-preview`), let error messages drive your next move, drop into forensic detail when needed, and verify each fix with `-resume`.
 
-The exercise covered every kind of error from both parts:
+The exercise covered many of the errors from both parts:
 
-- **Syntax errors**: missing braces, trailing commas, undefined variables
-- **Channel structure errors**: wrong channel shapes, undefined channels, a channel with no items
-- **Process errors**: output file mismatches, unescaped Bash variables
+- **Syntax and compile errors**: missing braces, trailing commas, undefined variables and channels, unescaped Bash variables
+- **Channel structure errors**: wrong channel shapes, a channel with no items
+- **Process errors**: output file mismatches
 - **Resource errors**: unrealistic time limits
 
 ### What's next? {#whats-next_6}

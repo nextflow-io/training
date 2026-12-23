@@ -29,7 +29,7 @@ nextflow run bad_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_syntax.nf` [loving_franklin] revision: b6178f6c60
+Launching `bad_syntax.nf` [confident_agnesi] revision: b6178f6c60
 
 Error bad_syntax.nf:24:1: Unexpected end of file -- check for an unclosed brace, bracket, parenthesis, or string
 # [!output stderr]
@@ -154,10 +154,10 @@ nextflow run bad_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_syntax.nf` [admiring_swartz] revision: 93fbd31a13
+Launching `bad_syntax.nf` [voluminous_woese] revision: 93fbd31a13
 
 executor >  local (3)
-[d6/e07a72] PROCESS_FILES (3) | 3 of 3 ✔
+[d1/5499d4] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 ### 1.2. Using incorrect process keywords or directives
@@ -172,7 +172,7 @@ nextflow run invalid_process.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `invalid_process.nf` [hopeful_booth] revision: 6a901e04a1
+Launching `invalid_process.nf` [adoring_meninsky] revision: 6a901e04a1
 
 Error invalid_process.nf:4:11: Unexpected input: ':'
 │   4 |     inputs:
@@ -221,7 +221,7 @@ The Nextflow VSCode extension will also flag this:
 
 #### Fix the code {#fix-the-code_1}
 
-Replace the incorrect keyword with the correct one by referencing [the documentation](https://www.nextflow.io/docs/latest/process.html#):
+Replace the incorrect keyword with the correct one by referencing [the documentation](https://www.nextflow.io/docs/latest/process.html#inputs):
 
 <CodeWalkthrough>
 
@@ -288,10 +288,10 @@ nextflow run invalid_process.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `invalid_process.nf` [infallible_carlsson] revision: 6bbe235449
+Launching `invalid_process.nf` [magical_crick] revision: 6bbe235449
 
 executor >  local (3)
-[f8/2ab196] PROCESS_FILES (3) | 3 of 3 ✔
+[f3/b13c37] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 ### 1.3. Using bad variable names
@@ -306,7 +306,7 @@ nextflow run no_such_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `no_such_var.nf` [tiny_poitras] revision: 1cfd727cc5
+Launching `no_such_var.nf` [gigantic_sinoussi] revision: 4af1a55000
 
 Error no_such_var.nf:17:39: `undefined_var` is not defined
 │  17 |     echo "Using undefined variable: ${undefined_var}" >> ${output_pref
@@ -340,7 +340,7 @@ process PROCESS_FILES {
 
     """
     echo "Processing ${name} on ${timestamp}" > ${output_prefix}.txt
-    echo "Using undefined variable: ${undefined_var}" >> ${output_prefix}.txt  // ERROR: undefined_var not defined
+    echo "Using undefined variable: ${undefined_var}" >> ${output_prefix}.txt  // [!annotate] ERROR: `undefined_var` is not defined
     """
 }
 
@@ -375,7 +375,7 @@ process PROCESS_FILES {
 
     """
     echo "Processing ${name} on ${timestamp}" > ${output_prefix}.txt
-    echo "Using undefined variable: ${undefined_var}" >> ${output_prefix}.txt  // ERROR: undefined_var not defined
+    echo "Using undefined variable: ${undefined_var}" >> ${output_prefix}.txt  // [!annotate] ERROR: `undefined_var` is not defined
     """
 }
 
@@ -422,10 +422,10 @@ nextflow run no_such_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `no_such_var.nf` [elegant_leavitt] revision: 967f6ef759
+Launching `no_such_var.nf` [marvelous_ochoa] revision: 967f6ef759
 
 executor >  local (3)
-[59/1139d0] PROCESS_FILES (3) | 3 of 3 ✔
+[a9/e7a869] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 ### 1.4. Bad use of Bash variables
@@ -440,7 +440,7 @@ nextflow run bad_bash_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_bash_var.nf` [high_allen] revision: 2e229b7088
+Launching `bad_bash_var.nf` [exotic_lichterman] revision: 2e229b7088
 
 Error bad_bash_var.nf:13:35: `prefix` is not defined
 │  13 |     echo "Processing ${name}" > ${prefix}.txt
@@ -559,10 +559,10 @@ nextflow run bad_bash_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_bash_var.nf` [festering_ardinghelli] revision: 7874102a0c
+Launching `bad_bash_var.nf` [small_lorenz] revision: 7874102a0c
 
 executor >  local (3)
-[38/5fe592] PROCESS_FILES (3) | 3 of 3 ✔
+[12/c846e9] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 :::tip[Nextflow variables instead of Bash variables]
@@ -592,7 +592,7 @@ nextflow run badpractice_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `badpractice_syntax.nf` [fervent_edison] revision: b399b60aa0
+Launching `badpractice_syntax.nf` [kickass_gautier] revision: b399b60aa0
 
 Error badpractice_syntax.nf:3:1: Statements cannot be mixed with script declarations -- move statements into a process, workflow, or function
 │   3 | input_ch = channel.of('Mateo', 'Raphael', 'Celine')
@@ -710,10 +710,10 @@ nextflow run badpractice_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `badpractice_syntax.nf` [condescending_ritchie] revision: 33fc57bc7b
+Launching `badpractice_syntax.nf` [golden_brenner] revision: 33fc57bc7b
 
 executor >  local (3)
-[fe/45ffee] PROCESS_FILES (2) | 3 of 3 ✔
+[ba/fcde3e] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 Keep your input channels defined within the workflow block, and in general follow any other recommendations the extension makes.
@@ -756,7 +756,7 @@ nextflow run bad_number_inputs.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_number_inputs.nf` [hungry_planck] revision: 52157b4aa6
+Launching `bad_number_inputs.nf` [dreamy_ampere] revision: 52157b4aa6
 
 Error bad_number_inputs.nf:23:5: Incorrect number of call arguments, expected 1 but received 2
 │  23 |     PROCESS_FILES(names_ch, files_ch)
@@ -873,10 +873,10 @@ nextflow run bad_number_inputs.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_number_inputs.nf` [boring_noether] revision: c318bb08f2
+Launching `bad_number_inputs.nf` [high_nightingale] revision: c318bb08f2
 
 executor >  local (3)
-[c0/7be84b] PROCESS_FILES (1) | 3 of 3 ✔
+[74/6448c2] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 More commonly than this example, you might add additional inputs to a process and forget to update the workflow call accordingly, which can lead to this type of error.
@@ -894,10 +894,10 @@ nextflow run exhausted.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `exhausted.nf` [agitated_murdock] revision: 094d6da57c
+Launching `exhausted.nf` [cheesy_watson] revision: 094d6da57c
 
 executor >  local (1)
-[0b/cae53e] PROCESS_FILES (1) | 1 of 1 ✔
+[59/6e81be] PROCESS_FILES (1) | 1 of 1 ✔
 ```
 
 This workflow completes without error, but it only processes a single name!
@@ -1023,10 +1023,10 @@ nextflow run exhausted.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `exhausted.nf` [nice_pauling] revision: 0f8426005b
+Launching `exhausted.nf` [mad_lamport] revision: 0f8426005b
 
 executor >  local (3)
-[0f/a8cb7c] PROCESS_FILES (1) | 3 of 3 ✔
+[f4/1cc001] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 You should now see all three names being processed instead of just one.
@@ -1044,20 +1044,20 @@ nextflow run bad_channel_shape.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape.nf` [mad_varahamihira] revision: 83ddeccf81
+Launching `bad_channel_shape.nf` [elegant_shirley] revision: 83ddeccf81
 
 executor >  local (3)
-[df/c3b395] PROCESS_FILES (2) | 0 of 3 ✘
+[8f/611a33] PROCESS_FILES (3) | 0 of 3 ✘
 # [!output stderr]
-ERROR ~ Error executing process > 'PROCESS_FILES (3)'
+ERROR ~ Error executing process > 'PROCESS_FILES (1)'
 
 Caused by:
-  Missing output file(s) `[Celine, Celine.txt]_output.txt` expected by process `PROCESS_FILES (3)`
+  Missing output file(s) `[Mateo, Mateo.txt]_output.txt` expected by process `PROCESS_FILES (1)`
 
 
 Command executed:
 
-  echo "Processing [Celine, Celine.txt]" > [Celine, Celine.txt]_output.txt
+  echo "Processing [Mateo, Mateo.txt]" > [Mateo, Mateo.txt]_output.txt
 
 Command exit status:
   0
@@ -1066,9 +1066,9 @@ Command output:
   (empty)
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/d3/3265eae0daa8ce79069ccd5d658d4e
+  /workspaces/training/side-quests/debugging/work/9c/e22a6e8461df0ff468d0b34ff4d010
 
-Tip: when you have fixed the problem you can continue the execution adding the option `-resume` to the run command line
+Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
 
  -- Check '.nextflow.log' file for details
 ```
@@ -1106,7 +1106,7 @@ workflow {
 ```
 
 You can see that we're generating a channel composed of tuples: `['Mateo', 'Mateo.txt']`, but the process expects a single value, `val name`.
-The command executed shows that the process is trying to create a file named `[Celine, Celine.txt]_output.txt`, which is not the intended output.
+The command executed shows that the process is trying to create a file named `[Mateo, Mateo.txt]_output.txt`, which is not the intended output.
 Your run may report a different name: Nextflow reports whichever task fails first.
 
 #### Fix the code {#fix-the-code_7}
@@ -1223,10 +1223,10 @@ nextflow run bad_channel_shape.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape.nf` [infallible_hopper] revision: 7792aaff1b
+Launching `bad_channel_shape.nf` [exotic_lorenz] revision: 7792aaff1b
 
 executor >  local (3)
-[b4/2a14ac] PROCESS_FILES (3) | 3 of 3 ✔
+[4d/0ebb40] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 #### Going further: record types
@@ -1288,6 +1288,7 @@ The changes from the original are:
 - `person: Person` declares that the process accepts a `Person` record
 - `record(id: ..., file_name: ...)` creates each record in the channel
 - `person.id` accesses a field by name instead of by position
+- `file(...)` declares the output file in the typed syntax, in place of `path`
 
 If a record is missing a field, Nextflow names the field in the error.
 To see this, remove `id` from the second record:
@@ -1307,7 +1308,7 @@ nextflow run bad_channel_shape.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape.nf` [shrivelled_engelbart] revision: 96fd2b9895
+Launching `bad_channel_shape.nf` [intergalactic_hypatia] revision: 96fd2b9895
 # [!output stderr]
 ERROR ~ Error executing process > 'PROCESS_FILES (2)'
 
@@ -1340,10 +1341,10 @@ nextflow run bad_channel_shape_viewed.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape_viewed.nf` [high_lavoisier] revision: 9a3b15aacd
+Launching `bad_channel_shape_viewed.nf` [determined_payne] revision: 9a3b15aacd
 
 executor >  local (3)
-[67/b99df6] PROCESS_FILES (1) | 3 of 3 ✔
+[00/2509d8] PROCESS_FILES (3) | 3 of 3 ✔
 Channel content: [Mateo, Mateo.txt]
 Channel content: [Raphael, Raphael.txt]
 Channel content: [Celine, Celine.txt]
@@ -1419,20 +1420,20 @@ nextflow run missing_output.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_output.nf` [nauseous_wilson] revision: e9d8f8105e
+Launching `missing_output.nf` [adoring_mclean] revision: e9d8f8105e
 
 executor >  local (3)
-[f1/d67217] PROCESS_FILES (2) | 0 of 3 ✘
+[3a/06cbfd] PROCESS_FILES (3) | 0 of 3 ✘
 # [!output stderr]
-ERROR ~ Error executing process > 'PROCESS_FILES (1)'
+ERROR ~ Error executing process > 'PROCESS_FILES (2)'
 
 Caused by:
-  Missing output file(s) `Mateo.txt` expected by process `PROCESS_FILES (1)`
+  Missing output file(s) `Raphael.txt` expected by process `PROCESS_FILES (2)`
 
 
 Command executed:
 
-  echo "Processing Mateo" > Mateo_output.txt
+  echo "Processing Raphael" > Raphael_output.txt
 
 Command exit status:
   0
@@ -1441,7 +1442,7 @@ Command output:
   (empty)
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/41/be7dd2a4c33bcfa96f5fe8640450b3
+  /workspaces/training/side-quests/debugging/work/aa/4ee2e2625d23d1558303594d94acec
 
 Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
 
@@ -1450,7 +1451,7 @@ Tip: you can try to figure out what's wrong by changing to the process work dir 
 
 #### Check the code {#check-the-code_9}
 
-The error message indicates that the process expected to produce an output file named `Mateo.txt`, but the script actually creates `Mateo_output.txt`.
+The error message indicates that the process expected to produce an output file named `Raphael.txt`, but the script actually creates `Raphael_output.txt`.
 Your run may report a different name: Nextflow reports whichever task fails first.
 Let's examine the process definition in `missing_output.nf`:
 
@@ -1471,14 +1472,15 @@ process PROCESS_FILES {
 
 You should see that there is a mismatch between the output file name in the `output:` block, and the one used in the script.
 This mismatch causes the process to fail.
-If you encounter this sort of error, go back and check that the outputs match between your process definition and your output block.
+If you encounter this sort of error, check that the file name in the `output:` declaration matches the file the script writes.
 
-If the problem still isn't clear, check the work directory itself to identify the actual output files created:
+If the problem still isn't clear, check the work directory itself to identify the actual output files created.
+Use the work directory path from your own error message:
 
 ```bash
-ls work/41/be7dd2a4c33bcfa96f5fe8640450b3
+ls work/aa/4ee2e2625d23d1558303594d94acec
 # [!output]
-Mateo_output.txt
+Raphael_output.txt
 ```
 
 For this example this would highlight to us that a `_output` suffix is being incorporated into the output file name, contrary to our `output:` definition.
@@ -1528,10 +1530,10 @@ nextflow run missing_output.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_output.nf` [loving_shaw] revision: 7b62db3d98
+Launching `missing_output.nf` [clever_kirch] revision: 7b62db3d98
 
 executor >  local (3)
-[fb/f8c580] PROCESS_FILES (1) | 3 of 3 ✔
+[8c/a8f7dd] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 ### 3.2. Missing software
@@ -1546,20 +1548,20 @@ nextflow run missing_software.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_software.nf` [determined_pike] revision: 199e3661db
+Launching `missing_software.nf` [exotic_lichterman] revision: 199e3661db
 
 executor >  local (3)
-[d5/fc3847] PROCESS_FILES (1) | 0 of 3 ✘
+[5c/ee989f] PROCESS_FILES (1) | 0 of 3 ✘
 # [!output stderr]
-ERROR ~ Error executing process > 'PROCESS_FILES (2)'
+ERROR ~ Error executing process > 'PROCESS_FILES (1)'
 
 Caused by:
-  Process `PROCESS_FILES (2)` terminated with an error exit status (127)
+  Process `PROCESS_FILES (1)` terminated with an error exit status (127)
 
 
 Command executed:
 
-  echo "Raphael" | cowpy > Raphael_output.txt
+  echo "Mateo" | cowpy > Mateo_output.txt
 
 Command exit status:
   127
@@ -1571,16 +1573,15 @@ Command error:
   .command.sh: line 2: cowpy: command not found
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/72/187e3beb7bbace52be702e6a255242
+  /workspaces/training/side-quests/debugging/work/5c/ee989f3d88eb47e51bd02994dff94f
 
-Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
+Tip: you can replicate the issue by changing to the process work dir and entering the command `bash .command.run`
 
  -- Check '.nextflow.log' file for details
 ```
 
 The process doesn't have access to the command we're specifying.
-Sometimes this is because a script is present in the workflow `bin` directory, but has not been made executable.
-Other times it is because the software is not installed in the container or environment where the workflow is running.
+Exit code 127 means the shell couldn't find the command at all: the software isn't installed in the container or environment where the workflow is running, or the command name is misspelled.
 
 #### Check the code {#check-the-code_10}
 
@@ -1620,10 +1621,10 @@ nextflow run missing_software.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_software.nf` [jolly_galileo] revision: 199e3661db
+Launching `missing_software.nf` [ridiculous_newton] revision: 199e3661db
 
 executor >  local (3)
-[ca/c22cce] PROCESS_FILES (1) | 3 of 3 ✔
+[90/19b6a8] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 :::note
@@ -1645,12 +1646,13 @@ nextflow run bad_resources.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_resources.nf` [peaceful_maxwell] revision: 412d161e09
+Launching `bad_resources.nf` [furious_leavitt] revision: 412d161e09
 
 executor >  local (3)
-[e7/9c2515] PROCESS_FILES (1) | 1 of 3 ✘
+[ce/48983c] PROCESS_FILES (1) | 0 of 3
+WARN: Killing running tasks (2)
 # [!output stderr]
-ERROR ~ Error executing process > 'PROCESS_FILES (2)'
+ERROR ~ Error executing process > 'PROCESS_FILES (3)'
 
 Caused by:
   Process exceeded running time limit (1ms)
@@ -1659,7 +1661,7 @@ Caused by:
 Command executed:
 
   sleep 1  # Takes 1 second, but time limit is 1ms
-  echo "Raphael" | cowpy > Raphael_output.txt
+  echo "Celine" | cowpy > Celine_output.txt
 
 Command exit status:
   143
@@ -1667,13 +1669,16 @@ Command exit status:
 Command output:
   (empty)
 
+Command error:
+  unable to upgrade to tcp, received 404: Error response from daemon: No such container: c1705dcf3b8f08a400a3679b9a1fe12a50a299638999af609146b87b6f2ccde7
+
 Work dir:
-  /workspaces/training/side-quests/debugging/work/1b/95569200d13f0e41466e5ad8deeb34
+  /workspaces/training/side-quests/debugging/work/5e/e3f08ce5c0414b8cbc869fe874caea
 
 Container:
   community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
 
-Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
+Tip: view the complete command output by changing to the process work dir and entering the command `cat .command.out`
 
  -- Check '.nextflow.log' file for details
 ```
@@ -1763,10 +1768,10 @@ nextflow run bad_resources.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_resources.nf` [furious_pauling] revision: e87d264e44
+Launching `bad_resources.nf` [confident_caravaggio] revision: e87d264e44
 
 executor >  local (3)
-[ea/e5ac35] PROCESS_FILES (1) | 3 of 3 ✔
+[9c/c743c4] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 The error message names the limit that was exceeded: `Process exceeded running time limit (1ms)`.
