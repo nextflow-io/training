@@ -5,7 +5,9 @@ include { samplesheetToList } from 'plugin/nf-schema'
 include { reverseGreeting } from 'plugin/nf-greeting'
 include { decorateGreeting } from 'plugin/nf-greeting'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -30,5 +32,5 @@ workflow {
         .view { reversed -> "Reversed: $reversed" }
 
     SAY_HELLO(greeting_ch)
-    SAY_HELLO.out.view { file -> "Decorated: ${file.text.trim()}" }
+    SAY_HELLO.out.view { greeting_file -> "Decorated: ${greeting_file.text.trim()}" }
 }

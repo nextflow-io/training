@@ -243,7 +243,29 @@ export const sidebar = [
               "tr": "Geliştirici Araçları ve İpuçları"
             },
             "items": [
-              "side_quests/dev_environment",
+              {
+                "label": "Development Environment",
+                "translations": {
+                  "ca": "Entorn de Desenvolupament",
+                  "de": "Entwicklungsumgebung",
+                  "es": "Entorno de Desarrollo",
+                  "fr": "Environnement de développement",
+                  "hi": "डेवलपमेंट एनवायरनमेंट",
+                  "it": "Ambiente di Sviluppo",
+                  "ko": "개발 환경",
+                  "pl": "Środowisko programistyczne",
+                  "pt": "Ambiente de Desenvolvimento",
+                  "tr": "Geliştirme Ortamı"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/dev_environment",
+                  "side_quests/dev_environment/01_write_code",
+                  "side_quests/dev_environment/02_navigate_a_project",
+                  "side_quests/dev_environment/03_edit_and_run",
+                  "side_quests/dev_environment/summary"
+                ]
+              },
               "side_quests/debugging",
               "side_quests/essential_scripting_patterns"
             ]
@@ -263,7 +285,33 @@ export const sidebar = [
               "tr": "Veri Akışına Derinlemesine Bakış"
             },
             "items": [
-              "side_quests/working_with_files",
+              {
+                "label": "File Input Processing",
+                "translations": {
+                  "ca": "Processament de fitxers d'entrada",
+                  "de": "Verarbeitung von Datei-Eingaben",
+                  "es": "Procesamiento de archivos de entrada",
+                  "fr": "Traitement des fichiers en entrée",
+                  "hi": "फ़ाइल इनपुट प्रोसेसिंग",
+                  "it": "Elaborazione dell'input di file",
+                  "ko": "파일 입력 처리",
+                  "pl": "Przetwarzanie plików wejściowych",
+                  "pt": "Processamento de Entrada de Arquivos",
+                  "tr": "Dosya Girdi İşleme"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/working_with_files",
+                  "side_quests/working_with_files/01_one_file",
+                  "side_quests/working_with_files/02_many_files",
+                  "side_quests/working_with_files/03_files_through_a_process",
+                  "side_quests/working_with_files/summary",
+                  {
+                    "label": "Challenges",
+                    "slug": "side_quests/working_with_files/working_with_files_challenges"
+                  }
+                ]
+              },
               "side_quests/metadata",
               {
                 "label": "Splitting and Grouping",
@@ -336,6 +384,7 @@ export const sidebar = [
                   "de": "Plugin-Entwicklung",
                   "es": "Desarrollo de Plugins",
                   "fr": "Développement de plugins",
+                  "hi": "प्लगइन विकास",
                   "it": "Sviluppo di Plugin",
                   "ko": "플러그인 개발",
                   "pl": "Tworzenie wtyczek",
@@ -351,8 +400,7 @@ export const sidebar = [
                   "side_quests/plugin_development/04_build_and_test",
                   "side_quests/plugin_development/05_observers",
                   "side_quests/plugin_development/06_configuration",
-                  "side_quests/plugin_development/summary",
-                  "side_quests/plugin_development/next_steps"
+                  "side_quests/plugin_development/summary"
                 ]
               }
             ]

@@ -1,78 +1,124 @@
 ---
 title: Plugin Development
-description: Nextflow's plugin system allows you to extend the language with custom functions, monitoring hooks, execution backends, and more.
-tableOfContents: false
+description: Use existing Nextflow plugins in a workflow, then build, test and configure a plugin of your own with custom functions and trace observers.
 ---
 
 Nextflow's plugin system allows you to extend the language with custom functions, monitoring hooks, execution backends, and more.
 Plugins enable the community to add features to Nextflow without modifying its core, making them ideal for sharing reusable functionality across pipelines.
 
-During this training, you will learn how to use existing plugins and optionally create your own.
+In this side quest, you'll learn how to use existing plugins, then build your own: a small plugin called `nf-greeting` that adds functions to a greetings workflow, reacts to workflow events, and reads its settings from `nextflow.config`.
 
-## Audience & prerequisites {#audience-prerequisites}
+## Learning goals
+
+By the end of this side quest, you'll be able to:
+
+**Use plugins (Part 1):**
+
+- Install and configure existing plugins in your workflows
+- Import and use plugin functions
+
+**Develop plugins (Parts 2 to 6):**
+
+- Create a new plugin project using Nextflow's built-in project generator
+- Implement custom functions callable from workflows
+- Build, test, and install your plugin locally
+- Monitor workflow events (for example task completion, pipeline start and end) for custom logging or notifications
+- Add configuration options to make plugins customizable
+
+**Share plugins (Summary):**
+
+- Distribute your plugin
+
+## Prerequisites
+
+Before taking on this side quest, you should:
+
+- Have completed the [Hello Nextflow](../../hello_nextflow/index.mdx) course or equivalent.
+- Have a GitHub account, or a local installation as described in the [Environment Setup](../../envsetup/02_local.mdx).
 
 Part 1 covers using existing plugins and is relevant to all Nextflow users.
-Parts 2-6 cover building your own plugins and involve Groovy code and build tools.
+Parts 2 to 6 cover building your own plugins, which involves writing Groovy code and using build tools.
 No prior Java or Groovy experience is required.
+These parts need Java 21 or later, which is included in the training environment.
 
-**Prerequisites**
+## The six parts
 
-- A GitHub account OR a local installation as described [here](../../envsetup/02_local.mdx).
-- Completed the [Hello Nextflow](../../hello_nextflow/index.mdx) course or equivalent.
-- Java 21 or later (included in the training environment; only needed for Parts 2-6).
+**[Part 1: Plugin basics](01_plugin_basics.mdx)**: use existing plugins in a Nextflow workflow and configure their behavior.
 
-**Working directory:** `side-quests/plugin_development`
+**[Part 2: Create a plugin project](02_create_project.mdx)**: generate a new plugin project and examine its structure.
 
-#### Open the training codespace
+**[Part 3: Custom functions](03_custom_functions.mdx)**: implement custom functions, build your plugin, and run it in a workflow.
+
+**[Part 4: Testing](04_build_and_test.mdx)**: write and run unit tests using the Spock framework.
+
+**[Part 5: Trace observers](05_observers.mdx)**: respond to events like task completion to build a task counter.
+
+**[Part 6: Configuration](06_configuration.mdx)**: read settings from `nextflow.config` to make your plugin customizable.
+
+The [Summary](summary.mdx) then recaps what you built and covers how to share your plugin with others.
+
+## Get started
+
+### Open the training codespace
 
 If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
 
 <LaunchButtons />
 
-## Learning objectives
+### Move into the project directory
 
-By the end of this training, you will be able to:
+Let's move into the directory where the files for this tutorial are located.
 
-**Using plugins (Part 1):**
+```bash
+cd side-quests/plugin_development
+```
 
-- Install and configure existing plugins in your workflows
-- Import and use plugin functions
+You can set VSCode to focus on this directory:
 
-**Developing plugins (Parts 2-6):**
+```bash
+code .
+```
 
-- Create a new plugin project using Nextflow's built-in project generator
-- Implement custom functions callable from workflows
-- Build, test, and install your plugin locally
-- Monitor workflow events (e.g., task completion, pipeline start/end) for custom logging or notifications
-- Add configuration options to make plugins customizable
-- Distribute your plugin
+### Explore the materials
 
-## Lesson plan
+You'll find two small workflows, the data they read, and a solution for the end of each part:
 
-#### Part 1: Plugin basics
+```bash
+tree -L 1
+# [!output]
+.
+├── greetings.csv
+├── greetings_schema.json
+├── greet.nf
+├── hello.nf
+├── nextflow.config
+└── solutions
 
-Use existing plugins in a Nextflow workflow and configure their behavior.
+1 directory, 5 files
+```
 
-#### Part 2: Create a plugin project
+- `hello.nf` is the workflow you'll add existing plugins to in Part 1.
+- `greet.nf` is the workflow that uses your own plugin, from Part 2 onward.
+- `greetings.csv` lists the five greetings both workflows read, with their language, and `greetings_schema.json` describes its columns for the nf-schema plugin.
+- `nextflow.config` is where you'll declare and configure the plugins.
 
-Generate a new plugin project and examine its structure.
+### Your assignment
 
-#### Part 3: Custom functions
+In Part 1, your assignment is to add three existing plugins to `hello.nf` and see what each one changes.
+From Part 2 onward, it's to build `nf-greeting`, a plugin that provides two functions for `greet.nf` to call, counts the workflow's tasks as they complete, and lets users change its behavior from `nextflow.config`.
 
-Implement custom functions, build your plugin, and run it in a workflow.
+Each part builds on the previous one.
+If you want to start at a later part, each part begins with the command that copies the solution of the part before it into your directory.
 
-#### Part 4: Testing
+### Check that you're ready
 
-Write and run unit tests using the Spock framework.
+Think you're ready to dive in?
 
-#### Part 5: Workflow monitoring
+- [ ] I understand the goal of this course and its prerequisites
+- [ ] My codespace is up and running
+- [ ] I've set my working directory appropriately
+- [ ] I understand the assignment
 
-Respond to events like task completion to build a task counter.
+If you can check all the boxes, you're good to go.
 
-#### Part 6: Configuration & Distribution {#part-6-configuration-distribution}
-
-Read settings from `nextflow.config` to make your plugin customizable, then learn how to share it.
-
-Ready to take the course?
-
-<LinkButton href="01_plugin_basics.mdx" variant="primary" icon="right-arrow">Start learning</LinkButton>
+Start with [Part 1](01_plugin_basics.mdx), on the next page.
