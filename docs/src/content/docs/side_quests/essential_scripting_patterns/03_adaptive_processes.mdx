@@ -325,7 +325,7 @@ Next, you'll use closures in operators to decide which characters go to which pr
 ## 2. Routing with operators
 
 In Part 1, you used `.map()` with scripting to transform each item of a channel.
-Many other [operators](https://www.nextflow.io/docs/latest/reference/operator.html) take closures too, and some of them use the closure's answer to decide where each item goes.
+Many other [operators](https://docs.seqera.io/nextflow/reference/operator) take closures too, and some of them use the closure's answer to decide where each item goes.
 
 ### 2.1. Routing with `.branch()`
 
@@ -533,6 +533,7 @@ Outputs:
 ```
 
 All five characters pass the filter, so the same tasks run as before.
+`GENERATE_REPORT` still takes `ch_characters`, so the reports cover every character, whatever the filter keeps.
 A stricter condition, such as `meta.age >= 10`, would leave out Mateo and Dolly.
 
 ### Takeaway

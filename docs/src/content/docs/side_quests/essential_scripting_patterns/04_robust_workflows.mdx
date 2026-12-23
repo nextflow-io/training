@@ -452,6 +452,7 @@ They suit logging, notifications and cleanup, and you define them in the workflo
 ### 3.1. The `onComplete` handler
 
 The most commonly used event handler is `onComplete`, which runs when the workflow finishes, whether it succeeded or failed.
+Here you assign the handlers in the `main:` section; since Nextflow 25.10, an entry workflow can also declare them as `onComplete:` and `onError:` sections, alongside `main:` and `publish:`.
 Let's use it to print a summary of each run.
 
 Add the handler at the start of the workflow block:
@@ -485,7 +486,7 @@ workflow {
 
 Inside the closure, the `workflow` object gives information about the run, such as when it ended, how long it took and whether it succeeded.
 The handler is defined before `validateInputs()`, so that it is in place even when validation stops the workflow.
-The `println ""` line is meant to leave a blank line before the summary, but with the default console display Nextflow redraws the progress lines over it, so you won't see it.
+The `println ""` line is meant to leave a blank line before the summary, but the default console display leaves out empty lines printed with `println`, so you won't see it (it appears if you run with `-ansi-log false`).
 
 Run the workflow, and you'll see the summary appear at the end:
 
