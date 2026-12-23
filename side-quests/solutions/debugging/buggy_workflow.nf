@@ -1,64 +1,59 @@
 #!/usr/bin/env nextflow
 
 /*
- * Buggy workflow for debugging exercises
- * This workflow contains several intentional bugs for learning purposes
+ * Buggy workflow for debugging exercises: solution
+ * All 10 intentional bugs are fixed; each fix is marked with its bug number
  */
 
-params{
-    // Parameters with missing validation
-    input: Path = 'data/sample_data.csv'
-    output: String = 'results'
+params {
+    // Datasheet of introductions to process
+    input: Path = 'data/introductions.csv'
 }
 
 /*
  * Process with input/output mismatch
  */
-process processFiles {
+process PROCESS_FILES {
 
     input:
-    tuple val(sample_id), path(input_file)
+    tuple val(id), path(input_file)
 
     output:
-    // Fixed: removed trailing comma
-    path "${sample_id}_result.txt"
+    path "${id}_result.txt"  // Fixed (bug 1): removed the trailing comma
 
     script:
     """
-    # Fixed: Used correct variable name
-    echo "Processing: ${sample_id}"
-    cat ${input_file} > ${sample_id}_result.txt
+    echo "Processing: ${id}"  # Fixed (bug 3): input is id, not name
+    cat ${input_file} > ${id}_result.txt  # Fixed (bug 3)
     """
-}
-// Fixed to add missing closing brace
+}  // Fixed (bug 2): added the missing closing brace
 
 /*
  * Process with resource issues
  */
-process heavyProcess {
+process HEAVY_PROCESS {
 
-    // Fixed: Increase execution time to avoid timeout
-    time '100 s'
+    time '100 s'  // Fixed (bug 8): realistic time limit
 
     input:
-    val sample_id
+    val id
 
     output:
-    path "${sample_id}_heavy.txt"
+    path "${id}_heavy.txt"
 
     script:
     """
     # Simulate heavy computation
     for i in {1..10000}; do
-        echo "Heavy computation \${i} for ${sample_id}" # Fixed: escaped variable
-    done > ${sample_id}_heavy.txt # Fixed: output file name corrected
+        echo "Heavy computation \${i} for ${id}"  # Fixed (bug 5): escaped the Bash variable
+    done > ${id}_heavy.txt  # Fixed (bug 9): matches the output declaration
     """
 }
 
 /*
  * Process with file handling issues
  */
-process handleFiles {
+process HANDLE_FILES {
 
     input:
     path input_file
@@ -68,7 +63,6 @@ process handleFiles {
 
     script:
     """
-    # BUG: Incorrect file handling - input_file might not exist
     if [ -f "${input_file}" ]; then
         cp ${input_file} processed_${input_file}
     fi
@@ -81,24 +75,21 @@ process handleFiles {
 workflow {
     main:
     // Channel with incorrect usage
-    input_ch = channel.fromPath(params.input)
+    input_ch = channel
+        .fromPath(params.input)
         .splitCsv(header: true)
-        .map { row -> [row.sample_id, file(row.fastq_path)] }
-    // Fixed: made the map return a tuple with sample_id and fastq_path as a file
+        .map { row -> [row.id, file(row.introduction)] }  // Fixed (bug 6): tuple of id and introduction file
 
-    processed_ch = processFiles(input_ch)
+    processed_ch = PROCESS_FILES(input_ch)
 
-    heavy_ch = heavyProcess(input_ch.map { sample_id, fastq -> sample_id })
-    // Fixed: using the first element of the tuple as input
+    heavy_ch = HEAVY_PROCESS(input_ch.map { id, _intro -> id })  // Fixed (bug 4: was ids; bug 7: pass only the id)
 
-    // BUG: Incorrect channel usage
-    // Fixed: take output from second process
-    file_ch = handleFiles(heavy_ch)
+    HANDLE_FILES(heavy_ch)  // Fixed (bug 10): take the output of HEAVY_PROCESS
 
     publish:
     processed = processed_ch
     heavy = heavy_ch
-    files = file_ch
+    files = HANDLE_FILES.out
 }
 
 output {

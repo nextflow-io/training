@@ -2,26 +2,26 @@
 
 process PROCESS_FILES {
     input:
-    val reference
-    val sample_name
+    val language
+    val name
 
     output:
     path "${output_prefix}.txt"
 
     script:
     // Define variables in Groovy code before the script
-    output_prefix = "${reference}_${sample_name}"
+    output_prefix = "${language}_${name}"
     def timestamp = new Date().format("yyyy-MM-dd")
 
     """
-    echo "Processing ${sample_name} on ${timestamp}" > ${output_prefix}.txt
+    echo "Processing ${name} on ${timestamp}" > ${output_prefix}.txt
     """
 }
 
 workflow {
 
-    reference_ch = channel.of('baseline_reference')
-    input_ch = channel.of('sample1', 'sample2', 'sample3')
+    language_ch = channel.of('fr')
+    input_ch = channel.of('Mateo', 'Raphael', 'Celine')
 
-    PROCESS_FILES(reference_ch, input_ch)
+    PROCESS_FILES(language_ch, input_ch)
 }

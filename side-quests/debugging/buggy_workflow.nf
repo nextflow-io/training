@@ -5,55 +5,54 @@
  * This workflow contains several intentional bugs for learning purposes
  */
 
-params{
-    // Parameters with missing validation
-    input: Path = 'data/sample_data.csv'
-    output: String = 'results'
+params {
+    // Datasheet of introductions to process
+    input: Path = 'data/introductions.csv'
 }
 
 /*
  * Process with input/output mismatch
  */
-process processFiles {
+process PROCESS_FILES {
 
     input:
-    tuple val(sample_id), path(input_file)
+    tuple val(id), path(input_file)
 
     output:
-    path "${sample_id}_result.txt",
+    path "${id}_result.txt",
 
     script:
     """
-    echo "Processing: ${sample}"
-    cat ${input_file} > ${sample}_result.txt
+    echo "Processing: ${name}"
+    cat ${input_file} > ${name}_result.txt
     """
 
 /*
  * Process with resource issues
  */
-process heavyProcess {
+process HEAVY_PROCESS {
 
     time '1 ms'
 
     input:
-    val sample_id
+    val id
 
     output:
-    path "${sample_id}_heavy.txt"
+    path "${id}_heavy.txt"
 
     script:
     """
     # Simulate heavy computation
     for i in {1..10000}; do
-        echo "Heavy computation $i for ${sample_id}"
-    done > ${sample_id}.txt
+        echo "Heavy computation $i for ${id}"
+    done > ${id}.txt
     """
 }
 
 /*
  * Process with file handling issues
  */
-process handleFiles {
+process HANDLE_FILES {
 
     input:
     path input_file
@@ -78,19 +77,19 @@ workflow {
     input_ch = channel
         .fromPath(params.input)
         .splitCsv(header: true)
-        .map { row -> row.sample_id }
+        .map { row -> row.id }
 
-    processed_ch = processFiles(input_ch)
+    processed_ch = PROCESS_FILES(input_ch)
 
-    heavy_ch = heavyProcess(sample_ids)
+    heavy_ch = HEAVY_PROCESS(ids)
 
     file_ch = channel.fromPath("*.txt")
-    handleFiles(file_ch)
+    HANDLE_FILES(file_ch)
 
     publish:
-    processed = processFiles.out
-    heavy = heavyProcess.out
-    files = handleFiles.out
+    processed = processed_ch
+    heavy = heavy_ch
+    files = HANDLE_FILES.out
 }
 
 output {

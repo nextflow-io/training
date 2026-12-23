@@ -2,23 +2,23 @@
 
 process PROCESS_FILES {
     input:
-    val sample_name
+    val name
 
     output:
-    path "${sample_name}_output.txt"
+    path "${name}_output.txt"
 
     script:
     """
-    echo "Processing ${sample_name}" > ${sample_name}_output.txt
+    echo "Processing ${name}" > ${name}_output.txt
     """
 }
 
 workflow {
 
     input_ch = channel.of(
-        ['sample1', 'file1.txt'],
-        ['sample2', 'file2.txt'],
-        ['sample3', 'file3.txt'],
+        ['Mateo', 'Mateo.txt'],
+        ['Raphael', 'Raphael.txt'],
+        ['Celine', 'Celine.txt'],
     )
     PROCESS_FILES(input_ch)
 }

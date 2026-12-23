@@ -244,7 +244,32 @@ export const sidebar = [
             },
             "items": [
               "side_quests/dev_environment",
-              "side_quests/debugging",
+              {
+                "label": "Troubleshooting Workflows",
+                "translations": {
+                  "ca": "Resolució de Problemes en Workflows",
+                  "de": "Workflows debuggen",
+                  "es": "Resolución de Problemas en Workflows",
+                  "fr": "Résolution des problèmes dans les Workflows",
+                  "hi": "वर्कफ़्लो की समस्या निवारण",
+                  "it": "Risoluzione dei Problemi nei Workflow",
+                  "ko": "워크플로우 문제 해결",
+                  "pl": "Rozwiązywanie problemów z Workflow'ami",
+                  "pt": "Solução de Problemas em Fluxos de Trabalho",
+                  "tr": "İş Akışlarında Sorun Giderme"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/debugging",
+                  "side_quests/debugging/01_common_errors",
+                  "side_quests/debugging/02_debugging_toolkit",
+                  "side_quests/debugging/summary",
+                  {
+                    "label": "Challenge",
+                    "slug": "side_quests/debugging/debugging_challenges"
+                  }
+                ]
+              },
               "side_quests/essential_scripting_patterns"
             ]
           },

@@ -2,23 +2,23 @@
 
 process PROCESS_FILES {
     input:
-        val sample_name  // Process expects only 1 input channel
+        val name  // Process expects only 1 input channel
 
     output:
-        path "${sample_name}_output.txt"
+        path "${name}_output.txt"
 
     script:
     """
-    echo "Processing ${sample_name}" > ${sample_name}_output.txt
+    echo "Processing ${name}" > ${name}_output.txt
     """
 }
 
 workflow {
 
     // Create two separate channels
-    samples_ch = channel.of('sample1', 'sample2', 'sample3')
-    files_ch = channel.of('file1.txt', 'file2.txt', 'file3.txt')
+    names_ch = channel.of('Mateo', 'Raphael', 'Celine')
+    files_ch = channel.of('Mateo.txt', 'Raphael.txt', 'Celine.txt')
 
     // ERROR: Passing 2 channels but process expects only 1
-    PROCESS_FILES(samples_ch, files_ch)
+    PROCESS_FILES(names_ch, files_ch)
 }
