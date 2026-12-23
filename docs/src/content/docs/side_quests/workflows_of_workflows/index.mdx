@@ -1,6 +1,6 @@
 ---
 title: Workflows of Workflows
-description: Compose a pipeline from smaller named workflows that you can test on their own, connected through their take and emit blocks.
+description: Compose a pipeline from smaller named workflows, connected through their take and emit blocks.
 duration: 30
 ---
 
@@ -23,7 +23,7 @@ By the end of this side quest, you'll be able to:
 
 - Break down complex pipelines into logical, reusable units
 - Develop each workflow on its own, then compose them
-- Mix and match workflows to create new pipelines
+- Chain workflows into a larger pipeline
 - Share common workflow modules across different pipelines
 - Make your code more maintainable and easier to understand
 
@@ -293,6 +293,7 @@ No entry workflow specified -- script must define an entry workflow, a single pr
 This introduces a key concept: the **entry workflow**.
 Nextflow uses an unnamed `workflow {}` block as the entry point when you run a script directly.
 `GREETING_WORKFLOW` is named, so Nextflow doesn't know how to run it on its own.
+Despite the wording of the error message, a script that holds only a named workflow has nothing to run: Nextflow needs an unnamed `workflow {}` block.
 
 That's intentional: composable workflows are designed to be called from an entry workflow, not run directly.
 The solution is an entry workflow in `main.nf` that imports and calls `GREETING_WORKFLOW`.
@@ -445,7 +446,7 @@ You now have a working greeting workflow that:
 - Emits both original and timestamped greetings, though only the original greetings are published to `results/` at this stage
 
 You can now use the greeting workflow as a component in larger pipelines.
-To test it on its own, use a test framework such as nf-test, which the [nf-test side quest](../nf_test/index.mdx) covers.
+nf-test can also test a named workflow on its own; the [nf-test side quest](../nf_test/index.mdx) introduces the tool.
 
 ### What's next?
 
@@ -684,7 +685,7 @@ In this side quest, we've explored the powerful concept of workflow composition 
 
 This modular approach offers several advantages over monolithic pipelines:
 
-- Each workflow can be developed and debugged on its own
+- Each workflow can be developed as a standalone script first, then made composable
 - Workflows can be reused across different pipelines
 - The overall pipeline structure becomes more readable and maintainable
 - Changes to one workflow don't necessarily affect others if the interfaces remain consistent
@@ -714,22 +715,8 @@ Applying these techniques in your own work will enable you to build more sophist
 
 2.  **Workflow imports**: We built two independent workflow modules and imported them into a main pipeline with `include` statements.
 
-    - Include a single workflow
-
     ```nextflow
     include { WORKFLOW_NAME } from './path/to/workflow.nf'
-    ```
-
-    - Include multiple workflows
-
-    ```nextflow
-    include { WORKFLOW_A; WORKFLOW_B } from './path/to/workflows.nf'
-    ```
-
-    - Include with alias to avoid name conflicts
-
-    ```nextflow
-    include { WORKFLOW_A as WORKFLOW_A_ALIAS } from './path/to/workflow.nf'
     ```
 
 3.  **Entry points**: Nextflow requires an unnamed entry workflow to know where to start execution.
@@ -762,7 +749,7 @@ Applying these techniques in your own work will enable you to build more sophist
 ### Additional resources
 
 - [Nextflow workflow documentation](https://www.nextflow.io/docs/latest/workflow.html)
-- [Channel operators reference](https://www.nextflow.io/docs/latest/reference/operator.html)
+- [Including modules and workflows](https://www.nextflow.io/docs/latest/module.html)
 
 ---
 
