@@ -11,9 +11,9 @@ Your own `main.nf` stays as it is.
 
 | Challenge                                                                    | What it adds                                    | Covered in depth in                                                                                     |
 | ---------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| [1. Retry only when memory runs out](#challenge-1-retry-only-when-memory-runs-out) | A dynamic `errorStrategy`                  | [`errorStrategy` reference](https://www.nextflow.io/docs/latest/reference/process.html#errorstrategy)   |
+| [1. Retry only when memory runs out](#challenge-1-retry-only-when-memory-runs-out) | A dynamic `errorStrategy`                  | [`errorStrategy` reference](https://docs.seqera.io/nextflow/reference/process/directives/error-strategy)   |
 | [2. Send every character to both processes](#challenge-2-send-every-character-to-both-processes) | The `multiMap()` operator | [Metadata and Meta Maps](../metadata/index.mdx#13-emit-sub-channels-with-multimap)                       |
-| [3. Print a cast list by age group](#challenge-3-print-a-cast-list-by-age-group) | `groupBy` on a collected list                | [Standard library types](https://www.nextflow.io/docs/latest/reference/stdlib-types.html)               |
+| [3. Print a cast list by age group](#challenge-3-print-a-cast-list-by-age-group) | `groupBy` on a collected list                | [`Iterable` reference](https://docs.seqera.io/nextflow/reference/stdlib-types/iterable)               |
 
 The solution files are in `../solutions/essential_scripting_patterns/`, one directory per challenge.
 To run a solution directly, launch it from the `side-quests/essential_scripting_patterns` directory:
@@ -42,14 +42,14 @@ Change `modules/cowpy_challenge.nf` so that `COWPY` is retried only when it runs
 
 To check both cases, add the memory stand-in from Part 3 back to the script block, and run the workflow:
 
-```bash
+```nextflow title="modules/cowpy_challenge.nf"
     # Stand-in for a step that needs about 700 MB of memory
     python -c "x = b'x' * (700 * 1024 * 1024)"
 ```
 
 Then replace the stand-in with a step that fails for another reason, and run the workflow again:
 
-```bash
+```nextflow title="modules/cowpy_challenge.nf"
     # Stand-in for a step that fails for another reason
     exit 1
 ```
@@ -57,7 +57,7 @@ Then replace the stand-in with a step that fails for another reason, and run the
 :::tip[Hint 1]{collapsed}
 
 Like `memory` in Part 3, `errorStrategy` accepts a closure, which Nextflow evaluates each time the task fails.
-The [`errorStrategy` reference](https://www.nextflow.io/docs/latest/reference/process.html#errorstrategy) lists the values it can return.
+The [`errorStrategy` reference](https://docs.seqera.io/nextflow/reference/process/directives/error-strategy) lists the values it can return.
 
 :::
 
@@ -197,7 +197,7 @@ Error details written to: /workspaces/training/side-quests/essential_scripting_p
 
 The handlers print `null` for the error message here: `workflow.errorMessage` holds what the failed command wrote to its standard error, and `exit 1` writes nothing.
 
-To check other kinds of failure, such as a time limit, see the [`errorStrategy` reference](https://www.nextflow.io/docs/latest/reference/process.html#errorstrategy) and the [`task.exitStatus` property](https://www.nextflow.io/docs/latest/reference/process.html#task).
+To check other kinds of failure, such as a time limit, see the [`errorStrategy` reference](https://docs.seqera.io/nextflow/reference/process/directives/error-strategy) and the [`task.exitStatus` property](https://docs.seqera.io/nextflow/reference/process/task-properties#taskexitstatus).
 
 :::
 
@@ -346,8 +346,9 @@ The meta maps are all you need for the cast list.
 :::tip[Hint 2]{collapsed}
 
 The `groupBy` method of a list turns it into a map from a key, computed for each element by a closure, to the list of elements with that key.
-The `Iterable` section of the [standard library reference](https://www.nextflow.io/docs/latest/reference/stdlib-types.html) describes it.
-You can then turn the map into lines with `collect`, as in [Part 1, section 2.2](01_dataflow_vs_scripting.mdx#22-collect-on-a-list), and the spread operator from [Part 1, section 2.3](01_dataflow_vs_scripting.mdx#23-the-spread-operator).
+The [`Iterable` reference](https://docs.seqera.io/nextflow/reference/stdlib-types/iterable) describes it.
+You can then turn the map into lines with `collect`: on a map, its closure takes each key and its value.
+Part 1 shows `collect` on a list in [section 2.2](01_dataflow_vs_scripting.mdx#22-collect-on-a-list) and the spread operator in [section 2.3](01_dataflow_vs_scripting.mdx#23-the-spread-operator).
 
 :::
 
@@ -376,7 +377,7 @@ Add the cast list after `ch_routes`:
 ```
 
 The channel `collect()` gathers the meta maps of the valid characters into one list, so the closure in `view` sees them all at once.
-Inside it, `groupBy` makes a map from each age group to its characters, the list `collect` turns each entry into a line, with `*.id` to take the names, and `join('\n')` puts the lines together.
+Inside it, `groupBy` makes a map from each age group to its characters, the map's `collect` method, whose closure takes each key and its value, turns each entry into a line, with `*.id` to take the names, and `join('\n')` puts the lines together.
 The groups come in the order their first character appears in the datasheet, so `young`, with Mateo, comes first.
 
 Run the workflow:

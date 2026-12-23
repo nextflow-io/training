@@ -101,7 +101,7 @@ grep "docker run" work/b6/5834cc*/.command.run
     docker run -i --cpu-shares 2048 --memory 1024m -e "NXF_TASK_WORKDIR" -v /workspaces/training/side-quests/essential_scripting_patterns:/workspaces/training/side-quests/essential_scripting_patterns -w "$NXF_TASK_WORKDIR" --name $NXF_BOXID community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273 /bin/bash -ue /workspaces/training/side-quests/essential_scripting_patterns/work/b6/5834cc342266105c733db72131b07b/.command.sh
 ```
 
-The command asks Docker for 2 CPUs (`--cpu-shares 2048`) and 1 GB of memory (`--memory 1024m`), as Celine's introduction is 73 bytes long.
+The command gives the task the CPU weight of 2 CPUs (`--cpu-shares 2048`, 1024 per CPU) and 1 GB of memory (`--memory 1024m`), as Celine's introduction is 73 bytes long.
 Try the same for Mateo's task, whose introduction is shorter: it gets 1 CPU (`--cpu-shares 1024`).
 
 ### 1.2. Retry with more memory
