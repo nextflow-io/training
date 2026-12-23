@@ -107,7 +107,7 @@ To run the solution directly, point the `input` parameter to that copy:
 nextflow run solutions/challenges/challenge-1/hello-challenge.nf --input solutions/challenges/challenge-1/names-header.csv
 ```
 
-To learn more about reading CSV files with a header row, see the [Metadata in workflows](../side_quests/metadata/index.mdx#1-basic-options-for-loading-and-using-metadata) side quest.
+To learn more about reading CSV files with a header row, see the [Metadata in workflows](../side_quests/metadata/01_meta_maps.mdx) side quest.
 
 :::
 
@@ -292,7 +292,7 @@ Hola, Mateo!
 Ciao, Raphael!
 ```
 
-To learn more about passing several values together through a process, see the [Metadata and Meta Maps](../side_quests/metadata/index.mdx#14-group-everything-as-a-single-input-to-the-process) side quest.
+To learn more about passing several values together through a process, see the [Metadata and Meta Maps](../side_quests/metadata/01_meta_maps.mdx#4-group-everything-as-a-single-input-to-the-process) side quest.
 
 :::
 
@@ -494,8 +494,8 @@ nextflow run solutions/challenges/challenge-4/hello-challenge.nf -profile test
 ```
 
 The [Metadata and Meta Maps](../side_quests/metadata/index.mdx) side quest covers this pattern in depth.
-Its [section 1.4](../side_quests/metadata/index.mdx#14-group-everything-as-a-single-input-to-the-process) groups several values into one tuple input, as you did here.
-[Section 1.5](../side_quests/metadata/index.mdx#15-use-a-meta-map-file-interface) then solves a problem much like this one, with a `cowpy` character per row, using a meta map: a single map that holds all of a sample's metadata next to its file, so that adding a field doesn't change the input and output declarations of every process.
+Section 4 of its [Part 1](../side_quests/metadata/01_meta_maps.mdx#4-group-everything-as-a-single-input-to-the-process) groups several values into one tuple input, as you did here.
+[Section 5](../side_quests/metadata/01_meta_maps.mdx#5-use-a-meta-map-file-interface) then solves a problem much like this one, with a `cowpy` character per row, using a meta map: a single map that holds all of a sample's metadata next to its file, so that adding a field doesn't change the input and output declarations of every process.
 
 :::
 

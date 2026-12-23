@@ -8,6 +8,9 @@ workflow  {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
+            if (!row.character) {
+                error("Datasheet row '${row.id}' has no character")
+            }
             [[id: row.id, character: row.character], row.recording]
         }
 
@@ -30,7 +33,7 @@ workflow  {
             [meta + [lang_group: lang_group], file]
         }
 
-    COWPY(ch_languages.map { meta, file -> [meta, meta.character, file] })
+    COWPY(ch_languages)
 
     publish:
     cowpy_art = COWPY.out

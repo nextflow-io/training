@@ -1,0 +1,869 @@
+---
+title: 'Part 1: Load metadata into a meta map'
+description: 'Read a datasheet with splitCsv, try three ways of giving its fields to a process, and settle on the meta map + file interface.'
+---
+
+In this part, you'll load the datasheet and give its metadata to a process in three increasingly robust ways, ending with the meta map convention.
+
+Open the `main.nf` workflow file to examine the workflow stub we're giving you as a starting point.
+
+```nextflow title="main.nf" showLineNumbers
+#!/usr/bin/env nextflow
+
+workflow  {
+    main:
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .view()
+
+    publish:
+    cowpy_art = channel.empty()
+}
+
+output {
+    cowpy_art {
+    }
+}
+```
+
+The [`splitCsv`](https://www.nextflow.io/docs/latest/reference/operator.html#splitcsv) operator reads each row in the file as a channel element.
+This is the same approach we use to load CSV data in Hello Nextflow, our beginner course.
+Have a look at [this section](../../hello_nextflow/02_hello_channels.mdx#4-read-input-values-from-a-csv-file) if you need a reminder of how that works.
+
+With `header: true`, the first row is treated as column headers, so each element becomes a map of key-value pairs keyed by column name.
+
+Note that since we're not running any processes on the data yet, the `publish` and `output` blocks are just stubs.
+
+## 1. Run the workflow
+
+Run the workflow to see how the channel contents are structured once everything is loaded:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [jolly_poitras] revision: c7ce88ee60
+
+[id:sampleA, character:squirrel, recording:/workspaces/training/side-quests/metadata/data/bonjour.txt]
+[id:sampleB, character:tux, recording:/workspaces/training/side-quests/metadata/data/guten_tag.txt]
+[id:sampleC, character:sheep, recording:/workspaces/training/side-quests/metadata/data/hallo.txt]
+[id:sampleD, character:turkey, recording:/workspaces/training/side-quests/metadata/data/hello.txt]
+[id:sampleE, character:stegosaurus, recording:/workspaces/training/side-quests/metadata/data/hola.txt]
+[id:sampleF, character:moose, recording:/workspaces/training/side-quests/metadata/data/salut.txt]
+[id:sampleG, character:turtle, recording:/workspaces/training/side-quests/metadata/data/ciao.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+```
+
+As you can see, the operator has constructed a map of key-value pairs for each row in the CSV file, with the column headers as keys for the corresponding values.
+
+Each map entry corresponds to a column in our datasheet:
+
+- `id`
+- `character`
+- `recording`
+
+This makes it easy to access specific fields from each row.
+For example, we could access the file ID with `id` or the txt file path with `recording`.
+
+:::info[(Optional) More about Groovy maps]{collapsed}
+
+In Groovy, the programming language that Nextflow is built on, a map is a key-value data structure similar to dictionaries in Python, objects in JavaScript, or hashes in Ruby.
+
+Here's a runnable script that shows how you can define a map and access its contents in practice:
+
+```nextflow title="examples/map_demo.nf"
+#!/usr/bin/env nextflow
+
+// Create a simple map
+def my_map = [id:'sampleA', character:'squirrel']
+
+// Print the whole map
+println "map: ${my_map}"
+
+// Access individual values using dot notation
+println "id: ${my_map.id}"
+println "character: ${my_map.character}"
+```
+
+Even though it doesn't have a proper `workflow` block, Nextflow can run this as if it were a workflow:
+
+```bash
+nextflow run examples/map_demo.nf
+```
+
+And here's what you can expect to see in the output:
+
+```console title="Output"
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `examples/map_demo.nf` [confident_salas] revision: fae5b8496e
+
+map: [id:sampleA, character:squirrel]
+id: sampleA
+character: squirrel
+```
+
+:::
+
+### Takeaway
+
+`splitCsv(header: true)` turns each row of the datasheet into a map, with the column names as keys.
+
+### What's next?
+
+Pick out a single field from each row.
+
+---
+
+## 2. Pick out a specific field with `map`
+
+We're going to use the `map` operator to iterate over each element in a channel and pick out just the character field, which we can access by name using dot notation.
+
+### 2.1. Add the map operation
+
+To access the `character` column, add the `map` operation before the `.view()` operation as follows:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .view()
+```
+
+```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            row.character
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+This way of accessing a specific field is explained in more detail in [this section](../../hello_nextflow/02_hello_channels.mdx#43-use-the-map-operator-to-extract-the-names) of Hello Nextflow, if you need a reminder of how that works.
+
+### 2.2. Run the workflow
+
+Run the workflow to verify that you can view the extracted character names.
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [lonely_golick] revision: 10a2598a59
+
+squirrel
+tux
+sheep
+turkey
+stegosaurus
+moose
+turtle
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+```
+
+This shows that we're able to access the values from the `character` column for each row.
+
+Now let's do something with this data: use the `character` and `recording` fields together to generate ASCII art using `COWPY`.
+
+### Takeaway {#takeaway_1}
+
+A `map` operation with dot notation, `row.character`, extracts one field from each row.
+
+### What's next? {#whats-next_1}
+
+Give two fields to a process.
+
+---
+
+## 3. Emit sub-channels with `multiMap`
+
+We provide you with a pre-written `COWPY` process module, so first you need to examine the input requirements of the process.
+
+You can open the file to see what the process looks like:
+
+```nextflow {7,8} title="modules/cowpy.nf" showLineNumbers
+// Generate ASCII art with cowpy
+process COWPY {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    path recording
+    val character
+
+    output:
+    path "cowpy-${recording}"
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    """
+}
+```
+
+As you can see, the process takes two separate inputs: a recording file and a character name.
+Importantly, we have values for both, but they are currently bundled inside each element in the channel.
+
+One way to extract multiple fields into separate channels is the [`multiMap`](https://www.nextflow.io/docs/latest/reference/operator.html#multimap) operator, which splits one channel into multiple named sub-channels in a single operation.
+
+### 3.1. Add the `multiMap` operation
+
+Replace the `map` operation with `multiMap`:
+
+<CodeWalkthrough>
+
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            row.character
+        }
+        .view()
+```
+
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .multiMap { row ->
+            file: row.recording
+            character: row.character
+        }
+```
+
+</CodeWalkthrough>
+
+The `multiMap` block defines two named sub-channels (`file` and `character`) from each row, which we can access as `ch_datasheet.file` and `ch_datasheet.character`.
+
+### 3.2. Call `COWPY` on the sub-channels
+
+Now, include the `COWPY` process and give it each sub-channel as a separate argument:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+workflow {
+    main:
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .multiMap { row ->
+            file: row.recording
+            character: row.character
+        }
+
+    publish:
+    cowpy_art = channel.empty()
+}
+
+output {
+    cowpy_art {
+    }
+}
+```
+
+```nextflow {3,14} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { COWPY } from './modules/cowpy.nf'
+
+workflow {
+    main:
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .multiMap { row ->
+            file: row.recording
+            character: row.character
+        }
+
+    COWPY(ch_datasheet.file, ch_datasheet.character)
+
+    publish:
+    cowpy_art = channel.empty()
+}
+
+output {
+    cowpy_art {
+    }
+}
+```
+
+</CodeWalkthrough>
+
+This allows us to pass the two fields separately as `COWPY` requires.
+
+### 3.3. Set up the output publishing
+
+Finally, add the output of `COWPY` to the `publish:` block:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=14 step="Before"
+    COWPY(ch_datasheet.file, ch_datasheet.character)
+
+    publish:
+    cowpy_art = channel.empty()
+```
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=14 step="After"
+    COWPY(ch_datasheet.file, ch_datasheet.character)
+
+    publish:
+    cowpy_art = COWPY.out
+```
+
+</CodeWalkthrough>
+
+This will allow us to easily view the outputs produced by the workflow.
+
+### 3.4. Run the workflow
+
+Run the workflow to check that `COWPY` runs on the inputs we provided:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [sad_lovelace] revision: 2fb579b3bd
+
+executor >  local (7)
+[1f/19f501] COWPY (2) | 7 of 7 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - cowpy-hola.txt
+    - cowpy-ciao.txt
+    - cowpy-hallo.txt
+    - cowpy-salut.txt
+    - cowpy-hello.txt
+    - cowpy-bonjour.txt
+    - cowpy-guten_tag.txt
+```
+
+As you can see, `COWPY` ran on each file using the correct character for each one.
+
+:::abstract[Results directory contents]{collapsed}
+
+```console
+results/
+├── cowpy-bonjour.txt
+├── cowpy-ciao.txt
+├── cowpy-guten_tag.txt
+├── cowpy-hallo.txt
+├── cowpy-hello.txt
+├── cowpy-hola.txt
+└── cowpy-salut.txt
+```
+
+:::
+
+:::example[Content of results/cowpy-guten_tag.txt]{collapsed}
+
+```console
+$ cat results/cowpy-guten_tag.txt
+ _____________________________
+/ Guten Tag, wie geht es dir? \
+\ Auf Wiedersehen, bis morgen /
+ -----------------------------
+   \
+    \
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+```
+
+:::
+
+This approach works, but has a limitation: we had to split the channel into two separate sub-channels.
+If we wanted to pass more fields to the process, we'd need to split them out into more sub-channels.
+That could get annoying and messy.
+
+Good news: there is a simpler way to do this.
+
+### Takeaway {#takeaway_2}
+
+`multiMap` splits each item into named sub-channels, one for each process input.
+It works, but every extra field means another sub-channel.
+
+### What's next? {#whats-next_2}
+
+Pass all the fields as a single input instead.
+
+---
+
+## 4. Group everything as a single input to the process
+
+Rather than splitting the fields into separate channels, we can update the process to receive all inputs as a single tuple, which simplifies the call to the process.
+
+### 4.1. Update the `COWPY` process
+
+Update `COWPY` to accept a tuple corresponding to the three elements in each row:
+
+<CodeWalkthrough>
+
+```nextflow {7-8,11,15} title="modules/cowpy.nf" showLineNumbers step="Before"
+// Generate ASCII art with cowpy
+process COWPY {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    path recording
+    val character
+
+    output:
+    path "cowpy-${recording}"
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    """
+}
+```
+
+```nextflow {7,10,14} title="modules/cowpy.nf" showLineNumbers step="After"
+// Generate ASCII art with cowpy
+process COWPY {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(id), val(character), path(recording)
+
+    output:
+    path "cowpy-${recording}"
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    """
+}
+```
+
+</CodeWalkthrough>
+
+Now the process takes just one input containing all the things we might want to give it.
+
+### 4.2. Use `map()` to create the input tuple
+
+We still need to use a mapping operation to enumerate the elements we want to pass in the tuple to the process:
+
+<CodeWalkthrough>
+
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .multiMap { row ->
+            file: row.recording
+            character: row.character
+        }
+```
+
+```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [row.id, row.character, row.recording]
+        }
+```
+
+</CodeWalkthrough>
+
+You might wonder why we can't just pass the entire Groovy map coming from `splitCsv` as is.
+It's because we need to tell Nextflow explicitly that the recording file needs to be handled as a path (i.e. it needs to be staged properly).
+That happens at the level of `COWPY`'s input interface, where the `recording` element is explicitly designated as a `path`.
+
+### 4.3. Update the call to the process
+
+Finally, let's replace the two separate inputs in the process call with the single tuple we just created:
+
+<CodeWalkthrough>
+
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [row.id, row.character, row.recording]
+        }
+
+    COWPY(ch_datasheet.file, ch_datasheet.character)
+```
+
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [row.id, row.character, row.recording]
+        }
+
+    COWPY(ch_datasheet)
+```
+
+</CodeWalkthrough>
+
+This simplifies the call to the process a little.
+
+### 4.4. Run the workflow
+
+Run the workflow to verify that `COWPY` can still process the data correctly:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [reverent_bernard] revision: 745a78a291
+
+executor >  local (7)
+[aa/d4f324] COWPY (4) | 7 of 7 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - cowpy-hallo.txt
+    - cowpy-guten_tag.txt
+    - cowpy-bonjour.txt
+    - cowpy-salut.txt
+    - cowpy-hola.txt
+    - cowpy-ciao.txt
+    - cowpy-hello.txt
+```
+
+The output is the same seven `cowpy-*.txt` files as before, now produced with a simpler call to `COWPY`.
+
+:::abstract[Results directory contents]{collapsed}
+
+```console
+results/
+├── cowpy-bonjour.txt
+├── cowpy-ciao.txt
+├── cowpy-guten_tag.txt
+├── cowpy-hallo.txt
+├── cowpy-hello.txt
+├── cowpy-hola.txt
+└── cowpy-salut.txt
+```
+
+:::
+
+:::example[Content of results/cowpy-guten_tag.txt]{collapsed}
+
+```console
+$ cat results/cowpy-guten_tag.txt
+ _____________________________
+/ Guten Tag, wie geht es dir? \
+\ Auf Wiedersehen, bis morgen /
+ -----------------------------
+   \
+    \
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+```
+
+:::
+
+This is a slight improvement over the `multiMap` approach.
+But we still had to unpack the original Groovy map to create the input tuple, and there's a tight coupling between the process and the datasheet: the `COWPY` input definition now references the column names `id`, `character`, and `recording` directly.
+
+```nextflow
+input:
+tuple val(id), val(character), path(recording)
+```
+
+If a collaborator uses a differently structured datasheet (with additional columns, or columns in a different order), this process won't work without modification.
+This makes the process fragile, because its input structure is tied to the exact composition of the datasheet.
+
+To solve this, we need a way to pass all the metadata as a bundle without hard-coding its exact structure into the process interface.
+
+### Takeaway {#takeaway_3}
+
+A tuple input passes several fields in one channel, but it ties the process interface to the exact columns of the datasheet.
+
+### What's next? {#whats-next_3}
+
+Separate the metadata from the file with a meta map.
+
+---
+
+## 5. Use a meta map + file interface {#5-use-a-meta-map-file-interface}
+
+The solution is to separate two distinct concerns in the channel: the **metadata about each item**, and the **data file** itself.
+By bundling all metadata into a single map (the "meta map"), we get a consistent two-element tuple regardless of how many metadata columns the datasheet contains:
+
+```nextflow title="Syntax example"
+input:
+tuple val(meta), path(file)
+```
+
+Adding or removing columns from the datasheet changes what's inside `meta`, but the tuple shape `[meta, file]` stays constant.
+Processes that accept this structure don't need to know or care how many metadata fields exist.
+
+### 5.1. Re-organize the tuple content into a meta map
+
+Let's restructure the `map` operation to produce a `[meta, file]` tuple:
+
+<CodeWalkthrough>
+
+```nextflow {4,7,10} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [row.id, row.character, row.recording]
+        }
+
+    COWPY(ch_datasheet)
+
+    publish:
+    cowpy_art = COWPY.out
+```
+
+```nextflow {4,6,8,11} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, character: row.character], row.recording]
+        }
+        .view()
+
+    // COWPY(ch_datasheet)  // Will update in the next step
+
+    publish:
+    cowpy_art = channel.empty() // COWPY.out
+```
+
+</CodeWalkthrough>
+
+You'll notice that we also added a `view()` statement, commented out the `COWPY` call and replaced `COWPY.out` with `channel.empty()` because the process input definition doesn't match the new structure yet.
+
+### 5.2. Run the workflow to inspect the re-organized content
+
+Run the workflow to see the new channel shape:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [modest_ochoa] revision: 50e03309d4
+
+[[id:sampleA, character:squirrel], /workspaces/training/side-quests/metadata/data/bonjour.txt]
+[[id:sampleB, character:tux], /workspaces/training/side-quests/metadata/data/guten_tag.txt]
+[[id:sampleC, character:sheep], /workspaces/training/side-quests/metadata/data/hallo.txt]
+[[id:sampleD, character:turkey], /workspaces/training/side-quests/metadata/data/hello.txt]
+[[id:sampleE, character:stegosaurus], /workspaces/training/side-quests/metadata/data/hola.txt]
+[[id:sampleF, character:moose], /workspaces/training/side-quests/metadata/data/salut.txt]
+[[id:sampleG, character:turtle], /workspaces/training/side-quests/metadata/data/ciao.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+```
+
+Each element in the channel is now a two-element tuple: the meta map first, the file second.
+
+```console title="Example element structure"
+[
+  [id:sampleA, character:squirrel],
+  /workspaces/training/side-quests/metadata/data/bonjour.txt
+]
+```
+
+If we later add a `language` column to the datasheet and include it in the `map` operation (e.g. `language: row.language`), it becomes available as `meta.language` without requiring any changes to the process input definition.
+
+### 5.3. Update the `COWPY` process to use the meta map
+
+Update `COWPY` to accept the `[meta, file]` tuple structure:
+
+<CodeWalkthrough>
+
+```nextflow {7,10,14} title="modules/cowpy.nf" showLineNumbers step="Before"
+// Generate ASCII art with cowpy
+process COWPY {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(id), val(character), path(recording)
+
+    output:
+    path "cowpy-${recording}"
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    """
+}
+```
+
+```nextflow {7,10,14} title="modules/cowpy.nf" showLineNumbers step="After"
+// Generate ASCII art with cowpy
+process COWPY {
+
+    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
+
+    input:
+    tuple val(meta), path(recording)
+
+    output:
+    path "cowpy-${recording}"
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    """
+}
+```
+
+</CodeWalkthrough>
+
+Inside the script block, `meta.character` accesses the `character` field from the meta map.
+Any field in the meta map is accessible the same way.
+
+### 5.4. Update the process call
+
+Restore the `COWPY` call and connect its output for publishing:
+
+<CodeWalkthrough>
+
+```nextflow {6,8,11} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, character: row.character], row.recording]
+        }
+        .view()
+
+    // COWPY(ch_datasheet)  // Will update in the next step
+
+    publish:
+    cowpy_art = channel.empty() // COWPY.out
+```
+
+```nextflow {7,10} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, character: row.character], row.recording]
+        }
+
+    COWPY(ch_datasheet)
+
+    publish:
+    cowpy_art = COWPY.out
+```
+
+</CodeWalkthrough>
+
+We've also restored the output publishing.
+
+### 5.5. Run the workflow
+
+Run the workflow to check that it all works:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [curious_poisson] revision: f8f429c3df
+
+executor >  local (7)
+[06/3e38e9] COWPY (5) | 7 of 7 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - cowpy-hello.txt
+    - cowpy-guten_tag.txt
+    - cowpy-bonjour.txt
+    - cowpy-hallo.txt
+    - cowpy-salut.txt
+    - cowpy-ciao.txt
+    - cowpy-hola.txt
+```
+
+The results directory now contains the ASCII art files.
+
+:::abstract[Directory contents]{collapsed}
+
+```console
+results/
+├── cowpy-bonjour.txt
+├── cowpy-ciao.txt
+├── cowpy-guten_tag.txt
+├── cowpy-hallo.txt
+├── cowpy-hello.txt
+├── cowpy-hola.txt
+└── cowpy-salut.txt
+```
+
+:::
+
+:::example[Content of results/cowpy-guten_tag.txt]{collapsed}
+
+```console
+$ cat results/cowpy-guten_tag.txt
+ _____________________________
+/ Guten Tag, wie geht es dir? \
+\ Auf Wiedersehen, bis morgen /
+ -----------------------------
+   \
+    \
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+```
+
+:::
+
+The process now receives all metadata as a bundle via `meta`, uses what it needs (`meta.character`), and ignores the rest.
+
+This is the standard interface used by all [nf-core](https://nf-co.re/) modules.
+The `tuple val(meta), path(file)` pattern appears consistently throughout the nf-core module library, which is why workflows that adopt this convention can swap in nf-core modules with minimal friction.
+
+### Takeaway {#takeaway_4}
+
+A `[meta, file]` tuple keeps the same shape whatever the datasheet contains.
+The process reads the fields it needs, such as `meta.character`, and nf-core modules use the same interface.
+
+### What's next? {#whats-next_4}
+
+Continue to [Part 2](02_enrich_metadata.mdx) to add metadata as the data flows through the pipeline.

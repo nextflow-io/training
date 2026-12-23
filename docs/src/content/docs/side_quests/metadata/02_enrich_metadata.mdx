@@ -1,0 +1,614 @@
+---
+title: 'Part 2: Add and use metadata'
+description: 'Add a language prediction to the meta map, derive a language group from it, and use both to name and organize the outputs.'
+---
+
+In this part, you'll enrich the meta map as data flows through the pipeline, then use the new fields to organize the outputs.
+
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 1](01_meta_maps.mdx) into the `side-quests/metadata` directory to use as your starting point:
+
+```bash
+cp -r ../solutions/metadata/1.5/* .
+```
+
+:::
+
+We're going to use a tool called [`langid`](https://github.com/saffsd/langid.py) to identify the language in each recording file.
+Given a snippet of text, it outputs a language prediction and a probability score to `stdout`.
+
+## 1. Add a language identification step
+
+We provide a pre-written process module called `IDENTIFY_LANGUAGE` that wraps the `langid` tool.
+
+Open the module file to examine its code:
+
+```nextflow {7,10} title="modules/langid.nf" showLineNumbers
+// Use langid to predict the language of each input file
+process IDENTIFY_LANGUAGE {
+
+    container 'community.wave.seqera.io/library/pip_langid:b2269f456a5629ff'
+
+    input:
+    tuple val(meta), path(file)
+
+    output:
+    tuple val(meta), path(file), stdout
+
+    script:
+    """
+    langid < ${file} -l en,de,fr,es,it | sed -E "s/.*\\('([a-z]+)'.*/\\1/" | tr -d '\\n'
+    """
+}
+```
+
+The input definition uses the same `tuple val(meta), path(file)` structure you built in [Part 1](01_meta_maps.mdx#5-use-a-meta-map-file-interface), so `ch_datasheet` can feed directly into this process without any adaptation.
+
+The output adds `stdout` as a third element: this captures the language prediction that `langid` prints to the console.
+The `sed` command strips the probability score and trailing newline, leaving just the two-letter language code.
+
+### 1.1. Add a call to `IDENTIFY_LANGUAGE`
+
+Include the `IDENTIFY_LANGUAGE` process module and call it on the datasheet channel:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+include { COWPY } from './modules/cowpy.nf'
+
+workflow {
+    main:
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, character: row.character], row.recording]
+        }
+
+    COWPY(ch_datasheet)
+```
+
+```nextflow {4,14-16} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { COWPY } from './modules/cowpy.nf'
+include { IDENTIFY_LANGUAGE } from './modules/langid.nf'
+
+workflow {
+    main:
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, character: row.character], row.recording]
+        }
+
+    // Run langid to identify the language of each greeting
+    IDENTIFY_LANGUAGE(ch_datasheet)
+    IDENTIFY_LANGUAGE.out.view()
+
+    COWPY(ch_datasheet)
+```
+
+</CodeWalkthrough>
+
+The main output of this process is just a string, so there are no output files to publish.
+Instead, we use `IDENTIFY_LANGUAGE.out.view()` to view the results of the operation.
+
+### 1.2. Run the workflow
+
+Run the workflow to produce the language identification, using `-resume` to avoid re-running the `COWPY` tasks:
+
+```bash
+nextflow run main.nf -resume
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [scruffy_khorana] revision: 1d1ec2b857
+
+executor >  local (7)
+[e3/30f2da] IDENTIFY_LANGUAGE (7) | 7 of 7 ✔
+[75/b14369] COWPY (1)             | 7 of 7, cached: 7 ✔
+[[id:sampleD, character:turkey], /workspaces/training/side-quests/metadata/work/c7/e5f373cd898f483a310d957cc92942/hello.txt, en]
+[[id:sampleB, character:tux], /workspaces/training/side-quests/metadata/work/c1/640e5c78ff37c113872b157ac49369/guten_tag.txt, de]
+[[id:sampleE, character:stegosaurus], /workspaces/training/side-quests/metadata/work/b1/a7293df76016cdf03a77b5c6ebd4fa/hola.txt, es]
+[[id:sampleF, character:moose], /workspaces/training/side-quests/metadata/work/96/738c35bf4a86a588ead69784c349e0/salut.txt, fr]
+[[id:sampleC, character:sheep], /workspaces/training/side-quests/metadata/work/49/d838649ff94ca7ae9872642ff28c5f/hallo.txt, de]
+[[id:sampleA, character:squirrel], /workspaces/training/side-quests/metadata/work/56/035485258504a1ae70524b8f93cbe8/bonjour.txt, fr]
+[[id:sampleG, character:turtle], /workspaces/training/side-quests/metadata/work/e3/30f2daf30e662922fb4c36ac4b5a96/ciao.txt, it]
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - cowpy-bonjour.txt
+    - cowpy-hola.txt
+    - cowpy-hello.txt
+    - cowpy-ciao.txt
+    - cowpy-salut.txt
+    - cowpy-hallo.txt
+    - cowpy-guten_tag.txt
+```
+
+We now have a language prediction for each file in the dataset.
+
+Note that the output tuple is composed of `[meta, file, lang_id]`, meaning the meta map and file are carried through alongside the new result.
+
+:::note
+This pattern of keeping the meta map associated with results makes it easier to join results across channels later on.
+You can't rely on the order of items in channels to associate data correctly.
+You must use keys instead.
+Meta maps provide an ideal structure for this purpose.
+
+This use case is explored in detail in the [Splitting & Grouping](../splitting_and_grouping/index.mdx) side quest.
+:::
+
+### Takeaway
+
+A process with a `tuple val(meta), path(file)` input takes the meta map channel as it is, and can return its result alongside the meta map.
+
+### What's next?
+
+Fold the language prediction into the meta map.
+
+---
+
+## 2. Augment metadata with process outputs
+
+The language prediction is itself metadata about the data in the file.
+Rather than keeping it as a separate element, let's fold it back into the meta map.
+
+### 2.1. Create a new and expanded meta map
+
+We can create a new meta map to replace the original one using the Groovy `+` operator:
+
+<CodeWalkthrough>
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=14 step="Before"
+    // Run langid to identify the language of each greeting
+    IDENTIFY_LANGUAGE(ch_datasheet)
+    IDENTIFY_LANGUAGE.out.view()
+```
+
+```nextflow {3-7} title="main.nf" showLineNumbers startLineNumber=14 step="After"
+    // Run langid to identify the language of each greeting
+    IDENTIFY_LANGUAGE(ch_datasheet)
+    IDENTIFY_LANGUAGE.out
+        .map { meta, file, lang_id ->
+            [meta + [lang: lang_id], file]
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+The heart of this operation is `meta + [lang: lang_id]{:nextflow}`.
+
+That code essentially creates a temporary map with a single key-value pair containing the language code (`[lang: lang_id]`), then uses the Groovy `+` operator to combine it with the original `meta` map containing the pre-existing metadata, producing a new and expanded meta map.
+
+For a more detailed explanation, see the box below.
+
+:::info[Creation of the new meta map using the `+` operator]{collapsed}
+
+**First, you need to know that we can merge the contents of two maps using the Groovy operator `+`.**
+
+Let's say we have the following maps:
+
+```nextflow
+map1 = [id: 'sampleA', character: 'squirrel']
+map2 = [lang: 'fr']
+```
+
+We can merge them like this:
+
+```nextflow
+new_map = map1 + map2
+```
+
+The contents of `new_map` will be:
+
+```nextflow
+[id: 'sampleA', character: 'squirrel', lang: 'fr']
+```
+
+Great!
+
+**But what if you need to add a field that's not already part of a map?**
+
+Let's say you start again from `map1`, but the language prediction is not in its own map (there is no `map2`).
+Instead, it is held in a variable called `lang_id`, and you know you want to store its value (`'fr'`) with the key `lang`.
+
+You can actually do the following:
+
+```nextflow
+new_map = map1 + [lang: lang_id]
+```
+
+Here, `[lang: lang_id]` creates a new unnamed map on the fly, and `map1 + ` merges `map1` with the new unnamed map, producing the same `new_map` contents as before.
+
+Neat, right?
+
+**Now let's transpose that into the context of a Nextflow `channel.map()` operation.**
+
+The code becomes:
+
+```nextflow
+.map { map1, lang_id ->
+    map1 + [lang: lang_id]
+}
+```
+
+This does the following:
+
+- `map1, lang_id ->{:nextflow}` takes the two items in the tuple
+- `map1 + [lang: lang_id]{:nextflow}` creates the new map as detailed above
+
+The output is a single unnamed map with the same contents as `new_map` in our example above.
+So we've effectively transformed:
+
+```nextflow
+[id: 'sampleA', character: 'squirrel'], 'fr'
+```
+
+into:
+
+```nextflow
+[id: 'sampleA', character: 'squirrel', lang: 'fr']
+```
+
+Hopefully you can see that if we change `map1` to `meta`, that's basically all we need in order to add the language predication to our meta map in our workflow.
+
+Except for one thing!
+
+In the case of our workflow, **we also need to account for the presence of the `file` object in the tuple**, which is composed of `meta, file, lang_id`.
+
+So the code here would become:
+
+```nextflow
+.map { meta, file, lang_id ->
+    [meta + [lang: lang_id], file]
+}
+```
+
+If you're having a hard time following why the `file` seems to be moving around in the `map` operation, imagine that instead of `[meta + [lang: lang_id], file]{:nextflow}`, that line reads `[new_map, file]`.
+This should make it more clear that we're simply leaving the `file` in its original place in second position in the tuple. We've just taken the `new_info` value and folded it into the map that's in first position.
+
+**And this brings us back to the `tuple val(meta), path(file)` channel structure!**
+
+:::
+
+### 2.2. Run the workflow
+
+Once you're confident you understand what the code is doing, run the workflow to see if it works:
+
+```bash
+nextflow run main.nf -resume
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [serene_almeida] revision: f55f2f98b9
+
+[e3/30f2da] IDENTIFY_LANGUAGE (7) | 7 of 7, cached: 7 ✔
+[06/3e38e9] COWPY (5)             | 7 of 7, cached: 7 ✔
+[[id:sampleC, character:sheep, lang:de], /workspaces/training/side-quests/metadata/work/49/d838649ff94ca7ae9872642ff28c5f/hallo.txt]
+[[id:sampleG, character:turtle, lang:it], /workspaces/training/side-quests/metadata/work/e3/30f2daf30e662922fb4c36ac4b5a96/ciao.txt]
+[[id:sampleD, character:turkey, lang:en], /workspaces/training/side-quests/metadata/work/c7/e5f373cd898f483a310d957cc92942/hello.txt]
+[[id:sampleE, character:stegosaurus, lang:es], /workspaces/training/side-quests/metadata/work/b1/a7293df76016cdf03a77b5c6ebd4fa/hola.txt]
+[[id:sampleA, character:squirrel, lang:fr], /workspaces/training/side-quests/metadata/work/56/035485258504a1ae70524b8f93cbe8/bonjour.txt]
+[[id:sampleB, character:tux, lang:de], /workspaces/training/side-quests/metadata/work/c1/640e5c78ff37c113872b157ac49369/guten_tag.txt]
+[[id:sampleF, character:moose, lang:fr], /workspaces/training/side-quests/metadata/work/96/738c35bf4a86a588ead69784c349e0/salut.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - cowpy-guten_tag.txt
+    - cowpy-hola.txt
+    - cowpy-salut.txt
+    - cowpy-bonjour.txt
+    - cowpy-ciao.txt
+    - cowpy-hallo.txt
+    - cowpy-hello.txt
+```
+
+Yep, that checks out!
+We've neatly reorganized the output of the process from `meta, file, lang_id` so that `lang_id` is now one of the keys in the meta map, and the channel's tuples fit the `meta, file` model once again.
+
+:::tip[Removing keys from a meta map]
+You can remove a key from a meta map using the Groovy [`subMap`](https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)) method, which returns a new map containing only the keys you specify:
+
+```nextflow
+meta.subMap(['id', 'character'])  // returns a map with only 'id' and 'character'
+```
+
+This is useful when a downstream process or module does not need all the fields that have accumulated in the meta map.
+:::
+
+### Takeaway {#takeaway_1}
+
+`meta + [key: value]{:nextflow}` returns a new meta map with the extra field, so the channel keeps its `[meta, file]` shape.
+
+### What's next? {#whats-next_1}
+
+Derive a new field from an existing one.
+
+---
+
+## 3. Assign a language group using conditionals
+
+With the language prediction in the meta map, we can derive further metadata from it.
+The languages in our dataset fall into two families: Germanic (English, German) and Romance (French, Spanish, Italian).
+Adding a `lang_group` field will make that classification available downstream.
+
+### 3.1. Add a `map` operation with the conditional logic
+
+We're going to use a second `map` operation with conditional logic to assign the language family:
+
+```nextflow
+.map { meta, file ->
+
+    // conditional logic defining lang_group goes here
+
+    [meta + [lang_group: lang_group], file]
+}
+```
+
+Here's the logic to apply:
+
+- Start with `lang_group = 'unknown'` as the default.
+- If `meta.lang` is `'de'` or `'en'`, set `lang_group` to `'germanic'`.
+- Else if `meta.lang` is in `['fr', 'es', 'it']`, set `lang_group` to `'romance'`.
+
+:::tip
+You can access the value of `lang` within the map operation with `meta.lang`.
+:::
+
+Make the following changes to the workflow:
+
+<CodeWalkthrough>
+
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=14 step="Before"
+    // Run langid to identify the language of each greeting
+    IDENTIFY_LANGUAGE(ch_datasheet)
+    IDENTIFY_LANGUAGE.out
+        .map { meta, file, lang_id ->
+            [meta + [lang: lang_id], file]
+        }
+        .view()
+```
+
+```nextflow {3,7-18,20} title="main.nf" showLineNumbers startLineNumber=14 step="After"
+    // Run langid to identify the language of each greeting
+    IDENTIFY_LANGUAGE(ch_datasheet)
+    ch_languages = IDENTIFY_LANGUAGE.out
+        .map { meta, file, lang_id ->
+            [meta + [lang: lang_id], file]
+        }
+        .map { meta, file ->
+
+            def lang_group = "unknown"
+            if (meta.lang.equals("de") || meta.lang.equals('en')) {
+                lang_group = "germanic"
+            }
+            else if (meta.lang in ["fr", "es", "it"]) {
+                lang_group = "romance"
+            }
+
+            [meta + [lang_group: lang_group], file]
+        }
+
+    ch_languages.view()
+```
+
+</CodeWalkthrough>
+
+Key points:
+
+- `def lang_group = "unknown"` initializes the variable with a safe default.
+- The `if / else if` structure handles the two language families; anything else stays `'unknown'`.
+- `ch_languages = IDENTIFY_LANGUAGE.out ...{:nextflow}` assigns the resulting channel to a name for use in the next step.
+
+{/* TODO (future) Add note/links to relevant docs in additional resources section */}
+
+### 3.2. Run the workflow
+
+Run the workflow to verify that it works:
+
+```bash
+nextflow run main.nf -resume
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [gloomy_dubinsky] revision: 0f4b36d66d
+
+[49/d83864] IDENTIFY_LANGUAGE (3) | 7 of 7, cached: 7 ✔
+[b2/2ea4f1] COWPY (6)             | 7 of 7, cached: 7 ✔
+[[id:sampleF, character:moose, lang:fr, lang_group:romance], /workspaces/training/side-quests/metadata/work/96/738c35bf4a86a588ead69784c349e0/salut.txt]
+[[id:sampleC, character:sheep, lang:de, lang_group:germanic], /workspaces/training/side-quests/metadata/work/49/d838649ff94ca7ae9872642ff28c5f/hallo.txt]
+[[id:sampleB, character:tux, lang:de, lang_group:germanic], /workspaces/training/side-quests/metadata/work/c1/640e5c78ff37c113872b157ac49369/guten_tag.txt]
+[[id:sampleD, character:turkey, lang:en, lang_group:germanic], /workspaces/training/side-quests/metadata/work/c7/e5f373cd898f483a310d957cc92942/hello.txt]
+[[id:sampleE, character:stegosaurus, lang:es, lang_group:romance], /workspaces/training/side-quests/metadata/work/b1/a7293df76016cdf03a77b5c6ebd4fa/hola.txt]
+[[id:sampleA, character:squirrel, lang:fr, lang_group:romance], /workspaces/training/side-quests/metadata/work/56/035485258504a1ae70524b8f93cbe8/bonjour.txt]
+[[id:sampleG, character:turtle, lang:it, lang_group:romance], /workspaces/training/side-quests/metadata/work/e3/30f2daf30e662922fb4c36ac4b5a96/ciao.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - cowpy-ciao.txt
+    - cowpy-salut.txt
+    - cowpy-guten_tag.txt
+    - cowpy-hello.txt
+    - cowpy-bonjour.txt
+    - cowpy-hola.txt
+    - cowpy-hallo.txt
+```
+
+The meta map now carries four fields: `id`, `character`, `lang`, and `lang_group`.
+The channel structure is still `[meta, file]`.
+
+### Takeaway {#takeaway_2}
+
+A `map` operation with conditional logic can compute a new metadata field from the existing ones.
+
+### What's next? {#whats-next_2}
+
+Use the metadata to name and organize the outputs.
+
+---
+
+## 4. Use metadata to name and organize outputs
+
+With `lang` and `lang_group` now available in the meta map, we can use them to add a language code to the output file names and organize them into subdirectories by language family.
+
+This requires three changes: updating the `COWPY` process to include `meta` in what it emits, updating the `COWPY` call to run on `ch_languages`, and updating the output block to route each file into a language-group subdirectory and rename it using the detected language code.
+
+### 4.1. Update the `COWPY` process
+
+Add `meta` to the output so the output block can access `lang` and `lang_group` for routing and renaming:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="modules/cowpy.nf" showLineNumbers startLineNumber=9 step="Before"
+    output:
+    path "cowpy-${recording}"
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    """
+```
+
+```nextflow {2} title="modules/cowpy.nf" showLineNumbers startLineNumber=9 step="After"
+    output:
+    tuple val(meta), path("cowpy-${recording}")
+
+    script:
+    """
+    cat ${recording} | cowpy -c ${meta.character} > cowpy-${recording}
+    """
+```
+
+</CodeWalkthrough>
+
+This is a minimal process-level change: `COWPY` doesn't need to know that `lang` or `lang_group` exist, only that it should carry `meta` along with its output.
+Routing and renaming based on those fields both happen downstream, in the output block.
+
+### 4.2. Update the `COWPY` call to run on `ch_languages`
+
+Replace `COWPY(ch_datasheet)` with `COWPY(ch_languages)`:
+
+<CodeWalkthrough>
+
+```nextflow {3,5} title="main.nf" showLineNumbers startLineNumber=31 step="Before"
+    }
+
+    ch_languages.view()
+
+    COWPY(ch_datasheet)
+
+    publish:
+    cowpy_art = COWPY.out
+}
+```
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=31 step="After"
+    }
+
+    COWPY(ch_languages)
+
+    publish:
+    cowpy_art = COWPY.out
+}
+```
+
+</CodeWalkthrough>
+
+We also remove the `ch_languages.view()` line since we don't need to inspect channel contents anymore.
+
+### 4.3. Update the output block
+
+Add a `path` closure to the `output {}` block that uses the [`>>` operator](https://www.nextflow.io/docs/latest/workflow.html#dynamic-publish-path) to publish each file to an explicit target: its language-group subdirectory, under a name prefixed with its detected language:
+
+<CodeWalkthrough>
+
+```nextflow {2,3} title="main.nf" showLineNumbers startLineNumber=39 step="Before"
+output {
+    cowpy_art {
+    }
+}
+```
+
+```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=39 step="After"
+output {
+    cowpy_art {
+        path { meta, file ->
+            file >> "${meta.lang_group}/${meta.lang}-${file.name}"
+        }
+    }
+}
+```
+
+</CodeWalkthrough>
+
+This shows how we can use metadata to both organize and rename outputs, entirely from the output block, without changing the process itself.
+
+### 4.4. Run the full pipeline
+
+Delete the previous results and run the full pipeline:
+
+```bash
+rm -r results
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [fabulous_gautier] revision: 955602d59b
+
+executor >  local (14)
+[22/67ea9e] IDENTIFY_LANGUAGE (1) | 7 of 7 ✔
+[96/d232a2] COWPY (7)             | 7 of 7 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/metadata/results
+
+  cowpy_art:
+    - [{id: sampleF, character: moose, lang: fr, lang_group: romance}, romance/fr-cowpy-salut.txt]
+    - [{id: sampleC, character: sheep, lang: de, lang_group: germanic}, germanic/de-cowpy-hallo.txt]
+    - [{id: sampleE, character: stegosaurus, lang: es, lang_group: romance}, romance/es-cowpy-hola.txt]
+    - [{id: sampleG, character: turtle, lang: it, lang_group: romance}, romance/it-cowpy-ciao.txt]
+    - [{id: sampleB, character: tux, lang: de, lang_group: germanic}, germanic/de-cowpy-guten_tag.txt]
+    - [{id: sampleD, character: turkey, lang: en, lang_group: germanic}, germanic/en-cowpy-hello.txt]
+    - [{id: sampleA, character: squirrel, lang: fr, lang_group: romance}, romance/fr-cowpy-bonjour.txt]
+```
+
+The results directory is now organized by language family, with each file named after its detected language:
+
+```console title="Results directory contents"
+results/
+├── germanic
+│   ├── de-cowpy-guten_tag.txt
+│   ├── de-cowpy-hallo.txt
+│   └── en-cowpy-hello.txt
+└── romance
+    ├── es-cowpy-hola.txt
+    ├── fr-cowpy-bonjour.txt
+    ├── fr-cowpy-salut.txt
+    └── it-cowpy-ciao.txt
+```
+
+The `path` closure in the `output {}` block receives each `[meta, file]` tuple.
+The `>>` operator publishes `file` to the target `"${meta.lang_group}/${meta.lang}-${file.name}"{:nextflow}`, combining the subdirectory (`lang_group`) and the renamed file (prefixed with `lang`) in a single expression.
+Both pieces of metadata come from the enriched meta map built up in this part, and `COWPY` itself never needs to know either exists.
+
+### Takeaway {#takeaway_3}
+
+The `path` closure in the `output {}` block reads the meta map to choose each file's directory and name, and the process doesn't need to know about either.
+
+### What's next? {#whats-next_3}
+
+Continue to [Part 3](03_missing_metadata.mdx) to see what happens when a metadata value is missing, and how to catch it early.
