@@ -1,0 +1,31 @@
+nextflow_process {
+
+    name "Test Process collectGreetings"
+    script "modules/collectGreetings.nf"
+    process "collectGreetings"
+
+    test("Should collect the greetings and count them") {
+
+        when {
+            process {
+                """
+                input[0] = [
+                    file("${projectDir}/data/test/es-Mateo.txt"),
+                    file("${projectDir}/data/test/es-Raphael.txt"),
+                    file("${projectDir}/data/test/es-Celine.txt")
+                ]
+                input[1] = 'test'
+                input[2] = 'es'
+                """
+            }
+        }
+
+        then {
+            assert process.success
+            assert path(process.out.outfile[0]).readLines().size() == 3
+            assert path(process.out.report[0]).readLines().contains('Number of greetings processed: 3')
+        }
+
+    }
+
+}

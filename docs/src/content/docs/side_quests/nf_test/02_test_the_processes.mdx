@@ -1,7 +1,7 @@
 ---
 title: 'Part 2: Test the processes'
 description: 'Test each process of a Nextflow pipeline on its own with nf-test, using a snapshot and content assertions, then run every test in the project at once.'
-duration: 30
+duration: 35
 ---
 
 You don't have to write tests for every part of the pipeline, but the more tests you have, the more confident you can be that it's working as expected.
@@ -237,7 +237,7 @@ That means you have to be sure that the output you record in the original run is
 If, in the course of future development, something in the code changes that causes the output to be different, the test will fail and you will have to determine whether the change is expected or not.
 
 - If it turns out that something in the code broke, you will have to fix it, with the expectation that the fixed code will pass the test.
-- If it is an expected change (for example, the tool has been improved and the results are better), then you will need to update the snapshot to accept the new output as the reference to match. nf-test has a parameter `--update-snapshot` for this purpose.
+- If it is an expected change (for example, the tool has been improved and the results are better), then you will need to update the snapshot to accept the new output as the reference to match. nf-test has a parameter `--update-snapshot` for this purpose, which you'll use in section 3.3.
 
 Run the test again:
 
@@ -283,7 +283,8 @@ For example:
 
 ### 2.1. Replace the snapshot with content assertions
 
-Change the `sayHello` test to check that the greeting is in the output file, and that it hasn't been converted to uppercase:
+Change the `sayHello` test to check that the greeting is in the output file, and that it hasn't been converted to uppercase.
+That second check makes sure `sayHello` writes the greeting as it is: converting it to uppercase is the next process's job.
 
 <CodeWalkthrough>
 
@@ -432,7 +433,7 @@ There are lots of ways you could provide one:
 - Reuse an existing file, such as `data/names.csv`
 - Create the file on the fly within the test
 
-For now, let's reuse `data/names.csv`, with the full path you used in the pipeline-level test.
+Any text file will do for this process, so reuse `data/names.csv`, with the full path you used in the pipeline-level test.
 As before, give the test a name that says what it checks, but this time keep the snapshot rather than checking for specific strings:
 
 <CodeWalkthrough>
@@ -471,7 +472,7 @@ As before, give the test a name that says what it checks, but this time keep the
             }
             process {
                 """
-                input[0] = "${projectDir}/data/names.csv"
+                input[0] = file("${projectDir}/data/names.csv")
                 """
             }
         }
@@ -534,9 +535,109 @@ Test Process convertToUpper
 SUCCESS: Executed 1 tests in 2.553s
 ```
 
+### 3.3. Update the snapshot
+
+A snapshot test fails as soon as an output changes, even when you meant to change it.
+To see this, change the `convertToUpper` process in `main.nf` so that it writes a header line before the uppercase text:
+
+<CodeWalkthrough>
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=42 step="Before"
+    script:
+    """
+    cat ${input_file} | tr '[a-z]' '[A-Z]' > 'UPPER-${input_file}'
+    """
+```
+
+```nextflow {3-4} title="main.nf" showLineNumbers startLineNumber=42 step="After"
+    script:
+    """
+    echo '# Converted to uppercase' > 'UPPER-${input_file}'
+    cat ${input_file} | tr '[a-z]' '[A-Z]' >> 'UPPER-${input_file}'
+    """
+```
+
+</CodeWalkthrough>
+
+Run the test again:
+
+```bash
+nf-test test tests/main.converttoupper.nf.test
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+
+Test Process convertToUpper
+
+  Test [93321738] 'Should run without failures and produce correct output' FAILED (2.58s)
+
+  java.lang.RuntimeException: Different Snapshot:
+  [                                                        [
+      {                                                        {
+          "0": [                                                   "0": [
+              "UPPER-names.csv:md5,7dc6574a6a706ade92c69f9347532be9"   |     "UPPER-names.csv:md5,3d3b8953c1e390e5c11b48a86ac1a6fc" # [!code highlight]
+          ]                                                        ]
+      }                                                        }
+  ]                                                        ]
+
+  Nextflow stdout:
+
+  Nextflow stderr:
+
+
+    Obsolete snapshots can only be checked if all tests of a file are executed successful.
+
+
+FAILURE: Executed 1 tests in 2.594s (1 failed)
+```
+
+The test fails, and nf-test shows the recorded snapshot on the left and the new output on the right: the checksum of `UPPER-names.csv` has changed.
+
+Here the change is one you made on purpose, so accept the new output as the reference with `--update-snapshot`:
+
+```bash
+nf-test test tests/main.converttoupper.nf.test --update-snapshot
+# [!output]
+
+🚀 nf-test 0.9.5
+https://www.nf-test.com
+Please cite: https://doi.org/10.1093/gigascience/giaf130
+(c) 2021 - 2026 Lukas Forer and Sebastian Schoenherr
+
+Warning: every snapshot that fails during this test run is re-recorded.
+
+Test Process convertToUpper
+
+  Test [93321738] 'Should run without failures and produce correct output' PASSED (2.762s)
+  Snapshots:
+    1 updated [Should run without failures and produce correct output] # [!code highlight]
+
+
+Snapshot Summary:
+  1 updated
+
+SUCCESS: Executed 1 tests in 2.777s
+```
+
+nf-test re-records every snapshot that fails in that run, so the test passes and the snapshot file now holds the new checksum.
+
+The header line was only an experiment, so put the process back the way it was: remove the `echo` line and change `>>` back to `>`.
+The snapshot now holds the experiment's checksum, so run the test with `--update-snapshot` once more to record the original output again:
+
+```bash
+nf-test test tests/main.converttoupper.nf.test --update-snapshot
+```
+
+The output says `1 updated` again, and the snapshot is back to the checksum `7dc6574a6a706ade92c69f9347532be9`.
+
 ### Takeaway
 
 Any process can be tested on its own with a file from the project as input, given with its full path; a snapshot then guards its output against any change.
+When an output changes on purpose, `--update-snapshot` records the new output as the reference.
 
 ### What's next?
 

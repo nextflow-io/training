@@ -13,7 +13,7 @@ nextflow_process {
             }
             process {
                 """
-                input[0] = "${projectDir}/data/names.csv"
+                input[0] = file("${projectDir}/data/names.csv")
                 """
             }
         }

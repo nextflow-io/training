@@ -98,7 +98,7 @@ nextflow_pipeline {
 The `nextflow_pipeline` block is the entry point for all pipeline-level tests.
 It contains the following:
 
-- `name`: the name of the test file
+- `name`: the name of the test suite, shown as a heading in the test report
 - `script`: the path to the pipeline script
 
 The `test` block is the actual test.
@@ -169,6 +169,10 @@ The pipeline failed, so the assertion failed, and nf-test reported the error mes
 
 The file is there, though, so why can't Nextflow find it?
 Just like Nextflow, nf-test runs each test in a directory of its own, under `.nf-test/tests/`, to keep everything isolated.
+The pipeline runs there, with its own `work` and `results` directories, next to nf-test's own records, and none of the files in your project:
+
+<Diagram src="side_quests/nf_test/img/nft-test-directory.drawio.svg" alt="On the left, your project directory, nf-test/, holds main.nf, data/names.csv, tests/main.nf.test and the results/ directory of your own run. An arrow labelled nf-test test points to the test's own directory on the right, .nf-test/tests/916bc490…/, which holds nf-test's own meta/ and output/ directories and the run's results/ and work/ directories, but no data/ directory." caption="nf-test runs the pipeline in the test's own directory" />
+
 The pipeline's default input is a relative path, `data/names.csv`, and there is no `data` directory in the test's directory.
 
 ### 3.2. Point the test at the input file

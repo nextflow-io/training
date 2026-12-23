@@ -347,7 +347,11 @@ export const sidebar = [
                   "side_quests/nf_test",
                   "side_quests/nf_test/01_test_the_pipeline",
                   "side_quests/nf_test/02_test_the_processes",
-                  "side_quests/nf_test/summary"
+                  "side_quests/nf_test/summary",
+                  {
+                    "label": "Challenges",
+                    "slug": "side_quests/nf_test/nf_test_challenges"
+                  }
                 ]
               },
               {
