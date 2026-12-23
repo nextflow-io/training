@@ -282,7 +282,7 @@ Learn how real-time error detection helps you catch issues before running your w
 
 VS Code's real-time error detection helps you catch issues before running your workflow.
 
-### 4.1. Syntax error detection
+### 4.1. Spot errors as you type
 
 Let's create a deliberate error to see the detection in action.
 Open `basic_workflow.nf` and, in the workflow block, change the process name in `COWPY(ch_input)` from `COWPY` to `COWP` (or any other name that isn't defined).
@@ -305,7 +305,7 @@ Fix the error by changing the process name back to `COWPY`.
 
 ### 4.3. Common error patterns
 
-Common errors in Nextflow syntax include:
+Common errors include:
 
 - **Missing brackets**: unmatched `{` or `}`
 - **Incomplete blocks**: missing required sections in processes
@@ -497,7 +497,9 @@ Press `Ctrl/Cmd+Shift+F` to open the search panel, and try searching for `contai
 
 ![Project search](../img/project_search.png "Search results for container across the project")
 
-This shows you every file that uses the `container` directive, which helps you:
+This shows you every file that uses the `container` directive.
+If you've already run a workflow, files in `work/` show up too; the files you wrote are the ones outside it.
+This kind of search helps you:
 
 - See which processes use containers
 - Find examples of a directive
@@ -562,7 +564,7 @@ Use **Ctrl+/** (or **Cmd+/**) again to uncomment the code.
 
 ### 7.3. Code folding
 
-In `complex_workflow.nf`, notice the small arrows next to the process definitions.
+In `complex_workflow.nf`, hover over the gutter next to the process definitions to see the small fold arrows.
 Click them to fold (collapse) the processes:
 
 ![Code folding](../img/code_folding.png "Processes folded in complex_workflow.nf")
@@ -678,7 +680,7 @@ Wrap up with a summary of which features to reach for in your daily development 
 
 ## Summary
 
-You have now had a whistle-stop tour of VS Code's IDE features for Nextflow development.
+You have now had a whistle-stop tour of VS Code's features for Nextflow development.
 These tools make you more productive by:
 
 - **Reducing errors** through real-time syntax checking
@@ -720,13 +722,13 @@ As you continue developing Nextflow workflows, these features will become second
 
 ## What's next? {#whats-next_8}
 
-Apply these IDE skills while working through other training modules, for example:
+Apply these editor skills while working through other training modules, for example:
 
 - **[Troubleshooting Workflows](../debugging/index.mdx)**: find and fix errors in Nextflow workflows, with these IDE features at hand
 - **[nf-test](../nf_test/index.mdx)**: create comprehensive test suites for your workflows
 - **[Build with nf-core](../../nfcore_build/index.mdx)**: develop production-quality pipelines with community standards
 
-The real power of these IDE features shows on larger, more complex projects.
+The real power of these editor features shows on larger, more complex projects.
 Start using them in your own work gradually: within a few sessions, they'll change how you approach Nextflow development.
 
 Happy coding!
