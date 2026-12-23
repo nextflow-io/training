@@ -23,5 +23,4 @@ class GreetingExtensionTest extends Specification {
         expect:
         ext.decorateGreeting('Hello') == '*** Hello ***'
     }
-
 }

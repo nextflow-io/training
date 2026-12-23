@@ -1,6 +1,6 @@
 ---
-title: 'Part 2: Create a Plugin Project'
-description: You've seen how plugins extend Nextflow with reusable functionality.
+title: 'Part 2: Create a plugin project'
+description: Generate a plugin project with nextflow plugin create, learn its structure and build configuration, then build, install and run it.
 duration: 15
 ---
 
@@ -13,14 +13,11 @@ If you're joining at this part, copy the solution from Part 1 to use as your sta
 ```bash
 cp -r solutions/1-plugin-basics/* .
 ```
+
 :::
 
-:::note[Official documentation]
-This section and those that follow cover plugin development essentials.
+This part and the ones that follow cover the essentials of plugin development.
 For comprehensive details, see the [official Nextflow plugin development documentation](https://www.nextflow.io/docs/latest/plugins/developing-plugins.html).
-:::
-
----
 
 ## 1. Create the plugin project
 
@@ -28,9 +25,7 @@ The built-in `nextflow plugin create` command generates a complete plugin projec
 
 ```bash
 nextflow plugin create nf-greeting training
-```
-
-```console title="Output"
+# [!output]
 Plugin created successfully at path: /workspaces/training/side-quests/plugin_development/nf-greeting
 ```
 
@@ -39,6 +34,14 @@ The first argument is the plugin name, and the second is your organization name 
 :::tip[Manual creation]
 You can also create plugin projects manually or use the [nf-hello template](https://github.com/nextflow-io/nf-hello) on GitHub as a starting point.
 :::
+
+### Takeaway {#takeaway_1}
+
+The `nextflow plugin create` command generates a complete starter project for a plugin.
+
+### What's next? {#whats-next_1}
+
+Look at what the template generated.
 
 ---
 
@@ -59,21 +62,17 @@ List the contents:
 
 ```bash
 tree
-```
-
-You should see:
-
-```console
+# [!output]
 .
-├── COPYING
-├── Makefile
-├── README.md
 ├── build.gradle
+├── COPYING
 ├── gradle
 │   └── wrapper
 │       ├── gradle-wrapper.jar
 │       └── gradle-wrapper.properties
 ├── gradlew
+├── Makefile
+├── README.md
 ├── settings.gradle
 └── src
     ├── main
@@ -92,6 +91,30 @@ You should see:
 
 11 directories, 13 files
 ```
+
+The build configuration files sit at the top, and the plugin's source code and tests under `src/`.
+
+The plugin source code lives in `src/main/groovy/training/plugin/`.
+There are four source files, each with a distinct role:
+
+| File                       | Role                                               | Modified in       |
+| -------------------------- | -------------------------------------------------- | ----------------- |
+| `GreetingPlugin.groovy`    | Entry point that Nextflow loads first              | Never (generated) |
+| `GreetingExtension.groovy` | Defines functions callable from workflows          | Parts 3, 6        |
+| `GreetingFactory.groovy`   | Creates observer instances when a workflow starts  | Parts 5, 6        |
+| `GreetingObserver.groovy`  | Runs code in response to workflow lifecycle events | Read in Part 5    |
+
+Each file is introduced in detail in the part listed above.
+Part 5 also adds a new observer, `TaskCounterObserver.groovy`.
+
+### Takeaway {#takeaway_2}
+
+A plugin project holds its build configuration at the top level, its source code under `src/main/`, and its tests under `src/test/`.
+The plugin has four main components: the Plugin (entry point), the Extension (functions), the Factory (creates observers), and the Observer (responds to workflow events).
+
+### What's next? {#whats-next_2}
+
+Look at the build configuration.
 
 ---
 
@@ -112,9 +135,7 @@ This file identifies the project:
 
 ```bash
 cat settings.gradle
-```
-
-```groovy title="settings.gradle"
+# [!output]
 rootProject.name = 'nf-greeting'
 ```
 
@@ -122,16 +143,10 @@ The name here must match what you'll put in `nextflow.config` when using the plu
 
 ### 3.2. build.gradle
 
-The build file is where most configuration happens:
+The build file is where most configuration happens.
+Open `build.gradle`:
 
-```bash
-cat build.gradle
-```
-
-The file contains several sections.
-The most important is the `nextflowPlugin` block:
-
-```groovy title="build.gradle"
+```groovy title="build.gradle" showLineNumbers
 plugins {
     id 'io.nextflow.nextflow-plugin' version '1.0.0-beta.15'
 }
@@ -151,12 +166,7 @@ nextflowPlugin {
 }
 ```
 
-The `nextflowPlugin` block configures:
-
-- `nextflowVersion`: Minimum Nextflow version required
-- `provider`: Your name or organization
-- `className`: The main plugin class (the entry point that Nextflow loads first, specified in `build.gradle`)
-- `extensionPoints`: Classes that add features to Nextflow (your functions, monitoring, etc.)
+The most important section is the `nextflowPlugin` block, which tells Nextflow which version it needs, who provides the plugin, which class it loads first, and which classes add features.
 
 ### 3.3. Update nextflowVersion
 
@@ -165,14 +175,14 @@ Update it to match your installed Nextflow version for full compatibility:
 
 <CodeWalkthrough>
 
-```groovy {2} title="build.gradle" step="Before"
+```groovy {2} title="build.gradle" showLineNumbers startLineNumber=7 step="Before"
 nextflowPlugin {
     nextflowVersion = '25.10.0'
 
     provider = 'training'
 ```
 
-```groovy {2} title="build.gradle" step="After"
+```groovy {2} title="build.gradle" showLineNumbers startLineNumber=7 step="After"
 nextflowPlugin {
     nextflowVersion = '26.10.0'
 
@@ -181,67 +191,85 @@ nextflowPlugin {
 
 </CodeWalkthrough>
 
----
+### Takeaway {#takeaway_3}
 
-## 4. Know the source files
+`settings.gradle` names the plugin, and `build.gradle` configures its metadata and the classes that provide its features.
 
-The plugin source code lives in `src/main/groovy/training/plugin/`.
-There are four source files, each with a distinct role:
+### What's next? {#whats-next_3}
 
-| File                       | Role                                               | Modified in       |
-| -------------------------- | -------------------------------------------------- | ----------------- |
-| `GreetingPlugin.groovy`    | Entry point that Nextflow loads first              | Never (generated) |
-| `GreetingExtension.groovy` | Defines functions callable from workflows          | Part 3            |
-| `GreetingFactory.groovy`   | Creates observer instances when a workflow starts  | Part 5            |
-| `GreetingObserver.groovy`  | Runs code in response to workflow lifecycle events | Part 5            |
-
-Each file is introduced in detail in the part listed above, when you first modify it.
-The key ones to be aware of:
-
-- `GreetingPlugin` is the entry point that Nextflow loads
-- `GreetingExtension` provides the functions this plugin makes available to workflows
-- `GreetingObserver` runs alongside the pipeline and responds to events without requiring changes to pipeline code
+Build the template plugin and run it.
 
 ---
 
-## 5. Build, install, and run
+## 4. Build, install, and run
 
 The template includes working code out of the box, so you can build and run it right away to verify the project is set up correctly.
+
+### 4.1. Build and install the plugin
 
 Compile the plugin and install it locally:
 
 ```bash
 make install
+# [!output]
+./gradlew install
+Downloading https://services.gradle.org/distributions/gradle-8.14-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%..............100%
+
+Welcome to Gradle 8.14!
+
+Here are the highlights of this release:
+ - Java 24 support
+ - GraalVM Native Image toolchain selection
+ - Enhancements to test reporting
+ - Build Authoring improvements
+
+For more details see https://docs.gradle.org/8.14/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :compileJava NO-SOURCE
+> Task :compileGroovy
+> Task :processResources NO-SOURCE
+> Task :classes
+> Task :extensionPoints
+> Task :jar
+> Task :compileSpecFileJava NO-SOURCE
+> Task :compileSpecFileGroovy NO-SOURCE
+> Task :processSpecFileResources NO-SOURCE
+> Task :specFileClasses UP-TO-DATE
+
+> Task :generateSpec
+Saved plugin spec to /workspaces/training/side-quests/plugin_development/nf-greeting/build/resources/main/META-INF/spec.json
+
+> Task :packagePlugin
+> Task :assemble
+
+> Task :installPlugin
+Plugin nf-greeting installed successfully! # [!code highlight]
+Installation location: /workspaces/.nextflow/plugins
+Installation location determined by - NXF_HOME environment variable
+
+[Incubating] Problems report is available at: file:///workspaces/training/side-quests/plugin_development/nf-greeting/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 17s # [!code highlight]
+6 actionable tasks: 6 executed
 ```
 
 `make install` compiles the plugin code and copies it to your local Nextflow plugin directory (`$NXF_HOME/plugins/`), making it available to use.
 
-:::example[Build output]{collapsed}
+The first time you run it, Gradle downloads itself, which can take a minute; later builds are much faster.
+The warning about deprecated Gradle features comes from the plugin template, not your code, and is safe to ignore.
+"BUILD SUCCESSFUL" is what matters: your plugin compiled without errors.
 
-The first time you run this, Gradle will download itself (this may take a minute):
+### 4.2. Use the plugin in the workflow
 
-```console
-Downloading https://services.gradle.org/distributions/gradle-8.14-bin.zip
-...10%...20%...30%...40%...50%...60%...70%...80%...90%...100%
-
-Welcome to Gradle 8.14!
-...
-
-Deprecated Gradle features were used in this build...
-
-BUILD SUCCESSFUL in 17s
-6 actionable tasks: 6 executed
-```
-
-**The warnings are expected.**
-
-- **"Downloading gradle..."**: This only happens the first time. Subsequent builds are much faster.
-- **"Deprecated Gradle features..."**: This warning comes from the plugin template, not your code. It is safe to ignore.
-- **"BUILD SUCCESSFUL"**: This is what matters. Your plugin compiled without errors.
-
-:::
-
-Go back to the pipeline directory:
+Go back to the workflow directory:
 
 ```bash
 cd ..
@@ -268,53 +296,43 @@ plugins {
 
 </CodeWalkthrough>
 
-:::note[Version required for local plugins]
-When using locally installed plugins, you must specify the version (e.g., `nf-greeting@0.1.0`).
-Published plugins in the registry can use just the name.
-:::
+When you use a locally installed plugin, you must specify its version, as in `nf-greeting@0.1.0`; plugins published in the registry can be declared by name alone.
 
-Run the pipeline:
+Run the workflow:
 
 ```bash
 nextflow run greet.nf -ansi-log false
-```
-
-The `-ansi-log false` flag disables the animated progress display so that all output, including observer messages, is printed in order.
-
-```console title="Output"
-Pipeline is starting! 🚀
-[70/5ab6b1] Submitted process > SAY_HELLO (5)
-[98/46032e] Submitted process > SAY_HELLO (2)
-[40/7b2f86] Submitted process > SAY_HELLO (1)
-[8d/8af4b0] Submitted process > SAY_HELLO (4)
-Output: Hallo
-Output: Bonjour
-[bc/9fd946] Submitted process > SAY_HELLO (3)
-Output: Hello
+# [!output]
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [high_lattes] - revision: 254a02b4c6
+Pipeline is starting! 🚀 # [!code highlight]
+[01/29fa62] Submitted process > SAY_HELLO (3)
+[08/724e04] Submitted process > SAY_HELLO (4)
+[fa/f7b833] Submitted process > SAY_HELLO (2)
+[0e/91e377] Submitted process > SAY_HELLO (1)
+[52/dfe1a4] Submitted process > SAY_HELLO (5)
 Output: Ciao
 Output: Hola
-Pipeline complete! 👋
+Output: Bonjour
+Output: Hello
+Output: Hallo
+Pipeline complete! 👋 # [!code highlight]
 ```
 
-(Your output order and work directory hashes will differ.)
+Your output order and work directory hashes will differ.
+
+The `-ansi-log false` flag turns off the animated progress display, which redraws its lines as tasks progress.
+Without it, messages printed by an observer can be drawn over; with it, all the output is printed in order.
 
 The "Pipeline is starting!" and "Pipeline complete!" messages look familiar from the nf-hello plugin in Part 1, but this time they come from the `GreetingObserver` in your own plugin.
-The pipeline itself is unchanged; the observer runs automatically because it's registered in the factory.
+The workflow itself is unchanged; the observer runs automatically because it's registered in the factory.
 
----
+### Takeaway {#takeaway_4}
 
-## Takeaway
+The development cycle for a plugin is: edit the code, run `make install`, then run the workflow.
+A locally installed plugin is declared in `nextflow.config` with its version.
 
-You learned that:
-
-- The `nextflow plugin create` command generates a complete starter project
-- `build.gradle` configures plugin metadata, dependencies, and which classes provide features
-- The plugin has four main components: Plugin (entry point), Extension (functions), Factory (creates monitors), and Observer (responds to workflow events)
-- The development cycle is: edit code, `make install`, run the pipeline
-
----
-
-## What's next?
+### What's next? {#whats-next_4}
 
 Now you'll implement custom functions in the Extension class and use them in the workflow.
 

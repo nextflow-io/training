@@ -4,6 +4,7 @@ const base = (process.env.BASE ?? '/').replace(/\/$/, '');
 export const redirects = Object.fromEntries(
   Object.entries({
     "/training_collections/": "/side_quests/",
+    "/side_quests/plugin_development/next_steps/": "/side_quests/plugin_development/summary/#whats-next",
     "/training_collections/architects_toolkit_1/": "/side_quests/#suggested-path-the-architects-toolkit-i",
     "/training_collections/nextflow_triathlon/": "/nextflow_run/",
     "/nextflow_run/01_basics/": "https://training.nextflow.io/3.6.1/nextflow_run/01_basics/",
