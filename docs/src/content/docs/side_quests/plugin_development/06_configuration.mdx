@@ -5,7 +5,7 @@ duration: 35
 ---
 
 Your plugin has custom functions and an observer, but everything is hardcoded.
-Users can't turn the task counter off, or change the decorator, without editing the source code and rebuilding.
+Users can't turn the observers off, or change the decorator, without editing the source code and rebuilding.
 
 In Part 1, you used `validation {}{:nextflow}` and `co2footprint {}{:nextflow}` blocks in `nextflow.config` to control how nf-schema and nf-co2footprint behaved.
 Those config blocks exist because the plugin authors built that capability in.
@@ -323,7 +323,7 @@ Let users switch the observers off from the config.
 
 ---
 
-## 2. Make the task counter configurable
+## 2. Make the observers switchable
 
 The observer factory currently creates observers unconditionally.
 Users should be able to switch the observers off through configuration.
