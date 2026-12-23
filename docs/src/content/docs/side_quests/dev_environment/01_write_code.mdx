@@ -1,0 +1,200 @@
+---
+title: 'Part 1: Write code'
+description: 'Set up VS Code for Nextflow, then read and write code faster with syntax highlighting, auto-completion and error detection.'
+duration: 15
+---
+
+In this part, you'll set up the editor, then use the features that help you as you type: syntax highlighting, auto-completion, and error detection.
+
+## 1. Set up your editor
+
+Let's start by making sure the Nextflow extension is installed, and by laying out the workspace for this session.
+
+### 1.1. Install the Nextflow extension
+
+In GitHub Codespaces and in a local devcontainer, the Nextflow extension is already installed and configured for you, so you can skip to [section 1.2](#12-arrange-the-workspace).
+
+To install the extension manually:
+
+1. Open VS Code
+2. Go to the Extensions view by clicking the extensions icon to the left: ![extensions icon](../img/extensions_icon.png) (shortcut `Ctrl/Cmd+Shift+X` if you're running VS Code locally)
+3. Search for "Nextflow"
+4. Install the official Nextflow extension
+
+![Install Nextflow Extension](../img/install_extension.png "The Nextflow extension in the Extensions view")
+
+### 1.2. Arrange the workspace
+
+Since you've been using VS Code throughout Hello Nextflow, you're already familiar with the basics.
+Here's how to organize your workspace efficiently for this session:
+
+- **Editor area**: for viewing and editing files. You can split it into several panes to compare files side by side.
+- **File Explorer** (![file explorer icon](../img/files_icon.png), `Ctrl/Cmd+Shift+E`): the files and folders of your project. Keep it open on the left to move between files.
+- **Integrated terminal** (`Ctrl+Shift+` backtick on both Windows and macOS): a terminal at the bottom of the window. Use it to run Nextflow and other commands.
+- **Problems panel** (`Ctrl/Cmd+Shift+M`): the errors and problems VS Code detects. It's useful for spotting issues at a glance.
+
+You can drag panels around or hide them (`Ctrl/Cmd+B` toggles the sidebar) to customize your layout as you work through the examples.
+
+### 1.3. Keyboard shortcuts
+
+Some of the features in this guide have optional keyboard shortcuts.
+If you're working in GitHub Codespaces in your browser, some shortcuts may not work as expected, because your system or browser uses them for something else.
+If you're running VS Code locally, as you probably will be when you're writing your own workflows, the shortcuts work as described.
+
+On a Mac, some (not all) keyboard shortcuts use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>; the text shows these as `Ctrl/Cmd`.
+
+### Takeaway {#takeaway_1}
+
+You have VS Code set up with the Nextflow extension, and a workspace laid out for efficient development.
+
+### What's next? {#whats-next_1}
+
+Learn how syntax highlighting helps you understand Nextflow code structure at a glance.
+
+---
+
+## 2. Syntax highlighting and code structure
+
+Now that your workspace is set up, let's explore how VS Code's syntax highlighting helps you read and write Nextflow code more effectively.
+
+### 2.1. Nextflow syntax elements
+
+Open `basic_workflow.nf` to see syntax highlighting in action:
+
+![Syntax Showcase](../img/syntax_showcase.png "Nextflow syntax highlighting in basic_workflow.nf")
+
+Notice how VS Code highlights:
+
+- **Keywords** (`process`, `workflow`, `input`, `output`, `script`) in distinct colors
+- **String literals** and **parameters** with different styling
+- **Comments** in a muted color
+- **Variables** and **function calls** with appropriate emphasis
+- **Code blocks** with indentation guides
+
+The colors you see depend on your VS Code theme (dark or light) and settings; what matters is that different syntax elements look different from each other.
+
+### 2.2. Understanding code structure
+
+The syntax highlighting helps you quickly identify:
+
+- **Process boundaries**: where one process ends and the next begins
+- **Input and output blocks**: the data flow definitions
+- **Script blocks**: the actual commands being executed
+- **Channel operations**: the data transformation steps
+- **Directives**: process-specific settings, such as `container`
+
+This visual organization becomes invaluable when working with complex workflows containing many processes and intricate data flows.
+
+### Takeaway {#takeaway_2}
+
+VS Code's syntax highlighting helps you read the structure of Nextflow code and tell its language elements apart at a glance.
+
+### What's next? {#whats-next_2}
+
+Learn how auto-completion speeds up code writing with context-aware suggestions.
+
+---
+
+## 3. Auto-completion
+
+VS Code's auto-completion helps you write code faster and with fewer errors by suggesting options that fit where you are in your code.
+
+### 3.1. Channel factories and operators
+
+In `basic_workflow.nf`, try typing `channel.` on a new line in the workflow block:
+
+![Channel auto-completion](../img/autocomplete_channel.png "Channel factory suggestions in the workflow block")
+
+You'll see suggestions for:
+
+- `fromPath()`: create a channel from file paths
+- `fromFilePairs()`: create a channel from pairs of files
+- `of()`: create a channel from values
+- `fromList()`: create a channel from the items of a list
+- And many more
+
+This helps you quickly find the right channel factory without needing to remember exact method names.
+
+You can also discover the operators available on a channel.
+For example, type `channel.of('Hello').` on a new line in the workflow block to see the operations you can apply to that channel:
+
+![Channel operations auto-completion](../img/autocomplete_operators.png "Operator suggestions for a channel")
+
+### 3.2. Task properties
+
+Inside the script string of the `COWPY` process, between the `"""` lines, type `${task.` to see the available runtime properties:
+
+![Task properties auto-completion](../img/autocomplete_task.png "Task property suggestions in a script block")
+
+### 3.3. Configuration
+
+Open `nextflow.config` and type `process.` anywhere to see the available process directives:
+
+![Config auto-completion](../img/autocomplete_config.png "Process directive suggestions in nextflow.config")
+
+You'll see suggestions such as:
+
+- `executor`
+- `memory`
+- `cpus`
+
+This saves time when configuring processes, and works across the configuration scopes.
+For example, try typing `docker.` to see the Docker-specific configuration options.
+
+When you've finished trying these out, delete the lines you typed in `basic_workflow.nf` and `nextflow.config` (or undo them with `Ctrl/Cmd+Z`), so that they don't show up as errors in the next section or break the run in Part 3.
+
+### Takeaway {#takeaway_3}
+
+You can use auto-completion to discover channel factories, operators, task properties and configuration options without memorizing syntax.
+
+### What's next? {#whats-next_3}
+
+Learn how real-time error detection helps you catch issues before running your workflow, simply by reading the code.
+
+---
+
+## 4. Error detection and diagnostics
+
+VS Code's real-time error detection helps you catch issues before running your workflow.
+
+### 4.1. Spot errors as you type
+
+Let's create a deliberate error to see the detection in action.
+Open `basic_workflow.nf` and, in the workflow block, change the process name in `COWPY(ch_input)` from `COWPY` to `COWP` (or any other name that isn't defined).
+VS Code immediately highlights the error with a red squiggly underline:
+
+![Error underline](../img/error_underline.png "A red underline on the undefined process name")
+
+### 4.2. Problems panel
+
+Beyond highlighting individual errors, VS Code provides a Problems panel that gathers all the errors, warnings and info messages across your workspace.
+Open it with `Ctrl/Cmd+Shift+M`, and use the filter icon to show only the errors in the current file:
+
+![Filter the problems panel](../img/active_file.png "Filtering the Problems panel to the current file")
+
+Click any issue to jump directly to the problematic line:
+
+![Problems Panel](../img/problems_panel.png "The Problems panel listing the error")
+
+Fix the error by changing the process name back to `COWPY`.
+
+### 4.3. Common error patterns
+
+Common errors include:
+
+- **Missing brackets**: unmatched `{` or `}`
+- **Incomplete blocks**: missing required sections in processes
+- **Invalid syntax**: malformed Nextflow code
+- **Typos in keywords**: misspelled process directives
+- **Wrong number of inputs**: calling a process with too many or too few channels
+
+The Nextflow language server lists these issues in the Problems panel.
+Check them early, rather than finding out about them when you run the pipeline.
+
+### Takeaway {#takeaway_4}
+
+You can use VS Code's error detection and Problems panel to catch errors before running your workflow, saving time and frustration.
+
+### What's next? {#whats-next_4}
+
+Continue to [Part 2: Navigate a project](02_navigate_a_project.mdx), to move efficiently between processes, modules and definitions in complex workflows.

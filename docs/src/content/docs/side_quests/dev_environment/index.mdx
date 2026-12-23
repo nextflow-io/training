@@ -1,7 +1,6 @@
 ---
 title: Development Environment
 description: Use VS Code and its Nextflow extension to write Nextflow code faster, catch errors early, and navigate multi-file workflows.
-duration: 45
 ---
 
 import basicWorkflow from '../../../../../../side-quests/dev_environment/basic_workflow.nf?raw';
@@ -13,10 +12,10 @@ You've likely been using VS Code throughout [Hello Nextflow](../../hello_nextflo
 Now that you're comfortable with processes, workflows, channels and modules, you're ready to level up: the same editor has much more powerful capabilities, which become truly valuable once you understand what they're helping you with.
 
 This side quest isn't a step-by-step build like the others.
-It's a collection of hints, tips and practical examples, and after the setup in sections 0 and 1, each section stands on its own.
-Feel free to jump around and focus on the features that will be most immediately useful to you.
+It's a collection of hints, tips and practical examples, in three parts.
+After the setup in [Get started](#get-started) and the first section of Part 1, each part and each section stands on its own, so feel free to jump to the features that will be most immediately useful to you.
 
-### Learning goals
+## Learning goals
 
 By the end of this side quest, you'll be able to use these IDE productivity features:
 
@@ -27,7 +26,7 @@ By the end of this side quest, you'll be able to use these IDE productivity feat
 - **Formatting and organization**: keep a consistent, readable code style
 - **Version control and runs**: track changes and run workflows without leaving the editor
 
-### Prerequisites
+## Prerequisites
 
 Before taking on this side quest, you should:
 
@@ -38,17 +37,25 @@ Before taking on this side quest, you should:
   - **Modules and organization**: reusable modules and `include` statements
   - **Configuration basics**: using `nextflow.config` for parameters, process directives and profiles
 
+## The three parts
+
+- **[Part 1: Write code](01_write_code.mdx)**: set up the editor, then read and write code faster with syntax highlighting, auto-completion and error detection.
+- **[Part 2: Navigate a project](02_navigate_a_project.mdx)**: move between processes, modules and definitions, and work across the files of a larger workflow.
+- **[Part 3: Edit and run](03_edit_and_run.mdx)**: keep code tidy with formatting and editing shortcuts, track changes with Git, and run workflows from the editor.
+
+The [Summary](summary.mdx) then groups the features by what you're doing.
+
 ---
 
-## 0. Get started
+## Get started
 
-#### Open the training codespace
+### Open the training codespace
 
 If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
 
 <LaunchButtons />
 
-#### Move into the project directory
+### Move into the project directory
 
 Let's move into the directory where the files for this tutorial are located.
 
@@ -63,9 +70,9 @@ code .
 ```
 
 The editor opens with the project directory in focus.
-If VS Code asks whether to open the git repository it found in the parent folders, say yes: section 8 uses it.
+If VS Code asks whether to open the git repository it found in the parent folders, say yes: Part 3 uses it.
 
-#### Explore the materials
+### Explore the materials
 
 The `dev_environment` directory contains two example workflows, their modules, and a small set of data:
 
@@ -111,14 +118,15 @@ The two workflows have different jobs:
 
 :::
 
-#### Your assignment
+### Your assignment
 
 There's nothing to build in this side quest.
 Your assignment is to try each feature on the example files as you read about it, so that you know it's there when you need it.
 Several sections ask you to break or rearrange code on purpose; when you're done, `git checkout basic_workflow.nf` puts the file back as it was.
+Parts 2 and 3 start from the files as they are here.
 Save your edits first so that `git checkout` can undo them (in Codespaces in the browser, VS Code saves them automatically).
 
-#### Check that you're ready
+### Check that you're ready
 
 Think you're ready to dive in?
 
@@ -128,607 +136,3 @@ Think you're ready to dive in?
 - [ ] I understand the assignment
 
 If you can check all the boxes, you're good to go.
-
----
-
-## 1. Set up your editor
-
-Let's start by making sure the Nextflow extension is installed, and by laying out the workspace for this session.
-
-### 1.1. Install the Nextflow extension
-
-In GitHub Codespaces and in a local devcontainer, the Nextflow extension is already installed and configured for you, so you can skip to [section 1.2](#12-arrange-the-workspace).
-
-To install the extension manually:
-
-1. Open VS Code
-2. Go to the Extensions view by clicking the extensions icon to the left: ![extensions icon](../img/extensions_icon.png) (shortcut `Ctrl/Cmd+Shift+X` if you're running VS Code locally)
-3. Search for "Nextflow"
-4. Install the official Nextflow extension
-
-![Install Nextflow Extension](../img/install_extension.png "The Nextflow extension in the Extensions view")
-
-### 1.2. Arrange the workspace
-
-Since you've been using VS Code throughout Hello Nextflow, you're already familiar with the basics.
-Here's how to organize your workspace efficiently for this session:
-
-- **Editor area**: for viewing and editing files. You can split it into several panes to compare files side by side.
-- **File Explorer** (![file explorer icon](../img/files_icon.png), `Ctrl/Cmd+Shift+E`): the files and folders of your project. Keep it open on the left to move between files.
-- **Integrated terminal** (`Ctrl+Shift+` backtick on both Windows and macOS): a terminal at the bottom of the window. Use it to run Nextflow and other commands.
-- **Problems panel** (`Ctrl/Cmd+Shift+M`): the errors and problems VS Code detects. It's useful for spotting issues at a glance.
-
-You can drag panels around or hide them (`Ctrl/Cmd+B` toggles the sidebar) to customize your layout as you work through the examples.
-
-### 1.3. Keyboard shortcuts
-
-Some of the features in this guide have optional keyboard shortcuts.
-If you're working in GitHub Codespaces in your browser, some shortcuts may not work as expected, because your system or browser uses them for something else.
-If you're running VS Code locally, as you probably will be when you're writing your own workflows, the shortcuts work as described.
-
-On a Mac, some (not all) keyboard shortcuts use <kbd>Cmd</kbd> instead of <kbd>Ctrl</kbd>; the text shows these as `Ctrl/Cmd`.
-
-### Takeaway
-
-You have VS Code set up with the Nextflow extension, and a workspace laid out for efficient development.
-
-### What's next?
-
-Learn how syntax highlighting helps you understand Nextflow code structure at a glance.
-
----
-
-## 2. Syntax highlighting and code structure
-
-Now that your workspace is set up, let's explore how VS Code's syntax highlighting helps you read and write Nextflow code more effectively.
-
-### 2.1. Nextflow syntax elements
-
-Open `basic_workflow.nf` to see syntax highlighting in action:
-
-![Syntax Showcase](../img/syntax_showcase.png "Nextflow syntax highlighting in basic_workflow.nf")
-
-Notice how VS Code highlights:
-
-- **Keywords** (`process`, `workflow`, `input`, `output`, `script`) in distinct colors
-- **String literals** and **parameters** with different styling
-- **Comments** in a muted color
-- **Variables** and **function calls** with appropriate emphasis
-- **Code blocks** with indentation guides
-
-The colors you see depend on your VS Code theme (dark or light) and settings; what matters is that different syntax elements look different from each other.
-
-### 2.2. Understanding code structure
-
-The syntax highlighting helps you quickly identify:
-
-- **Process boundaries**: where one process ends and the next begins
-- **Input and output blocks**: the data flow definitions
-- **Script blocks**: the actual commands being executed
-- **Channel operations**: the data transformation steps
-- **Directives**: process-specific settings, such as `container`
-
-This visual organization becomes invaluable when working with complex workflows containing many processes and intricate data flows.
-
-### Takeaway {#takeaway_1}
-
-VS Code's syntax highlighting helps you read the structure of Nextflow code and tell its language elements apart at a glance.
-
-### What's next? {#whats-next_1}
-
-Learn how auto-completion speeds up code writing with context-aware suggestions.
-
----
-
-## 3. Auto-completion
-
-VS Code's auto-completion helps you write code faster and with fewer errors by suggesting options that fit where you are in your code.
-
-### 3.1. Channel factories and operators
-
-In `basic_workflow.nf`, try typing `channel.` on a new line in the workflow block:
-
-![Channel auto-completion](../img/autocomplete_channel.png "Channel factory suggestions in the workflow block")
-
-You'll see suggestions for:
-
-- `fromPath()`: create a channel from file paths
-- `fromFilePairs()`: create a channel from pairs of files
-- `of()`: create a channel from values
-- `fromList()`: create a channel from the items of a list
-- And many more
-
-This helps you quickly find the right channel factory without needing to remember exact method names.
-
-You can also discover the operators available on a channel.
-For example, type `channel.of('Hello').` on a new line in the workflow block to see the operations you can apply to that channel:
-
-![Channel operations auto-completion](../img/autocomplete_operators.png "Operator suggestions for a channel")
-
-### 3.2. Task properties
-
-Inside the script string of the `COWPY` process, between the `"""` lines, type `${task.` to see the available runtime properties:
-
-![Task properties auto-completion](../img/autocomplete_task.png "Task property suggestions in a script block")
-
-### 3.3. Configuration
-
-Open `nextflow.config` and type `process.` anywhere to see the available process directives:
-
-![Config auto-completion](../img/autocomplete_config.png "Process directive suggestions in nextflow.config")
-
-You'll see suggestions such as:
-
-- `executor`
-- `memory`
-- `cpus`
-
-This saves time when configuring processes, and works across the configuration scopes.
-For example, try typing `docker.` to see the Docker-specific configuration options.
-
-When you've finished trying these out, delete the lines you typed in `basic_workflow.nf` and `nextflow.config` (or undo them with `Ctrl/Cmd+Z`), so that they don't show up as errors in the next section or break the run in section 8.
-
-### Takeaway {#takeaway_2}
-
-You can use auto-completion to discover channel factories, operators, task properties and configuration options without memorizing syntax.
-
-### What's next? {#whats-next_2}
-
-Learn how real-time error detection helps you catch issues before running your workflow, simply by reading the code.
-
----
-
-## 4. Error detection and diagnostics
-
-VS Code's real-time error detection helps you catch issues before running your workflow.
-
-### 4.1. Spot errors as you type
-
-Let's create a deliberate error to see the detection in action.
-Open `basic_workflow.nf` and, in the workflow block, change the process name in `COWPY(ch_input)` from `COWPY` to `COWP` (or any other name that isn't defined).
-VS Code immediately highlights the error with a red squiggly underline:
-
-![Error underline](../img/error_underline.png "A red underline on the undefined process name")
-
-### 4.2. Problems panel
-
-Beyond highlighting individual errors, VS Code provides a Problems panel that gathers all the errors, warnings and info messages across your workspace.
-Open it with `Ctrl/Cmd+Shift+M`, and use the filter icon to show only the errors in the current file:
-
-![Filter the problems panel](../img/active_file.png "Filtering the Problems panel to the current file")
-
-Click any issue to jump directly to the problematic line:
-
-![Problems Panel](../img/problems_panel.png "The Problems panel listing the error")
-
-Fix the error by changing the process name back to `COWPY`.
-
-### 4.3. Common error patterns
-
-Common errors include:
-
-- **Missing brackets**: unmatched `{` or `}`
-- **Incomplete blocks**: missing required sections in processes
-- **Invalid syntax**: malformed Nextflow code
-- **Typos in keywords**: misspelled process directives
-- **Wrong number of inputs**: calling a process with too many or too few channels
-
-The Nextflow language server lists these issues in the Problems panel.
-Check them early, rather than finding out about them when you run the pipeline.
-
-### Takeaway {#takeaway_3}
-
-You can use VS Code's error detection and Problems panel to catch errors before running your workflow, saving time and frustration.
-
-### What's next? {#whats-next_3}
-
-Learn how to navigate efficiently between processes, modules and definitions in complex workflows.
-
----
-
-## 5. Code navigation and symbol management
-
-Efficient navigation is crucial when working with complex workflows that span multiple files.
-To see it in action, replace the process definition in `basic_workflow.nf` with an `include` of the module we've provided, `modules/cowpy.nf`, which holds the same process:
-
-<CodeWalkthrough>
-
-```nextflow title="basic_workflow.nf" showLineNumbers startLineNumber=3 step="Before"
-process COWPY {
-    tag "${id}"
-
-    // Container directive for reproducibility
-    container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
-
-    input:
-    tuple val(id), val(character), path(introduction)
-
-    output:
-    tuple val(id), path("cowpy-${introduction}"), emit: art
-
-    script:
-    """
-    cat ${introduction} | cowpy -c ${character} > cowpy-${introduction}
-    """
-}
-```
-
-```nextflow title="basic_workflow.nf" showLineNumbers startLineNumber=3 step="After"
-include { COWPY } from './modules/cowpy.nf'
-```
-
-</CodeWalkthrough>
-
-### 5.1. Go to definition
-
-If you mouse over a process name like `COWPY`, you'll see a popup with the module interface (inputs and outputs):
-
-![Hover popup](../img/syntax.png "The module interface popup for COWPY")
-
-This is particularly valuable when writing workflows, as it shows you the module interface without opening the module file.
-
-You can jump to the definition of any process, module or variable with **Ctrl/Cmd-click**.
-Mouse over the link to the module file in the `include` line at the top of the script, and follow the link as suggested:
-
-![Follow link](../img/follow_link.png "The link to the module file at the top")
-
-The same works for process names.
-Go back to `basic_workflow.nf` and try it on the `COWPY` process name in the workflow block.
-This takes you directly to the process definition, which here is at the top of the module file, but could be part-way through a much larger file.
-
-To go back to where you were, use **Alt+←** (or **Ctrl+-** on Mac).
-This is a powerful way to explore code without losing your place.
-
-Now let's explore navigation in a larger workflow, `complex_workflow.nf`.
-It uses processes from three module files, and defines two processes of its own.
-Exploring a multi-file structure like this by hand can be slow; jumping to definitions makes it much more manageable.
-
-1. Open `complex_workflow.nf`
-2. Navigate to the module files from the `include` lines at the top
-3. Use **Alt+←** (or **Ctrl+-**) to navigate back
-4. Navigate to the definition of `COWPY` from its call in the `INTRODUCTIONS` workflow. This takes you to the process in `modules/cowpy.nf`.
-5. Navigate back again
-6. Navigate to the definition of `SHOUT` from its call in the `INTRODUCTIONS` workflow. `SHOUT` is defined in the same file, so you stay in `complex_workflow.nf`, but you still jump to the process definition, and you can still navigate back to where you were.
-
-### 5.2. Symbol navigation
-
-With `complex_workflow.nf` still open, you can get an overview of all the symbols in the file by typing `@` into the search bar at the top of VS Code (the keyboard shortcut is `Ctrl/Cmd+Shift+O`, but it may not work in Codespaces).
-This opens the symbol navigation panel, which lists all the symbols in the current file:
-
-![Symbol navigation](../img/symbols.png "The symbol list for complex_workflow.nf")
-
-This shows:
-
-- The process definitions, `SHOUT` and `ADD_BANNER`
-- The workflow definitions: this file defines two workflows, `INTRODUCTIONS` and the entry workflow
-
-Start typing to filter the results.
-
-### 5.3. Find all references
-
-Knowing where a process or variable is used throughout your codebase can be very helpful.
-For instance, to find all the references to the `COWPY` process, start by navigating to its definition: open `modules/cowpy.nf` directly, or use **Ctrl/Cmd-click** as above.
-Then right-click the `COWPY` process name and select "Find All References" from the context menu:
-
-![Find references](../img/references.png "Every reference to COWPY across the workspace")
-
-This displays every place where `COWPY` is referenced in your workspace: its `include`, its call and the uses of its output channel, `COWPY.out.art`, in both `basic_workflow.nf` and `complex_workflow.nf`.
-This insight is crucial for assessing the impact of a change to the `COWPY` process.
-
-### 5.4. Outline panel
-
-The Outline panel, in the Explorer sidebar (click ![Explorer icon](../img/files_icon.png)), gives you an overview of all the symbols in the current file.
-It lists the processes and workflows of the current file, so you can see its structure and move around in it.
-
-![Outline panel](../img/outline.png "The Outline panel in the Explorer sidebar")
-
-Use the Outline panel to navigate quickly to different parts of your code without using the file browser.
-
-### 5.5. DAG visualization
-
-The Nextflow extension can visualize your workflow as a Directed Acyclic Graph (DAG), which shows the data flow and the dependencies between processes.
-Open `complex_workflow.nf` and click the "Preview DAG" link above `workflow {`, the second `workflow` block in the file:
-
-![DAG preview](../img/dag_preview.png "DAG preview of the entry workflow")
-
-This is just the entry workflow, which calls `INTRODUCTIONS` as a single step.
-To see inside it, click the "Preview DAG" link above `workflow INTRODUCTIONS {` further up:
-
-![DAG preview inner workflow](../img/dag_preview_inner.png "DAG preview of the INTRODUCTIONS workflow")
-
-You can use the nodes of this DAG to navigate to the corresponding process definitions: click a node to open the file that defines its process.
-When a workflow grows large, this can really help you find your way around the code and understand how the processes are connected.
-
-Before moving on, run `git checkout basic_workflow.nf` to bring back its inline `COWPY` process: the next sections use it.
-
-### Takeaway {#takeaway_4}
-
-You can navigate complex workflows efficiently using go to definition, symbol search, find all references and DAG visualization to understand code structure and dependencies.
-
-### What's next? {#whats-next_4}
-
-Learn how to work effectively across the interconnected files of a larger Nextflow project.
-
----
-
-## 6. Working across multiple files
-
-Real Nextflow development involves working with many interconnected files.
-Let's explore how VS Code helps you manage them.
-
-### 6.1. Quick file navigation
-
-With `complex_workflow.nf` open, you'll notice that it includes several modules.
-Let's practice moving between them quickly.
-
-Press **Ctrl+P** (or **Cmd+P**) and start typing "cow".
-VS Code shows you the matching files.
-Select `modules/cowpy.nf` to jump there instantly.
-This is much faster than clicking through the File Explorer when you know roughly which file you're looking for.
-
-Try this with other patterns:
-
-- Type "count" to find the word-counting module file (`count_words.nf`)
-- Type "utils" to find the utilities file (`utils.nf`)
-- Type "config" to jump to the configuration file (`nextflow.config`)
-
-### 6.2. Split editor for multi-file development
-
-When working with modules, you often need to see the main workflow and a module definition at the same time.
-Let's set this up:
-
-1. Open `complex_workflow.nf`
-2. Open `modules/cowpy.nf` in a new tab
-3. Right-click the `modules/cowpy.nf` tab and select "Split Right"
-4. Now you can see both files side by side
-
-![Split editor](../img/split_editor.png "The workflow and the module side by side")
-
-This is invaluable when:
-
-- Checking a module's interface while writing the call to it, when the popup isn't enough
-- Comparing similar processes across different modules
-- Debugging the data flow between the workflow and its modules
-
-### 6.3. Project-wide search
-
-Sometimes you need to find where a pattern is used across your whole project.
-Press `Ctrl/Cmd+Shift+F` to open the search panel, and try searching for `container`:
-
-![Project search](../img/project_search.png "Search results for container across the project")
-
-This shows you every file that uses the `container` directive.
-If you've already run a workflow, files in `work/` show up too; the files you wrote are the ones outside it.
-This kind of search helps you:
-
-- See which processes use containers
-- Find examples of a directive
-- Keep modules consistent with each other
-
-### Takeaway {#takeaway_5}
-
-You can manage multi-file projects using quick file navigation, split editors and project-wide search to work efficiently across workflows and modules.
-
-### What's next? {#whats-next_5}
-
-Learn how code formatting and maintenance features keep your workflows organized and readable.
-
----
-
-## 7. Code formatting and maintenance
-
-Consistent formatting isn't just about looks: it makes complex workflows easier to read, understand and update.
-
-### 7.1. Automatic formatting
-
-Open `basic_workflow.nf` and deliberately mess up the formatting:
-
-- Remove some indentation: select the whole `workflow` block and press <kbd>Shift</kbd>+<kbd>Tab</kbd> several times, to remove as much indentation as possible.
-- Add extra spaces: in the `channel.fromPath` statement, add 30 spaces after the `(`.
-- Break a line awkwardly: add a line break between the `->` of the `.view` closure and the `"Processing introduction: ...` string, but not before the closing `}`.
-
-Now press `Shift+Alt+F` (or `Shift+Option+F` on macOS) to format the document.
-
-VS Code immediately:
-
-- Restores the indentation, so the workflow structure is clear again
-- Removes unnecessary whitespace
-- Splits the `.view` closure over three lines, with its body on its own indented line
-
-Automatic formatting doesn't resolve every code style issue.
-The Nextflow language server keeps your code tidy, but it also respects your preferences in some areas.
-
-There is currently no strict style enforcement for Nextflow, so the language server leaves you some flexibility.
-
-When you're done, run `git checkout basic_workflow.nf` to put the file back as it was.
-
-### 7.2. Quick commenting
-
-Select a block of code in your workflow, such as the `ch_input` statement, and press **Ctrl+/** (or **Cmd+/**) to comment it out:
-
-```nextflow title="basic_workflow.nf"
-    // ch_input = channel.fromPath(params.input, checkIfExists: true)
-    //     .splitCsv(header: true)
-    //     .map { row ->
-    //         return [row.id, row.character, file(row.introduction)]
-    //     }
-    //     .view { id, character, introduction -> "Processing introduction: ${id} (${character}) -> ${introduction}" }
-```
-
-This is perfect for:
-
-- Temporarily disabling parts of a workflow during development
-- Turning several lines of notes into comments at once
-
-Use **Ctrl+/** (or **Cmd+/**) again to uncomment the code.
-
-### 7.3. Code folding
-
-In `complex_workflow.nf`, hover over the gutter next to the process definitions to see the small fold arrows.
-Click them to fold (collapse) the processes:
-
-![Code folding](../img/code_folding.png "Processes folded in complex_workflow.nf")
-
-This gives you a high-level overview of your workflow's structure without getting lost in the details.
-
-### 7.4. Bracket matching
-
-Place your cursor next to any `{` or `}` bracket, and VS Code highlights the matching bracket.
-Use **Ctrl+Shift+\\** (or **Cmd+Shift+\\**) to jump between matching brackets.
-
-This is crucial for:
-
-- Understanding process boundaries
-- Finding missing or extra brackets
-- Navigating nested workflow structures
-
-### 7.5. Multi-line selection and editing
-
-To edit several lines at once, VS Code offers multi-cursor editing:
-
-- **Multi-line selection**: hold **Ctrl+Alt** (or **Cmd+Option** on macOS) and use the arrow keys to add a cursor on each line
-- **Multi-line indenting**: select several lines and press **Tab** to indent them, or **Shift+Tab** to outdent them
-
-This is particularly useful for:
-
-- Indenting whole process blocks consistently
-- Adding comments to several lines at once
-- Editing similar definitions across several processes
-
-### Takeaway {#takeaway_6}
-
-You can keep your code clean and readable using automatic formatting, quick commenting, code folding, bracket matching and multi-line editing.
-
-### What's next? {#whats-next_6}
-
-Learn how VS Code fits into your broader development workflow beyond editing code.
-
----
-
-## 8. Development workflow integration
-
-VS Code integrates well with the rest of your development work: version control, and running workflows.
-
-### 8.1. Version control integration
-
-When your project is a git repository, as the training repository is, VS Code shows:
-
-- Modified files with colored indicators
-- The git status in the status bar
-- Inline diff views
-- Commit and push capabilities
-
-Open the Source Control panel with the source control button (![Source control icon](../img/source_control_icon.png)), or with `Ctrl+Shift+G` (`Cmd+Shift+G` on macOS) if you're running VS Code locally.
-To see it in action, make a small change to `basic_workflow.nf`, such as editing a comment, and save the file.
-The Source Control panel lists the changed file, and lets you see the change and stage and commit it directly in the editor.
-When you're done, run `git checkout basic_workflow.nf` to undo the change.
-
-![Source Control Panel](../img/source_control.png "The Source Control panel showing git changes")
-
-In GitHub Codespaces, some git features, particularly the keyboard shortcuts for Source Control, may not work as expected.
-If you declined to open the git repository when VS Code asked in section 0, the Source Control panel stays empty; that's fine for this training.
-
-### 8.2. Running and inspecting workflows
-
-Let's run a workflow and then inspect the results.
-In the integrated terminal (`Ctrl+Shift+` backtick on both Windows and macOS), run the basic workflow:
-
-```bash
-nextflow run basic_workflow.nf
-# [!output]
- N E X T F L O W   ~  version 26.10.7
-
-Launching `basic_workflow.nf` [golden_mirzakhani] revision: 4f3c1bd022
-
-executor >  local (3)
-[17/aa36a9] COWPY (Raphael) | 3 of 3 ✔
-Processing introduction: Mateo (squirrel) -> /workspaces/training/side-quests/dev_environment/data/Mateo_rep1_en.txt
-Processing introduction: Raphael (turtle) -> /workspaces/training/side-quests/dev_environment/data/Raphael_rep1_en.txt
-Processing introduction: Celine (moose) -> /workspaces/training/side-quests/dev_environment/data/Celine_rep1_en.txt
-Cowpy art for Mateo: /workspaces/training/side-quests/dev_environment/work/ec/079975e144395b58089920df53e8a4/cowpy-Mateo_rep1_en.txt
-Cowpy art for Celine: /workspaces/training/side-quests/dev_environment/work/72/d699905b16d248d24a887456d0d1fd/cowpy-Celine_rep1_en.txt
-Cowpy art for Raphael: /workspaces/training/side-quests/dev_environment/work/17/aa36a934aa582f37ff61aba6987146/cowpy-Raphael_rep1_en.txt
-
-Outputs:
-
-  /workspaces/training/side-quests/dev_environment/results
-
-  cowpy_art:
-    - [Mateo, cowpy/cowpy-Mateo_rep1_en.txt]
-    - [Celine, cowpy/cowpy-Celine_rep1_en.txt]
-    - [Raphael, cowpy/cowpy-Raphael_rep1_en.txt]
-```
-
-The tasks run in parallel, so the order of the lines may differ in your run.
-When the run is done, you can inspect the results without leaving the editor:
-
-1. **Open files from the terminal**: **Ctrl/Cmd-click** one of the `Cowpy art for ...` paths in the output to open that file in the editor
-2. **Browse the work directories**: use the File Explorer to look inside `work/`, where each task ran
-3. **Inspect the outputs**: browse the published results in `results/` in the File Explorer
-
-This keeps everything in one place, rather than switching between several applications.
-
-### Takeaway {#takeaway_7}
-
-You can use VS Code for version control and for running and inspecting workflows, so that your whole development process happens in a single interface.
-
-### What's next? {#whats-next_7}
-
-Wrap up with a summary of which features to reach for in your daily development work.
-
----
-
-## Summary
-
-You have now had a whistle-stop tour of VS Code's features for Nextflow development.
-These tools make you more productive by:
-
-- **Reducing errors** through real-time syntax checking
-- **Speeding up development** with context-aware auto-completion
-- **Improving navigation** in complex multi-file workflows
-- **Maintaining quality** through consistent formatting
-- **Improving understanding** through syntax highlighting and structure visualization
-
-We don't expect you to remember everything, but now that you know these features exist, you'll be able to find them when you need them.
-
-### Which features to reach for
-
-Here are the features from this side quest grouped by what you're doing.
-
-**Starting a new feature:**
-
-1. **Quick file open** (`Ctrl+P` or `Cmd+P`) to find relevant existing modules
-2. **Split editor** to view similar processes side by side
-3. **Symbol navigation** (`Ctrl+Shift+O` or `Cmd+Shift+O`) to understand a file's structure
-4. **Auto-completion** to write new code quickly
-
-**Debugging issues:**
-
-1. **Problems panel** (`Ctrl+Shift+M` or `Cmd+Shift+M`) to see all the errors at once
-2. **Go to definition** (`Ctrl-click` or `Cmd-click`) to understand process interfaces
-3. **Find all references** to see how processes are used
-4. **Project-wide search** to find similar patterns or issues
-
-**Refactoring and improving code:**
-
-1. **Project-wide search** (`Ctrl+Shift+F` or `Cmd+Shift+F`) to find patterns
-2. **Automatic formatting** (`Shift+Alt+F` or `Shift+Option+F`) to keep the style consistent
-3. **Code folding** to focus on structure
-4. **Git integration** to track changes
-
-As you continue developing Nextflow workflows, these features will become second nature, so you can focus on writing good code rather than wrestling with syntax and structure.
-
----
-
-## What's next? {#whats-next_8}
-
-Apply these editor skills while working through other training modules, for example:
-
-- **[Troubleshooting Workflows](../debugging/index.mdx)**: find and fix errors in Nextflow workflows, with these IDE features at hand
-- **[nf-test](../nf_test/index.mdx)**: create comprehensive test suites for your workflows
-- **[Build with nf-core](../../nfcore_build/index.mdx)**: develop production-quality pipelines with community standards
-
-The real power of these editor features shows on larger, more complex projects.
-Start using them in your own work gradually: within a few sessions, they'll change how you approach Nextflow development.
-
-Happy coding!

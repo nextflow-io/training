@@ -1,0 +1,178 @@
+---
+title: 'Part 3: Edit and run'
+description: 'Keep Nextflow code tidy with formatting, commenting, folding and multi-line editing, then track changes with Git and run workflows from VS Code.'
+duration: 15
+---
+
+In this part, you'll use the features that keep code tidy as it changes, then track your changes with Git and run workflows without leaving the editor.
+
+:::tip[Starting from here?]
+If you're joining at this part, follow [Get started](index.mdx#get-started) first.
+If you've worked through the previous part, make sure your example files are back as they were:
+
+```bash
+git checkout basic_workflow.nf nextflow.config
+```
+
+:::
+
+## 1. Code formatting and maintenance
+
+Consistent formatting isn't just about looks: it makes complex workflows easier to read, understand and update.
+
+### 1.1. Automatic formatting
+
+Open `basic_workflow.nf` and deliberately mess up the formatting:
+
+- Remove some indentation: select the whole `workflow` block and press <kbd>Shift</kbd>+<kbd>Tab</kbd> several times, to remove as much indentation as possible.
+- Add extra spaces: in the `channel.fromPath` statement, add 30 spaces after the `(`.
+- Break a line awkwardly: add a line break between the `->` of the `.view` closure and the `"Processing introduction: ...` string, but not before the closing `}`.
+
+Now press `Shift+Alt+F` (or `Shift+Option+F` on macOS) to format the document.
+
+VS Code immediately:
+
+- Restores the indentation, so the workflow structure is clear again
+- Removes unnecessary whitespace
+- Splits the `.view` closure over three lines, with its body on its own indented line
+
+Automatic formatting doesn't resolve every code style issue.
+The Nextflow language server keeps your code tidy, but it also respects your preferences in some areas.
+
+There is currently no strict style enforcement for Nextflow, so the language server leaves you some flexibility.
+
+When you're done, run `git checkout basic_workflow.nf` to put the file back as it was.
+
+### 1.2. Quick commenting
+
+Select a block of code in your workflow, such as the `ch_input` statement, and press **Ctrl+/** (or **Cmd+/**) to comment it out:
+
+```nextflow title="basic_workflow.nf"
+    // ch_input = channel.fromPath(params.input, checkIfExists: true)
+    //     .splitCsv(header: true)
+    //     .map { row ->
+    //         return [row.id, row.character, file(row.introduction)]
+    //     }
+    //     .view { id, character, introduction -> "Processing introduction: ${id} (${character}) -> ${introduction}" }
+```
+
+This is perfect for:
+
+- Temporarily disabling parts of a workflow during development
+- Turning several lines of notes into comments at once
+
+Use **Ctrl+/** (or **Cmd+/**) again to uncomment the code.
+
+### 1.3. Code folding
+
+In `complex_workflow.nf`, hover over the gutter next to the process definitions to see the small fold arrows.
+Click them to fold (collapse) the processes:
+
+![Code folding](../img/code_folding.png "Processes folded in complex_workflow.nf")
+
+This gives you a high-level overview of your workflow's structure without getting lost in the details.
+
+### 1.4. Bracket matching
+
+Place your cursor next to any `{` or `}` bracket, and VS Code highlights the matching bracket.
+Use **Ctrl+Shift+\\** (or **Cmd+Shift+\\**) to jump between matching brackets.
+
+This is crucial for:
+
+- Understanding process boundaries
+- Finding missing or extra brackets
+- Navigating nested workflow structures
+
+### 1.5. Multi-line selection and editing
+
+To edit several lines at once, VS Code offers multi-cursor editing:
+
+- **Multi-line selection**: hold **Ctrl+Alt** (or **Cmd+Option** on macOS) and use the arrow keys to add a cursor on each line
+- **Multi-line indenting**: select several lines and press **Tab** to indent them, or **Shift+Tab** to outdent them
+
+This is particularly useful for:
+
+- Indenting whole process blocks consistently
+- Adding comments to several lines at once
+- Editing similar definitions across several processes
+
+### Takeaway {#takeaway_1}
+
+You can keep your code clean and readable using automatic formatting, quick commenting, code folding, bracket matching and multi-line editing.
+
+### What's next? {#whats-next_1}
+
+Learn how VS Code fits into your broader development workflow beyond editing code.
+
+---
+
+## 2. Development workflow integration
+
+VS Code integrates well with the rest of your development work: version control, and running workflows.
+
+### 2.1. Version control integration
+
+When your project is a git repository, as the training repository is, VS Code shows:
+
+- Modified files with colored indicators
+- The git status in the status bar
+- Inline diff views
+- Commit and push capabilities
+
+Open the Source Control panel with the source control button (![Source control icon](../img/source_control_icon.png)), or with `Ctrl+Shift+G` (`Cmd+Shift+G` on macOS) if you're running VS Code locally.
+To see it in action, make a small change to `basic_workflow.nf`, such as editing a comment, and save the file.
+The Source Control panel lists the changed file, and lets you see the change and stage and commit it directly in the editor.
+When you're done, run `git checkout basic_workflow.nf` to undo the change.
+
+![Source Control Panel](../img/source_control.png "The Source Control panel showing git changes")
+
+In GitHub Codespaces, some git features, particularly the keyboard shortcuts for Source Control, may not work as expected.
+If you declined to open the git repository when VS Code asked in [Get started](index.mdx#move-into-the-project-directory), the Source Control panel stays empty; that's fine for this training.
+
+### 2.2. Running and inspecting workflows
+
+Let's run a workflow and then inspect the results.
+In the integrated terminal (`Ctrl+Shift+` backtick on both Windows and macOS), run the basic workflow:
+
+```bash
+nextflow run basic_workflow.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `basic_workflow.nf` [golden_mirzakhani] revision: 4f3c1bd022
+
+executor >  local (3)
+[17/aa36a9] COWPY (Raphael) | 3 of 3 ✔
+Processing introduction: Mateo (squirrel) -> /workspaces/training/side-quests/dev_environment/data/Mateo_rep1_en.txt
+Processing introduction: Raphael (turtle) -> /workspaces/training/side-quests/dev_environment/data/Raphael_rep1_en.txt
+Processing introduction: Celine (moose) -> /workspaces/training/side-quests/dev_environment/data/Celine_rep1_en.txt
+Cowpy art for Mateo: /workspaces/training/side-quests/dev_environment/work/ec/079975e144395b58089920df53e8a4/cowpy-Mateo_rep1_en.txt
+Cowpy art for Celine: /workspaces/training/side-quests/dev_environment/work/72/d699905b16d248d24a887456d0d1fd/cowpy-Celine_rep1_en.txt
+Cowpy art for Raphael: /workspaces/training/side-quests/dev_environment/work/17/aa36a934aa582f37ff61aba6987146/cowpy-Raphael_rep1_en.txt
+
+Outputs:
+
+  /workspaces/training/side-quests/dev_environment/results
+
+  cowpy_art:
+    - [Mateo, cowpy/cowpy-Mateo_rep1_en.txt]
+    - [Celine, cowpy/cowpy-Celine_rep1_en.txt]
+    - [Raphael, cowpy/cowpy-Raphael_rep1_en.txt]
+```
+
+The tasks run in parallel, so the order of the lines may differ in your run.
+When the run is done, you can inspect the results without leaving the editor:
+
+1. **Open files from the terminal**: **Ctrl/Cmd-click** one of the `Cowpy art for ...` paths in the output to open that file in the editor
+2. **Browse the work directories**: use the File Explorer to look inside `work/`, where each task ran
+3. **Inspect the outputs**: browse the published results in `results/` in the File Explorer
+
+This keeps everything in one place, rather than switching between several applications.
+
+### Takeaway {#takeaway_2}
+
+You can use VS Code for version control and for running and inspecting workflows, so that your whole development process happens in a single interface.
+
+### What's next? {#whats-next_2}
+
+Wrap up with the [summary](summary.mdx) of which features to reach for in your daily development work.

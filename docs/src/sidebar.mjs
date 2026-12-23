@@ -243,7 +243,29 @@ export const sidebar = [
               "tr": "Geliştirici Araçları ve İpuçları"
             },
             "items": [
-              "side_quests/dev_environment",
+              {
+                "label": "Development Environment",
+                "translations": {
+                  "ca": "Entorn de Desenvolupament",
+                  "de": "Entwicklungsumgebung",
+                  "es": "Entorno de Desarrollo",
+                  "fr": "Environnement de développement",
+                  "hi": "डेवलपमेंट एनवायरनमेंट",
+                  "it": "Ambiente di Sviluppo",
+                  "ko": "개발 환경",
+                  "pl": "Środowisko programistyczne",
+                  "pt": "Ambiente de Desenvolvimento",
+                  "tr": "Geliştirme Ortamı"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/dev_environment",
+                  "side_quests/dev_environment/01_write_code",
+                  "side_quests/dev_environment/02_navigate_a_project",
+                  "side_quests/dev_environment/03_edit_and_run",
+                  "side_quests/dev_environment/summary"
+                ]
+              },
               "side_quests/debugging",
               "side_quests/essential_scripting_patterns"
             ]
