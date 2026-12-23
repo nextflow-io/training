@@ -3,20 +3,20 @@ title: 'Testing with nf-test: Challenges'
 description: 'Four challenges that apply the nf-test side quest to the finished Hello Nextflow pipeline: tests for translateGreeting, collectGreetings and cowpy, and for the whole pipeline.'
 ---
 
-The challenges on this page use only what the [Testing with nf-test](index.mdx) side quest covers, applied to a bigger pipeline: the finished pipeline from [Hello Nextflow](../../hello_nextflow/index.mdx), with its four processes in modules.
+The challenges on this page build on what the [Testing with nf-test](index.mdx) side quest covers, with a few new pieces that the hints introduce, applied to a bigger pipeline: the finished pipeline from [Hello Nextflow](../../hello_nextflow/index.mdx), with its four processes in modules.
 The side quest tested `sayHello`; here you test the other three processes, then the whole pipeline.
 
 The pipeline is in its own directory, `side-quests/nf-test-challenge`, so that its tests don't mix with the side quest's.
-Move into it and set up nf-test there, as in [Part 1](01_test_the_pipeline.mdx#1-initialize-nf-test), then generate a test file for each module and one for the pipeline, as in [Part 1](01_test_the_pipeline.mdx#21-generate-the-test-file) and [Part 2](02_test_the_processes.mdx#11-generate-the-process-tests):
+Move into it and set up nf-test there, as in [Part 1](01_test_the_pipeline.mdx#1-initialize-nf-test), then generate a test file for each module you will test and one for the pipeline, as in [Part 1](01_test_the_pipeline.mdx#21-generate-the-test-file) and [Part 2](02_test_the_processes.mdx#11-generate-the-process-tests):
 
 ```bash
 cd /workspaces/training/side-quests/nf-test-challenge
 nf-test init
-nf-test generate process modules/*.nf
+nf-test generate process modules/translateGreeting.nf modules/collectGreetings.nf modules/cowpy.nf
 nf-test generate pipeline main.nf
 ```
 
-The module tests are in `tests/modules/`, one per module; you won't need the one for `sayHello`.
+The module tests are in `tests/modules/`, one for each of the three modules; the side quest already tested `sayHello`, so it doesn't get one.
 The `data/test` directory holds small input files for the process tests: a greeting, three translated greetings, and a file of collected greetings.
 
 | Challenge | What it adds |
@@ -148,9 +148,16 @@ nextflow_process {
 
 Change `tests/modules/cowpy.nf.test` so that it draws `data/test/test-es-greetings.txt` with the `tux` character, then checks that the art still contains `Hola, Mateo!`.
 
-:::tip[Hint]{collapsed}
+:::tip[Hint 1]{collapsed}
 
 nf-test runs the process with the pipeline's `nextflow.config`, which enables Docker, so the test needs nothing extra to run the container.
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+In the art, each line of text sits between the borders of the speech bubble, so `readLines().contains(...)` won't find the greeting on a line of its own.
+`path(...).text` gives the whole file as one string, and `.contains(...)` on that string finds the greeting anywhere in it.
 
 :::
 
@@ -204,7 +211,7 @@ The pipeline's other parameters have defaults in `nextflow.config` (`language = 
 
 :::tip[Hint 2]{collapsed}
 
-The published files are in `$launchDir/results/batch/`, as in [Part 1 section 4.2](01_test_the_pipeline.mdx#42-check-the-output-files).
+The published files are in `$launchDir/results/batch/`, as in [Part 1 section 4.2](01_test_the_pipeline.mdx#42-check-the-output-files): the drawing, `cowpy-batch-es-greetings.txt`, and the report, `batch-es-report.txt`.
 
 :::
 

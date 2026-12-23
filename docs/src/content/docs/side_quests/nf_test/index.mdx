@@ -54,6 +54,7 @@ By the end of this side quest, you'll be able to:
 - Generate pipeline-level and process-level tests
 - Add common types of assertions
 - Understand when to use snapshots vs. content assertions
+- Update a snapshot when an output changes on purpose
 - Run tests for an entire project
 
 These skills will help you implement a comprehensive testing strategy in your pipeline projects, ensuring they are more robust and maintainable.
@@ -81,7 +82,7 @@ curl -fsSL https://get.nf-test.com | bash
 ## The two parts
 
 - **[Part 1: Test the pipeline](01_test_the_pipeline.mdx)**: set up nf-test, generate a pipeline-level test, make it pass, and add assertions about the tasks and the output files.
-- **[Part 2: Test the processes](02_test_the_processes.mdx)**: test each process on its own, with a snapshot and with content assertions, then run every test in the project at once.
+- **[Part 2: Test the processes](02_test_the_processes.mdx)**: test each process on its own, with a snapshot and with content assertions, update a snapshot when an output changes on purpose, then run every test in the project at once.
 
 After the [summary](summary.mdx), the [challenges](nf_test_challenges.mdx) apply what you've learned to the finished Hello Nextflow pipeline.
 

@@ -5,7 +5,7 @@ duration: 35
 ---
 
 You don't have to write tests for every part of the pipeline, but the more tests you have, the more confident you can be that it's working as expected.
-In this part, you'll test both processes of the pipeline as individual units: `sayHello` with a check of the greeting it writes, and `convertToUpper` with a snapshot of its output.
+In this part, you'll test both processes of the pipeline as individual units: `sayHello` with a check of the greeting it writes, and `convertToUpper` with a snapshot of its output, which you'll then update after a change made on purpose.
 Then you'll run every test in the project with a single command.
 
 :::tip[Starting from here?]
@@ -596,6 +596,7 @@ FAILURE: Executed 1 tests in 2.594s (1 failed)
 ```
 
 The test fails, and nf-test shows the recorded snapshot on the left and the new output on the right: the checksum of `UPPER-names.csv` has changed.
+The line about obsolete snapshots is expected when a test fails, and you can ignore it here.
 
 Here the change is one you made on purpose, so accept the new output as the reference with `--update-snapshot`:
 

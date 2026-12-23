@@ -64,7 +64,13 @@ For the complete test files, see `side-quests/solutions/nf-test/`, with one dire
     assert path(process.out[0][0]).readLines().contains('Hello, Mateo!')
     ```
 
-5.  **Run every test at once:** give `nf-test test` a directory instead of a file.
+5.  **Update a snapshot:** when an output changes on purpose, accept the new output as the reference.
+
+    ```bash
+    nf-test test tests/main.converttoupper.nf.test --update-snapshot
+    ```
+
+6.  **Run every test at once:** give `nf-test test` a directory instead of a file.
 
     ```bash
     nf-test test .
