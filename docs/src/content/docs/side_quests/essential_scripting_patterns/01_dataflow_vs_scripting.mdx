@@ -1,0 +1,600 @@
+---
+title: 'Part 1: Dataflow vs scripting'
+description: 'Tell dataflow code from scripting code: transform each row of a datasheet with scripting inside map, and see how collect differs on a channel and on a list.'
+---
+
+import startMain from '../../../../../../side-quests/essential_scripting_patterns/main.nf?raw';
+import startCollect from '../../../../../../side-quests/essential_scripting_patterns/collect.nf?raw';
+
+In this part, you'll write scripting code inside a `map` operator to turn each row of the datasheet into a meta map and a file.
+Then you'll see how the same method name, `collect`, does different things on a channel and on a list.
+
+If you haven't yet, work through [Get started](index.mdx#get-started) on the overview page first.
+
+## 1. Scripting inside `map`
+
+When writing Nextflow workflows, it helps to tell apart two kinds of code: **dataflow** (how data moves through channels and processes) and **scripting** (the code that manipulates data and makes decisions).
+Let's build a workflow that shows how they work together.
+
+### 1.1. Run the starting workflow
+
+The starting workflow, `main.nf`, reads the datasheet and prints each row:
+
+<Code code={startMain} lang="nextflow" title="main.nf" meta="showLineNumbers" />
+
+The `workflow` block defines the pipeline structure, and `channel.fromPath()` creates a channel from a file path.
+The `.splitCsv()` operator reads the CSV file and turns each row into a map, with the column names as keys.
+The `publish:` section and the `output {}` block are placeholders that you'll fill in Part 2, so until then each run ends with an empty `reports:` line.
+
+Run the workflow to see the rows:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [naughty_meninsky] revision: fdfe26e5cc
+
+[id:Mateo, language:es, character:squirrel, habitat:city_park, nickname:Teo, age:7, introduction:data/Mateo_rep1_es.txt]
+[id:Raphael, language:it, character:turtle, habitat:sunny_beach, nickname:, age:82, introduction:data/Raphael_rep1_it.txt]
+[id:Celine, language:fr, character:moose, habitat:forest, nickname:Cece, age:12, introduction:data/Celine_rep1_fr.txt]
+[id:Dolly, language:en, character:sheep, habitat:farm, nickname:, age:5, introduction:data/Dolly_rep1_en.txt]
+[id:Idris, language:ar, character:stegosaurus, habitat:desert, nickname:, age:150, introduction:data/Idris_rep1_ar.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+```
+
+Each row is a map of column names to values, all of them text.
+Raphael, Dolly and Idris have no nickname, so their `nickname` is empty.
+
+### 1.2. Add a `map` operator
+
+Now let's add scripting to transform the data, using the `.map()` operator.
+The operator takes a **closure**: a block of code between curly braces that the operator runs on each item of the channel.
+If you've been writing Nextflow for a while, you've probably used closures already without calling them that.
+
+Add a `map` operator between `splitCsv` and `view`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .view()
+```
+
+```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            return row
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+The closure `{ row -> return row }{:nextflow}` takes one parameter, `row`, which you could give any name.
+When the `.map()` operator processes each channel item, it passes that item to the closure, so `row` holds one CSV row at a time.
+A closure is similar to a lambda in Python or an arrow function in JavaScript.
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+```
+
+You'll see the same output as before, because the closure returns each row unchanged.
+
+### 1.3. Build a meta map
+
+Now let's write some scripting inside the closure, to transform each row.
+This is code that works on one item at a time, rather than code that connects the steps of the workflow.
+
+Make the following change:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            return row
+        }
+        .view()
+```
+
+```nextflow {4-12} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            return character_meta
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+The `character_meta` map is a key-value data structure (like a dictionary in Python, an object in JavaScript or a hash in Ruby) holding the information about one character.
+We use the string method `.replaceAll()` to turn the underscores in the habitat into spaces, and the type conversion method `.toInteger()` to turn the age, which the CSV gives as text, into a number.
+We leave out the `nickname` and `introduction` columns for now.
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [chaotic_knuth] revision: 0c1992a4a9
+
+[id:Mateo, language:es, character:squirrel, habitat:city park, age:7]
+[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82]
+[id:Celine, language:fr, character:moose, habitat:forest, age:12]
+[id:Dolly, language:en, character:sheep, habitat:farm, age:5]
+[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+```
+
+The habitats now read `city park` and `sunny beach`, and the ages are numbers, which we can compare with other numbers.
+
+### 1.4. Add conditional logic
+
+Now let's add more scripting, this time with a **ternary operator** to make a decision based on a value.
+
+Make the following change:
+
+<CodeWalkthrough>
+
+```nextflow {12} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            return character_meta
+        }
+        .view()
+```
+
+```nextflow {12-13} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return character_meta + [age_group: age_group]
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+The ternary operator is a shorthand for an if/else statement, following the pattern `condition ? value_if_true : value_if_false`.
+This line means: "If the age is greater than 10, use `'elder'`, otherwise use `'young'`".
+Its cousin, the Elvis operator (`?:`), provides a default value when something is missing or empty; you'll use it in Part 4.
+
+The map addition operator `+` creates a **new map** rather than changing the existing one.
+This line returns a new map that holds all the key-value pairs from `character_meta`, plus the new `age_group` key.
+
+:::caution[Don't modify maps you receive]
+
+Never change a map that a closure receives in place: always create a new one, with `+` for example.
+In Nextflow, the same data often flows through several operations at once, so changing a map in place can have unpredictable effects on the other operations that use it.
+
+:::
+
+Run the modified workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [irreverent_keller] revision: acf0a15204
+
+[id:Mateo, language:es, character:squirrel, habitat:city park, age:7, age_group:young]
+[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82, age_group:elder]
+[id:Celine, language:fr, character:moose, habitat:forest, age:12, age_group:elder]
+[id:Dolly, language:en, character:sheep, habitat:farm, age:5, age_group:young]
+[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150, age_group:elder]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+```
+
+Each character now has an age group: Raphael, Celine and Idris are elders, while Mateo and Dolly are young.
+
+### 1.5. Pick keys with `subMap`
+
+The `+` operator adds keys to a map; sometimes you need the opposite, and keep only some of the keys.
+The `.subMap()` method does that.
+
+Add two lines to make a smaller version of the metadata, with only the fields that identify each character, and print it:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return character_meta + [age_group: age_group]
+        }
+        .view()
+```
+
+```nextflow {12-13} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def id_only = character_meta.subMap(['id', 'language', 'character'])
+            println "ID fields only: ${id_only}"
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return character_meta + [age_group: age_group]
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+Run the modified workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [scruffy_volhard] revision: 4e8629f8a2
+
+ID fields only: [id:Mateo, language:es, character:squirrel]
+ID fields only: [id:Raphael, language:it, character:turtle]
+[id:Mateo, language:es, character:squirrel, habitat:city park, age:7, age_group:young]
+[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82, age_group:elder]
+ID fields only: [id:Celine, language:fr, character:moose]
+[id:Celine, language:fr, character:moose, habitat:forest, age:12, age_group:elder]
+ID fields only: [id:Dolly, language:en, character:sheep]
+[id:Dolly, language:en, character:sheep, habitat:farm, age:5, age_group:young]
+ID fields only: [id:Idris, language:ar, character:stegosaurus]
+[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150, age_group:elder]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+```
+
+The output shows both the subsets printed by `println` and the full metadata printed by `view()`.
+The two kinds of lines can come in a different order on each run.
+
+The `.subMap()` method takes a list of keys and returns a new map with only those keys.
+A key that isn't in the original map is left out of the result.
+This is useful when different processes need different amounts of metadata: some need all of it, others only the fields that identify each item.
+
+Now remove the two lines you just added, as we don't need them going forward.
+
+### 1.6. Return the metadata with its file
+
+So far, we've only returned what the Nextflow community calls the **meta map**, and we've ignored the files that the metadata describes.
+To do something with the introductions, the workflow needs each file next to its metadata.
+
+Let's return a tuple of two elements, the meta map and the introduction file, a common shape for passing data to processes:
+
+<CodeWalkthrough>
+
+```nextflow {13} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return character_meta + [age_group: age_group]
+        }
+        .view()
+```
+
+```nextflow {13} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return tuple(character_meta + [age_group: age_group], file(row.introduction))
+        }
+        .view()
+```
+
+</CodeWalkthrough>
+
+`file(row.introduction)` turns the path in the datasheet into a file object, so Nextflow can stage the file for a process.
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [curious_mercator] revision: 78d26112fb
+
+[[id:Mateo, language:es, character:squirrel, habitat:city park, age:7, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Mateo_rep1_es.txt]
+[[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Raphael_rep1_it.txt]
+[[id:Celine, language:fr, character:moose, habitat:forest, age:12, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Celine_rep1_fr.txt]
+[[id:Dolly, language:en, character:sheep, habitat:farm, age:5, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Dolly_rep1_en.txt]
+[[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Idris_rep1_ar.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+```
+
+Each item is now a `[meta, file]` tuple: the enriched metadata, then the introduction file.
+For more on working with meta maps, see the [Metadata and meta maps](../metadata/index.mdx) side quest.
+
+The workflow now uses both kinds of code, each for its own job:
+
+<Diagram src="side_quests/essential_scripting_patterns/img/esp-dataflow-vs-scripting.drawio.svg" alt="On the left, the dataflow: channel.fromPath and splitCsv turn characters.csv into a channel of rows, and map turns the rows into ch_characters, a channel of meta map and file tuples. On the right, the scripting inside the map closure, for one row: Celine's row, with the age as the text '12', becomes the meta map id Celine, language fr, character moose, habitat forest, age 12, age group elder, next to the file Celine_rep1_fr.txt, using replaceAll, toInteger, the ternary operator and file()." caption="Dataflow connects the steps; scripting transforms each item" />
+
+The **dataflow** operations (`channel.fromPath()`, `.splitCsv()`, `.map()`, `.view()`) say how the data moves through the workflow.
+The **scripting** inside the `.map()` closure (maps, string methods, type conversion, the ternary operator) transforms one item at a time.
+
+### Takeaway
+
+In this section, you've learned:
+
+- **Dataflow vs scripting**: Channel operators orchestrate how data flows through the workflow, while scripting transforms individual items
+- **Closures**: The block of code an operator such as `map` runs on each item
+- **Map operations**: Building a map, adding keys with `+`, and keeping only some keys with `subMap`
+- **The ternary operator**: Choosing a value with `condition ? value_if_true : value_if_false`
+
+### What's next?
+
+Next, you'll see why it matters to know whether you're working with a channel or with a list.
+
+---
+
+## 2. Channels and lists
+
+Some method names exist both for channels and for ordinary data structures such as lists, and they do different things.
+A good example is `collect`: the `collect()` operator on a channel gathers all the channel's items into a single item, while the `collect()` method on a list transforms each element.
+
+This section uses a second, smaller workflow file, `collect.nf`.
+
+### 2.1. `collect` on a channel
+
+Let's start with what the channel operator `collect()` does.
+Take a look at `collect.nf`:
+
+<Code code={startCollect} lang="nextflow" title="collect.nf" meta="showLineNumbers" />
+
+The workflow:
+
+- Defines a list of character names
+- Creates a channel with `fromList()` that emits each name separately
+- Prints each item with `view()` as it flows through
+- Gathers all items into a single list with the channel's `collect()` operator
+- Prints the collected result (a single item containing all the names) with a second `view()`
+
+This changes the structure of the channel, but not the data itself.
+
+Run the workflow to confirm this:
+
+```bash
+nextflow run collect.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `collect.nf` [exotic_kilby] revision: c59d1e7749
+
+Individual channel item: Mateo
+Individual channel item: Raphael
+Individual channel item: Celine
+channel.collect() result: [Mateo, Raphael, Celine] (3 items grouped into 1)
+```
+
+`view()` prints every item the channel emits, so the single `channel.collect()` line shows that the channel now holds one item: a list of the 3 original items.
+
+### 2.2. `collect` on a list
+
+Now let's see the `collect` method of a list in action, on the same list of names:
+
+<Diagram src="side_quests/essential_scripting_patterns/img/esp-collect.drawio.svg" alt="Two kinds of collect. On a channel, collect() takes the three items Mateo, Raphael and Celine and emits a single item, the list of all three. On a list, collect { name -> name.toUpperCase() } takes the list of three names and returns a new list of three, MATEO, RAPHAEL and CELINE." caption="collect on a channel and on a list" />
+
+Add these lines at the end of the workflow in `collect.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="collect.nf" showLineNumbers startLineNumber=3 step="Before"
+workflow {
+    def names = ['Mateo', 'Raphael', 'Celine']
+
+    // channel.collect() - groups multiple channel emissions into one
+    ch_input = channel.fromList(names)
+    ch_input.view { name -> "Individual channel item: ${name}" }
+    ch_collected = ch_input.collect()
+    ch_collected.view { list -> "channel.collect() result: ${list} (${list.size()} items grouped into 1)" }
+}
+```
+
+```nextflow {9-14} title="collect.nf" showLineNumbers startLineNumber=3 step="After"
+workflow {
+    def names = ['Mateo', 'Raphael', 'Celine']
+
+    // channel.collect() - groups multiple channel emissions into one
+    ch_input = channel.fromList(names)
+    ch_input.view { name -> "Individual channel item: ${name}" }
+    ch_collected = ch_input.collect()
+    ch_collected.view { list -> "channel.collect() result: ${list} (${list.size()} items grouped into 1)" }
+
+    // List.collect() - transforms each element, keeps the structure
+    def upper_names = names.collect { name ->
+        name.toUpperCase()
+    }
+    println "List.collect() result: ${upper_names} (${names.size()} items transformed into ${upper_names.size()})"
+}
+```
+
+</CodeWalkthrough>
+
+The new lines define a variable, `upper_names`, that uses the list's `collect` method to transform each name in the original list, and print it with `println`.
+
+Run the modified workflow:
+
+```bash
+nextflow run collect.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `collect.nf` [cranky_sinoussi] revision: 08717f483f
+
+List.collect() result: [MATEO, RAPHAEL, CELINE] (3 items transformed into 3)
+Individual channel item: Mateo
+Individual channel item: Raphael
+Individual channel item: Celine
+channel.collect() result: [Mateo, Raphael, Celine] (3 items grouped into 1)
+```
+
+The `List.collect()` line comes first, because `println` runs as soon as the workflow is set up, while the channel items flow afterwards.
+
+This time, the structure of the data hasn't changed: there are still 3 items in the list.
+But each item has been transformed, to produce a new list with new values.
+This is similar to using the `map` operator on a channel, on a list instead.
+
+`collect` is an extreme case, used here to make a point: when you write workflows, always keep in mind whether you're working with a **data structure** (a list, a map) or a **channel**.
+Operations can share a name and behave completely differently depending on the type they're called on.
+
+### 2.3. The spread operator (`*.`) {#23-the-spread-operator}
+
+Related to the list's `collect` method is the **spread operator** (`*.`), a short way to take one property from every element of a list.
+
+Add these lines at the end of the workflow in `collect.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="collect.nf" showLineNumbers startLineNumber=12 step="Before"
+    // List.collect() - transforms each element, keeps the structure
+    def upper_names = names.collect { name ->
+        name.toUpperCase()
+    }
+    println "List.collect() result: ${upper_names} (${names.size()} items transformed into ${upper_names.size()})"
+}
+```
+
+```nextflow {6-9} title="collect.nf" showLineNumbers startLineNumber=12 step="After"
+    // List.collect() - transforms each element, keeps the structure
+    def upper_names = names.collect { name ->
+        name.toUpperCase()
+    }
+    println "List.collect() result: ${upper_names} (${names.size()} items transformed into ${upper_names.size()})"
+
+    // Spread operator - concise property access
+    def characters = [[id: 'Mateo', age: 7], [id: 'Raphael', age: 82], [id: 'Celine', age: 12]]
+    def all_ids = characters*.id
+    println "Spread operator result: ${all_ids}"
+}
+```
+
+</CodeWalkthrough>
+
+Run the updated workflow:
+
+```bash
+nextflow run collect.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `collect.nf` [special_pareto] revision: 96a84cc74f
+
+List.collect() result: [MATEO, RAPHAEL, CELINE] (3 items transformed into 3)
+Spread operator result: [Mateo, Raphael, Celine]
+Individual channel item: Mateo
+Individual channel item: Raphael
+Individual channel item: Celine
+channel.collect() result: [Mateo, Raphael, Celine] (3 items grouped into 1)
+```
+
+The spread operator is a shorthand for a common `collect` pattern: `characters*.id` gives the same list as `characters.collect { character -> character.id }{:nextflow}`.
+It also works with methods: `files*.getName()` calls `getName()` on every file in the list.
+
+Use the spread operator for simple property access, such as `characters*.id`, and `collect` for anything more, such as `characters.collect { character -> character.id.toUpperCase() }{:nextflow}`.
+
+### Takeaway
+
+In this section, you've learned:
+
+- **Understanding types**: The same method name, such as `collect`, can behave differently depending on the type it's called on (a channel or a list)
+- **`collect` on a channel**: Gathers all the items into a single item
+- **`collect` on a list**: Transforms each element, like `map` does for a channel
+- **The spread operator**: `list*.property` takes one property from every element
+
+Knowing which you're working with, a channel or a data structure, is essential for reading, debugging and writing workflows.
+
+### What's next?
+
+In [Part 2](02_strings_and_functions.mdx), you'll parse file names with regular expressions, add logic to process scripts, and move the scripting from the `map` closure into a function.

@@ -1,0 +1,741 @@
+---
+title: 'Part 2: Strings and functions'
+description: 'Read metadata from file names with regular expressions, build process commands from metadata, tell Nextflow variables from shell variables, and move scripting into functions.'
+---
+
+import cowpyModule from '../../../../../../side-quests/essential_scripting_patterns/modules/cowpy.nf?raw';
+import reportModule from '../../../../../../side-quests/essential_scripting_patterns/modules/generate_report.nf?raw';
+
+In this part, you'll read extra metadata from the introductions' file names with a regular expression, and give the workflow its first processes.
+You'll build a process command from the metadata, see which variables Nextflow fills in and which the shell does, and finally move the scripting from the `map` closure into a function.
+
+You'll continue with the `main.nf` you finished in Part 1.
+
+## 1. Parse file names with regular expressions
+
+File names often encode metadata.
+The introductions are named `<id>_<repeat>_<language>.txt`, like `Celine_rep1_fr.txt`, and the repeat (`rep1`) is in the file name only, not in the datasheet.
+Let's extract it with a **regular expression**.
+
+Make the following change to the `map` closure in `main.nf`:
+
+<CodeWalkthrough>
+
+```nextflow {11} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return tuple(character_meta + [age_group: age_group], file(row.introduction))
+        }
+```
+
+```nextflow {10-14,17} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def intro = file(row.introduction)
+
+            def m = (intro.name =~ /^(.+)_(rep\d+)_([a-z]{2})\.txt$/)
+            def file_meta = m ? [rep: m[0][2]] : [:]
+
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return tuple(character_meta + file_meta + [age_group: age_group], intro)
+        }
+```
+
+</CodeWalkthrough>
+
+This uses three string processing features:
+
+1. **Regular expression literals**: `/pattern/` writes a pattern without having to escape its backslashes
+2. **Pattern matching**: the `=~` operator matches a string against a pattern, and returns a matcher object
+3. **Captured groups**: `m[0]` is the first match, and `m[0][1]`, `m[0][2]` and so on are the parts of it captured by each pair of parentheses
+
+If the name doesn't match, `m` is falsy, so the ternary operator gives an empty map, `[:]`, instead.
+
+Let's break down the pattern `^(.+)_(rep\d+)_([a-z]{2})\.txt$`:
+
+| Pattern       | Matches                                 | Captures                 |
+| ------------- | --------------------------------------- | ------------------------ |
+| `^(.+)`       | The character's name, from the start    | Group 1: the name        |
+| `_(rep\d+)`   | The repeat, `_rep1`, `_rep2` and so on  | Group 2: the repeat      |
+| `_([a-z]{2})` | A two-letter language code, `_fr`       | Group 3: the language    |
+| `\.txt$`      | The extension, at the end of the name   | Not captured             |
+
+Groups 1 and 3 hold the name and the language, which the datasheet already gives us, so we only keep group 2, the repeat.
+
+Run the modified workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [furious_meninsky] revision: 8867d6558a
+
+[[id:Mateo, language:es, character:squirrel, habitat:city park, age:7, rep:rep1, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Mateo_rep1_es.txt]
+[[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Raphael_rep1_it.txt]
+[[id:Celine, language:fr, character:moose, habitat:forest, age:12, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Celine_rep1_fr.txt]
+[[id:Dolly, language:en, character:sheep, habitat:farm, age:5, rep:rep1, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Dolly_rep1_en.txt]
+[[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Idris_rep1_ar.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+```
+
+Each meta map now has a `rep` key, read from the file name.
+
+### Takeaway
+
+In this section, you've learned how to extract metadata from file names with regular expressions: a pattern written as `/pattern/`, the `=~` operator, and captured groups read from the matcher.
+
+### What's next?
+
+Next, you'll give the workflow a process, and build its command from the metadata.
+
+---
+
+## 2. Logic in process scripts
+
+A process `script:` block is a string that Nextflow hands to the shell.
+Before the string, the block can hold scripting code, so you can build the command from the inputs, without writing a separate process for each case.
+
+### 2.1. Add a process
+
+The `modules/cowpy.nf` module runs `cowpy`, the tool from Hello Nextflow, on an introduction, with the character given in the meta map:
+
+<Code code={cowpyModule} lang="nextflow" title="modules/cowpy.nf" meta="showLineNumbers" />
+
+The `tag` directive labels each task with the character's name in the console.
+
+Include the module at the top of `main.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+workflow {
+```
+
+```nextflow {3} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { COWPY } from './modules/cowpy.nf'
+
+workflow {
+```
+
+</CodeWalkthrough>
+
+Then call the process on the channel, in place of the `.view()`, and publish its outputs:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=25 step="Before"
+        }
+        .view()
+
+    publish:
+    reports = channel.empty()
+}
+
+output {
+    reports {
+        path 'reports'
+    }
+}
+```
+
+```nextflow {3,7,13-15} title="main.nf" showLineNumbers startLineNumber=25 step="After"
+        }
+
+    COWPY(ch_characters)
+
+    publish:
+    reports = channel.empty()
+    cowpy = COWPY.out
+}
+
+output {
+    reports {
+        path 'reports'
+    }
+    cowpy {
+        path 'cowpy'
+    }
+}
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+cat results/cowpy/Celine_cowpy.txt
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [admiring_thompson] revision: 6b4d6e3f25
+
+executor >  local (5)
+[65/6ec52e] COWPY (Dolly)  | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+
+  cowpy:
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Idris_cowpy.txt
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+ _______________________________
+/ Bonjour, je m'appelle Celine. \
+| Je suis un orignal.           |
+\ Je vis dans la forêt.         /
+ -------------------------------
+  \
+   \   \_\_    _/_/
+    \      \__/
+           (oo)\_______
+           (__)\       )\/\
+               ||----w |
+               ||     ||
+```
+
+Each character's introduction is now in a speech bubble, said by that character.
+
+### 2.2. Build the command from metadata
+
+Let's make the elders think their introduction rather than say it.
+`cowpy` draws a thought bubble when given the `--thoughts` option, so the command needs that option for some characters and not for others.
+
+Make the following change to the `script:` block in `modules/cowpy.nf`:
+
+<CodeWalkthrough>
+
+```nextflow {3} title="modules/cowpy.nf" showLineNumbers startLineNumber=13 step="Before"
+    script:
+    """
+    cat ${intro} | cowpy -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+```
+
+```nextflow {2,4} title="modules/cowpy.nf" showLineNumbers startLineNumber=13 step="After"
+    script:
+    def thoughts = meta.age_group == 'elder' ? '--thoughts' : ''
+    """
+    cat ${intro} | cowpy ${thoughts} -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+```
+
+</CodeWalkthrough>
+
+The new line runs for each task before the command string is made: it sets `thoughts` to `--thoughts` for elders and to an empty string for everyone else, and the command includes whatever `thoughts` holds.
+When the commands differ more than by an option, the `script:` block can instead use an if/else statement that returns a different command string for each case.
+
+Run the workflow, and compare the art for Celine, an elder, with Mateo's:
+
+```bash
+nextflow run main.nf
+cat results/cowpy/Celine_cowpy.txt
+cat results/cowpy/Mateo_cowpy.txt
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [cheesy_davinci] revision: 6b4d6e3f25
+
+executor >  local (5)
+[34/f0b650] COWPY (Celine) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+
+  cowpy:
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+    - cowpy/Idris_cowpy.txt
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+ _______________________________
+/ Bonjour, je m'appelle Celine. \
+| Je suis un orignal.           |
+\ Je vis dans la forêt.         /
+ -------------------------------
+  o
+   o   \_\_    _/_/
+    o      \__/
+           (oo)\_______
+           (__)\       )\/\
+               ||----w |
+               ||     ||
+ _______________________
+/ Hola, soy Mateo.      \
+| Soy una ardilla.      |
+\ Me gustan las nueces. /
+ -----------------------
+  \
+     \
+                  _ _
+       | \__/|  .~    ~.
+       /oo `./      .'
+      {o__,   \    {
+        / .  . )    \
+        `-` '-' \    }
+       .(   _(   )_.'
+      '---.~_ _ _|
+```
+
+Celine's bubble is now a thought bubble, joined to her by little `o`s, while Mateo still speaks.
+You can check the command each task ran in its `.command.sh` file, in the task's work directory: Celine's has `cowpy --thoughts`, Mateo's has `cowpy` with no option in its place.
+
+### 2.3. Build arguments from a list
+
+Another common use of scripting in a `script:` block is turning a list into command-line arguments.
+Some tools take several values, each with its own flag; `grep`, for example, takes one `-e` option for each pattern it should look for.
+
+A process that counts the lines of an introduction that mention any of a list of words would build those options with the list's `collect` method from Part 1, and `join`:
+
+```nextflow {2,4} title="Building arguments from a list" showLineNumbers
+    script:
+    def word_args = words.collect { word -> "-e ${word}" }.join(' ')
+    """
+    grep -c -i ${word_args} ${intro} > ${meta.id}_matches.txt
+    """
+```
+
+With `words` set to `['forest', 'sun']`, `word_args` is `-e forest -e sun`.
+The same pattern builds arguments from a list of files, such as a tool option repeated before each input file.
+
+### Takeaway
+
+In this section, you've learned to use scripting in process `script:` blocks:
+
+- **Building a command from metadata**: Setting a variable before the command string, with a ternary operator, and using it in the command
+- **Building arguments from a list**: Using `collect` and `join` to turn a list into command-line options
+
+### What's next?
+
+Next, you'll mix Nextflow variables with shell variables in a process script, and see which of them Nextflow fills in.
+
+---
+
+## 3. Nextflow variables and shell variables
+
+Process scripts can mix Nextflow variables, shell variables and command substitutions, and each needs its own syntax.
+Using the wrong one causes errors, so let's explore them with a process that writes a report for each character.
+
+### 3.1. Add the report process
+
+Take a look at the module file `modules/generate_report.nf`:
+
+<Code code={reportModule} lang="nextflow" title="modules/generate_report.nf" meta="showLineNumbers" />
+
+The process writes a short report with the name of the introduction file and the character's name.
+
+Include the process in `main.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=3 step="Before"
+include { COWPY } from './modules/cowpy.nf'
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=3 step="After"
+include { COWPY } from './modules/cowpy.nf'
+include { GENERATE_REPORT } from './modules/generate_report.nf'
+```
+
+</CodeWalkthrough>
+
+Then call it on the same channel as `COWPY`, and publish its reports:
+
+<CodeWalkthrough>
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=28 step="Before"
+    COWPY(ch_characters)
+
+    publish:
+    reports = channel.empty()
+```
+
+```nextflow {2,5} title="main.nf" showLineNumbers startLineNumber=28 step="After"
+    COWPY(ch_characters)
+    GENERATE_REPORT(ch_characters)
+
+    publish:
+    reports = GENERATE_REPORT.out
+```
+
+</CodeWalkthrough>
+
+Run the workflow, and look at one of the reports:
+
+```bash
+nextflow run main.nf
+cat results/reports/Celine_report.txt
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [pedantic_carlsson] revision: 4e61faed6e
+
+executor >  local (10)
+[c8/282c9a] COWPY (Idris)             | 5 of 5 ✔
+[61/7cb2df] GENERATE_REPORT (Mateo)   | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Idris_report.txt
+    - reports/Dolly_report.txt
+    - reports/Celine_report.txt
+    - reports/Raphael_report.txt
+    - reports/Mateo_report.txt
+
+  cowpy:
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Idris_cowpy.txt
+Processing Celine_rep1_fr.txt
+Character: Celine
+```
+
+Each report holds the name of the introduction file and of the character.
+
+### 3.2. Use shell variables
+
+What if we want to record when and where each report was made?
+Let's change the process to add the current user, the host name and the date, which the shell can give us: the user in the shell variable `USER`, the host name and date through the commands `hostname` and `date`.
+
+Make the following change to `modules/generate_report.nf`:
+
+<CodeWalkthrough>
+
+```nextflow title="modules/generate_report.nf" showLineNumbers startLineNumber=11 step="Before"
+    script:
+    """
+    echo "Processing ${intro}" > ${meta.id}_report.txt
+    echo "Character: ${meta.id}" >> ${meta.id}_report.txt
+    """
+```
+
+```nextflow {5-7} title="modules/generate_report.nf" showLineNumbers startLineNumber=11 step="After"
+    script:
+    """
+    echo "Processing ${intro}" > ${meta.id}_report.txt
+    echo "Character: ${meta.id}" >> ${meta.id}_report.txt
+    echo "Processed by: ${USER}" >> ${meta.id}_report.txt
+    echo "Hostname: $(hostname)" >> ${meta.id}_report.txt
+    echo "Date: $(date)" >> ${meta.id}_report.txt
+    """
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [hopeful_wozniak] revision: 4e61faed6e
+
+Error modules/generate_report.nf:16:21: Unexpected character: '$'
+│  16 |     echo "Hostname: $(hostname)" >> ${meta.id}_report.txt
+╰     |                     ^
+# [!output stderr]
+ERROR ~ Script compilation failed
+
+ -- Check '.nextflow.log' file for details
+```
+
+Nextflow stops before running anything.
+It reads every `$` in the script string as the start of something it should fill in itself, and `$(hostname)` isn't valid Nextflow syntax.
+`${USER}` has a problem of its own: it is valid syntax, so Nextflow would look for a Nextflow variable named `USER`, which doesn't exist.
+
+The script string goes through two rounds: Nextflow fills in its variables when it creates each task, and the shell runs the result.
+A `$` that is meant for the shell has to get through the first round untouched:
+
+<Diagram src="side_quests/essential_scripting_patterns/img/esp-interpolation.drawio.svg" alt="Two lines of the script in modules/generate_report.nf, echo Character: ${meta.id} and echo Processed by: \${USER}, go through two rounds. Nextflow fills in ${meta.id} and removes the backslash when it creates the task, giving echo Character: Celine and echo Processed by: ${USER} in .command.sh. The shell fills in ${USER} when the task runs, giving Character: Celine and Processed by: root in Celine_report.txt." caption="Who fills in what" />
+
+### 3.3. Escape the shell variables
+
+Fix the error by putting a backslash (`\`) in front of the `$` of each shell variable and command substitution:
+
+<CodeWalkthrough>
+
+```nextflow {5-7} title="modules/generate_report.nf" showLineNumbers startLineNumber=11 step="Before"
+    script:
+    """
+    echo "Processing ${intro}" > ${meta.id}_report.txt
+    echo "Character: ${meta.id}" >> ${meta.id}_report.txt
+    echo "Processed by: ${USER}" >> ${meta.id}_report.txt
+    echo "Hostname: $(hostname)" >> ${meta.id}_report.txt
+    echo "Date: $(date)" >> ${meta.id}_report.txt
+    """
+```
+
+```nextflow {5-7} title="modules/generate_report.nf" showLineNumbers startLineNumber=11 step="After"
+    script:
+    """
+    echo "Processing ${intro}" > ${meta.id}_report.txt
+    echo "Character: ${meta.id}" >> ${meta.id}_report.txt
+    echo "Processed by: \${USER}" >> ${meta.id}_report.txt
+    echo "Hostname: \$(hostname)" >> ${meta.id}_report.txt
+    echo "Date: \$(date)" >> ${meta.id}_report.txt
+    """
+```
+
+</CodeWalkthrough>
+
+The backslash tells Nextflow "don't fill this in; pass it on to the shell".
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+cat results/reports/Celine_report.txt
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [astonishing_mayer] revision: 4e61faed6e
+
+executor >  local (10)
+[9f/a88b29] COWPY (Idris)             | 5 of 5 ✔
+[41/9bb719] GENERATE_REPORT (Idris)   | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Dolly_report.txt
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Raphael_report.txt
+    - reports/Idris_report.txt
+
+  cowpy:
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+    - cowpy/Idris_cowpy.txt
+Processing Celine_rep1_fr.txt
+Character: Celine
+Processed by: root
+Hostname: 2675607b3bd3
+Date: Wed Dec 23 02:54:56 PM UTC 2026
+```
+
+The report now records who made it, where and when; your user, host name and date will be different.
+
+### Takeaway
+
+In this section, you've learned when Nextflow fills in a variable in a script and when the shell does:
+
+- `${var}{:nextflow}`: a Nextflow variable, filled in by Nextflow when it creates the task
+- `\${var}{:nextflow}`: a shell variable, escaped so that the shell fills it in when the task runs
+- `\$(cmd){:nextflow}`: a shell command substitution, escaped so that the shell runs it
+
+### What's next?
+
+Next, you'll tidy up the workflow by moving the scripting in the `map` closure into a function.
+
+---
+
+## 4. Reusable functions
+
+Long scripting inside an operator makes the workflow hard to read.
+A **function** gives that logic a name, and keeps it out of the workflow block.
+
+### 4.1. Move the scripting into a function
+
+Our `map` closure has grown long.
+Let's move its contents into a function called `parseCharacter`, defined with the `def` keyword, and call the function from the closure:
+
+<CodeWalkthrough>
+
+```nextflow {10-26} title="main.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+include { COWPY } from './modules/cowpy.nf'
+include { GENERATE_REPORT } from './modules/generate_report.nf'
+
+workflow {
+    main:
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row ->
+            // Scripting for data transformation
+            def character_meta = [
+                id: row.id,
+                language: row.language,
+                character: row.character,
+                habitat: row.habitat.replaceAll('_', ' '),
+                age: row.age.toInteger()
+            ]
+            def intro = file(row.introduction)
+
+            def m = (intro.name =~ /^(.+)_(rep\d+)_([a-z]{2})\.txt$/)
+            def file_meta = m ? [rep: m[0][2]] : [:]
+
+            def age_group = character_meta.age > 10 ? 'elder' : 'young'
+            return tuple(character_meta + file_meta + [age_group: age_group], intro)
+        }
+
+    COWPY(ch_characters)
+    GENERATE_REPORT(ch_characters)
+
+    publish:
+    reports = GENERATE_REPORT.out
+    cowpy = COWPY.out
+}
+
+output {
+    reports {
+        path 'reports'
+    }
+    cowpy {
+        path 'cowpy'
+    }
+}
+```
+
+```nextflow {6-21,27} title="main.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { COWPY } from './modules/cowpy.nf'
+include { GENERATE_REPORT } from './modules/generate_report.nf'
+
+def parseCharacter(row) {
+    def character_meta = [
+        id: row.id,
+        language: row.language,
+        character: row.character,
+        habitat: row.habitat.replaceAll('_', ' '),
+        age: row.age.toInteger()
+    ]
+    def intro = file(row.introduction)
+
+    def m = (intro.name =~ /^(.+)_(rep\d+)_([a-z]{2})\.txt$/)
+    def file_meta = m ? [rep: m[0][2]] : [:]
+
+    def age_group = character_meta.age > 10 ? 'elder' : 'young'
+    return tuple(character_meta + file_meta + [age_group: age_group], intro)
+}
+
+workflow {
+    main:
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row -> parseCharacter(row) }
+
+    COWPY(ch_characters)
+    GENERATE_REPORT(ch_characters)
+
+    publish:
+    reports = GENERATE_REPORT.out
+    cowpy = COWPY.out
+}
+
+output {
+    reports {
+        path 'reports'
+    }
+    cowpy {
+        path 'cowpy'
+    }
+}
+```
+
+</CodeWalkthrough>
+
+The workflow block is now much shorter, and reads as a description of the steps:
+
+```nextflow title="The workflow logic"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row -> parseCharacter(row) }
+
+    COWPY(ch_characters)
+    GENERATE_REPORT(ch_characters)
+```
+
+The function `parseCharacter` holds all the logic for turning a row into metadata and a file, and its name says what it does.
+
+Run the workflow to make sure it still works:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [amazing_lovelace] revision: a55516277a
+
+executor >  local (10)
+[e0/5b6f5d] COWPY (Dolly)             | 5 of 5 ✔
+[8d/4a0549] GENERATE_REPORT (Raphael) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Dolly_report.txt
+    - reports/Idris_report.txt
+    - reports/Raphael_report.txt
+
+  cowpy:
+    - cowpy/Raphael_cowpy.txt
+    - cowpy/Idris_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Dolly_cowpy.txt
+```
+
+The workflow runs as before, with the same results.
+
+### Takeaway
+
+In this section, you've learned to create functions:
+
+- **Defining functions with `def`**: The keyword for creating named functions (like `def` in Python or `function` in JavaScript)
+- **Function scope**: A function defined in a script can be used anywhere in that script, including in operator closures
+- **Return values**: A function returns the value of its `return` statement, or of its last expression
+- **Cleaner code**: Moving complex logic into a function with a clear name is a basic practice in any language
+
+### What's next?
+
+In [Part 3](03_adaptive_processes.mdx), you'll use closures in process directives to adapt resources to each task, and route characters to different processes with operators.

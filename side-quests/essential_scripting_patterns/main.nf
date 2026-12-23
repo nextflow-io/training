@@ -1,6 +1,8 @@
+#!/usr/bin/env nextflow
+
 workflow {
     main:
-    ch_samples = channel.fromPath("./data/samples.csv")
+    ch_characters = channel.fromPath('./data/characters.csv')
         .splitCsv(header: true)
         .view()
 

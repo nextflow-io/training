@@ -1,14 +1,16 @@
 process GENERATE_REPORT {
 
+    tag "${meta.id}"
+
     input:
-    tuple val(meta), path(reads)
+    tuple val(meta), path(intro)
 
     output:
     path "${meta.id}_report.txt"
 
     script:
     """
-    echo "Processing ${reads}" > ${meta.id}_report.txt
-    echo "Sample: ${meta.id}" >> ${meta.id}_report.txt
+    echo "Processing ${intro}" > ${meta.id}_report.txt
+    echo "Character: ${meta.id}" >> ${meta.id}_report.txt
     """
 }

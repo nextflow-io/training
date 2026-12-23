@@ -1,0 +1,135 @@
+---
+title: Summary
+description: 'A summary of the Essential Scripting Patterns side quest: the scripting patterns it covers, with a short example of each.'
+---
+
+In this side quest, you evolved a workflow that only read a datasheet into one that adapts to its data.
+You transformed each row with scripting inside `map`, read extra metadata from file names, and built process commands and resources from the metadata.
+You routed each character to the process that suits them, handled missing values, validated the input, and reported on each run with event handlers.
+
+Throughout, you used two kinds of code: dataflow, which connects the steps of the workflow, and scripting, which transforms individual items and makes decisions.
+Knowing which one you're writing makes workflows easier to read, debug and maintain.
+
+## Key patterns
+
+The snippets below show each pattern on its own.
+For the complete workflow, see `side-quests/solutions/essential_scripting_patterns/part4/`.
+
+1.  **Scripting inside operators:** A closure transforms each item, building a meta map with string methods, type conversion and a ternary operator ([Part 1](01_dataflow_vs_scripting.mdx))
+
+    ```nextflow
+    .map { row ->
+        def meta = [id: row.id, habitat: row.habitat.replaceAll('_', ' '), age: row.age.toInteger()]
+        def age_group = meta.age > 10 ? 'elder' : 'young'
+        return tuple(meta + [age_group: age_group], file(row.introduction))
+    }
+    ```
+
+2.  **Channels and lists:** The same method name can do different things on a channel and on a list ([Part 1](01_dataflow_vs_scripting.mdx#2-channels-and-lists))
+
+    ```nextflow
+    ch_names.collect()                           // a channel: gathers all items into one
+    names.collect { name -> name.toUpperCase() } // a list: transforms each element
+    characters*.id                               // the spread operator: one property of each element
+    ```
+
+3.  **Regular expressions:** A pattern with captured groups reads metadata from a file name ([Part 2](02_strings_and_functions.mdx))
+
+    ```nextflow
+    def m = (intro.name =~ /^(.+)_(rep\d+)_([a-z]{2})\.txt$/)
+    def file_meta = m ? [rep: m[0][2]] : [:]
+    ```
+
+4.  **Logic in process scripts:** Scripting before the command string builds the command from the inputs ([Part 2](02_strings_and_functions.mdx#2-logic-in-process-scripts))
+
+    ```nextflow
+    script:
+    def thoughts = meta.age_group == 'elder' ? '--thoughts' : ''
+    """
+    cat ${intro} | cowpy ${thoughts} -c ${meta.character} > ${meta.id}_cowpy.txt
+    """
+    ```
+
+5.  **Nextflow and shell variables:** Nextflow fills in `${...}`; escape the `$` of shell variables and command substitutions ([Part 2](02_strings_and_functions.mdx#3-nextflow-variables-and-shell-variables))
+
+    ```nextflow
+    echo "Character: ${meta.id}, processed by \${USER} on \$(hostname)"
+    ```
+
+6.  **Functions:** A named function keeps long logic out of the workflow block ([Part 2](02_strings_and_functions.mdx#4-reusable-functions))
+
+    ```nextflow
+    def parseCharacter(row) {
+        // ...
+        return tuple(meta, intro)
+    }
+
+    ch_characters = channel.fromPath(params.input)
+        .splitCsv(header: true)
+        .map { row -> parseCharacter(row) }
+    ```
+
+7.  **Dynamic directives:** Closures in directives set resources for each task, and retry failed tasks with more ([Part 3](03_adaptive_processes.mdx))
+
+    ```nextflow
+    cpus { intro.size() > 70 ? 2 : 1 }
+    memory { 256.MB * task.attempt }
+    errorStrategy 'retry'
+    maxRetries 2
+    ```
+
+8.  **Routing:** `branch` sends each item to the first branch whose condition is true, and `filter` keeps the items for which its closure is true ([Part 3](03_adaptive_processes.mdx#2-routing-with-operators))
+
+    ```nextflow
+    ch_routes = ch_characters
+        .filter { meta, _intro -> meta.id && meta.character }
+        .branch { meta, _intro ->
+            woodland: meta.habitat in ['forest', 'city park']
+            other: true
+        }
+    ```
+
+9.  **Missing values:** `?.` avoids errors on `null`, and `?:` gives a default for `null` or empty values ([Part 4](04_robust_workflows.mdx))
+
+    ```nextflow
+    food: row.favourite_food?.toUpperCase() ?: 'UNKNOWN',
+    nickname: row.nickname ?: row.id
+    ```
+
+10. **Validation:** `error()` stops the workflow with a clear message, and `log.warn` warns without stopping it ([Part 4](04_robust_workflows.mdx#2-validation-with-error-and-logwarn))
+
+    ```nextflow
+    if (!file(params.input).exists()) {
+        error("Input CSV file not found: ${params.input}")
+    }
+    if (meta.age > 100) {
+        log.warn "Unusually high age for ${meta.id}: ${meta.age}"
+    }
+    ```
+
+11. **Event handlers:** `onComplete` runs at the end of every run, and `onError` only when the workflow fails ([Part 4](04_robust_workflows.mdx#3-workflow-event-handlers))
+
+    ```nextflow
+    workflow.onComplete = {
+        println workflow.success ? "✅ Pipeline completed successfully!" : "❌ Pipeline failed!"
+    }
+    workflow.onError = {
+        file("${workflow.launchDir}/error.log").text = "Error: ${workflow.errorMessage}\n"
+    }
+    ```
+
+## Additional resources
+
+- [Nextflow language reference](https://nextflow.io/docs/latest/reference/syntax.html)
+- [Nextflow operators](https://www.nextflow.io/docs/latest/reference/operator.html)
+- [Nextflow standard library](https://nextflow.io/docs/latest/reference/stdlib.html)
+- [Process directives](https://www.nextflow.io/docs/latest/reference/process.html#directives)
+
+---
+
+## What's next?
+
+To go further, try the [Essential Scripting Patterns challenges](essential_scripting_patterns_challenges.mdx).
+Each one extends the workflow with a Nextflow feature this side quest doesn't cover: retrying a task only when it runs out of memory, sending every item to two processes in one pass, and grouping the items of a list.
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

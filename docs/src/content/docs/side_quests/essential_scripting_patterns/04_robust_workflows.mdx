@@ -1,0 +1,695 @@
+---
+title: 'Part 4: Robust workflows'
+description: 'Handle missing values with the safe navigation and Elvis operators, validate inputs with error() and log.warn, and report on each run with workflow event handlers.'
+---
+
+In this part, you'll make the workflow robust to missing data with the safe navigation and Elvis operators, and stop it early with a clear message when its input is invalid.
+Then you'll use event handlers to report on each run when it ends, whether it succeeded or failed.
+
+You'll continue with the `main.nf` and the modules you finished in Part 3.
+
+## 1. Missing values
+
+The `parseCharacter` function assumes that every column it reads is present and filled in.
+But what happens with incomplete data?
+Let's find out.
+
+### 1.1. Read a column that doesn't exist
+
+Let's say some datasheets have a `favourite_food` column, and we'd like to use it when it's there.
+Our datasheet doesn't have one, but let's try to read it anyway.
+
+Add a `food` field to the meta map in `parseCharacter`:
+
+<CodeWalkthrough>
+
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+def parseCharacter(row) {
+    def character_meta = [
+        id: row.id,
+        language: row.language,
+        character: row.character,
+        habitat: row.habitat.replaceAll('_', ' '),
+        age: row.age.toInteger()
+    ]
+```
+
+```nextflow {7-8} title="main.nf" showLineNumbers startLineNumber=7 step="After"
+def parseCharacter(row) {
+    def character_meta = [
+        id: row.id,
+        language: row.language,
+        character: row.character,
+        habitat: row.habitat.replaceAll('_', ' '),
+        age: row.age.toInteger(),
+        food: row.favourite_food.toUpperCase()
+    ]
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [wise_sanger] revision: 7c901599c7
+# [!output stderr]
+ERROR ~ Cannot invoke method toUpperCase() on null object
+
+ -- Check script 'main.nf' at line: 14 or see '.nextflow.log' file for more details
+```
+
+The workflow crashes.
+`row.favourite_food` is `null`, because the datasheet has no `favourite_food` column, and calling a method such as `.toUpperCase()` on `null` is an error.
+
+### 1.2. The safe navigation operator (`?.`) {#12-safe-navigation-operator}
+
+The **safe navigation operator** (`?.`) calls a method only if the value before it isn't `null`.
+If the value is `null`, the whole expression gives `null` instead of an error.
+
+Use safe navigation for the `food` field:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=13 step="Before"
+        age: row.age.toInteger(),
+        food: row.favourite_food.toUpperCase()
+```
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=13 step="After"
+        age: row.age.toInteger(),
+        food: row.favourite_food?.toUpperCase()
+```
+
+</CodeWalkthrough>
+
+Also add a `view()` operator in the workflow, to see the result:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=27 step="Before"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row -> parseCharacter(row) }
+```
+
+```nextflow {4} title="main.nf" showLineNumbers startLineNumber=27 step="After"
+    ch_characters = channel.fromPath('./data/characters.csv')
+        .splitCsv(header: true)
+        .map { row -> parseCharacter(row) }
+        .view()
+```
+
+</CodeWalkthrough>
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [ridiculous_mirzakhani] revision: efd9b80e63
+
+executor >  local (10)
+[20/21820e] COWPY (Mateo)             | 2 of 2 ✔
+[a7/604328] BANNER (Idris)            | 3 of 3 ✔
+[9d/93e8d3] GENERATE_REPORT (Raphael) | 5 of 5 ✔
+[[id:Mateo, language:es, character:squirrel, habitat:city park, age:7, food:null, rep:rep1, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Mateo_rep1_es.txt]
+[[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82, food:null, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Raphael_rep1_it.txt]
+[[id:Celine, language:fr, character:moose, habitat:forest, age:12, food:null, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Celine_rep1_fr.txt]
+[[id:Dolly, language:en, character:sheep, habitat:farm, age:5, food:null, rep:rep1, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Dolly_rep1_en.txt]
+[[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150, food:null, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Idris_rep1_ar.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Mateo_report.txt
+    - reports/Idris_report.txt
+    - reports/Dolly_report.txt
+    - reports/Celine_report.txt
+    - reports/Raphael_report.txt
+
+  cowpy:
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+
+  banners:
+    - banners/Dolly_banner.txt
+    - banners/Raphael_banner.txt
+    - banners/Idris_banner.txt
+```
+
+No crash: each character's `food` is `null`, and the rest of the workflow runs as before.
+
+### 1.3. The Elvis operator (`?:`) for defaults {#13-elvis-operator-for-defaults}
+
+A `null` value can still cause trouble further on, so it's often better to replace it with a default.
+The **Elvis operator** (`?:`) gives the value on its left if that value is truthy (as explained in Part 3), and the value on its right otherwise.
+It's named after Elvis Presley, because `?:` looks like his hair and eyes when viewed sideways.
+
+The operator also handles the empty `nickname` cells: an empty cell in a CSV file is an empty string, not `null`, so safe navigation doesn't help with it, but an empty string is falsy, so the Elvis operator does.
+
+Give `food` a default, and add a `nickname` field that falls back to the character's id:
+
+<CodeWalkthrough>
+
+```nextflow {2} title="main.nf" showLineNumbers startLineNumber=13 step="Before"
+        age: row.age.toInteger(),
+        food: row.favourite_food?.toUpperCase()
+    ]
+```
+
+```nextflow {2-3} title="main.nf" showLineNumbers startLineNumber=13 step="After"
+        age: row.age.toInteger(),
+        food: row.favourite_food?.toUpperCase() ?: 'UNKNOWN',
+        nickname: row.nickname ?: row.id
+    ]
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [sleepy_mandelbrot] revision: 250fae5742
+
+executor >  local (10)
+[30/7d4db0] COWPY (Mateo)             | 2 of 2 ✔
+[78/e7c40d] BANNER (Idris)            | 3 of 3 ✔
+[f9/2f97ea] GENERATE_REPORT (Raphael) | 5 of 5 ✔
+[[id:Mateo, language:es, character:squirrel, habitat:city park, age:7, food:UNKNOWN, nickname:Teo, rep:rep1, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Mateo_rep1_es.txt]
+[[id:Raphael, language:it, character:turtle, habitat:sunny beach, age:82, food:UNKNOWN, nickname:Raphael, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Raphael_rep1_it.txt]
+[[id:Celine, language:fr, character:moose, habitat:forest, age:12, food:UNKNOWN, nickname:Cece, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Celine_rep1_fr.txt]
+[[id:Dolly, language:en, character:sheep, habitat:farm, age:5, food:UNKNOWN, nickname:Dolly, rep:rep1, age_group:young], /workspaces/training/side-quests/essential_scripting_patterns/data/Dolly_rep1_en.txt]
+[[id:Idris, language:ar, character:stegosaurus, habitat:desert, age:150, food:UNKNOWN, nickname:Idris, rep:rep1, age_group:elder], /workspaces/training/side-quests/essential_scripting_patterns/data/Idris_rep1_ar.txt]
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Dolly_report.txt
+    - reports/Idris_report.txt
+    - reports/Raphael_report.txt
+
+  cowpy:
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+
+  banners:
+    - banners/Raphael_banner.txt
+    - banners/Dolly_banner.txt
+    - banners/Idris_banner.txt
+```
+
+Every character now has a `food`, `UNKNOWN` by default, and a `nickname`: Mateo and Celine have their own, and the others fall back to their name.
+
+The pattern `value?.method() ?: 'default'` is common in workflows that read real-world data:
+
+- `value?.method()` calls the method safely, and gives `null` if `value` is `null`
+- `?: 'default'` gives a fallback if the result is `null` or empty
+
+Take the `.view()` operator back out, now that we've seen it work.
+
+### Takeaway
+
+In this section, you've learned two operators for missing values:
+
+- **Safe navigation (`?.`)**: Gives `null` instead of an error when the value before it is `null`
+- **Elvis operator (`?:`)**: Gives a default when a value is `null` or empty: `value ?: 'default'`
+- **Missing vs empty**: A column that doesn't exist gives `null`, while an empty cell gives an empty string; `?:` handles both
+
+### What's next?
+
+Next, you'll check the workflow's input before doing anything with it, and stop with a clear message if something is wrong.
+
+---
+
+## 2. Validation with `error()` and `log.warn`
+
+Sometimes the workflow should stop straight away, if its input is invalid.
+Nextflow has built-in functions for this, `error()` and `log.warn`, which you can combine with ordinary `if` statements.
+
+### 2.1. Validate the input
+
+Let's take the datasheet's path from a parameter, `--input`, instead of writing it in the workflow, and check it before using it.
+If the parameter is missing, or the file doesn't exist, the workflow calls `error()` to stop with a clear message.
+
+Add a validation function before `parseCharacter`:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+include { GENERATE_REPORT } from './modules/generate_report.nf'
+
+def parseCharacter(row) {
+```
+
+```nextflow {3-13} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+include { GENERATE_REPORT } from './modules/generate_report.nf'
+
+def validateInputs() {
+    // Check input parameter is provided
+    if (!params.input) {
+        error("Input CSV file path not provided. Please specify --input <file.csv>")
+    }
+
+    // Check CSV file exists
+    if (!file(params.input).exists()) {
+        error("Input CSV file not found: ${params.input}")
+    }
+}
+
+def parseCharacter(row) {
+```
+
+</CodeWalkthrough>
+
+Then call it at the start of the workflow, and read the datasheet from the parameter:
+
+<CodeWalkthrough>
+
+```nextflow {3} title="main.nf" showLineNumbers startLineNumber=38 step="Before"
+workflow {
+    main:
+    ch_characters = channel.fromPath('./data/characters.csv')
+```
+
+```nextflow {3-4} title="main.nf" showLineNumbers startLineNumber=38 step="After"
+workflow {
+    main:
+    validateInputs()
+    ch_characters = channel.fromPath(params.input)
+```
+
+</CodeWalkthrough>
+
+Now try running the workflow without the `--input` parameter:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [naughty_descartes] revision: 1ac868d7f9
+
+WARN: Access to undefined parameter `input` -- Initialise it to a default value eg. `params.input = some_value`
+Input CSV file path not provided. Please specify --input <file.csv>
+```
+
+Nextflow warns that `params.input` has no value, and the workflow stops straight away with our message, instead of failing in a more confusing way later.
+
+Now run it with a file that doesn't exist:
+
+```bash
+nextflow run main.nf --input ./data/nonexistent.csv
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [fabulous_salas] revision: 1ac868d7f9
+
+Input CSV file not found: ./data/nonexistent.csv
+```
+
+Finally, run it with the datasheet:
+
+```bash
+nextflow run main.nf --input ./data/characters.csv
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [boring_becquerel] revision: 1ac868d7f9
+
+executor >  local (10)
+[0e/e95367] COWPY (Mateo)            | 2 of 2 ✔
+[38/b5b7d3] BANNER (Dolly)           | 3 of 3 ✔
+[46/a534ef] GENERATE_REPORT (Celine) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Dolly_report.txt
+    - reports/Raphael_report.txt
+    - reports/Idris_report.txt
+    - reports/Mateo_report.txt
+    - reports/Celine_report.txt
+
+  cowpy:
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+
+  banners:
+    - banners/Raphael_banner.txt
+    - banners/Idris_banner.txt
+    - banners/Dolly_banner.txt
+```
+
+This time it runs successfully.
+
+### 2.2. Warn about suspicious values
+
+Validation doesn't have to stop the workflow.
+The non-fatal `log.warn` prints a warning and lets the workflow continue, which suits values that are unusual but not necessarily wrong.
+
+Let's warn about any character older than 100, in case the age is a typo.
+Add the check to `parseCharacter`, before its `return` statement:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=34 step="Before"
+    def age_group = character_meta.age > 10 ? 'elder' : 'young'
+    return tuple(character_meta + file_meta + [age_group: age_group], intro)
+}
+```
+
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=34 step="After"
+    def age_group = character_meta.age > 10 ? 'elder' : 'young'
+
+    // Validate data makes sense
+    if (character_meta.age > 100) {
+        log.warn "Unusually high age for ${character_meta.id}: ${character_meta.age}"
+    }
+
+    return tuple(character_meta + file_meta + [age_group: age_group], intro)
+}
+```
+
+</CodeWalkthrough>
+
+Run the workflow again with the datasheet:
+
+```bash
+nextflow run main.nf --input ./data/characters.csv
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [compassionate_leavitt] revision: e2d433eec5
+
+executor >  local (10)
+[bf/b0066a] COWPY (Mateo)           | 2 of 2 ✔
+[40/206b5c] BANNER (Dolly)          | 3 of 3 ✔
+[31/56d958] GENERATE_REPORT (Mateo) | 5 of 5 ✔
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Idris_report.txt
+    - reports/Raphael_report.txt
+    - reports/Dolly_report.txt
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+
+  cowpy:
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+
+  banners:
+    - banners/Idris_banner.txt
+    - banners/Raphael_banner.txt
+    - banners/Dolly_banner.txt
+
+WARN: Unusually high age for Idris: 150
+```
+
+We get a warning about Idris, who is 150 years old, but the workflow still runs to the end: it's a stegosaurus, after all.
+
+### Takeaway
+
+In this section, you've learned to validate a workflow's input:
+
+- **`error()`**: Stops the workflow straight away with a clear message
+- **`log.warn`**: Prints a warning without stopping the workflow
+- **Early validation**: Checking the inputs before processing, to fail fast with a helpful message
+- **Validation functions**: Keeping the checks in a function, called at the start of the workflow
+
+### What's next?
+
+Next, you'll make the workflow report on each run when it ends.
+
+---
+
+## 3. Workflow event handlers
+
+**Event handlers** are closures that Nextflow runs at specific points in a workflow's life.
+They suit logging, notifications and cleanup, and you define them in the workflow block, next to the rest of the workflow code.
+
+### 3.1. The `onComplete` handler
+
+The most commonly used event handler is `onComplete`, which runs when the workflow finishes, whether it succeeded or failed.
+Let's use it to print a summary of each run.
+
+Add the handler at the start of the workflow block:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=44 step="Before"
+workflow {
+    main:
+    validateInputs()
+```
+
+```nextflow {3-13} title="main.nf" showLineNumbers startLineNumber=44 step="After"
+workflow {
+    main:
+    workflow.onComplete = {
+        println ""
+        println "Pipeline execution summary:"
+        println "=========================="
+        println "Completed at: ${workflow.complete}"
+        println "Duration    : ${workflow.duration}"
+        println "Success     : ${workflow.success}"
+        println "workDir     : ${workflow.workDir}"
+        println "exit status : ${workflow.exitStatus}"
+    }
+
+    validateInputs()
+```
+
+</CodeWalkthrough>
+
+Inside the closure, the `workflow` object gives information about the run, such as when it ended, how long it took and whether it succeeded.
+The handler is defined before `validateInputs()`, so that it is in place even when validation stops the workflow.
+
+Run the workflow, and you'll see the summary appear at the end:
+
+```bash
+nextflow run main.nf --input ./data/characters.csv
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [amazing_chandrasekhar] revision: 0a049b14a8
+
+executor >  local (10)
+[fe/c24541] COWPY (Celine)            | 2 of 2 ✔
+[52/80a524] BANNER (Idris)            | 3 of 3 ✔
+[42/724992] GENERATE_REPORT (Raphael) | 5 of 5 ✔
+Pipeline execution summary:
+==========================
+Completed at: 2026-12-23T14:55:52.406660795Z
+Duration    : 1.8s
+Success     : true
+workDir     : /workspaces/training/side-quests/essential_scripting_patterns/work
+exit status : 0
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Idris_report.txt
+    - reports/Dolly_report.txt
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Raphael_report.txt
+
+  cowpy:
+    - cowpy/Mateo_cowpy.txt
+    - cowpy/Celine_cowpy.txt
+
+  banners:
+    - banners/Dolly_banner.txt
+    - banners/Raphael_banner.txt
+    - banners/Idris_banner.txt
+
+WARN: Unusually high age for Idris: 150
+```
+
+### 3.2. Report success or failure
+
+Let's make the summary more useful, with a message that depends on how the run went:
+
+<CodeWalkthrough>
+
+```nextflow {10} title="main.nf" showLineNumbers startLineNumber=46 step="Before"
+    workflow.onComplete = {
+        println ""
+        println "Pipeline execution summary:"
+        println "=========================="
+        println "Completed at: ${workflow.complete}"
+        println "Duration    : ${workflow.duration}"
+        println "Success     : ${workflow.success}"
+        println "workDir     : ${workflow.workDir}"
+        println "exit status : ${workflow.exitStatus}"
+    }
+```
+
+```nextflow {10-17} title="main.nf" showLineNumbers startLineNumber=46 step="After"
+    workflow.onComplete = {
+        println ""
+        println "Pipeline execution summary:"
+        println "=========================="
+        println "Completed at: ${workflow.complete}"
+        println "Duration    : ${workflow.duration}"
+        println "Success     : ${workflow.success}"
+        println "workDir     : ${workflow.workDir}"
+        println "exit status : ${workflow.exitStatus}"
+        println ""
+
+        if (workflow.success) {
+            println "✅ Pipeline completed successfully!"
+        } else {
+            println "❌ Pipeline failed!"
+            println "Error: ${workflow.errorMessage}"
+        }
+    }
+```
+
+</CodeWalkthrough>
+
+Run the workflow:
+
+```bash
+nextflow run main.nf --input ./data/characters.csv
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [sick_miescher] revision: e85b166a05
+
+executor >  local (10)
+[70/aa9d0b] COWPY (Mateo)             | 2 of 2 ✔
+[94/816b3e] BANNER (Raphael)          | 3 of 3 ✔
+[df/d05d37] GENERATE_REPORT (Raphael) | 5 of 5 ✔
+Pipeline execution summary:
+==========================
+Completed at: 2026-12-23T14:55:55.985938880Z
+Duration    : 1.9s
+Success     : true
+workDir     : /workspaces/training/side-quests/essential_scripting_patterns/work
+exit status : 0
+✅ Pipeline completed successfully!
+
+Outputs:
+
+  /workspaces/training/side-quests/essential_scripting_patterns/results
+
+  reports:
+    - reports/Dolly_report.txt
+    - reports/Idris_report.txt
+    - reports/Celine_report.txt
+    - reports/Mateo_report.txt
+    - reports/Raphael_report.txt
+
+  cowpy:
+    - cowpy/Celine_cowpy.txt
+    - cowpy/Mateo_cowpy.txt
+
+  banners:
+    - banners/Dolly_banner.txt
+    - banners/Idris_banner.txt
+    - banners/Raphael_banner.txt
+
+WARN: Unusually high age for Idris: 150
+```
+
+The summary now ends with a success message.
+
+### 3.3. The `onError` handler
+
+Besides `onComplete`, there is one other event handler: `onError`, which runs only if the workflow fails.
+Let's use it to write the error to a file, so it can be looked at after the run.
+
+Add the handler after `onComplete`:
+
+<CodeWalkthrough>
+
+```nextflow {1} title="main.nf" showLineNumbers startLineNumber=63 step="Before"
+    }
+
+    validateInputs()
+```
+
+```nextflow {3-10} title="main.nf" showLineNumbers startLineNumber=63 step="After"
+    }
+
+    workflow.onError = {
+        println "Error message: ${workflow.errorMessage}"
+
+        // Write the error to a log file
+        def error_file = file("${workflow.launchDir}/error.log")
+        error_file.text = "Error: ${workflow.errorMessage}\n"
+        println "Error details written to: ${error_file}"
+    }
+
+    validateInputs()
+```
+
+</CodeWalkthrough>
+
+`workflow.launchDir` is the directory you launched the workflow from, and assigning a string to a file's `text` property writes that string to the file.
+
+Run the workflow with a file that doesn't exist, then look at the log file:
+
+```bash
+nextflow run main.nf --input ./data/nonexistent.csv
+cat error.log
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [pedantic_brahmagupta] revision: 905f9ad4ae
+
+Pipeline execution summary:
+==========================
+Completed at: 2026-12-23T14:55:58.290291964Z
+Duration    : 465ms
+Success     : false
+workDir     : /workspaces/training/side-quests/essential_scripting_patterns/work
+exit status : null
+❌ Pipeline failed!
+Error: Input CSV file not found: ./data/nonexistent.csv
+Error message: Input CSV file not found: ./data/nonexistent.csv
+Error details written to: /workspaces/training/side-quests/essential_scripting_patterns/error.log
+Input CSV file not found: ./data/nonexistent.csv
+Error: Input CSV file not found: ./data/nonexistent.csv
+```
+
+Both handlers ran: `onError` printed the message and wrote it to `error.log`, and `onComplete` printed the summary, ending with the failure message.
+
+### Takeaway
+
+In this section, you've learned:
+
+- **Event handler closures**: Closures in the workflow block that run at different points in the workflow's life
+- **The `onComplete` handler**: For summaries and reporting, after every run
+- **The `onError` handler**: For handling and logging failures
+- **Workflow object properties**: `workflow.success`, `workflow.duration`, `workflow.errorMessage` and others
+
+### What's next?
+
+You've reached the end of Essential Scripting Patterns.
+The [summary](summary.mdx) lists the patterns you've learned, with a short example of each.
