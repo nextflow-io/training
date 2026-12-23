@@ -8,23 +8,6 @@ Plugins are standalone software that pipeline developers need to trust.
 Testing each feature independently, outside of a pipeline, ensures the plugin works correctly before anyone integrates it into a workflow.
 In this part, you'll write and run tests using the Spock testing framework.
 
-:::tip[Starting from here?]
-If you're joining at this part, copy the solution from Part 3 to use as your starting point:
-
-```bash
-cp -r solutions/3-custom-functions/* .
-```
-
-:::
-
-Change into the plugin directory:
-
-```bash
-cd nf-greeting
-```
-
-## 1. Why test?
-
 A successful build means the code compiles, but doesn't check that it works as expected.
 Unit tests are small pieces of code that automatically check if your functions produce the right output for a given input.
 For example, a test might check that `reverseGreeting("Hello"){:nextflow}` returns `"olleH"`.
@@ -34,18 +17,6 @@ Tests are valuable because:
 - They catch bugs before users do
 - They give you confidence to make changes without breaking things
 - They serve as documentation showing how functions should be used
-
-### Takeaway {#takeaway_1}
-
-A build only shows that the code compiles; unit tests check that each function returns the right output for a given input.
-
-### What's next? {#whats-next_1}
-
-See how a Spock test is structured.
-
----
-
-## 2. Understanding Spock tests
 
 The plugin template uses [Spock](https://spockframework.org/), a testing framework for Groovy.
 Spock is already set up by the Nextflow Gradle plugin that `build.gradle` applies, so you don't need to add anything.
@@ -67,21 +38,26 @@ def 'should reverse a greeting'() {   // [!annotate] **Test name in quotes**: De
 
 This structure makes tests readable: "Given an extension object, expect that `reverseGreeting('Hello')` equals `'olleH'`."
 
-### Takeaway {#takeaway_2}
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from Part 3 to use as your starting point:
 
-Spock tests use labelled blocks: `given:` sets up what the test needs, and each line of `expect:` is a check that must be `true`.
+```bash
+cp -r solutions/3-custom-functions/* .
+```
 
-### What's next? {#whats-next_2}
+:::
 
-Write tests for your two functions.
+Change into the plugin directory:
 
----
+```bash
+cd nf-greeting
+```
 
-## 3. Write the tests
+## 1. Write the tests
 
 Write tests for the two functions you created in Part 3: `reverseGreeting` and `decorateGreeting`.
 
-### 3.1. Create the test class
+### 1.1. Create the test class
 
 ```bash
 touch src/test/groovy/training/plugin/GreetingExtensionTest.groovy
@@ -102,7 +78,7 @@ class GreetingExtensionTest extends Specification {  // [!annotate] All Spock te
 }
 ```
 
-### 3.2. Test reverseGreeting
+### 1.2. Test reverseGreeting
 
 Add a test method inside the class body.
 The `given:` block creates a `GreetingExtension` instance, and the `expect:` block checks that `reverseGreeting` correctly reverses two different inputs.
@@ -146,7 +122,7 @@ class GreetingExtensionTest extends Specification {
 
 </CodeWalkthrough>
 
-### 3.3. Test decorateGreeting
+### 1.3. Test decorateGreeting
 
 Add a second test method after the first one.
 This one verifies that `decorateGreeting` wraps the input string with `***` on each side.
@@ -205,17 +181,17 @@ class GreetingExtensionTest extends Specification {
 
 </CodeWalkthrough>
 
-### Takeaway {#takeaway_3}
+### Takeaway {#takeaway_1}
 
 Each test creates the extension directly and calls its functions with known inputs, so it checks them without running a workflow.
 
-### What's next? {#whats-next_3}
+### What's next? {#whats-next_1}
 
 Run the tests.
 
 ---
 
-## 4. Run the tests
+## 2. Run the tests
 
 ```bash
 make test
@@ -284,17 +260,17 @@ An empty string reversed is still an empty string.
 
 ::::
 
-### Takeaway {#takeaway_4}
+### Takeaway {#takeaway_2}
 
 `make test` runs all the tests, and reports details only when something fails.
 
-### What's next? {#whats-next_4}
+### What's next? {#whats-next_2}
 
 Look at the detailed results in the test report.
 
 ---
 
-## 5. View the test report
+## 3. View the test report
 
 Gradle generates an HTML test report with detailed results for each test.
 Start a web server in the report directory:
@@ -325,11 +301,11 @@ Go back to the main project directory:
 cd ..
 ```
 
-### Takeaway {#takeaway_5}
+### Takeaway {#takeaway_3}
 
 The HTML report in `build/reports/tests/test/` shows the result of each test.
 
-### What's next? {#whats-next_5}
+### What's next? {#whats-next_3}
 
 So far, your plugin adds custom functions that workflows can call.
 Plugins can also react to workflow events (a task completing, a file being published, the pipeline finishing) using trace observers.

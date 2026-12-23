@@ -94,9 +94,23 @@ tree
 
 The build configuration files sit at the top, and the plugin's source code and tests under `src/`.
 
+The plugin source code lives in `src/main/groovy/training/plugin/`.
+There are four source files, each with a distinct role:
+
+| File                       | Role                                               | Modified in       |
+| -------------------------- | -------------------------------------------------- | ----------------- |
+| `GreetingPlugin.groovy`    | Entry point that Nextflow loads first              | Never (generated) |
+| `GreetingExtension.groovy` | Defines functions callable from workflows          | Parts 3, 6        |
+| `GreetingFactory.groovy`   | Creates observer instances when a workflow starts  | Parts 5, 6        |
+| `GreetingObserver.groovy`  | Runs code in response to workflow lifecycle events | Read in Part 5    |
+
+Each file is introduced in detail in the part listed above.
+Part 5 also adds a new observer, `TaskCounterObserver.groovy`.
+
 ### Takeaway {#takeaway_2}
 
 A plugin project holds its build configuration at the top level, its source code under `src/main/`, and its tests under `src/test/`.
+The plugin has four main components: the Plugin (entry point), the Extension (functions), the Factory (creates observers), and the Observer (responds to workflow events).
 
 ### What's next? {#whats-next_2}
 
@@ -187,41 +201,11 @@ Meet the source files.
 
 ---
 
-## 4. Know the source files
-
-The plugin source code lives in `src/main/groovy/training/plugin/`.
-There are four source files, each with a distinct role:
-
-| File                       | Role                                               | Modified in       |
-| -------------------------- | -------------------------------------------------- | ----------------- |
-| `GreetingPlugin.groovy`    | Entry point that Nextflow loads first              | Never (generated) |
-| `GreetingExtension.groovy` | Defines functions callable from workflows          | Parts 3, 6        |
-| `GreetingFactory.groovy`   | Creates observer instances when a workflow starts  | Parts 5, 6        |
-| `GreetingObserver.groovy`  | Runs code in response to workflow lifecycle events | Read in Part 5    |
-
-Each file is introduced in detail in the part listed above.
-Part 5 also adds a new observer, `TaskCounterObserver.groovy`.
-The key ones to be aware of:
-
-- `GreetingPlugin` is the entry point that Nextflow loads
-- `GreetingExtension` provides the functions this plugin makes available to workflows
-- `GreetingObserver` runs alongside the pipeline and responds to events without requiring changes to workflow code
-
-### Takeaway {#takeaway_4}
-
-The plugin has four main components: the Plugin (entry point), the Extension (functions), the Factory (creates observers), and the Observer (responds to workflow events).
-
-### What's next? {#whats-next_4}
-
-Build the plugin, install it, and run it.
-
----
-
-## 5. Build, install, and run
+## 4. Build, install, and run
 
 The template includes working code out of the box, so you can build and run it right away to verify the project is set up correctly.
 
-### 5.1. Build and install the plugin
+### 4.1. Build and install the plugin
 
 Compile the plugin and install it locally:
 
@@ -283,7 +267,7 @@ The first time you run it, Gradle downloads itself, which can take a minute; lat
 The warning about deprecated Gradle features comes from the plugin template, not your code, and is safe to ignore.
 "BUILD SUCCESSFUL" is what matters: your plugin compiled without errors.
 
-### 5.2. Use the plugin in the workflow
+### 4.2. Use the plugin in the workflow
 
 Go back to the workflow directory:
 
@@ -343,12 +327,12 @@ Without it, messages printed by an observer can be drawn over; with it, all the 
 The "Pipeline is starting!" and "Pipeline complete!" messages look familiar from the nf-hello plugin in Part 1, but this time they come from the `GreetingObserver` in your own plugin.
 The workflow itself is unchanged; the observer runs automatically because it's registered in the factory.
 
-### Takeaway {#takeaway_5}
+### Takeaway {#takeaway_4}
 
 The development cycle for a plugin is: edit the code, run `make install`, then run the workflow.
 A locally installed plugin is declared in `nextflow.config` with its version.
 
-### What's next? {#whats-next_5}
+### What's next? {#whats-next_4}
 
 Now you'll implement custom functions in the Extension class and use them in the workflow.
 
