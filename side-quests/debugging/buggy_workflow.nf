@@ -88,8 +88,8 @@ workflow {
     handleFiles(file_ch)
 
     publish:
-    processed = processFiles.out
-    heavy = heavyProcess.out
+    processed = processed_ch
+    heavy = heavy_ch
     files = handleFiles.out
 }
 

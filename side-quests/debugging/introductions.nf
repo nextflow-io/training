@@ -13,7 +13,7 @@ process COUNT_LINES {
     script:
     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}_count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}_count.txt
     """
 
     stub:

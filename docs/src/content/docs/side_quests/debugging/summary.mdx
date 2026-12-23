@@ -34,11 +34,12 @@ Using a single pipeline, you applied six techniques in sequence:
 | `` `name` is not defined ``                           | Typo or undefined variable                  |
 | `is not defined` on a name set in Bash                | Bash variable not escaped (`\$name`)        |
 | `Statements cannot be mixed with script declarations` | Channel definition outside `workflow { }`   |
-| `Process requires N channels, M were specified`       | Wrong number of channels in a process call  |
+| `Incorrect number of call arguments`                  | Wrong number of channels in a process call  |
 | Stray `[ ]` or `cannot be null`                       | Channel emits the wrong shape               |
 | `Missing output file(s)`                              | Output declaration vs script filename       |
 | Exit code 127, `command not found`                    | Software not in the container or conda env  |
-| Exit code 137, `exceeded running time limit`          | Resource directive too tight                |
+| Exit code 137                                         | Task killed for using too much memory       |
+| `exceeded running time limit` (exit code 143)         | Time limit too tight                        |
 
 ### Tool cheat sheet (Part 2)
 

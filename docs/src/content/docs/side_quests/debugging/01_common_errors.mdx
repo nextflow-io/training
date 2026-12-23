@@ -29,7 +29,7 @@ nextflow run bad_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_syntax.nf` [fabulous_venter] revision: b6178f6c60
+Launching `bad_syntax.nf` [loving_franklin] revision: b6178f6c60
 
 Error bad_syntax.nf:24:1: Unexpected end of file -- check for an unclosed brace, bracket, parenthesis, or string
 # [!output stderr]
@@ -154,10 +154,10 @@ nextflow run bad_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_syntax.nf` [cranky_tesla] revision: 93fbd31a13
+Launching `bad_syntax.nf` [admiring_swartz] revision: 93fbd31a13
 
 executor >  local (3)
-[e1/5dfa0d] PROCESS_FILES (3) | 3 of 3 ✔
+[d6/e07a72] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 ### 1.2. Using incorrect process keywords or directives
@@ -172,7 +172,7 @@ nextflow run invalid_process.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `invalid_process.nf` [thirsty_hoover] revision: 6a901e04a1
+Launching `invalid_process.nf` [hopeful_booth] revision: 6a901e04a1
 
 Error invalid_process.nf:4:11: Unexpected input: ':'
 │   4 |     inputs:
@@ -192,7 +192,7 @@ Let's examine `invalid_process.nf`:
 #!/usr/bin/env nextflow
 
 process PROCESS_FILES {
-    inputs:  // ERROR: Should be 'input' not 'inputs'
+    inputs:  // [!annotate] ERROR: should be `input`, not `inputs`
     val name
 
     output:
@@ -229,7 +229,7 @@ Replace the incorrect keyword with the correct one by referencing [the documenta
 #!/usr/bin/env nextflow
 
 process PROCESS_FILES {
-    inputs:  // ERROR: Should be 'input' not 'inputs'
+    inputs:  // [!annotate] ERROR: should be `input`, not `inputs`
     val name
 
     output:
@@ -288,10 +288,10 @@ nextflow run invalid_process.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `invalid_process.nf` [astonishing_majorana] revision: 6bbe235449
+Launching `invalid_process.nf` [infallible_carlsson] revision: 6bbe235449
 
 executor >  local (3)
-[59/27a51b] PROCESS_FILES (2) | 3 of 3 ✔
+[f8/2ab196] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 ### 1.3. Using bad variable names
@@ -306,7 +306,7 @@ nextflow run no_such_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `no_such_var.nf` [thirsty_raman] revision: 1cfd727cc5
+Launching `no_such_var.nf` [tiny_poitras] revision: 1cfd727cc5
 
 Error no_such_var.nf:17:39: `undefined_var` is not defined
 │  17 |     echo "Using undefined variable: ${undefined_var}" >> ${output_pref
@@ -354,7 +354,7 @@ The error message indicates that the variable is not recognized in the script te
 
 #### Fix the code {#fix-the-code_2}
 
-If you get a 'No such variable' error, you can fix it by either defining the variable (by correcting input variable names or editing groovy code before the script), or by removing it from the script block if it's not needed:
+If you get an `is not defined` error, you can fix it by either defining the variable (by correcting input variable names or editing groovy code before the script), or by removing it from the script block if it's not needed:
 
 <CodeWalkthrough>
 
@@ -422,10 +422,10 @@ nextflow run no_such_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `no_such_var.nf` [golden_booth] revision: 967f6ef759
+Launching `no_such_var.nf` [elegant_leavitt] revision: 967f6ef759
 
 executor >  local (3)
-[b1/b7caba] PROCESS_FILES (2) | 3 of 3 ✔
+[59/1139d0] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 ### 1.4. Bad use of Bash variables
@@ -440,7 +440,7 @@ nextflow run bad_bash_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_bash_var.nf` [wise_khorana] revision: 2e229b7088
+Launching `bad_bash_var.nf` [high_allen] revision: 2e229b7088
 
 Error bad_bash_var.nf:13:35: `prefix` is not defined
 │  13 |     echo "Processing ${name}" > ${prefix}.txt
@@ -469,13 +469,22 @@ process PROCESS_FILES {
     script:
     """
     prefix="${name}_output"
-    echo "Processing ${name}" > ${prefix}.txt  # ERROR: ${prefix} is Groovy syntax, not Bash
+    echo "Processing ${name}" > ${prefix}.txt  // [!annotate] ERROR: Nextflow reads `${prefix}` as one of its own variables, not a Bash one
     """
+}
+
+workflow {
+
+    // Create input channel
+    input_ch = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Call the process with the input channel
+    PROCESS_FILES(input_ch)
 }
 ```
 
-In this example, we're defining the `prefix` variable in Bash, but in a Nextflow process the `$` syntax we used to refer to it (`${prefix}{:nextflow}`) is interpreted as a Groovy variable, not Bash.
-The variable doesn't exist in the Groovy context, so we get a 'no such variable' error.
+In this example, we're defining the `prefix` variable in Bash, but in a Nextflow process the `$` syntax we used to refer to it (`${prefix}{:nextflow}`) is interpreted as a Nextflow variable, not a Bash one.
+The variable doesn't exist on the Nextflow side, so we get an `is not defined` error.
 
 #### Fix the code {#fix-the-code_3}
 
@@ -496,8 +505,17 @@ process PROCESS_FILES {
     script:
     """
     prefix="${name}_output"
-    echo "Processing ${name}" > ${prefix}.txt  # ERROR: ${prefix} is Groovy syntax, not Bash
+    echo "Processing ${name}" > ${prefix}.txt  // [!annotate] ERROR: Nextflow reads `${prefix}` as one of its own variables, not a Bash one
     """
+}
+
+workflow {
+
+    // Create input channel
+    input_ch = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Call the process with the input channel
+    PROCESS_FILES(input_ch)
 }
 ```
 
@@ -519,7 +537,11 @@ process PROCESS_FILES {
 }
 
 workflow {
+
+    // Create input channel
     input_ch = channel.of('Mateo', 'Raphael', 'Celine')
+
+    // Call the process with the input channel
     PROCESS_FILES(input_ch)
 }
 ```
@@ -537,10 +559,10 @@ nextflow run bad_bash_var.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_bash_var.nf` [hungry_ekeblad] revision: ec90953fec
+Launching `bad_bash_var.nf` [festering_ardinghelli] revision: 7874102a0c
 
 executor >  local (3)
-[e8/6ff42b] PROCESS_FILES (3) | 3 of 3 ✔
+[38/5fe592] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 :::tip[Nextflow variables instead of Bash variables]
@@ -570,7 +592,7 @@ nextflow run badpractice_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `badpractice_syntax.nf` [soggy_hodgkin] revision: b399b60aa0
+Launching `badpractice_syntax.nf` [fervent_edison] revision: b399b60aa0
 
 Error badpractice_syntax.nf:3:1: Statements cannot be mixed with script declarations -- move statements into a process, workflow, or function
 │   3 | input_ch = channel.of('Mateo', 'Raphael', 'Celine')
@@ -590,7 +612,7 @@ Let's examine `badpractice_syntax.nf` to see what's causing the error:
 ```nextflow {3} title="badpractice_syntax.nf" showLineNumbers
 #!/usr/bin/env nextflow
 
-input_ch = channel.of('Mateo', 'Raphael', 'Celine')  // ERROR: Channel defined outside workflow
+input_ch = channel.of('Mateo', 'Raphael', 'Celine')  // [!annotate] ERROR: channel defined outside the workflow
 
 process PROCESS_FILES {
     input:
@@ -627,7 +649,7 @@ Move the channel definition inside the workflow block:
 ```nextflow {3} title="badpractice_syntax.nf" showLineNumbers step="Before"
 #!/usr/bin/env nextflow
 
-input_ch = channel.of('Mateo', 'Raphael', 'Celine')  // ERROR: Channel defined outside workflow
+input_ch = channel.of('Mateo', 'Raphael', 'Celine')  // [!annotate] ERROR: channel defined outside the workflow
 
 process PROCESS_FILES {
     input:
@@ -688,10 +710,10 @@ nextflow run badpractice_syntax.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `badpractice_syntax.nf` [pensive_lamarr] revision: 33fc57bc7b
+Launching `badpractice_syntax.nf` [condescending_ritchie] revision: 33fc57bc7b
 
 executor >  local (3)
-[8d/937161] PROCESS_FILES (2) | 3 of 3 ✔
+[fe/45ffee] PROCESS_FILES (2) | 3 of 3 ✔
 ```
 
 Keep your input channels defined within the workflow block, and in general follow any other recommendations the extension makes.
@@ -734,7 +756,7 @@ nextflow run bad_number_inputs.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_number_inputs.nf` [silly_booth] revision: 52157b4aa6
+Launching `bad_number_inputs.nf` [hungry_planck] revision: 52157b4aa6
 
 Error bad_number_inputs.nf:23:5: Incorrect number of call arguments, expected 1 but received 2
 │  23 |     PROCESS_FILES(names_ch, files_ch)
@@ -778,7 +800,7 @@ workflow {
 ```
 
 You should see the mismatched `PROCESS_FILES` call, supplying multiple input channels when the process only defines one.
-The VSCode extension will also under line process call in red, and supply a diagnostic message when you mouse over:
+The VSCode extension will also underline the process call in red, and supply a diagnostic message when you mouse over:
 
 ![Incorrect number of args message](../img/incorrect_num_args.png "The diagnostic for the extra input channel")
 
@@ -851,10 +873,10 @@ nextflow run bad_number_inputs.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_number_inputs.nf` [golden_goldberg] revision: c318bb08f2
+Launching `bad_number_inputs.nf` [boring_noether] revision: c318bb08f2
 
 executor >  local (3)
-[43/5e220e] PROCESS_FILES (1) | 3 of 3 ✔
+[c0/7be84b] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 More commonly than this example, you might add additional inputs to a process and forget to update the workflow call accordingly, which can lead to this type of error.
@@ -872,10 +894,10 @@ nextflow run exhausted.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `exhausted.nf` [backstabbing_cuvier] revision: 094d6da57c
+Launching `exhausted.nf` [agitated_murdock] revision: 094d6da57c
 
 executor >  local (1)
-[f0/523237] PROCESS_FILES (1) | 1 of 1 ✔
+[0b/cae53e] PROCESS_FILES (1) | 1 of 1 ✔
 ```
 
 This workflow completes without error, but it only processes a single name!
@@ -982,11 +1004,9 @@ workflow {
 The `combine` operator generates a cartesian product of the two channels: each item in `language_ch` is paired with each item in `input_ch`, so the process runs once for each name in each language.
 
 The process input needs to change to match, since each item is now a tuple.
-The start of the process definition becomes:
+Replace the two `val` inputs with a single `tuple` input:
 
-```nextflow {5} title="exhausted.nf (fixed - Option 2)" showLineNumbers
-#!/usr/bin/env nextflow
-
+```nextflow {3} title="exhausted.nf (fixed - Option 2)" showLineNumbers startLineNumber=3
 process PROCESS_FILES {
     input:
     tuple val(language), val(name)
@@ -1003,10 +1023,10 @@ nextflow run exhausted.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `exhausted.nf` [nasty_mcnulty] revision: 0f8426005b
+Launching `exhausted.nf` [nice_pauling] revision: 0f8426005b
 
 executor >  local (3)
-[17/01b4a0] PROCESS_FILES (3) | 3 of 3 ✔
+[0f/a8cb7c] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 You should now see all three names being processed instead of just one.
@@ -1024,20 +1044,20 @@ nextflow run bad_channel_shape.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape.nf` [compassionate_plateau] revision: 83ddeccf81
+Launching `bad_channel_shape.nf` [mad_varahamihira] revision: 83ddeccf81
 
 executor >  local (3)
-[29/58f8dc] PROCESS_FILES (1) | 0 of 3 ✘
+[df/c3b395] PROCESS_FILES (2) | 0 of 3 ✘
 # [!output stderr]
-ERROR ~ Error executing process > 'PROCESS_FILES (2)'
+ERROR ~ Error executing process > 'PROCESS_FILES (3)'
 
 Caused by:
-  Missing output file(s) `[Raphael, Raphael.txt]_output.txt` expected by process `PROCESS_FILES (2)`
+  Missing output file(s) `[Celine, Celine.txt]_output.txt` expected by process `PROCESS_FILES (3)`
 
 
 Command executed:
 
-  echo "Processing [Raphael, Raphael.txt]" > [Raphael, Raphael.txt]_output.txt
+  echo "Processing [Celine, Celine.txt]" > [Celine, Celine.txt]_output.txt
 
 Command exit status:
   0
@@ -1046,9 +1066,9 @@ Command output:
   (empty)
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/e7/ecaf9be63ac5a23f04c5bc843b809a
+  /workspaces/training/side-quests/debugging/work/d3/3265eae0daa8ce79069ccd5d658d4e
 
-Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
+Tip: when you have fixed the problem you can continue the execution adding the option `-resume` to the run command line
 
  -- Check '.nextflow.log' file for details
 ```
@@ -1063,7 +1083,7 @@ Let's examine `bad_channel_shape.nf`:
 
 process PROCESS_FILES {
     input:
-    val name  // Expects a single value, gets a tuple
+    val name  // [!annotate] Expects a single value, gets a tuple
 
     output:
     path "${name}_output.txt"
@@ -1076,7 +1096,7 @@ process PROCESS_FILES {
 
 workflow {
 
-    input_ch = channel.of(  // Emits tuples, but the process expects single values
+    input_ch = channel.of(  // [!annotate] Emits tuples, but the process expects single values
         ['Mateo', 'Mateo.txt'],
         ['Raphael', 'Raphael.txt'],
         ['Celine', 'Celine.txt'],
@@ -1086,7 +1106,8 @@ workflow {
 ```
 
 You can see that we're generating a channel composed of tuples: `['Mateo', 'Mateo.txt']`, but the process expects a single value, `val name`.
-The command executed shows that the process is trying to create a file named `[Mateo, Mateo.txt]_output.txt`, which is not the intended output.
+The command executed shows that the process is trying to create a file named `[Celine, Celine.txt]_output.txt`, which is not the intended output.
+Your run may report a different name: Nextflow reports whichever task fails first.
 
 #### Fix the code {#fix-the-code_7}
 
@@ -1104,7 +1125,7 @@ There are two ways to fix this:
 ```nextflow {8} title="bad_channel_shape.nf" showLineNumbers startLineNumber=16 step="Before"
 workflow {
 
-    input_ch = channel.of(  // Emits tuples, but the process expects single values
+    input_ch = channel.of(  // [!annotate] Emits tuples, but the process expects single values
         ['Mateo', 'Mateo.txt'],
         ['Raphael', 'Raphael.txt'],
         ['Celine', 'Celine.txt'],
@@ -1116,7 +1137,7 @@ workflow {
 ```nextflow {8} title="bad_channel_shape.nf" showLineNumbers startLineNumber=16 step="After"
 workflow {
 
-    input_ch = channel.of(  // Emits tuples, but the process expects single values
+    input_ch = channel.of(  // [!annotate] Emits tuples, but the process expects single values
         ['Mateo', 'Mateo.txt'],
         ['Raphael', 'Raphael.txt'],
         ['Celine', 'Celine.txt'],
@@ -1138,7 +1159,7 @@ workflow {
 
 process PROCESS_FILES {
     input:
-    val name  // Expects a single value, gets a tuple
+    val name  // [!annotate] Expects a single value, gets a tuple
 
     output:
     path "${name}_output.txt"
@@ -1151,7 +1172,7 @@ process PROCESS_FILES {
 
 workflow {
 
-    input_ch = channel.of(  // Emits tuples, but the process expects single values
+    input_ch = channel.of(  // [!annotate] Emits tuples, but the process expects single values
         ['Mateo', 'Mateo.txt'],
         ['Raphael', 'Raphael.txt'],
         ['Celine', 'Celine.txt'],
@@ -1202,10 +1223,10 @@ nextflow run bad_channel_shape.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape.nf` [exotic_babbage] revision: 7792aaff1b
+Launching `bad_channel_shape.nf` [infallible_hopper] revision: 7792aaff1b
 
 executor >  local (3)
-[2b/3577ec] PROCESS_FILES (1) | 3 of 3 ✔
+[b4/2a14ac] PROCESS_FILES (3) | 3 of 3 ✔
 ```
 
 #### Going further: record types
@@ -1223,7 +1244,7 @@ Record types were introduced in Nextflow 26.04 and require the `nextflow.enable.
 A future training course will cover them in detail.
 :::
 
-Here is the same workflow written with a record:
+To try it, replace the contents of `bad_channel_shape.nf` with the same workflow written with a record:
 
 ```nextflow {3,5-8,12,15,19,27-29} title="bad_channel_shape.nf" showLineNumbers
 #!/usr/bin/env nextflow
@@ -1286,7 +1307,7 @@ nextflow run bad_channel_shape.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape.nf` [irreverent_legentil] revision: 96fd2b9895
+Launching `bad_channel_shape.nf` [shrivelled_engelbart] revision: 96fd2b9895
 # [!output stderr]
 ERROR ~ Error executing process > 'PROCESS_FILES (2)'
 
@@ -1319,10 +1340,10 @@ nextflow run bad_channel_shape_viewed.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_channel_shape_viewed.nf` [lonely_stallman] revision: 9a3b15aacd
+Launching `bad_channel_shape_viewed.nf` [high_lavoisier] revision: 9a3b15aacd
 
 executor >  local (3)
-[1a/7ee018] PROCESS_FILES (1) | 3 of 3 ✔
+[67/b99df6] PROCESS_FILES (1) | 3 of 3 ✔
 Channel content: [Mateo, Mateo.txt]
 Channel content: [Raphael, Raphael.txt]
 Channel content: [Celine, Celine.txt]
@@ -1343,17 +1364,17 @@ workflow {
             ['Raphael', 'Raphael.txt'],
             ['Celine', 'Celine.txt'],
         )
-        .view { item -> "Channel content: ${item}" }  // Debug: Show the original channel content
-        .map { name, file_name -> name }  // Transform: Extract the first element
-        .view { item -> "After mapping: ${item}" }  // Debug: Show the transformed channel content
+        .view { item -> "Channel content: ${item}" }  // [!annotate] Debug: show the original channel content
+        .map { name, file_name -> name }  // [!annotate] Transform: extract the first element
+        .view { item -> "After mapping: ${item}" }  // [!annotate] Debug: show the transformed channel content
 
     PROCESS_FILES(input_ch)
 }
 ```
 
-#### Fix the code {#fix-the-code_8}
+#### Leave comments instead
 
-To save you from using `.view()` operations excessively in future to understand channel content, it's advisable to add some comments to help:
+Once you understand the shape of a channel, you can remove the `.view()` calls and record the shape in comments, so you don't need `.view()` the next time you read the code:
 
 ```nextflow {7,8} title="bad_channel_shape_viewed.nf (with comments)" showLineNumbers startLineNumber=16
 workflow {
@@ -1369,26 +1390,7 @@ workflow {
 }
 ```
 
-This will become more important as your workflows grow in complexity and channel structure becomes more opaque.
-
-#### Run the pipeline {#run-the-pipeline_17}
-
-```bash
-nextflow run bad_channel_shape_viewed.nf
-# [!output]
- N E X T F L O W   ~  version 26.10.7
-
-Launching `bad_channel_shape_viewed.nf` [amazing_koch] revision: 9a3b15aacd
-
-executor >  local (3)
-[74/e3f8db] PROCESS_FILES (2) | 3 of 3 ✔
-Channel content: [Mateo, Mateo.txt]
-Channel content: [Raphael, Raphael.txt]
-Channel content: [Celine, Celine.txt]
-After mapping: Mateo
-After mapping: Raphael
-After mapping: Celine
-```
+This becomes more important as your workflows grow and channel structure becomes harder to follow.
 
 ### Takeaway {#takeaway_1}
 
@@ -1403,8 +1405,8 @@ Learn about errors created by process definitions.
 
 ## 3. Process structure errors
 
-Most of the errors you encounter related to processes will related to mistakes you have made in forming the command, or to issues related to the underlying software.
-That said, similarly to the channel issues above, you can make mistakes in the process definition that don't quality as syntax errors, but which will cause errors at run time.
+Most of the errors you encounter related to processes will relate to mistakes you have made in forming the command, or to issues related to the underlying software.
+That said, similarly to the channel issues above, you can make mistakes in the process definition that don't qualify as syntax errors, but which will cause errors at run time.
 
 ### 3.1. Missing output files
 
@@ -1417,20 +1419,20 @@ nextflow run missing_output.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_output.nf` [determined_wing] revision: e9d8f8105e
+Launching `missing_output.nf` [nauseous_wilson] revision: e9d8f8105e
 
 executor >  local (3)
-[0a/197db1] PROCESS_FILES (1) | 0 of 3 ✘
+[f1/d67217] PROCESS_FILES (2) | 0 of 3 ✘
 # [!output stderr]
-ERROR ~ Error executing process > 'PROCESS_FILES (3)'
+ERROR ~ Error executing process > 'PROCESS_FILES (1)'
 
 Caused by:
-  Missing output file(s) `Celine.txt` expected by process `PROCESS_FILES (3)`
+  Missing output file(s) `Mateo.txt` expected by process `PROCESS_FILES (1)`
 
 
 Command executed:
 
-  echo "Processing Celine" > Celine_output.txt
+  echo "Processing Mateo" > Mateo_output.txt
 
 Command exit status:
   0
@@ -1439,16 +1441,17 @@ Command output:
   (empty)
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/af/a671ab38dedb30aa5c4708976a7411
+  /workspaces/training/side-quests/debugging/work/41/be7dd2a4c33bcfa96f5fe8640450b3
 
-Tip: you can replicate the issue by changing to the process work dir and entering the command `bash .command.run`
+Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
 
  -- Check '.nextflow.log' file for details
 ```
 
 #### Check the code {#check-the-code_9}
 
-The error message indicates that the process expected to produce an output file named `Raphael.txt`, but the script actually creates `Raphael_output.txt`.
+The error message indicates that the process expected to produce an output file named `Mateo.txt`, but the script actually creates `Mateo_output.txt`.
+Your run may report a different name: Nextflow reports whichever task fails first.
 Let's examine the process definition in `missing_output.nf`:
 
 ```nextflow {6,10} title="missing_output.nf" showLineNumbers startLineNumber=3
@@ -1457,11 +1460,11 @@ process PROCESS_FILES {
     val name
 
     output:
-    path "${name}.txt"  // Expects: Raphael.txt
+    path "${name}.txt"  // [!annotate] Expects `<name>.txt`
 
     script:
     """
-    echo "Processing ${name}" > ${name}_output.txt  // Creates: Raphael_output.txt
+    echo "Processing ${name}" > ${name}_output.txt  // [!annotate] Creates `<name>_output.txt`
     """
 }
 ```
@@ -1473,9 +1476,9 @@ If you encounter this sort of error, go back and check that the outputs match be
 If the problem still isn't clear, check the work directory itself to identify the actual output files created:
 
 ```bash
-ls work/af/a671ab38dedb30aa5c4708976a7411
+ls work/41/be7dd2a4c33bcfa96f5fe8640450b3
 # [!output]
-Celine_output.txt
+Mateo_output.txt
 ```
 
 For this example this would highlight to us that a `_output` suffix is being incorporated into the output file name, contrary to our `output:` definition.
@@ -1492,11 +1495,11 @@ process PROCESS_FILES {
     val name
 
     output:
-    path "${name}.txt"  // Expects: Raphael.txt
+    path "${name}.txt"  // [!annotate] Expects `<name>.txt`
 
     script:
     """
-    echo "Processing ${name}" > ${name}_output.txt  // Creates: Raphael_output.txt
+    echo "Processing ${name}" > ${name}_output.txt  // [!annotate] Creates `<name>_output.txt`
     """
 }
 ```
@@ -1525,10 +1528,10 @@ nextflow run missing_output.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_output.nf` [serene_brenner] revision: 7b62db3d98
+Launching `missing_output.nf` [loving_shaw] revision: 7b62db3d98
 
 executor >  local (3)
-[78/d9c159] PROCESS_FILES (3) | 3 of 3 ✔
+[fb/f8c580] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 ### 3.2. Missing software
@@ -1543,10 +1546,10 @@ nextflow run missing_software.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_software.nf` [thirsty_pauling] revision: cc5423d101
+Launching `missing_software.nf` [determined_pike] revision: 199e3661db
 
 executor >  local (3)
-[4d/2e00c5] PROCESS_FILES (1) | 0 of 3 ✘
+[d5/fc3847] PROCESS_FILES (1) | 0 of 3 ✘
 # [!output stderr]
 ERROR ~ Error executing process > 'PROCESS_FILES (2)'
 
@@ -1556,7 +1559,7 @@ Caused by:
 
 Command executed:
 
-  cowpy Raphael > Raphael_output.txt
+  echo "Raphael" | cowpy > Raphael_output.txt
 
 Command exit status:
   127
@@ -1568,9 +1571,9 @@ Command error:
   .command.sh: line 2: cowpy: command not found
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/32/5ada83933db2444ce7be9dfa09d647
+  /workspaces/training/side-quests/debugging/work/72/187e3beb7bbace52be702e6a255242
 
-Tip: view the complete command output by changing to the process work dir and entering the command `cat .command.out`
+Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
 
  -- Check '.nextflow.log' file for details
 ```
@@ -1597,7 +1600,7 @@ process PROCESS_FILES {
 
     script:
     """
-    cowpy ${name} > ${name}_output.txt
+    echo "${name}" | cowpy > ${name}_output.txt
     """
 }
 ```
@@ -1617,10 +1620,10 @@ nextflow run missing_software.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `missing_software.nf` [cranky_pike] revision: cc5423d101
+Launching `missing_software.nf` [jolly_galileo] revision: 199e3661db
 
 executor >  local (3)
-[f2/af641c] PROCESS_FILES (3) | 3 of 3 ✔
+[ca/c22cce] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 :::note
@@ -1642,10 +1645,10 @@ nextflow run bad_resources.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_resources.nf` [pedantic_euler] revision: d99baf1c14
+Launching `bad_resources.nf` [peaceful_maxwell] revision: 412d161e09
 
 executor >  local (3)
-[5a/033600] PROCESS_FILES (2) | 1 of 3 ✘
+[e7/9c2515] PROCESS_FILES (1) | 1 of 3 ✘
 # [!output stderr]
 ERROR ~ Error executing process > 'PROCESS_FILES (2)'
 
@@ -1656,7 +1659,7 @@ Caused by:
 Command executed:
 
   sleep 1  # Takes 1 second, but time limit is 1ms
-  cowpy Raphael > Raphael_output.txt
+  echo "Raphael" | cowpy > Raphael_output.txt
 
 Command exit status:
   143
@@ -1664,16 +1667,13 @@ Command exit status:
 Command output:
   (empty)
 
-Command error:
-  WARNING: The requested image's platform (linux/amd64) does not match the detected host platform (linux/arm64/v8) and no specific platform was requested
-
 Work dir:
-  /workspaces/training/side-quests/debugging/work/5a/033600887915ceee81b72943f4a167
+  /workspaces/training/side-quests/debugging/work/1b/95569200d13f0e41466e5ad8deeb34
 
 Container:
   community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
 
-Tip: view the complete command output by changing to the process work dir and entering the command `cat .command.out`
+Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
 
  -- Check '.nextflow.log' file for details
 ```
@@ -1687,7 +1687,7 @@ process PROCESS_FILES {
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
-    time '1 ms'  // ERROR: Unrealistic time limit
+    time '1 ms'  // [!annotate] ERROR: unrealistic time limit
 
     input:
     val name
@@ -1698,7 +1698,7 @@ process PROCESS_FILES {
     script:
     """
     sleep 1  # Takes 1 second, but time limit is 1ms
-    cowpy ${name} > ${name}_output.txt
+    echo "${name}" | cowpy > ${name}_output.txt
     """
 }
 ```
@@ -1717,7 +1717,7 @@ process PROCESS_FILES {
 
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
-    time '1 ms'  // ERROR: Unrealistic time limit
+    time '1 ms'  // [!annotate] ERROR: unrealistic time limit
 
     input:
     val name
@@ -1728,7 +1728,7 @@ process PROCESS_FILES {
     script:
     """
     sleep 1  # Takes 1 second, but time limit is 1ms
-    cowpy ${name} > ${name}_output.txt
+    echo "${name}" | cowpy > ${name}_output.txt
     """
 }
 ```
@@ -1749,7 +1749,7 @@ process PROCESS_FILES {
     script:
     """
     sleep 1
-    cowpy ${name} > ${name}_output.txt
+    echo "${name}" | cowpy > ${name}_output.txt
     """
 }
 ```
@@ -1763,10 +1763,10 @@ nextflow run bad_resources.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `bad_resources.nf` [mighty_albattani] revision: 6190c347cb
+Launching `bad_resources.nf` [furious_pauling] revision: e87d264e44
 
 executor >  local (3)
-[c1/44d5b5] PROCESS_FILES (2) | 3 of 3 ✔
+[ea/e5ac35] PROCESS_FILES (1) | 3 of 3 ✔
 ```
 
 The error message names the limit that was exceeded: `Process exceeded running time limit (1ms)`.

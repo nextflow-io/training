@@ -41,23 +41,23 @@ nextflow run introductions.nf -profile docker
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [shrivelled_mahavira] revision: c050190768
+Launching `introductions.nf` [ecstatic_jones] revision: d34462c98b
 
 executor >  local (3)
-[b5/2125a3] COUNT_LINES (3) | 0 of 3
+[d5/e8d4f5] COUNT_LINES (2) | 0 of 3
 [-        ] REPORT          -
-WARN: Killing running tasks (2)
+WARN: Killing running tasks (1)
 # [!output stderr]
-ERROR ~ Error executing process > 'COUNT_LINES (2)'
+ERROR ~ Error executing process > 'COUNT_LINES (1)'
 
 Caused by:
-  Missing output file(s) `Raphael.count.txt` expected by process `COUNT_LINES (2)`
+  Missing output file(s) `Mateo.count.txt` expected by process `COUNT_LINES (1)`
 
 
 Command executed:
 
-  lines=$(wc -l < Raphael_rep1_en.txt)
-  cowpy "Raphael has ${lines} lines" > Raphael_count.txt
+  lines=$(wc -l < Mateo_rep1_en.txt)
+  echo "Mateo has ${lines} lines" | cowpy > Mateo_count.txt
 
 Command exit status:
   0
@@ -66,18 +66,18 @@ Command output:
   (empty)
 
 Work dir:
-  /workspaces/training/side-quests/debugging/work/3d/fd60efcf50583d57fb5001ceb3739c
+  /workspaces/training/side-quests/debugging/work/cb/bd0eb37464abb1ac8d821c181a80ed
 
 Container:
   community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
 
-Tip: view the complete command output by changing to the process work dir and entering the command `cat .command.out`
+Tip: you can try to figure out what's wrong by changing to the process work dir and showing the script file named `.command.sh`
 
  -- Check '.nextflow.log' file for details
 ```
 
 The process exited cleanly (`Command exit status: 0`) but Nextflow couldn't find the output file it was promised.
-The error already hints at the cause: the script writes `Raphael_count.txt`, but the process declares `Raphael.count.txt`.
+The error already hints at the cause: the script writes `Mateo_count.txt`, but the process declares `Mateo.count.txt`.
 Your run may report a different name; whichever task finishes first is the one Nextflow reports.
 The work directory confirms it.
 
@@ -88,7 +88,7 @@ Copy it from your own terminal output; yours will have a different hash.
 
 Every task directory holds the same set of hidden files, next to the task's input and output files:
 
-<Diagram src="side_quests/debugging/img/dbg-work-dir.drawio.svg" alt="The task directory work/3d/fd60ef… holds .command.sh, the script as Nextflow ran it; .command.run, the wrapper that sets up and runs it; .command.out and .command.err, what the script printed to stdout and stderr; .exitcode, its exit status; Raphael_rep1_en.txt, the input staged by Nextflow; and Raphael_count.txt, the output the script wrote." caption="The work directory of the failed task" />
+<Diagram src="side_quests/debugging/img/dbg-work-dir.drawio.svg" alt="The task directory work/cb/bd0eb3… holds .command.sh, the script as Nextflow ran it; .command.run, the wrapper that sets up and runs it; .command.out and .command.err, what the script printed to stdout and stderr; .exitcode, its exit status; Mateo_rep1_en.txt, the input staged by Nextflow; and Mateo_count.txt, the output the script wrote." caption="The work directory of the failed task" />
 
 This section goes through them in turn.
 
@@ -97,24 +97,24 @@ This section goes through them in turn.
 This is the exact script Nextflow ran, after variable substitution:
 
 ```bash
-cat work/3d/fd60efcf50583d57fb5001ceb3739c/.command.sh
+cat work/cb/bd0eb37464abb1ac8d821c181a80ed/.command.sh
 # [!output]
 #!/bin/bash -ue
-lines=$(wc -l < Raphael_rep1_en.txt)
-cowpy "Raphael has ${lines} lines" > Raphael_count.txt
+lines=$(wc -l < Mateo_rep1_en.txt)
+echo "Mateo has ${lines} lines" | cowpy > Mateo_count.txt
 ```
 
-Nextflow has already substituted `Raphael` for `${id}` and the staged file name for `${intro}`, and the redirect target is `Raphael_count.txt`.
+Nextflow has already substituted `Mateo` for `${id}` and the staged file name for `${intro}`, and the redirect target is `Mateo_count.txt`.
 The script ran exactly as written.
 
 #### 1.2.2. `.command.err` and `.command.out`: what the command printed
 
 ```bash
-cat work/3d/fd60efcf50583d57fb5001ceb3739c/.command.err
+cat work/cb/bd0eb37464abb1ac8d821c181a80ed/.command.err
 ```
 
 ```bash
-cat work/3d/fd60efcf50583d57fb5001ceb3739c/.command.out
+cat work/cb/bd0eb37464abb1ac8d821c181a80ed/.command.out
 ```
 
 Both are empty, because `cowpy` wrote its output to the redirected file.
@@ -122,7 +122,7 @@ Both are empty, because `cowpy` wrote its output to the redirected file.
 #### 1.2.3. `.exitcode`: how the command exited
 
 ```bash
-cat work/3d/fd60efcf50583d57fb5001ceb3739c/.exitcode
+cat work/cb/bd0eb37464abb1ac8d821c181a80ed/.exitcode
 # [!output]
 0
 ```
@@ -139,13 +139,13 @@ Common exit codes to recognise:
 #### 1.2.4. `ls` the directory: what files actually exist
 
 ```bash
-ls work/3d/fd60efcf50583d57fb5001ceb3739c/
+ls work/cb/bd0eb37464abb1ac8d821c181a80ed/
 # [!output]
-Raphael_count.txt  Raphael_rep1_en.txt
+Mateo_count.txt  Mateo_rep1_en.txt
 ```
 
-The file `Raphael_count.txt` exists, but the process expects `Raphael.count.txt`.
-The input file, `Raphael_rep1_en.txt`, is there too: Nextflow staged it into the task directory before running the command.
+The file `Mateo_count.txt` exists, but the process expects `Mateo.count.txt`.
+The input file, `Mateo_rep1_en.txt`, is there too: Nextflow staged it into the task directory before running the command.
 
 ### 1.3. Fix the bug
 
@@ -168,7 +168,7 @@ process COUNT_LINES {
     script:
     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}_count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}_count.txt
     """
 
     stub:
@@ -192,7 +192,7 @@ process COUNT_LINES {
     script:
     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     """
 
     stub:
@@ -211,11 +211,11 @@ nextflow run introductions.nf -profile docker -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [disturbed_bell] revision: e125a77b60
+Launching `introductions.nf` [small_dubinsky] revision: 5e0c6958b1
 
 executor >  local (4)
-[e9/14bac8] COUNT_LINES (3) | 3 of 3 ✔
-[7e/ed17d7] REPORT          | 1 of 1 ✔
+[cb/3b7c3b] COUNT_LINES (2) | 3 of 3 ✔
+[25/66bea4] REPORT          | 1 of 1 ✔
 
 Outputs:
 
@@ -242,7 +242,7 @@ Learn how to validate workflow logic before running anything, with `-preview`.
 ## 2. Validate workflow logic with `-preview` {#2-validate-workflow-logic-with-preview}
 
 Before running an expensive workflow, you can ask Nextflow to _compile_ it and report what _would_ execute, without running any tasks.
-This catches syntax errors, missing files, and bad workflow structure in seconds rather than minutes.
+This catches syntax errors and bad workflow structure in seconds rather than minutes.
 
 ### 2.1. Preview the working pipeline
 
@@ -251,7 +251,7 @@ nextflow run introductions.nf -preview
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [admiring_agnesi] revision: e125a77b60
+Launching `introductions.nf` [berserk_franklin] revision: 5e0c6958b1
 
 [-        ] COUNT_LINES -
 [-        ] REPORT      -
@@ -263,7 +263,7 @@ The script parsed cleanly, the workflow is well-formed, and the two processes sh
 ### 2.2. Catch a syntax error before running
 
 Now break the file on purpose.
-Open `introductions.nf` and delete the closing brace at the end of the workflow block (the `}` on line 52):
+Open `introductions.nf` and replace the closing brace at the end of the workflow block (the `}` on line 52) with a comment, as in the **Broken** tab:
 
 :::code-tabs
 ```nextflow {14} title="introductions.nf" showLineNumbers startLineNumber=39 label="Broken"
@@ -307,7 +307,7 @@ nextflow run introductions.nf -preview
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [mad_ride] revision: 12961c19b4
+Launching `introductions.nf` [wise_lovelace] revision: 467eb26df2
 
 Error introductions.nf:59:1: Unexpected end of file -- check for an unclosed brace, bracket, parenthesis, or string
 # [!output stderr]
@@ -335,7 +335,7 @@ Learn how to see what a process is actually receiving as input at runtime, with 
 ## 3. Stream process output with `debug true`
 
 The work directory is a great forensic tool _after_ a failure, but sometimes you want to see what a process is doing _while_ it's running.
-The `debug true` directive streams `stdout` and `stderr` to your terminal as the process runs.
+The `debug true` directive streams the process's standard output to your terminal as the process runs.
 Combined with a strategic `echo`, this gives you the same kind of visibility you'd get from `print` statements during local development.
 
 ### 3.1. Add `debug true` and an `echo`
@@ -358,7 +358,7 @@ process COUNT_LINES {
     script:
     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     """
 ```
 
@@ -377,7 +377,7 @@ process COUNT_LINES {
     script:
     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     echo "DEBUG: processed ${id} (\${lines} lines)"
     """
 ```
@@ -393,14 +393,14 @@ nextflow run introductions.nf -profile docker -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [kickass_cori] revision: 597370cd7c
+Launching `introductions.nf` [sharp_blackwell] revision: 08268456a8
 
 executor >  local (4)
-[80/2a1e5a] COUNT_LINES (3) | 3 of 3 ✔
-[b2/f8f60f] REPORT          | 1 of 1 ✔
-DEBUG: processed Raphael (3 lines)
-DEBUG: processed Mateo (3 lines)
+[cb/77bdc3] COUNT_LINES (2) | 3 of 3 ✔
+[89/c0953e] REPORT          | 1 of 1 ✔
 DEBUG: processed Celine (3 lines)
+DEBUG: processed Mateo (3 lines)
+DEBUG: processed Raphael (3 lines)
 
 Outputs:
 
@@ -460,11 +460,11 @@ nextflow run introductions.nf -stub-run
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [chaotic_brazil] revision: e125a77b60
+Launching `introductions.nf` [loquacious_pike] revision: 5e0c6958b1
 
 executor >  local (4)
-[8d/2697ec] COUNT_LINES (3) | 3 of 3 ✔
-[a2/ec3489] REPORT          | 1 of 1 ✔
+[8a/eeac73] COUNT_LINES (3) | 3 of 3 ✔
+[6e/5c1658] REPORT          | 1 of 1 ✔
 
 Outputs:
 
@@ -493,7 +493,7 @@ You make a small change to a pipeline, run it with `-resume`, and every task re-
 Nextflow decides whether to reuse a cached task by computing a hash from everything that defines the task: the script body, the container, the input values and files, and so on.
 Resource directives such as `memory` are not part of it:
 
-<Diagram src="side_quests/debugging/img/dbg-task-hash.drawio.svg" alt="The session ID, the process name COUNT_LINES, the script body with its comments, the container image, the input value id = Mateo and the input file Mateo_rep1_en.txt all go into the task hash 15903333…; the memory, cpus and time directives are not part of the hash." caption="What goes into a task's hash" />
+<Diagram src="side_quests/debugging/img/dbg-task-hash.drawio.svg" alt="The session ID, the process name COUNT_LINES, the script body with its comments, the container image, the input value id = Mateo and the input file Mateo_rep1_en.txt all go into the task hash 1f2198ed…; the memory, cpus and time directives are not part of the hash." caption="What goes into a task's hash" />
 
 If any of those components change, the hash changes and the cache misses.
 
@@ -513,11 +513,11 @@ nextflow run introductions.nf -profile docker -dump-hashes
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [pedantic_golick] revision: e125a77b60
+Launching `introductions.nf` [sharp_edison] revision: 5e0c6958b1
 
 executor >  local (4)
-[1e/010cd3] COUNT_LINES (1) | 3 of 3 ✔
-[f2/087ee6] REPORT          | 1 of 1 ✔
+[5f/5696b8] COUNT_LINES (1) | 3 of 3 ✔
+[05/83a23e] REPORT          | 1 of 1 ✔
 
 Outputs:
 
@@ -531,10 +531,10 @@ Find the cache hash entries in `.nextflow.log`:
 ```bash
 grep "cache hash" .nextflow.log
 # [!output]
-... [COUNT_LINES (2)] cache hash: 5a6855822276a8386af10f1782c1a5ab; mode: STANDARD; entries:
-... [COUNT_LINES (1)] cache hash: 15903333055bf39687fea0ee869b5056; mode: STANDARD; entries:
-... [COUNT_LINES (3)] cache hash: 161bbef274e03ce645e26a57c4e151e5; mode: STANDARD; entries:
-... [REPORT] cache hash: 7bfa428883efd461ace6b6512e7809ad; mode: STANDARD; entries:
+... [COUNT_LINES (1)] cache hash: 1f2198edbcd3b2acf96e21d06a902225; mode: STANDARD; entries:
+... [COUNT_LINES (2)] cache hash: 3158f56629a28dc9f46fd9ddee4892ea; mode: STANDARD; entries:
+... [COUNT_LINES (3)] cache hash: 466f0d4577ba986f3e19255eee4aa5a0; mode: STANDARD; entries:
+... [REPORT] cache hash: cfeb60785acc85cdc53dc3cc5ea0f048; mode: STANDARD; entries:
 ```
 
 Each task has a single hash, computed from many components.
@@ -543,12 +543,12 @@ Look at the full entry for one task:
 ```bash
 grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
 # [!output]
-... [COUNT_LINES (1)] cache hash: 15903333055bf39687fea0ee869b5056; mode: STANDARD; entries:
-  d6d81fa9ee379c1bf8a29527bdc28751 [java.util.UUID] e4b08ba1-f527-4b49-ab45-562e7c9cbf96
+... [COUNT_LINES (1)] cache hash: 1f2198edbcd3b2acf96e21d06a902225; mode: STANDARD; entries:
+  dba6f01d3ee5a61e472ae0f726a6df0c [java.util.UUID] 644b1f22-6590-491c-8072-92050488e954
   7984c034f9fa679dc4c66aa6caa67e30 [java.lang.String] COUNT_LINES
-  90d41a2af9a90e88556ab416438d9d0c [java.lang.String]     """
+  9c14e0fb79bcfe4aa1ea3312b0cecef3 [java.lang.String]     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     """
 
   1b554354b5bbbfb2ae34d99f6f78914b [java.lang.String] community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
@@ -561,7 +561,7 @@ grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
 ```
 
 The components include the session ID, the process name, the full script body, the container, each input variable name and value, and a few framework constants.
-The script body's hash (`90d41a2a...`) is computed from the exact text shown, so any change to that text, including comments and whitespace, produces a different hash.
+The script body's hash (`9c14e0fb...`) is computed from the exact text shown, so any change to that text, including comments and whitespace, produces a different hash.
 
 :::tip[JSON output]
 For longer pipelines, `-dump-hashes json` writes the entries in JSON format, which is easier to compare with `jq` or a script.
@@ -577,7 +577,7 @@ Add a single-line comment inside the `COUNT_LINES` script:
     script:
     """
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     """
 ```
 
@@ -586,7 +586,7 @@ Add a single-line comment inside the `COUNT_LINES` script:
     """
     # Count the lines (sentences) of the introduction
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     """
 ```
 
@@ -599,11 +599,11 @@ nextflow run introductions.nf -profile docker -resume -dump-hashes
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [modest_heisenberg] revision: 9f1d1a4a00
+Launching `introductions.nf` [confident_koch] revision: c98f8fc04e
 
 executor >  local (4)
-[55/de51e9] COUNT_LINES (1) | 3 of 3 ✔
-[5d/d03857] REPORT          | 1 of 1 ✔
+[67/d5ac4c] COUNT_LINES (1) | 3 of 3 ✔
+[26/afe6fa] REPORT          | 1 of 1 ✔
 
 Outputs:
 
@@ -620,18 +620,18 @@ Look at the new hash entry for `COUNT_LINES (1)`:
 ```bash
 grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
 # [!output]
-... [COUNT_LINES (1)] cache hash: 672f9c9796d7b4dffc12e8b297a84b74; mode: STANDARD; entries:
+... [COUNT_LINES (1)] cache hash: 561440079dcc97c9e46abdff54d4a30b; mode: STANDARD; entries:
   ...
-  b0b9baee5f05d7c45374153e3f626efe [java.lang.String]     """
+  294e2b21762d8e62e8ad7d82c9edf622 [java.lang.String]     """
     # Count the lines (sentences) of the introduction
     lines=\$(wc -l < ${intro})
-    cowpy "${id} has \${lines} lines" > ${id}.count.txt
+    echo "${id} has \${lines} lines" | cowpy > ${id}.count.txt
     """
   ...
 ```
 
-The overall cache hash changed (`15903333...` → `672f9c97...`).
-So did the script hash (`90d41a2a...` → `b0b9baee...`), because Nextflow hashes the script body literally, including the comment.
+The overall cache hash changed (`1f2198ed...` → `56144007...`).
+So did the script hash (`9c14e0fb...` → `294e2b21...`), because Nextflow hashes the script body literally, including the comment.
 
 Any change inside a `script:`, `stub:`, or `shell:` block invalidates the cache, even comments and whitespace.
 
@@ -665,10 +665,10 @@ nextflow run introductions.nf -profile docker -resume -dump-hashes
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [gloomy_poisson] revision: e664ecf841
+Launching `introductions.nf` [deadly_moriondo] revision: d2d2efcab6
 
-[9d/6a8c3b] COUNT_LINES (2) | 3 of 3, cached: 3 ✔
-[f2/087ee6] REPORT          | 1 of 1, cached: 1 ✔
+[da/814b2e] COUNT_LINES (2) | 3 of 3, cached: 3 ✔
+[05/83a23e] REPORT          | 1 of 1, cached: 1 ✔
 
 Outputs:
 
@@ -734,11 +734,11 @@ nextflow run introductions.nf -profile docker -resume -dump-hashes
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `introductions.nf` [small_goldstine] revision: 796f329ce8
+Launching `introductions.nf` [loving_lalande] revision: 06f38c4f8a
 
 executor >  local (4)
-[af/ba08cf] COUNT_LINES (1) | 3 of 3 ✔
-[a8/c53f65] REPORT          | 1 of 1 ✔
+[42/b71e88] COUNT_LINES (3) | 3 of 3 ✔
+[bb/7d13cf] REPORT          | 1 of 1 ✔
 
 Outputs:
 
@@ -753,7 +753,7 @@ Look at the input entries in one of the new `COUNT_LINES` hash entries:
 ```bash
 grep -A 15 "COUNT_LINES (1)\] cache hash" .nextflow.log
 # [!output]
-... [COUNT_LINES (1)] cache hash: a884a8b3d7aacf3566a5cecf229ac046; mode: STANDARD; entries:
+... [COUNT_LINES (1)] cache hash: 39af547ffdf2ed1ba3dc42da633aa290; mode: STANDARD; entries:
   ...
   36df7b513010081be128d47477f0754a [java.lang.String] id
   a97ef4211199bab746bf240fb41c13d3 [java.lang.String] MATEO
@@ -851,7 +851,7 @@ nextflow run buggy_workflow.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `buggy_workflow.nf` [pensive_gautier] revision: b6dd42dbd9
+Launching `buggy_workflow.nf` [disturbed_blackwell] revision: 05ce36e35f
 
 Error buggy_workflow.nf:25:12: Unexpected input: '\n'
 │  25 |     script:
@@ -1012,7 +1012,6 @@ Make the `map` return the tuple that `processFiles` expects:
 
 That fixes `processFiles`, but `input_ch` now emits a two-element tuple, and `heavyProcess` is still handed the whole tuple where it expects a single value.
 The tuple is rendered into the script as `[Celine, /workspaces/training/side-quests/debugging/data/Celine_rep1_en.txt]`, which breaks the Bash command: the `Command error` section shows a syntax error.
-Nextflow reports the time limit of bug 8 alongside it, since the task is also killed for running too long.
 
 **Bug 7: Wrong channel shape for `heavyProcess`**
 
@@ -1081,7 +1080,7 @@ Take `handleFiles`' input from the previous process:
 ```
 
 ```nextflow {1} title="buggy_workflow.nf" showLineNumbers startLineNumber=88 step="After"
-    file_ch = handleFiles(heavy_ch)
+    handleFiles(heavy_ch)
 ```
 
 </CodeWalkthrough>

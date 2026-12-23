@@ -12,7 +12,7 @@ process PROCESS_FILES {
 
     script:
     """
-    cowpy ${name} > ${name}_output.txt
+    echo "${name}" | cowpy > ${name}_output.txt
     """
 }
 
