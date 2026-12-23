@@ -48,6 +48,7 @@ You can open the module file to examine its code:
 <Code code={analyzePair} lang="nextflow" title="modules/analyze_pair.nf" meta="showLineNumbers" />
 
 For each file of the pair, the script reads the language from the file name, then counts the file's lines and words.
+The `export LC_ALL=C.UTF-8` line makes `wc -w` count the words of the Arabic introduction correctly, whatever locale your terminal uses.
 It doesn't assume that the original comes first: it relies on the file names, which matters when you add more pairs in section 2.
 
 The `tag` directive labels each task with the character's name in the console; it's written as a closure (`{ ... }`) because `meta` only exists once the task runs.
@@ -363,7 +364,7 @@ Right?
 
 Maybe not.
 If you look more closely, we have a problem: Celine, Mateo and Raphael each have two introductions, but only one report each!
-Both repeats publish a file with the same name in the same directory, so the second one overwrites the first.
+Both repeats publish a file with the same name in the same directory, so whichever is published last overwrites the other.
 
 ### 2.2. Make the published files unique
 
@@ -371,7 +372,7 @@ Since we have access to the metadata, we can use it to make the published files 
 
 Here, we'll add a directory level for the repeat, so each repeat's report goes in its own directory:
 
-<Diagram src="side_quests/working_with_files/img/wwf-output-layout.drawio.svg" alt="Before: both of Celine's reports, from repeats 1 and 2, are published as results/Celine/Celine_stats.txt, so the second overwrites the first. After: they are published as results/Celine/1/Celine_stats.txt and results/Celine/2/Celine_stats.txt." caption="Publishing by character, then by character and repeat" />
+<Diagram src="side_quests/working_with_files/img/wwf-output-layout.drawio.svg" alt="Before: both of Celine's reports, from repeats 1 and 2, are published as results/Celine/Celine_stats.txt, so one overwrites the other. After: they are published as results/Celine/1/Celine_stats.txt and results/Celine/2/Celine_stats.txt." caption="Publishing by character, then by character and repeat" />
 
 Make the following change to the `output {}` block:
 

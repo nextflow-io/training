@@ -161,7 +161,7 @@ Outputs:
 You see the various file attributes printed to the console above.
 
 The `simpleName` is the file name without its directory and without its extension.
-There's also a `baseName` attribute, which removes only the last extension: for `Celine_rep1_fr.txt`, both give `Celine_rep1_fr`, but for a compressed file such as `reads.fastq.gz`, `baseName` gives `reads.fastq` and `simpleName` gives `reads`.
+There's also a `baseName` attribute, which removes only the last extension: for `Celine_rep1_fr.txt`, both give `Celine_rep1_fr`, but for a compressed file such as `Celine_rep1_fr.txt.gz`, `baseName` gives `Celine_rep1_fr.txt` and `simpleName` gives `Celine_rep1_fr`.
 
 ### 1.4. Feed the file to a process
 
@@ -217,7 +217,7 @@ Make the following edits to the workflow:
 
 <CodeWalkthrough>
 
-```nextflow {4-9} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+```nextflow title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     // Create a Path object from a string path
     myFile = file('data/Celine_rep1_fr.txt')
 

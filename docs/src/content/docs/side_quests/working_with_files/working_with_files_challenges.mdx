@@ -59,21 +59,20 @@ Change `challenge-1.nf` so that it:
 3. Runs `ANALYZE_READS` on each pair, instead of `ANALYZE_PAIR`
 4. Publishes each report in a directory for its sample type, then its patient, then its repeat, such as `results/tumor/patientA/2/`
 
-When you're done, the workflow should run `ANALYZE_READS` eight times, and the `results` directory should have a `normal` and a `tumor` directory.
+When you're done, the workflow should run `ANALYZE_READS` eight times, and the `results` directory should now also have a `normal` and a `tumor` directory.
 
 Along the way, look at the attributes of one of the files: these files have two extensions, so this is where `baseName` and `simpleName` differ.
 
 :::tip[Hint 1]{collapsed}
 
-The pattern for `fromFilePairs` lists the part of the name that differs between the two files of a pair, as `{en,fr}` did for the languages: here, the `1` or `2` after the `R`.
-The identifier of each pair is then the part of the name before it, such as `patientA_rep1_normal_R`.
+The pattern for `fromFilePairs` lists the part of the name that differs between the two files of a pair, as `{en,fr}` did for the languages: here, `R1` or `R2`, as in `*_R{1,2}_001.fastq.gz`.
+The identifier of each pair is then the part of the name the pattern's `*` matches, such as `patientA_rep1_normal`.
 
 :::
 
 :::tip[Hint 2]{collapsed}
 
-`tokenize('_')` on `patientA_rep1_normal_R` gives four parts.
-A destructuring assignment with three names keeps the first three and drops the rest.
+`tokenize('_')` on `patientA_rep1_normal` gives three parts, the patient, the repeat and the sample type, which you can name in one destructuring assignment, as in Part 2.
 
 :::
 
