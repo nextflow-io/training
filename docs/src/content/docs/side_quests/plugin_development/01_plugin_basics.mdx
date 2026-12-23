@@ -59,7 +59,7 @@ nextflow run hello.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `hello.nf` [boring_wilson] revision: 2742d38564
+Launching `hello.nf` [boring_wilson] revision: 1b752ce631
 
 executor >  local (5)
 [1c/473d63] SAY_HELLO (1) | 5 of 5 ✔
@@ -100,10 +100,12 @@ Replace the inline `randomString` function with the plugin version:
 
 <CodeWalkthrough>
 
-```nextflow {5-12} title="hello.nf" showLineNumbers step="Before"
+```nextflow {7-14} title="hello.nf" showLineNumbers step="Before"
 #!/usr/bin/env nextflow
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 /**
  * Generate a random alphanumeric string
@@ -139,7 +141,9 @@ workflow {
 
 include { randomString } from 'plugin/nf-hello'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -177,7 +181,7 @@ nextflow run hello.nf
  N E X T F L O W   ~  version 26.10.7
 
 Downloading plugin nf-hello@0.5.0
-Launching `hello.nf` [elegant_franklin] revision: fd70129f4e
+Launching `hello.nf` [elegant_franklin] revision: a0cc990336
 
 Pipeline is starting! 🚀
 executor >  local (5)
@@ -256,12 +260,14 @@ Replace the `splitCsv` input with `samplesheetToList`:
 
 <CodeWalkthrough>
 
-```nextflow {19-21} title="hello.nf" showLineNumbers step="Before"
+```nextflow {21-23} title="hello.nf" showLineNumbers step="Before"
 #!/usr/bin/env nextflow
 
 include { randomString } from 'plugin/nf-hello'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -283,13 +289,15 @@ workflow {
 }
 ```
 
-```nextflow {4,20-22} title="hello.nf" showLineNumbers step="After"
+```nextflow {4,22-24} title="hello.nf" showLineNumbers step="After"
 #!/usr/bin/env nextflow
 
 include { randomString } from 'plugin/nf-hello'
 include { samplesheetToList } from 'plugin/nf-schema'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -325,7 +333,7 @@ nextflow run hello.nf
  N E X T F L O W   ~  version 26.10.7
 
 Downloading plugin nf-schema@2.6.1
-Launching `hello.nf` [nice_panini] revision: 5fb8d82e40
+Launching `hello.nf` [nice_panini] revision: d623d17e9b
 
 Pipeline is starting! 🚀
 executor >  local (5)
@@ -365,7 +373,7 @@ nextflow run hello.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `hello.nf` [mad_mcnulty] revision: 5fb8d82e40
+Launching `hello.nf` [mad_mcnulty] revision: d623d17e9b
 
 Pipeline is starting! 🚀
 # [!output stderr]
@@ -381,7 +389,7 @@ The following errors have been detected in /workspaces/training/side-quests/plug
 -> Entry 4: Missing required field(s): greeting
 -> Entry 5: Missing required field(s): greeting
 
- -- Check script 'hello.nf' at line: 20 or see '.nextflow.log' file for more details
+ -- Check script 'hello.nf' at line: 22 or see '.nextflow.log' file for more details
 ```
 
 The pipeline refuses to run because the schema requires a `greeting` column and can't find one.
@@ -405,7 +413,7 @@ nextflow run hello.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `hello.nf` [goofy_lalande] revision: 5fb8d82e40
+Launching `hello.nf` [goofy_lalande] revision: d623d17e9b
 
 Pipeline is starting! 🚀
 WARN: Found the following unidentified headers in /workspaces/training/side-quests/plugin_development/greetings.csv: # [!code highlight]
@@ -465,14 +473,14 @@ nextflow run hello.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `hello.nf` [mad_mirzakhani] revision: 5fb8d82e40
+Launching `hello.nf` [mad_mirzakhani] revision: d623d17e9b
 
 Pipeline is starting! 🚀
 Pipeline complete! 👋
 # [!output stderr]
 Found the following unidentified headers in /workspaces/training/side-quests/plugin_development/greetings.csv:
 	- lang
- -- Check script 'hello.nf' at line: 20 or see '.nextflow.log' file for more details
+ -- Check script 'hello.nf' at line: 22 or see '.nextflow.log' file for more details
 ```
 
 The pipeline now fails instead of warning.
@@ -554,7 +562,7 @@ nextflow run hello.nf
 
 Downloading plugin nf-co2footprint@1.3.0
 nf-co2footprint plugin  ~  version 1.3.0
-Launching `hello.nf` [irreverent_lamarck] revision: 5fb8d82e40
+Launching `hello.nf` [irreverent_lamarck] revision: d623d17e9b
 
 INFO - [nf-co2footprint] 🔕 Repeated task-specific messages (🔁) are only logged once in the console. Further occurrences are logged at DEBUG level, appearing only in the `.nextflow.log` file.
 WARN - [nf-co2footprint] Target zone null not found. Attempting to retrieve carbon intensity for fallback zone GLOBAL. # [!code highlight]

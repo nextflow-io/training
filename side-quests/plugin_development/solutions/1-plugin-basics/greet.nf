@@ -2,7 +2,9 @@
 
 include { samplesheetToList } from 'plugin/nf-schema'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:

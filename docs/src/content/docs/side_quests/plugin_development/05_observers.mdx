@@ -244,7 +244,7 @@ nextflow run greet.nf -ansi-log false
 BUILD SUCCESSFUL in 1s
 
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [focused_fourier] - revision: 54301d87b9
+Launching `greet.nf` [focused_fourier] - revision: 386a8fa208
 Pipeline is starting! 🚀
 Reversed: olleH
 Reversed: ruojnoB
@@ -335,7 +335,7 @@ nextflow run greet.nf -ansi-log false
 BUILD SUCCESSFUL in 1s
 
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [fervent_tesla] - revision: 54301d87b9
+Launching `greet.nf` [fervent_tesla] - revision: 386a8fa208
 Pipeline is starting! 🚀
 Reversed: olleH
 Reversed: ruojnoB
@@ -387,7 +387,7 @@ Name each output after its greeting instead, then declare a workflow output: the
 
 <CodeWalkthrough>
 
-```nextflow {14,19} title="greet.nf" showLineNumbers step="Before"
+```nextflow {16,21} title="greet.nf" showLineNumbers step="Before"
 #!/usr/bin/env nextflow
 
 include { samplesheetToList } from 'plugin/nf-schema'
@@ -395,7 +395,9 @@ include { samplesheetToList } from 'plugin/nf-schema'
 include { reverseGreeting } from 'plugin/nf-greeting'
 include { decorateGreeting } from 'plugin/nf-greeting'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -424,7 +426,7 @@ workflow {
 }
 ```
 
-```nextflow {14,19,24,36-37,40-44} title="greet.nf" showLineNumbers step="After"
+```nextflow {16,21,26,38-39,42-46} title="greet.nf" showLineNumbers step="After"
 #!/usr/bin/env nextflow
 
 include { samplesheetToList } from 'plugin/nf-schema'
@@ -432,7 +434,9 @@ include { samplesheetToList } from 'plugin/nf-schema'
 include { reverseGreeting } from 'plugin/nf-greeting'
 include { decorateGreeting } from 'plugin/nf-greeting'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -523,7 +527,7 @@ nextflow run greet.nf -ansi-log false
 BUILD SUCCESSFUL in 1s
 
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [cheesy_einstein] - revision: d2ab4ed14f
+Launching `greet.nf` [cheesy_einstein] - revision: 83743fa436
 Pipeline is starting! 🚀
 Reversed: olleH
 Reversed: ruojnoB

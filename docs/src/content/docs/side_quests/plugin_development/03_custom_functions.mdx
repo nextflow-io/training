@@ -216,7 +216,9 @@ Edit `greet.nf` to import and use `reverseGreeting`:
 
 include { samplesheetToList } from 'plugin/nf-schema'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -237,13 +239,15 @@ workflow {
 }
 ```
 
-```nextflow {4,23-25} title="greet.nf" showLineNumbers step="After"
+```nextflow {4,25-27} title="greet.nf" showLineNumbers step="After"
 #!/usr/bin/env nextflow
 
 include { samplesheetToList } from 'plugin/nf-schema'
 include { reverseGreeting } from 'plugin/nf-greeting'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -277,7 +281,7 @@ Run the workflow:
 nextflow run greet.nf -ansi-log false
 # [!output]
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [stoic_bell] - revision: 85c1e27be0
+Launching `greet.nf` [stoic_bell] - revision: 65feee69f9
 Pipeline is starting! 🚀
 Reversed: olleH # [!code highlight]
 Reversed: ruojnoB # [!code highlight]
@@ -385,13 +389,15 @@ Update `greet.nf` to also import `decorateGreeting`, and call it in the `SAY_HEL
 
 <CodeWalkthrough>
 
-```nextflow {12,15,28} title="greet.nf" showLineNumbers step="Before"
+```nextflow {14,17,30} title="greet.nf" showLineNumbers step="Before"
 #!/usr/bin/env nextflow
 
 include { samplesheetToList } from 'plugin/nf-schema'
 include { reverseGreeting } from 'plugin/nf-greeting'
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -417,7 +423,7 @@ workflow {
 }
 ```
 
-```nextflow {4,6,14,16-17,19,27,33} title="greet.nf" showLineNumbers step="After"
+```nextflow {4,6,16,18-19,21,29,35} title="greet.nf" showLineNumbers step="After"
 #!/usr/bin/env nextflow
 
 include { samplesheetToList } from 'plugin/nf-schema'
@@ -425,7 +431,9 @@ include { samplesheetToList } from 'plugin/nf-schema'
 include { reverseGreeting } from 'plugin/nf-greeting'
 include { decorateGreeting } from 'plugin/nf-greeting'  // [!annotate] Multiple functions from the same plugin need separate `include` statements
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 process SAY_HELLO {
     input:
@@ -464,7 +472,7 @@ Run the workflow:
 nextflow run greet.nf -ansi-log false
 # [!output]
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [grave_sanger] - revision: 54301d87b9
+Launching `greet.nf` [grave_sanger] - revision: 386a8fa208
 Pipeline is starting! 🚀
 Reversed: olleH
 Reversed: ruojnoB
