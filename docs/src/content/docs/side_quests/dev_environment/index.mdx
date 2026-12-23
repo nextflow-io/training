@@ -240,17 +240,15 @@ You'll see suggestions for:
 This helps you quickly find the right channel factory without needing to remember exact method names.
 
 You can also discover the operators available on a channel.
-For example, type `COWPY.out.art.` to see the operations you can apply to the output of `COWPY`:
+For example, type `channel.of('Hello').` on a new line in the workflow block to see the operations you can apply to that channel:
 
-![Channel operations auto-completion](../img/autocomplete_operators.png "Operator suggestions for a process output channel")
+![Channel operations auto-completion](../img/autocomplete_operators.png "Operator suggestions for a channel")
 
 ### 3.2. Task properties
 
-Inside a process script block, type `task.` to see the available runtime properties:
+Inside the script string of the `COWPY` process, between the `"""` lines, type `${task.` to see the available runtime properties:
 
 ![Task properties auto-completion](../img/autocomplete_task.png "Task property suggestions in a script block")
-
-When you've finished trying these out, delete the lines you typed (or undo them with `Ctrl/Cmd+Z`), so that they don't show up as errors in the next section.
 
 ### 3.3. Configuration
 
@@ -266,6 +264,8 @@ You'll see suggestions such as:
 
 This saves time when configuring processes, and works across the configuration scopes.
 For example, try typing `docker.` to see the Docker-specific configuration options.
+
+When you've finished trying these out, delete the lines you typed in `basic_workflow.nf` and `nextflow.config` (or undo them with `Ctrl/Cmd+Z`), so that they don't show up as errors in the next section or break the run in section 8.
 
 ### Takeaway {#takeaway_2}
 
@@ -435,7 +435,7 @@ To see inside it, click the "Preview DAG" link above `workflow INTRODUCTIONS {` 
 
 ![DAG preview inner workflow](../img/dag_preview_inner.png "DAG preview of the INTRODUCTIONS workflow")
 
-You can use the nodes of this DAG to navigate to the corresponding process definitions: click a node, and the editor takes you to the process.
+You can use the nodes of this DAG to navigate to the corresponding process definitions: click a node to open the file that defines its process.
 When a workflow grows large, this can really help you find your way around the code and understand how the processes are connected.
 
 Before moving on, run `git checkout basic_workflow.nf` to bring back its inline `COWPY` process: the next sections use it.
@@ -522,7 +522,7 @@ Open `basic_workflow.nf` and deliberately mess up the formatting:
 
 - Remove some indentation: select the whole document and press <kbd>Shift</kbd>+<kbd>Tab</kbd> several times, to remove as much indentation as possible.
 - Add extra spaces: in the `channel.fromPath` statement, add 30 spaces after the `(`.
-- Break a line awkwardly: add a line break between `.view {` and the `"Processing introduction: ...` string, but not before the closing `}`.
+- Break a line awkwardly: add a line break between the `->` of the `.view` closure and the `"Processing introduction: ...` string, but not before the closing `}`.
 
 Now press `Shift+Alt+F` (or `Shift+Option+F` on macOS) to format the document.
 
@@ -618,7 +618,9 @@ When your project is a git repository, as the training repository is, VS Code sh
 - Commit and push capabilities
 
 Open the Source Control panel with the source control button (![Source control icon](../img/source_control_icon.png)), or with `Ctrl+Shift+G` (`Cmd+Shift+G` on macOS) if you're running VS Code locally.
-It shows the changes you've made to the example files, and lets you stage and commit them directly in the editor.
+To see it in action, make a small change to `basic_workflow.nf`, such as editing a comment, and save the file.
+The Source Control panel lists the changed file, and lets you see the change and stage and commit it directly in the editor.
+When you're done, run `git checkout basic_workflow.nf` to undo the change.
 
 ![Source Control Panel](../img/source_control.png "The Source Control panel showing git changes")
 
