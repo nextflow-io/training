@@ -13,6 +13,15 @@ This is the gather half of the scatter/gather pattern, undoing the spreading fro
 
 Nextflow's main tool for this is the [`groupTuple` operator](https://www.nextflow.io/docs/latest/operator.html#grouptuple).
 
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 2](02_run_in_parallel.mdx) into the `side-quests/splitting_and_grouping` directory to use as your starting point:
+
+```bash
+cp ../solutions/splitting_and_grouping/part2/main.nf main.nf
+```
+
+:::
+
 ## 1. Isolate the grouping key
 
 Each ratio is now a separate item.

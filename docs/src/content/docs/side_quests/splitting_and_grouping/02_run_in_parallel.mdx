@@ -19,6 +19,15 @@ To set that up, we need one channel item per pair and per sentence.
 This is the scatter half of the scatter/gather pattern: spreading the work out over many independent tasks.
 In Part 3, you'll gather the results back together.
 
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 1](01_set_up_the_comparison.mdx) into the `side-quests/splitting_and_grouping` directory to use as your starting point:
+
+```bash
+cp ../solutions/splitting_and_grouping/part1/main.nf main.nf
+```
+
+:::
+
 ## 1. Make every pair and sentence combination using `combine`
 
 To make one item per pair and per sentence, we need the Cartesian product of the pairs and the sentence numbers: every pair repeated once for each sentence.
@@ -149,7 +158,7 @@ That makes every key unique: each one identifies a single task.
 ## 3. Compare the word counts with a process
 
 Each item now has the shape that `COMPARE_COUNTS`, from `modules/compare_counts.nf`, expects, as described in [The stepping stones](index.mdx#the-stepping-stones): a key with the sentence number, and the two files.
-The files are still path strings from the datasheet, though, which section 3 deals with.
+The files are still path strings from the datasheet, though, which the `map` below deals with.
 
 As a reminder, here is its interface:
 
