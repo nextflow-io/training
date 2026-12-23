@@ -91,7 +91,7 @@ Use `channel.fromPath()` when you need a channel of files, especially with glob 
 
 ### 1.2. View attributes of files in a channel
 
-In our first pass at using the channel factory, we simplified the code and just printed out the file name.
+In our first pass at using the channel factory, we simplified the code and just printed out the file path.
 
 Let's go back to printing out the full file attributes, now for each file in the channel:
 
@@ -418,7 +418,7 @@ This is a great opportunity to use a key-value store, where every item has a set
 In our example, that means going from this organization:
 
 ```nextflow
-data = ['Celine', 1, 'fr']
+data = ['Celine', '1', 'fr']
 
 println data[2]
 ```
@@ -426,7 +426,7 @@ println data[2]
 To this one:
 
 ```nextflow
-data = [id: 'Celine', repeat: 1, lang: 'fr']
+data = [id: 'Celine', repeat: '1', lang: 'fr']
 
 println data.lang
 ```
@@ -471,6 +471,7 @@ The key changes here are:
 - **Nested structure**: The outer list `[..., intro]` pairs the metadata map with the original file object
 
 We also simplified the repeat using a string replacement method called `replace()`, to keep only the number: `repeat.replace('rep', '')` turns `rep1` into `1`.
+The result is still a string, `'1'`, which is why the published outputs in Part 3 show it in quotes.
 
 Let's run the workflow again:
 
