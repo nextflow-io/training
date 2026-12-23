@@ -3,7 +3,7 @@
 workflow {
     main:
     // Create a Path object from a string path
-    myFile = 'data/patientA_rep1_normal_R1_001.fastq.gz'
+    myFile = 'data/Celine_rep1_fr.txt'
 
     println "${myFile} is of class ${myFile.class}"
 
