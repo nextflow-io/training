@@ -8,7 +8,6 @@ include { decorateGreeting } from 'plugin/nf-greeting'
 params.input = 'greetings.csv'
 
 process SAY_HELLO {
-    publishDir 'results'
     input:
         val greeting
     output:
@@ -22,6 +21,7 @@ process SAY_HELLO {
 }
 
 workflow {
+    main:
     greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
         .map { row -> row[0] }
 
@@ -32,4 +32,13 @@ workflow {
 
     SAY_HELLO(greeting_ch)
     SAY_HELLO.out.view { greeting_file -> "Decorated: ${greeting_file.text.trim()}" }
+
+    publish:
+    greetings = SAY_HELLO.out
+}
+
+output {
+    greetings {
+        path '.'
+    }
 }

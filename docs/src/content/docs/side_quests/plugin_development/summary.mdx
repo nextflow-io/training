@@ -10,12 +10,12 @@ This page recaps what you built in each part, covers distribution, and suggests 
 
 ## What you learned
 
-### Part 1: Using plugins
+### Part 1: Plugin basics
 
 You discovered how Nextflow plugins work from a user's perspective.
 You installed nf-hello, nf-schema and nf-co2footprint, configured them via `nextflow.config`, and saw how plugins can validate inputs, add functions, and hook into pipeline lifecycle events.
 
-### Part 2: Setting up
+### Part 2: Create a plugin project
 
 You created a new plugin project using the `nextflow plugin create` command, and learned the project structure that Nextflow expects: source files, build configuration, and the Makefile commands that build and install the plugin.
 
@@ -29,9 +29,9 @@ You built `reverseGreeting` and `decorateGreeting`, then imported and called the
 You wrote unit tests for your custom functions using the Spock testing framework.
 You learned how to run tests with `make test` and verify that your plugin behaves correctly before installing it.
 
-### Part 5: Observers
+### Part 5: Trace observers
 
-You implemented the `TraceObserver` interface to hook into pipeline lifecycle events.
+You implemented the `TraceObserver` trait to hook into pipeline lifecycle events.
 You worked with `GreetingObserver` (reacting to pipeline start and completion) and built `TaskCounterObserver` (counting completed tasks and reporting published files), then registered them through a `TraceObserverFactory`.
 
 ### Part 6: Configuration
@@ -95,7 +95,7 @@ Nextflow automatically downloads the plugin from the registry on first use.
 - [ ] Build and install with `make install`
 - [ ] Optionally add `TraceObserver` implementations for workflow events
 - [ ] Optionally add `ConfigScope` for plugin configuration
-- [ ] Enable in `nextflow.config` with `plugins { id 'plugin-id' }`
+- [ ] Enable in `nextflow.config` with `plugins { id 'plugin-id@x.y.z' }`
 - [ ] Import functions with `include { fn } from 'plugin/plugin-id'`
 - [ ] Version and publish to the registry
 
@@ -108,7 +108,7 @@ Nextflow automatically downloads the plugin from the registry on first use.
 ```groovy
 @Function
 String myFunction(String input, String optional = 'default') {
-    return input.transform()
+    return input.toUpperCase()
 }
 ```
 
@@ -157,7 +157,7 @@ Before you start, browse the [Nextflow Plugin Registry](https://registry.nextflo
 Reading the code of existing plugins is one of the best ways to learn patterns and conventions that go beyond introductory examples:
 
 - [nf-hello](https://github.com/nextflow-io/nf-hello) is the official minimal plugin example, a good starting point for new projects and a useful reference when you need to check how something is structured.
-- The [Nextflow plugins repository](https://github.com/nextflow-io/plugins) contains the source code of official plugins, including more complex examples such as executors and filesystem implementations.
+- The [`plugins` directory of the Nextflow repository](https://github.com/nextflow-io/nextflow/tree/master/plugins) contains the source code of the official plugins, such as nf-amazon and nf-google, including more complex examples such as executors and filesystem implementations.
 
 The Nextflow documentation covers topics beyond this training:
 

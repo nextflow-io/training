@@ -584,7 +584,7 @@ The warnings about zone, executor, CPU model, and memory appear because the plug
 In a production environment (for example an HPC cluster or cloud), these values would be available and the estimates more accurate.
 
 Near the end, the line that starts with 🌱 gives the estimate for the whole run.
-A run this small rounds to zero there; the summary file in the next section gives more precise figures.
+A run this small rounds to zero there; the summary file in the next section reports it in smaller units.
 
 ### 3.3. View the report
 
@@ -713,7 +713,8 @@ The [Nextflow Plugin Registry](https://registry.nextflow.io/) is the central hub
 
 ![The nf-hello plugin page on registry.nextflow.io](./img/plugin-registry-nf-hello.png "The nf-hello plugin page in the registry")
 
-Each plugin page shows its description, available versions, installation instructions, and links to documentation.
+Each plugin page shows its provider, project URL, latest version and download count.
+The **Details** tab lists the minimum Nextflow version, the release date and a link to the release notes, and the **Versions** tab lists every release.
 
 ### 4.2. Prepare for plugin development
 
@@ -738,7 +739,7 @@ The `hello.nf` file keeps your Part 1 work for reference; from now on, you'll wo
 
 ### Takeaway {#takeaway_4}
 
-The [Nextflow Plugin Registry](https://registry.nextflow.io/) lists the available plugins, with the version and configuration details you need to use each one.
+The [Nextflow Plugin Registry](https://registry.nextflow.io/) lists the available plugins, with the versions of each one and a link to its project.
 
 ### What's next? {#whats-next_4}
 

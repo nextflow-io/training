@@ -274,27 +274,30 @@ workflow {
 Run the workflow:
 
 ```bash
-nextflow run greet.nf
+nextflow run greet.nf -ansi-log false
 # [!output]
- N E X T F L O W   ~  version 26.10.7
-
-Launching `greet.nf` [magical_nightingale] revision: 85c1e27be0
-
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [stoic_bell] - revision: 85c1e27be0
 Pipeline is starting! 🚀
-executor >  local (5)
-[65/a21f34] SAY_HELLO (4) | 5 of 5 ✔
 Reversed: olleH # [!code highlight]
 Reversed: ruojnoB # [!code highlight]
 Reversed: aloH # [!code highlight]
 Reversed: oaiC # [!code highlight]
 Reversed: ollaH # [!code highlight]
-Output: Hello
+[31/a29f4c] Submitted process > SAY_HELLO (5)
+[03/bc65ce] Submitted process > SAY_HELLO (3)
+[9f/d4bc17] Submitted process > SAY_HELLO (1)
+[69/59e7ca] Submitted process > SAY_HELLO (2)
+[4f/d99798] Submitted process > SAY_HELLO (4)
 Output: Hola
+Output: Hello
 Output: Hallo
 Output: Bonjour
 Output: Ciao
 Pipeline complete! 👋
 ```
+
+As in Part 2, `-ansi-log false` keeps every message: the workflow now prints lines while tasks are still running, and the animated progress display would draw over the "Pipeline complete!" message.
 
 Your first custom plugin function is working in a real workflow.
 The same `include { ... } from 'plugin/...'` pattern you used with nf-hello and nf-schema in Part 1 works with your own plugin.
@@ -458,25 +461,26 @@ The process now writes the decorated greeting to a file, and the workflow prints
 Run the workflow:
 
 ```bash
-nextflow run greet.nf
+nextflow run greet.nf -ansi-log false
 # [!output]
- N E X T F L O W   ~  version 26.10.7
-
-Launching `greet.nf` [boring_volhard] revision: 54301d87b9
-
+N E X T F L O W  ~  version 26.10.7
+Launching `greet.nf` [grave_sanger] - revision: 54301d87b9
 Pipeline is starting! 🚀
-executor >  local (5)
-[cd/38ebd9] SAY_HELLO (4) | 5 of 5 ✔
 Reversed: olleH
 Reversed: ruojnoB
 Reversed: aloH
 Reversed: oaiC
 Reversed: ollaH
+[54/8fad59] Submitted process > SAY_HELLO (3)
+[21/bd6135] Submitted process > SAY_HELLO (5)
+[a9/e8f6a7] Submitted process > SAY_HELLO (1)
+[75/1f42fa] Submitted process > SAY_HELLO (4)
+[56/099ffc] Submitted process > SAY_HELLO (2)
 Decorated: *** Hola *** # [!code highlight]
-Decorated: *** Bonjour *** # [!code highlight]
-Decorated: *** Hello *** # [!code highlight]
 Decorated: *** Hallo *** # [!code highlight]
+Decorated: *** Hello *** # [!code highlight]
 Decorated: *** Ciao *** # [!code highlight]
+Decorated: *** Bonjour *** # [!code highlight]
 Pipeline complete! 👋
 ```
 

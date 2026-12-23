@@ -179,7 +179,7 @@ nextflowPlugin {
 
 ### Takeaway {#takeaway_3}
 
-`settings.gradle` names the plugin, and `build.gradle` configures its metadata, dependencies, and the classes that provide its features.
+`settings.gradle` names the plugin, and `build.gradle` configures its metadata and the classes that provide its features.
 
 ### What's next? {#whats-next_3}
 
@@ -195,8 +195,8 @@ There are four source files, each with a distinct role:
 | File                       | Role                                               | Modified in       |
 | -------------------------- | -------------------------------------------------- | ----------------- |
 | `GreetingPlugin.groovy`    | Entry point that Nextflow loads first              | Never (generated) |
-| `GreetingExtension.groovy` | Defines functions callable from workflows          | Part 3            |
-| `GreetingFactory.groovy`   | Creates observer instances when a workflow starts  | Part 5            |
+| `GreetingExtension.groovy` | Defines functions callable from workflows          | Parts 3, 6        |
+| `GreetingFactory.groovy`   | Creates observer instances when a workflow starts  | Parts 5, 6        |
 | `GreetingObserver.groovy`  | Runs code in response to workflow lifecycle events | Part 5            |
 
 Each file is introduced in detail in the part listed above, when you first modify it.

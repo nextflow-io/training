@@ -52,7 +52,7 @@ import nextflow.trace.TraceObserver
  */
 @Slf4j
 @CompileStatic
-class GreetingObserver implements TraceObserver {    // [!annotate] Interface for hooking into workflow lifecycle events
+class GreetingObserver implements TraceObserver {    // [!annotate] Trait for hooking into workflow lifecycle events
 
     @Override
     void onFlowCreate(Session session) {            // [!annotate] Called when the workflow starts; receives the session for accessing config
@@ -60,7 +60,7 @@ class GreetingObserver implements TraceObserver {    // [!annotate] Interface fo
     }
 
     @Override
-    void onFlowComplete() {                         // [!annotate] Called when the workflow finishes successfully
+    void onFlowComplete() {                         // [!annotate] Called when the workflow finishes, whether or not it succeeded
         println "Pipeline complete! 👋"
     }
 }
@@ -68,8 +68,8 @@ class GreetingObserver implements TraceObserver {    // [!annotate] Interface fo
 
 There are two things to notice here:
 
-1. **`class GreetingObserver implements TraceObserver`**: `TraceObserver` is an interface defined by Nextflow. If your class implements this interface, Nextflow can hook into it and call your methods when events happen.
-2. **`@Override`**: The `TraceObserver` interface defines methods like `onFlowCreate` and `onFlowComplete`. When you write methods with these names and add the `@Override` annotation, Nextflow calls them at the appropriate time. Any methods you don't override are ignored.
+1. **`class GreetingObserver implements TraceObserver`**: `TraceObserver` is a Groovy trait defined by Nextflow: an interface that comes with an empty default for each of its methods. If your class implements it, Nextflow can hook into it and call your methods when events happen.
+2. **`@Override`**: The `TraceObserver` trait defines methods like `onFlowCreate` and `onFlowComplete`. When you write methods with these names and add the `@Override` annotation, Nextflow calls them at the appropriate time. Any methods you don't override keep their empty defaults, so nothing happens for those events.
 
 The main lifecycle events you can hook into are:
 
@@ -82,7 +82,11 @@ The main lifecycle events you can hook into are:
 | `onProcessCached`   | A cached task is reused |
 | `onFilePublish`     | A file is published     |
 
-For a complete list, see the [TraceObserver interface](https://github.com/nextflow-io/nextflow/blob/master/modules/nextflow/src/main/groovy/nextflow/trace/TraceObserver.groovy) in the Nextflow source.
+For a complete list, see the [TraceObserver trait](https://github.com/nextflow-io/nextflow/blob/master/modules/nextflow/src/main/groovy/nextflow/trace/TraceObserver.groovy) in the Nextflow source.
+
+The plugin template, and this side quest, use `TraceObserver`, the older observer API.
+It is deprecated but still supported.
+Its replacement, `TraceObserverV2`, covers the same events, but its task and publishing methods, such as `onTaskComplete` and `onFilePublish`, receive a single event object instead of separate arguments.
 
 ### Takeaway {#takeaway_1}
 
@@ -133,9 +137,10 @@ class TaskCounterObserver implements TraceObserver {  // [!annotate] Create a cl
 ### 2.2. Register the observer
 
 A new observer reaches Nextflow only if the factory creates it.
-`GreetingPlugin` registers the factory with Nextflow, alongside `GreetingExtension`, and when a workflow starts, the factory creates each observer, which then hooks into the workflow's lifecycle events:
+The `extensionPoints` list in `build.gradle`, which you saw in Part 2, registers `GreetingExtension` and `GreetingFactory` with Nextflow.
+When a workflow starts, the factory creates each observer, which then hooks into the workflow's lifecycle events:
 
-<Diagram src="side_quests/plugin_development/img/pd-plugin-classes.drawio.svg" alt="GreetingPlugin registers GreetingExtension and GreetingFactory. GreetingExtension provides the @Function methods, callable from workflows. GreetingFactory creates GreetingObserver, which hooks into lifecycle events such as onFlowCreate and onProcessComplete." caption="How the plugin classes connect to Nextflow" />
+<Diagram src="side_quests/plugin_development/img/pd-plugin-classes.drawio.svg" alt="The extensionPoints list in build.gradle registers GreetingExtension and GreetingFactory. GreetingExtension provides the @Function methods, callable from workflows. GreetingFactory creates GreetingObserver, which hooks into lifecycle events such as onFlowCreate and onProcessComplete." caption="How the plugin classes connect to Nextflow" />
 
 So the new observer needs to go into the factory.
 Open `nf-greeting/src/main/groovy/training/plugin/GreetingFactory.groovy` to take a look:
@@ -370,13 +375,22 @@ The `onFilePublish` method receives the destination and source paths, which you 
 
 ### 3.1. Publish the output files
 
-First, update `greet.nf` so the `SAY_HELLO` process publishes its output files.
+First, update `greet.nf` so the workflow publishes the files that `SAY_HELLO` produces.
 Each task currently writes a file called `greeting.txt`, so five files with the same name would be published to the same place, each one overwriting the last.
-Name each output after its greeting instead:
+Name each output after its greeting instead, then declare a workflow output: the `publish:` section assigns the process output to an output named `greetings`, and the `output {}{:nextflow}` block publishes it to the top level of the `results` directory:
 
 <CodeWalkthrough>
 
-```nextflow {5,9} title="greet.nf" showLineNumbers startLineNumber=10 step="Before"
+```nextflow {14,19} title="greet.nf" showLineNumbers step="Before"
+#!/usr/bin/env nextflow
+
+include { samplesheetToList } from 'plugin/nf-schema'
+// Import custom functions from our plugin
+include { reverseGreeting } from 'plugin/nf-greeting'
+include { decorateGreeting } from 'plugin/nf-greeting'
+
+params.input = 'greetings.csv'
+
 process SAY_HELLO {
     input:
         val greeting
@@ -389,11 +403,32 @@ process SAY_HELLO {
     echo '$decorated' > greeting.txt
     """
 }
+
+workflow {
+    greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
+        .map { row -> row[0] }
+
+    // Demonstrate using reverseGreeting function
+    greeting_ch
+        .map { greeting -> reverseGreeting(greeting) }
+        .view { reversed -> "Reversed: $reversed" }
+
+    SAY_HELLO(greeting_ch)
+    SAY_HELLO.out.view { greeting_file -> "Decorated: ${greeting_file.text.trim()}" }
+}
 ```
 
-```nextflow {2,6,11} title="greet.nf" showLineNumbers startLineNumber=10 step="After"
+```nextflow {14,19,24,36-37,40-44} title="greet.nf" showLineNumbers step="After"
+#!/usr/bin/env nextflow
+
+include { samplesheetToList } from 'plugin/nf-schema'
+// Import custom functions from our plugin
+include { reverseGreeting } from 'plugin/nf-greeting'
+include { decorateGreeting } from 'plugin/nf-greeting'
+
+params.input = 'greetings.csv'
+
 process SAY_HELLO {
-    publishDir 'results'
     input:
         val greeting
     output:
@@ -404,6 +439,29 @@ process SAY_HELLO {
     """
     echo '$decorated' > ${greeting}.txt
     """
+}
+
+workflow {
+    main:
+    greeting_ch = channel.fromList(samplesheetToList(params.input, 'greetings_schema.json'))
+        .map { row -> row[0] }
+
+    // Demonstrate using reverseGreeting function
+    greeting_ch
+        .map { greeting -> reverseGreeting(greeting) }
+        .view { reversed -> "Reversed: $reversed" }
+
+    SAY_HELLO(greeting_ch)
+    SAY_HELLO.out.view { greeting_file -> "Decorated: ${greeting_file.text.trim()}" }
+
+    publish:
+    greetings = SAY_HELLO.out
+}
+
+output {
+    greetings {
+        path '.'
+    }
 }
 ```
 
@@ -456,39 +514,51 @@ cd nf-greeting && make install && cd ..
 nextflow run greet.nf -ansi-log false
 # [!output]
 N E X T F L O W  ~  version 26.10.7
-Launching `greet.nf` [nasty_heisenberg] - revision: e4f3ac9e3e
+Launching `greet.nf` [cheesy_einstein] - revision: d2ab4ed14f
 Pipeline is starting! 🚀
 Reversed: olleH
 Reversed: ruojnoB
 Reversed: aloH
 Reversed: oaiC
 Reversed: ollaH
-[37/308bf0] Submitted process > SAY_HELLO (1)
-[92/75e797] Submitted process > SAY_HELLO (2)
-[51/bdb6d4] Submitted process > SAY_HELLO (3)
-[a1/706fa6] Submitted process > SAY_HELLO (4)
-Decorated: *** Hello ***
-Decorated: *** Bonjour ***
-Decorated: *** Hola ***
-[ee/9893a7] Submitted process > SAY_HELLO (5)
-Decorated: *** Ciao ***
-📁 Published: Hello.txt # [!code highlight]
-📁 Published: Ciao.txt # [!code highlight]
-📁 Published: Hola.txt # [!code highlight]
-📁 Published: Bonjour.txt # [!code highlight]
+[89/e5487e] Submitted process > SAY_HELLO (5)
+[00/32ef90] Submitted process > SAY_HELLO (1)
+[a9/874902] Submitted process > SAY_HELLO (2)
+[8b/e56fe8] Submitted process > SAY_HELLO (3)
 📊 Tasks completed so far: 1
 📊 Tasks completed so far: 2
-📊 Tasks completed so far: 3
-📊 Tasks completed so far: 4
+Decorated: *** Hello ***
 Decorated: *** Hallo ***
+[90/75090e] Submitted process > SAY_HELLO (4)
+📁 Published: Hello.txt # [!code highlight]
+📊 Tasks completed so far: 3
 📁 Published: Hallo.txt # [!code highlight]
+Decorated: *** Bonjour ***
+📁 Published: Bonjour.txt # [!code highlight]
+📁 Published: Hola.txt # [!code highlight]
+📊 Tasks completed so far: 4
+Decorated: *** Hola ***
 📊 Tasks completed so far: 5
+📁 Published: Ciao.txt # [!code highlight]
+Decorated: *** Ciao ***
+
+Outputs:
+
+  /workspaces/training/side-quests/plugin_development/results
+
+  greetings:
+    - Hello.txt
+    - Hallo.txt
+    - Bonjour.txt
+    - Hola.txt
+    - Ciao.txt
 Pipeline complete! 👋
 📈 Final task count: 5
 ```
 
 There's a "Published:" message for each output file, alongside the task counter output.
 The `onFilePublish` method fires each time Nextflow publishes a file to the `results` directory.
+After the last file, Nextflow lists the workflow outputs under "Outputs:".
 This pattern is useful for building audit logs, triggering downstream actions, or validating outputs as they are produced.
 
 ### Takeaway {#takeaway_3}
