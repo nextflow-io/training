@@ -2,16 +2,16 @@
 
 include { COWPY } from './modules/cowpy.nf'
 
-workflow  {
+workflow {
     main:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.recording
+            greeting: row.greeting
             character: row.character
         }
 
-    COWPY(ch_datasheet.file, ch_datasheet.character)
+    COWPY(ch_datasheet.greeting, ch_datasheet.character)
 
     publish:
     cowpy_art = COWPY.out

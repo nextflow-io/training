@@ -60,9 +60,13 @@ test('a draw.io diagram as a Markdown image fails, lone or inline', async () => 
 test('a part numbers its figures with the chapter, and the full label names the course', async () => {
   assert.deepEqual(figureContext('hello_nextflow/02_hello_channels'), { name: 'Hello Nextflow', chapter: '2' });
   assert.deepEqual(figureContext('hello_nextflow/00_orientation'), { name: 'Hello Nextflow', chapter: '' });
-  assert.deepEqual(figureContext('side_quests/metadata', 'Metadata and meta maps'), {
-    name: 'Metadata and meta maps',
+  assert.deepEqual(figureContext('side_quests/workflows_of_workflows', 'Workflows of Workflows'), {
+    name: 'Workflows of Workflows',
     chapter: '',
+  });
+  assert.deepEqual(figureContext('side_quests/metadata/02_enrich_metadata'), {
+    name: 'Metadata and Meta Maps',
+    chapter: '2',
   });
   assert.deepEqual(figureContext('training_events'), { name: '', chapter: '' });
   assert.deepEqual(

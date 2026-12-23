@@ -2,12 +2,12 @@
 
 include { COWPY } from './modules/cowpy.nf'
 
-workflow  {
+workflow {
     main:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 
     COWPY(ch_datasheet)

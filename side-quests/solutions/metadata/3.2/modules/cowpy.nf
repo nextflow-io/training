@@ -4,13 +4,13 @@ process COWPY {
     container 'community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273'
 
     input:
-    tuple val(meta), val(character), path(recording)
+    tuple val(meta), path(greeting)
 
     output:
-    tuple val(meta), path("cowpy-${recording}")
+    tuple val(meta), path("cowpy-${greeting}")
 
     script:
     """
-    cat ${recording} | cowpy -c ${character} > cowpy-${recording}
+    cat ${greeting} | cowpy -c ${meta.character} > cowpy-${greeting}
     """
 }

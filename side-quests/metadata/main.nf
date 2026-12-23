@@ -1,6 +1,6 @@
 #!/usr/bin/env nextflow
 
-workflow  {
+workflow {
     main:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)

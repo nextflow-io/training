@@ -264,7 +264,29 @@ export const sidebar = [
             },
             "items": [
               "side_quests/working_with_files",
-              "side_quests/metadata",
+              {
+                "label": "Metadata and Meta Maps",
+                "translations": {
+                  "ca": "Metadades i mapes de metadades",
+                  "de": "Metadaten und Meta-Maps",
+                  "es": "Metadatos y Meta Maps",
+                  "fr": "Métadonnées et meta maps",
+                  "hi": "मेटाडेटा और मेटा मैप्स",
+                  "it": "Metadati e meta map",
+                  "ko": "메타데이터와 메타 맵",
+                  "pl": "Metadane i mapy metadanych",
+                  "pt": "Metadados e Meta Maps",
+                  "tr": "Metadata ve Meta Map'ler"
+                },
+                "collapsed": true,
+                "items": [
+                  "side_quests/metadata",
+                  "side_quests/metadata/01_meta_maps",
+                  "side_quests/metadata/02_enrich_metadata",
+                  "side_quests/metadata/03_missing_metadata",
+                  "side_quests/metadata/summary"
+                ]
+              },
               {
                 "label": "Splitting and Grouping",
                 "translations": {

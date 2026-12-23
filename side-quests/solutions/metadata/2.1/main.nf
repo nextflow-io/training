@@ -3,12 +3,12 @@
 include { COWPY } from './modules/cowpy.nf'
 include { IDENTIFY_LANGUAGE } from './modules/langid.nf'
 
-workflow  {
+workflow {
     main:
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [[id: row.id, character: row.character], row.recording]
+            [[id: row.id, character: row.character], row.greeting]
         }
 
     // Run langid to identify the language of each greeting

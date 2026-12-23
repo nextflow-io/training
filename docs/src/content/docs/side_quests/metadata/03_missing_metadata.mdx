@@ -1,0 +1,280 @@
+---
+title: 'Part 3: Handle missing metadata'
+description: 'See how missing metadata values make a process fail, and stop the run early with a clear message instead.'
+---
+
+When metadata values drive process behavior, missing or incomplete data can cause problems that are difficult to diagnose.
+Here's what to expect and how to handle it.
+
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 2](02_enrich_metadata.mdx) into the `side-quests/metadata` directory to use as your starting point:
+
+```bash
+cp -r ../solutions/metadata/2.4/* .
+```
+
+:::
+
+## 1. What happens when a required metadata field is missing
+
+The `character` value is required for the `COWPY` process to produce a valid result.
+The failure mode depends on whether the column exists in the datasheet but is empty, or is absent entirely.
+
+### 1.1. The column exists but a value is empty
+
+In `data/datasheet.csv`, delete the `character` value of `sampleA`, leaving the column empty for that row, and save the file:
+
+```csv {2} title="datasheet.csv" showLineNumbers
+id,character,greeting
+sampleA,,/workspaces/training/side-quests/metadata/data/bonjour.txt
+sampleB,tux,/workspaces/training/side-quests/metadata/data/guten_tag.txt
+...
+```
+
+Run the workflow:
+
+```bash
+nextflow run main.nf
+```
+
+The `character` key is created for all entries when the datasheet is parsed, but `meta.character` for `sampleA` will be an empty string.
+When Nextflow substitutes `${meta.character}{:nextflow}` into the command, the `COWPY` tool receives an empty argument for `-c` and fails:
+
+:::failure[Command output]{collapsed}
+
+```console {7,12,17,29}
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [distraught_lorenz] revision: 028eccae5a
+
+executor >  local (14)
+[b7/022eed] IDENTIFY_LANGUAGE (4) | 7 of 7 ✔
+[d7/894860] COWPY (7)             | 2 of 7
+WARN: Killing running tasks (4)
+ERROR ~ Error executing process > 'COWPY (4)'
+
+Caused by:
+  Process `COWPY (4)` terminated with an error exit status (2)
+
+
+Command executed:
+
+  cat bonjour.txt | cowpy -c  > cowpy-bonjour.txt
+
+Command exit status:
+  2
+
+Command output:
+  (empty)
+
+Command error:
+  usage: cowpy [-h] [-l] [-L] [-t] [-u] [-e EYES] [-c COWACTER] [-E] [-r] [-x]
+               [-C]
+               [msg ...]
+  cowpy: error: argument -c/--cowacter: expected one argument
+
+Work dir:
+  /workspaces/training/side-quests/metadata/work/88/183be89d68fe95e5d14a9519ee8b2a
+
+Container:
+  community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
+
+Tip: you can replicate the issue by changing to the process work dir and entering the command `bash .command.run`
+
+ -- Check '.nextflow.log' file for details
+```
+
+:::
+
+The error message (`expected one argument`) points to the empty `-c` flag.
+Checking the work directory's `.command.sh` file confirms the command was run with an empty value.
+
+### 1.2. The column does not exist in the datasheet
+
+Now remove the `character` column entirely, from the header and from every row:
+
+```csv title="datasheet.csv" showLineNumbers
+id,greeting
+sampleA,/workspaces/training/side-quests/metadata/data/bonjour.txt
+sampleB,/workspaces/training/side-quests/metadata/data/guten_tag.txt
+...
+```
+
+Run the workflow again:
+
+```bash
+nextflow run main.nf
+```
+
+Our `map` operation explicitly writes `character: row.character{:nextflow}`, so the `character` key is still created in the meta map, but accessing a column that doesn't exist on the parsed row returns `null`, so its value becomes `null`.
+When the process script evaluates `${meta.character}{:nextflow}`, Nextflow literally substitutes the string `null` into the command:
+
+:::failure[Command output]{collapsed}
+
+```console {7,12,17}
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [tiny_pesquet] revision: 028eccae5a
+
+executor >  local (14)
+[24/807c75] IDENTIFY_LANGUAGE (6) | 7 of 7 ✔
+[f8/aba4e0] COWPY (7)             | 0 of 7
+WARN: Killing running tasks (6)
+ERROR ~ Error executing process > 'COWPY (1)'
+
+Caused by:
+  Process `COWPY (1)` terminated with an error exit status (1)
+
+
+Command executed:
+
+  cat guten_tag.txt | cowpy -c null > cowpy-guten_tag.txt
+
+Command exit status:
+  1
+
+Command output:
+  (empty)
+
+Command error:
+  Traceback (most recent call last):
+    File "/opt/conda/bin/cowpy", line 10, in <module>
+      sys.exit(main())
+               ~~~~^^
+    File "/opt/conda/lib/python3.13/site-packages/cowpy/cow.py", line 1215, in main
+      print(cow(eyes=args.eyes,
+            ~~~^^^^^^^^^^^^^^^^
+            tongue=args.tongue,
+            ^^^^^^^^^^^^^^^^^^^
+            thoughts=args.thoughts
+            ^^^^^^^^^^^^^^^^^^^^^^
+                ).milk(msg)
+                ^
+  TypeError: 'str' object is not callable
+
+Work dir:
+  /workspaces/training/side-quests/metadata/work/df/ad49c88cff2deaee55333de8e9f268
+
+Container:
+  community.wave.seqera.io/library/cowpy:1.1.5--3db457ae1977a273
+
+Tip: when you have fixed the problem you can continue the execution adding the option `-resume` to the run command line
+
+ -- Check '.nextflow.log' file for details
+```
+
+:::
+
+The `cowpy -c null` in the executed command is the diagnostic clue.
+
+Either way, the run fails inside `COWPY`, far from the cause of the problem: a gap in the datasheet.
+
+Put the datasheet back as it was before you move on:
+
+```bash
+git checkout data/datasheet.csv
+```
+
+### Takeaway
+
+An empty value reaches the command as an empty argument, and a missing column as the string `null`.
+Either way, the run fails in the process rather than where the data comes in.
+
+### What's next?
+
+Stop the run as soon as a required value is missing, with a message that says what's wrong.
+
+---
+
+## 2. Stop early with a clear message
+
+The surest way to catch missing metadata is to check for it where the datasheet is read, before any task runs.
+Nextflow's `error()` function stops the run with the message you give it.
+
+### 2.1. Check the required field
+
+In `main.nf`, add a check to the `map` operation that builds the meta map:
+
+<CodeWalkthrough>
+
+```nextflow title="main.nf" showLineNumbers startLineNumber=8 step="Before"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            [[id: row.id, character: row.character], row.greeting]
+        }
+```
+
+```nextflow {4-6} title="main.nf" showLineNumbers startLineNumber=8 step="After"
+    ch_datasheet = channel.fromPath("./data/datasheet.csv")
+        .splitCsv(header: true)
+        .map { row ->
+            if (!row.character) {
+                error("Datasheet row '${row.id}' has no character")
+            }
+            [[id: row.id, character: row.character], row.greeting]
+        }
+```
+
+</CodeWalkthrough>
+
+`!row.character` is true both when the value is empty and when the column is missing, since an empty string and `null` both count as false in a condition.
+
+### 2.2. Run the workflow with an incomplete datasheet
+
+Delete the `character` value of `sampleA` in `data/datasheet.csv` again, as in section 1.1, and run the workflow:
+
+```bash
+nextflow run main.nf
+# [!output]
+ N E X T F L O W   ~  version 26.10.7
+
+Launching `main.nf` [boring_colden] revision: 2907ca2464
+
+# [!output stderr]
+Datasheet row 'sampleA' has no character
+```
+
+The run stops before any task starts, and the message names the row to fix.
+
+Put the datasheet back as it was:
+
+```bash
+git checkout data/datasheet.csv
+```
+
+A check like this one covers a single field.
+To check a whole datasheet against a description of what each column must contain, use the nf-schema plugin: the [Build with nf-core](../../nfcore_build/04_input_validation.mdx) training shows how. {/* TODO (future) pending a proper Validation side quest */}
+
+::::tip[Make required values explicit process inputs]
+A process can also show in its interface that it needs a value, by taking it as an input of its own rather than reading it from the meta map:
+
+:::code-tabs
+```nextflow {2,9} title="modules/cowpy.nf" showLineNumbers startLineNumber=6 label="Process definition"
+    input:
+    tuple val(meta), val(character), path(greeting)
+
+    output:
+    tuple val(meta), path("cowpy-${greeting}")
+
+    script:
+    """
+    cat ${greeting} | cowpy -c ${character} > cowpy-${greeting}
+    """
+```
+```nextflow title="main.nf" label="Workflow call"
+COWPY(ch_languages.map { meta, greeting -> [meta, meta.character, greeting] })
+```
+:::
+
+Anyone reading the module then sees at once that a character must be provided.
+It doesn't catch a missing value by itself, so keep the check where the datasheet is read.
+::::
+
+### Takeaway {#takeaway_1}
+
+Check required metadata where the datasheet is read, and stop with `error()` so that a missing value fails at once, with a message that names the row.
+
+### What's next? {#whats-next_1}
+
+Review what you've learned in the [summary](summary.mdx).
