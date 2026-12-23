@@ -84,7 +84,8 @@ One superset of columns; each side quest's CSV uses a subset, in this order:
 | `language`     | `fr`                       | Essential Scripting Patterns                                |
 | `character`    | `moose`                    | Metadata, cowpy steps                                       |
 | `habitat`      | `forest`                   | Essential Scripting Patterns (`branch`, maps)               |
-| `nickname`     | _(empty for some)_         | Essential Scripting Patterns (safe navigation)              |
+| `nickname`     | _(empty for some)_         | Essential Scripting Patterns (Elvis operator)               |
+| `age`          | `12`                       | Essential Scripting Patterns (numbers, conditionals)        |
 | `introduction` | `data/Celine_rep1_en.txt`  | Splitting and Grouping, any side quest that processes files |
 
 Hello's `names.csv` stays headerless (`name,lang,character`), as Hello teaches reading it that way.
@@ -95,8 +96,8 @@ Hello's `names.csv` stays headerless (`name,lang,character`), as Hello teaches r
 | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
 | Splitting and Grouping       | introductions, originals and translations, repeats, datasheets                                           |
 | File Input Processing        | introductions of all five characters; a remote file (a raw GitHub URL to one introduction); pairs (§3.4) |
-| Essential Scripting Patterns | planned: one datasheet with `id, language, character, habitat, nickname, introduction`                   |
+| Essential Scripting Patterns | one datasheet, `characters.csv`, with `id, language, character, habitat, nickname, age, introduction`    |
 | Debugging                    | planned: a datasheet of introductions in place of the placeholder FASTQ names                            |
-| Dev Environment              | planned: same as Debugging                                                                               |
+| Dev Environment              | three introductions and a datasheet, `introductions.csv`, with `id, character, introduction`             |
 
 File Input Processing's remote file is read from the `master` branch on GitHub, so a file it uses must be on `master` by the time the side quest is released.
