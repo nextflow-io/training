@@ -1,44 +1,20 @@
-process MULTIQC {
-    container 'biocontainers/multiqc:1.13_cv1'
-    cpus 2
-    memory '4.GB'
+process SUMMARIZE {
+    cpus 1
+    memory '1.GB'
 
     input:
-    path qc_files
+    path word_counts
 
     output:
-    path "multiqc_report.html"
-    path "multiqc_data/"
+    path "word_counts_summary.txt"
 
     script:
     """
-    multiqc \\
-        --force \\
-        --title "Pipeline QC Report" \\
-        --filename multiqc_report.html \\
-        .
+    cat ${word_counts} | sort > word_counts_summary.txt
     """
 
     stub:
     """
-    mkdir multiqc_data
-    touch multiqc_report.html
-    """
-}
-
-process CUSTOM_DUMPSOFTWAREVERSIONS {
-
-    input:
-    path versions
-
-    output:
-    path "software_versions.yml"
-    path "software_versions_mqc.yml"
-
-    script:
-    """
-    cat ${versions} > software_versions.yml
-    echo 'id: "software_versions"' > software_versions_mqc.yml
-    echo 'section_name: "Software Versions"' >> software_versions_mqc.yml
+    touch word_counts_summary.txt
     """
 }

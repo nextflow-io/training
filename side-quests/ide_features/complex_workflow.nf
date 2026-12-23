@@ -1,115 +1,123 @@
 #!/usr/bin/env nextflow
 
 /*
- * Complex Workflow Example for IDE Navigation Training
+ * Complex workflow example for IDE navigation training
  */
 
-include { FASTQC } from './modules/fastqc'
-include { STAR_ALIGN } from './modules/star'
-include { MULTIQC } from './modules/utils'
+include { COWPY } from './modules/cowpy'
+include { COUNT_WORDS } from './modules/count_words'
+include { SUMMARIZE } from './modules/utils'
 
-process TRIM_GALORE {
-    tag "${sample_id}"
+process SHOUT {
+    tag "${id}"
 
     input:
-    tuple val(sample_id), path(reads)
+    tuple val(id), val(character), path(introduction)
 
     output:
-    tuple val(sample_id), path("${sample_id}_trimmed_*.fq.gz")
+    tuple val(id), val(character), path("${id}_shout.txt")
 
     script:
     """
-    trim_galore --paired ${reads}
+    tr '[:lower:]' '[:upper:]' < ${introduction} > ${id}_shout.txt
     """
 }
 
-process FEATURECOUNTS {
-    tag "${sample_id}"
+process ADD_BANNER {
+    tag "${id}"
 
     input:
-    tuple val(sample_id), path(bam), path(gtf)
+    tuple val(id), path(art), path(banner)
 
     output:
-    tuple val(sample_id), path("${sample_id}_counts.txt")
+    tuple val(id), path("${id}_poster.txt")
 
     script:
     """
-    featureCounts -p -t exon -g gene_id -a ${gtf} -o ${sample_id}_counts.txt ${bam}
+    cat ${banner} ${art} > ${id}_poster.txt
     """
 }
 
-workflow RNASEQ_PIPELINE {
+workflow INTRODUCTIONS {
     take:
-    reads_ch
-    reference_ch
-    gtf_ch
+    intros_ch
+    banner_ch
 
     main:
-    // Quality control
-    FASTQC(reads_ch)
+    // Make the introductions louder
+    SHOUT(intros_ch)
 
-    // Trimming
-    TRIM_GALORE(reads_ch)
+    // Turn them into ASCII art
+    COWPY(SHOUT.out)
 
-    // Alignment
-    STAR_ALIGN(TRIM_GALORE.out, reference_ch)
+    // Count the words of each introduction
+    COUNT_WORDS(intros_ch)
 
-    // Quantification
-    count_input = STAR_ALIGN.out.combine(gtf_ch)
-    FEATURECOUNTS(count_input)
+    // Add the banner to each piece of ASCII art
+    poster_input = COWPY.out.art.combine(banner_ch)
+    ADD_BANNER(poster_input)
 
-    // Aggregate QC
-    qc_files = FASTQC.out.mix(TRIM_GALORE.out)
-    MULTIQC(qc_files.collect())
+    // Summarize the word counts
+    count_files = COUNT_WORDS.out.map { _id, counts -> counts }
+    SUMMARIZE(count_files.collect())
 
     emit:
-    fastqc = FASTQC.out
-    trimmed = TRIM_GALORE.out
-    alignments = STAR_ALIGN.out
-    counts = FEATURECOUNTS.out
-    qc_report = MULTIQC.out
+    shouted = SHOUT.out
+    art = COWPY.out.art
+    counts = COUNT_WORDS.out
+    posters = ADD_BANNER.out
+    summary = SUMMARIZE.out
+}
+
+/*
+ * Workflow parameters
+ */
+params {
+    input: Path = 'data/introductions.csv'
+    banner: Path = 'data/banner.txt'
 }
 
 workflow {
+
     main:
     // Input channels
-    ch_reads = channel.fromPath(params.input)
+    ch_intros = channel.fromPath(params.input)
         .splitCsv(header: true)
-        .map { row -> [row.sample_id, [file(row.fastq_1), file(row.fastq_2)]] }
+        .map { row -> [row.id, row.character, file(row.introduction)] }
 
-    ch_reference = channel.fromPath(params.reference)
-    ch_gtf = channel.fromPath(params.gtf)
+    ch_banner = channel.fromPath(params.banner)
 
     // Execute pipeline
-    RNASEQ_PIPELINE(ch_reads, ch_reference, ch_gtf)
+    INTRODUCTIONS(ch_intros, ch_banner)
 
-    // Output summary
-    RNASEQ_PIPELINE.out.counts
-        .collectFile(name: 'expression_matrix.txt', sort: true)
-        .view { matrix -> "Expression matrix created: ${matrix}" }
+    // Gather all the posters into one file
+    INTRODUCTIONS.out.posters
+        .map { _id, poster -> poster }
+        .collectFile(name: 'all_posters.txt', sort: true)
+        .view { posters -> "All posters collected: ${posters}" }
 
     publish:
-    fastqc = RNASEQ_PIPELINE.out.fastqc
-    trimmed = RNASEQ_PIPELINE.out.trimmed
-    alignments = RNASEQ_PIPELINE.out.alignments
-    counts = RNASEQ_PIPELINE.out.counts
-    qc_report = RNASEQ_PIPELINE.out.qc_report
+    shouted = INTRODUCTIONS.out.shouted
+    art = INTRODUCTIONS.out.art
+    counts = INTRODUCTIONS.out.counts
+    posters = INTRODUCTIONS.out.posters
+    summary = INTRODUCTIONS.out.summary
 }
 
 output {
-    fastqc {
-        path 'fastqc'
+    shouted {
+        path 'shouted'
     }
-    trimmed {
-        path 'trimmed'
-    }
-    alignments {
-        path 'alignments'
+    art {
+        path 'cowpy'
     }
     counts {
         path 'counts'
     }
-    qc_report {
-        path 'multiqc'
+    posters {
+        path 'posters'
+    }
+    summary {
+        path 'summary'
     }
 }
