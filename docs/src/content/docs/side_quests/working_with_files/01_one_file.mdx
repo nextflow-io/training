@@ -440,6 +440,7 @@ Command executed:
 
 ```console
 Command error:
+  Processing file: data/Celine_rep1_fr.txt
   .command.sh: line 3: data/Celine_rep1_fr.txt: No such file or directory
 ```
 
@@ -592,7 +593,8 @@ Outputs:
 It works!
 You can see that very little has changed.
 
-The one difference in the console output is that the path object class is now `nextflow.file.http.XPath`, whereas for the local path the class was `sun.nio.fs.UnixPath`.
+The main difference in the console output is that the path object class is now `nextflow.file.http.XPath`, whereas for the local path the class was `sun.nio.fs.UnixPath`.
+The parent directory is now the path part of the URL, too.
 You don't need to remember these classes; we just mention this to demonstrate that Nextflow identifies and handles the different locations appropriately.
 
 Behind the scenes, Nextflow downloaded the file to a staging directory located within the work directory.
