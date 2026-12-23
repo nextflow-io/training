@@ -263,7 +263,7 @@ A process can also show in its interface that it needs a value, by taking it as 
     """
 ```
 ```nextflow title="main.nf" label="Workflow call"
-COWPY(ch_languages.map { meta, greeting -> [meta, meta.character, file] })
+COWPY(ch_languages.map { meta, greeting -> [meta, meta.character, greeting] })
 ```
 :::
 

@@ -7,11 +7,11 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.greeting
+            greeting: row.greeting
             character: row.character
         }
 
-    COWPY(ch_datasheet.file, ch_datasheet.character)
+    COWPY(ch_datasheet.greeting, ch_datasheet.character)
 
     publish:
     cowpy_art = COWPY.out

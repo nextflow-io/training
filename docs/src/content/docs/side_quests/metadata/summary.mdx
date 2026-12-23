@@ -72,7 +72,7 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
         if (!row.character) {
             error("Datasheet row '${row.id}' has no character")
         }
-        [ [id: row.id, character: row.character], row.greeting ]
+        [[id: row.id, character: row.character], row.greeting]
     }
     ```
 

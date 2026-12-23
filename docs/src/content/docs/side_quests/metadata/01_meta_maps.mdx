@@ -240,14 +240,14 @@ Replace the `map` operation with `multiMap`, and remove the `.view()` line, whic
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.greeting
+            greeting: row.greeting
             character: row.character
         }
 ```
 
 </CodeWalkthrough>
 
-The `multiMap` block defines two named sub-channels (`file` and `character`) from each row, which we can access as `ch_datasheet.file` and `ch_datasheet.character`.
+The `multiMap` block defines two named sub-channels (`greeting` and `character`) from each row, which we can access as `ch_datasheet.greeting` and `ch_datasheet.character`.
 
 ### 3.2. Call `COWPY` on the sub-channels
 
@@ -263,7 +263,7 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.greeting
+            greeting: row.greeting
             character: row.character
         }
 
@@ -287,11 +287,11 @@ workflow {
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.greeting
+            greeting: row.greeting
             character: row.character
         }
 
-    COWPY(ch_datasheet.file, ch_datasheet.character)
+    COWPY(ch_datasheet.greeting, ch_datasheet.character)
 
     publish:
     cowpy_art = channel.empty()
@@ -314,14 +314,14 @@ Finally, add the output of `COWPY` to the `publish:` block:
 <CodeWalkthrough>
 
 ```nextflow {4} title="main.nf" showLineNumbers startLineNumber=14 step="Before"
-    COWPY(ch_datasheet.file, ch_datasheet.character)
+    COWPY(ch_datasheet.greeting, ch_datasheet.character)
 
     publish:
     cowpy_art = channel.empty()
 ```
 
 ```nextflow {4} title="main.nf" showLineNumbers startLineNumber=14 step="After"
-    COWPY(ch_datasheet.file, ch_datasheet.character)
+    COWPY(ch_datasheet.greeting, ch_datasheet.character)
 
     publish:
     cowpy_art = COWPY.out
@@ -340,7 +340,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [sad_lovelace] revision: f53d1b2058
+Launching `main.nf` [sad_lovelace] revision: 411e2f6c75
 
 executor >  local (7)
 [1f/19f501] COWPY (2) | 7 of 7 ✔
@@ -473,16 +473,16 @@ We still need to use a mapping operation to enumerate the elements we want to pa
 
 <CodeWalkthrough>
 
-```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+```nextflow {3-6} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .multiMap { row ->
-            file: row.greeting
+            greeting: row.greeting
             character: row.character
         }
 ```
 
-```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=7 step="After"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
@@ -502,17 +502,17 @@ Finally, let's replace the two separate inputs in the process call with the sing
 
 <CodeWalkthrough>
 
-```nextflow {7} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
             [row.id, row.character, row.greeting]
         }
 
-    COWPY(ch_datasheet.file, ch_datasheet.character)
+    COWPY(ch_datasheet.greeting, ch_datasheet.character)
 ```
 
-```nextflow {7} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+```nextflow {7} title="main.nf" showLineNumbers startLineNumber=7 step="After"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
@@ -627,7 +627,7 @@ In a process, you declare this structure as a single tuple input:
 
 ```nextflow title="Syntax example"
 input:
-tuple val(meta), path(file)
+tuple val(meta), path(greeting)
 ```
 
 Adding or removing columns from the datasheet changes what's inside `meta`, but the tuple shape `[meta, file]` stays constant.
@@ -639,7 +639,7 @@ Let's restructure the `map` operation to produce a `[meta, file]` tuple:
 
 <CodeWalkthrough>
 
-```nextflow {4,7,10} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+```nextflow {4,7,10} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
@@ -652,7 +652,7 @@ Let's restructure the `map` operation to produce a `[meta, file]` tuple:
     cowpy_art = COWPY.out
 ```
 
-```nextflow {4,6,8,11} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+```nextflow {4,6,8,11} title="main.nf" showLineNumbers startLineNumber=7 step="After"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
@@ -705,7 +705,7 @@ Each element in the channel is now a two-element tuple: the meta map first, the 
 ]
 ```
 
-If we later add a `language` column to the datasheet and include it in the `map` operation (e.g. `language: row.language`), it becomes available as `meta.language` without requiring any changes to the process input definition.
+If we later add an `author` column to the datasheet and include it in the `map` operation (e.g. `author: row.author`), it becomes available as `meta.author` without requiring any changes to the process input definition.
 
 ### 5.3. Update the `COWPY` process to use the meta map
 
@@ -762,7 +762,7 @@ Restore the `COWPY` call and connect its output for publishing:
 
 <CodeWalkthrough>
 
-```nextflow {6,8,11} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+```nextflow {6,8,11} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
@@ -776,7 +776,7 @@ Restore the `COWPY` call and connect its output for publishing:
     cowpy_art = channel.empty() // COWPY.out
 ```
 
-```nextflow {7,10} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+```nextflow {7,10} title="main.nf" showLineNumbers startLineNumber=7 step="After"
     ch_datasheet = channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
@@ -862,7 +862,7 @@ $ cat results/cowpy-guten_tag.txt
 The process now receives all metadata as a bundle via `meta`, uses what it needs (`meta.character`), and ignores the rest.
 
 This is the standard interface used by all [nf-core](https://nf-co.re/) modules.
-The `tuple val(meta), path(file)` pattern appears consistently throughout the nf-core module library, which is why workflows that adopt this convention can swap in nf-core modules with minimal friction.
+The same pattern, `tuple val(meta), path(...)` with whatever file the module takes, appears consistently throughout the nf-core module library, which is why workflows that adopt this convention can swap in nf-core modules with minimal friction.
 
 ### Takeaway {#takeaway_4}
 
