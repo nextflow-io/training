@@ -613,7 +613,7 @@ The link points to a staged copy of the remote file that Nextflow downloaded aut
 
 Note that for larger files, the downloading step will take some extra time compared to running on local files.
 However, Nextflow checks whether it already has a staged copy to avoid unnecessary downloads.
-So if you run again on the same file and haven't deleted the staged file, Nextflow will use the staged copy.
+So if you run again with `-resume` and haven't deleted the staged file, Nextflow uses the staged copy instead of downloading it again.
 
 This shows how easy it is to switch between local and remote data using Nextflow, which is a key feature of Nextflow.
 
