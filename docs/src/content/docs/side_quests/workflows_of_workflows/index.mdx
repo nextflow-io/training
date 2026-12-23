@@ -22,7 +22,7 @@ In this side quest, we'll explore how to develop workflow modules that can be te
 By the end of this side quest, you'll be able to:
 
 - Break down complex pipelines into logical, reusable units
-- Test each workflow module independently
+- Develop each workflow on its own, then compose them
 - Mix and match workflows to create new pipelines
 - Share common workflow modules across different pipelines
 - Make your code more maintainable and easier to understand
@@ -89,9 +89,9 @@ tree .
 - `workflows/greeting.nf` and `workflows/transform.nf`: two standalone workflows, which you'll make composable
 - `modules/`: the process definitions the two workflows use
   - `validate_name.nf`: checks that a name is well-formed
-  - `say_hello.nf`: writes a greeting to a file (from Hello Nextflow)
+  - `say_hello.nf`: writes a greeting to a file
   - `timestamp_greeting.nf`: adds a timestamp to a greeting
-  - `say_hello_upper.nf`: converts a greeting to uppercase (from Hello Nextflow)
+  - `say_hello_upper.nf`: converts a greeting to uppercase
   - `reverse_text.nf`: reverses the text of a file
 - `nextflow.config`: sets the output directory to `results`
 
@@ -99,7 +99,7 @@ The greetings are for three of the characters from Hello Nextflow: Mateo, Raphae
 
 #### Your assignment
 
-Your challenge is to assemble these modules into two separate workflows that we will then compose into a main workflow:
+Your challenge is to turn the two standalone workflows into composable ones, and compose them into a main workflow:
 
 - A `GREETING_WORKFLOW` that validates names, creates greetings, and adds timestamps
 - A `TRANSFORM_WORKFLOW` that converts text to uppercase and reverses it
@@ -116,7 +116,7 @@ The first three steps belong to `GREETING_WORKFLOW`, and the last two belong to 
 
 <Diagram src="side_quests/workflows_of_workflows/img/wow-pipeline.drawio.svg" alt="The names Mateo, Raphael and Celine go into GREETING_WORKFLOW, which runs VALIDATE_NAME, SAY_HELLO and TIMESTAMP_GREETING in turn. The greetings from SAY_HELLO are published to greetings/. The timestamped greetings go into TRANSFORM_WORKFLOW, which runs SAY_HELLO_UPPER and REVERSE_TEXT; their results are published to upper/ and reversed/." caption="The finished pipeline: two workflows, one data flow" />
 
-Building them as separate, composable workflows lets you develop and test each stage independently before wiring them together.
+Each workflow starts as a script you can run on its own; making it composable lets you wire it into a larger pipeline.
 
 #### Check that you're ready
 
@@ -307,7 +307,7 @@ Add the `include` statement, update the workflow body to call `GREETING_WORKFLOW
 
 <CodeWalkthrough>
 
-```nextflow {7} title="main.nf" showLineNumbers step="Before"
+```nextflow {8} title="main.nf" showLineNumbers step="Before"
 #!/usr/bin/env nextflow
 
 workflow {
@@ -444,7 +444,8 @@ You now have a working greeting workflow that:
 - Adds timestamps to the greetings
 - Emits both original and timestamped greetings, though only the original greetings are published to `results/` at this stage
 
-This modular approach allows you to test the greeting workflow independently or use it as a component in larger pipelines.
+You can now use the greeting workflow as a component in larger pipelines.
+To test it on its own, use a test framework such as nf-test, which the [nf-test side quest](../nf_test/index.mdx) covers.
 
 ### What's next?
 
@@ -628,7 +629,7 @@ Outputs:
     - reversed/REVERSED-UPPER-timestamped_Raphael-output.txt
 ```
 
-:::abstract[Directory contents]{collapsed}
+:::abstract[Directory contents: the new subdirectories]{collapsed}
 
 ```console title="results"
 results
@@ -683,14 +684,10 @@ In this side quest, we've explored the powerful concept of workflow composition 
 
 This modular approach offers several advantages over monolithic pipelines:
 
-- Each workflow can be developed, tested, and debugged independently
+- Each workflow can be developed and debugged on its own
 - Workflows can be reused across different pipelines
 - The overall pipeline structure becomes more readable and maintainable
 - Changes to one workflow don't necessarily affect others if the interfaces remain consistent
-- Entry points can be configured to run different parts of your pipeline as needed
-
-Calling a workflow is similar to calling a process, but it isn't the same thing.
-You can't run a workflow N times by passing it a channel of size N: you pass the channel once and the workflow iterates over it internally.
 
 Applying these techniques in your own work will enable you to build more sophisticated Nextflow pipelines that can handle complex data processing tasks while remaining maintainable and scalable.
 
@@ -747,11 +744,11 @@ Applying these techniques in your own work will enable you to build more sophist
     }
     ```
 
-    - Named workflow (called from entry workflow)
+    - Named workflow (called from another workflow)
 
     ```nextflow
     workflow NAMED_WORKFLOW {
-        // Must be called from the entry workflow
+        // Called from another workflow, such as the entry workflow
     }
     ```
 
