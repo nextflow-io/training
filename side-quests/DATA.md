@@ -10,7 +10,7 @@ Each side quest takes the subset it needs and adds only the fields it teaches wi
 - **Only cowpy and standard Unix tools.** Measurements come from `wc`, `grep`, `awk` and the like, so the numbers in the lessons are real and reproducible.
 - **Text files, one sentence per line.** Small enough to `cat` in a lesson; line counts mean something (sentences).
 - **Metadata lives in two places, on purpose:** in datasheets (CSV with a header) and in file names.
-  Side quests that teach parsing (File Input Processing) use the file names; side quests that teach channel shapes use the datasheets.
+  Side quests that teach parsing (File Input Processing, and Essential Scripting Patterns for `rep`) use the file names; side quests that teach channel shapes use the datasheets.
 - **Each side quest keeps its own copy of the data.** The files are tiny, and a shared `side-quests/data/` would make side quests depend on each other.
 - **Paths in datasheets are relative to the side quest directory** (`data/Celine_rep1_en.txt`).
   Metadata's datasheet uses absolute `/workspaces/...` paths; new data doesn't.
