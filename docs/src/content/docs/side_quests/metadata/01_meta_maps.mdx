@@ -148,7 +148,7 @@ To access the `character` column, add the `map` operation before the `.view()` o
 
 </CodeWalkthrough>
 
-This way of accessing a specific field is explained in more detail in [this section](../../hello_nextflow/02_hello_channels.mdx#43-use-the-map-operator-to-extract-the-names) of Hello Nextflow, if you need a reminder of how that works.
+In [Hello Nextflow](../../hello_nextflow/02_hello_channels.mdx#43-use-the-map-operator-to-extract-the-names), `map` picked a column by its position (`row[0]`); with `header: true`, you pick it by its name instead.
 
 ### 2.2. Run the workflow
 
@@ -621,7 +621,7 @@ The solution is to separate two distinct concerns in the channel: the **metadata
 By bundling all metadata into a single map (the "meta map"), we get a consistent two-element tuple regardless of how many metadata columns the datasheet contains.
 Each row of the datasheet becomes one item: the `id` and `character` values go into the meta map, and the greeting file stays on its own beside it.
 
-<Diagram src="side_quests/metadata/img/meta-map-tuple.drawio.svg" alt="The datasheet row sampleA, squirrel, data/bonjour.txt, with the columns id, character and greeting, goes through splitCsv and a map that builds [[id: row.id, character: row.character], row.greeting]. It becomes one item per row: a meta map holding sampleA and squirrel, and the file bonjour.txt." caption="How a datasheet row becomes a meta map and a file" />
+<Diagram src="side_quests/metadata/img/meta-map-tuple.drawio.svg" alt="The datasheet row sampleA, squirrel, .../data/bonjour.txt, with the columns id, character and greeting, goes through splitCsv and a map that builds [[id: row.id, character: row.character], row.greeting]. It becomes one item per row: the meta map id: sampleA, character: squirrel, and the path of the greeting file." caption="How a datasheet row becomes a meta map and the greeting's path" />
 
 In a process, you declare this structure as a single tuple input:
 
