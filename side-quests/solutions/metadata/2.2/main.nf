@@ -14,8 +14,8 @@ workflow {
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
     IDENTIFY_LANGUAGE.out
-        .map { meta, file, lang_id ->
-            [meta + [lang: lang_id], file]
+        .map { meta, greeting, lang_id ->
+            [meta + [lang: lang_id], greeting]
         }
         .view()
 

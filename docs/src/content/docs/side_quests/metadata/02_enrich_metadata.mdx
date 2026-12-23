@@ -24,25 +24,25 @@ We provide a pre-written process module called `IDENTIFY_LANGUAGE` that wraps th
 Open the module file to examine its code:
 
 ```nextflow {7,10} title="modules/langid.nf" showLineNumbers
-// Use langid to predict the language of each input file
+// Use langid to predict the language of each greeting
 process IDENTIFY_LANGUAGE {
 
     container 'community.wave.seqera.io/library/pip_langid:b2269f456a5629ff'
 
     input:
-    tuple val(meta), path(file)
+    tuple val(meta), path(greeting)
 
     output:
-    tuple val(meta), path(file), stdout
+    tuple val(meta), path(greeting), stdout
 
     script:
     """
-    langid < ${file} -l en,de,fr,es,it | sed -E "s/.*\\('([a-z]+)'.*/\\1/" | tr -d '\\n'
+    langid < ${greeting} -l en,de,fr,es,it | sed -E "s/.*\\('([a-z]+)'.*/\\1/" | tr -d '\\n'
     """
 }
 ```
 
-The input definition uses the same `tuple val(meta), path(file)` structure you built in [Part 1](01_meta_maps.mdx#5-use-a-meta-map-file-interface), so `ch_datasheet` can feed directly into this process without any adaptation.
+The input definition uses the same `tuple val(meta), path(...)` structure you built in [Part 1](01_meta_maps.mdx#5-use-a-meta-map-file-interface), so `ch_datasheet` can feed directly into this process without any adaptation.
 
 The output adds `stdout` as a third element: this captures the language prediction that `langid` prints to the console.
 The `sed` command strips the probability score and `tr -d` strips the trailing newline, leaving just the two-letter language code.
@@ -133,7 +133,7 @@ Outputs:
 
 We now have a language prediction for each file in the dataset.
 
-Note that the output tuple is composed of `[meta, file, lang_id]`, meaning the meta map and file are carried through alongside the new result.
+Note that the output tuple is composed of `[meta, greeting, lang_id]`, meaning the meta map and the greeting file are carried through alongside the new result.
 
 :::note
 This pattern of keeping the meta map associated with results makes it easier to join results across channels later on.
@@ -141,12 +141,12 @@ You can't rely on the order of items in channels to associate data correctly.
 You must use keys instead.
 Meta maps provide an ideal structure for this purpose.
 
-This use case is explored in detail in the [Splitting & Grouping](../splitting_and_grouping/index.mdx) side quest.
+This use case is explored in detail in the [Splitting and Grouping](../splitting_and_grouping/index.mdx) side quest.
 :::
 
 ### Takeaway
 
-A process with a `tuple val(meta), path(file)` input takes the meta map channel as it is, and can return its result alongside the meta map.
+A process with a `tuple val(meta), path(...)` input takes the meta map channel as it is, and can return its result alongside the meta map.
 
 ### What's next?
 
@@ -175,8 +175,8 @@ We can create a new meta map to replace the original one using the Groovy `+` op
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
     IDENTIFY_LANGUAGE.out
-        .map { meta, file, lang_id ->
-            [meta + [lang: lang_id], file]
+        .map { meta, greeting, lang_id ->
+            [meta + [lang: lang_id], greeting]
         }
         .view()
 ```
@@ -261,20 +261,20 @@ Hopefully you can see that if we change `map1` to `meta`, that's basically all w
 
 Except for one thing!
 
-In the case of our workflow, **we also need to account for the presence of the `file` object in the tuple**, which is composed of `meta, file, lang_id`.
+In the case of our workflow, **we also need to account for the presence of the greeting file in the tuple**, which is composed of `meta, greeting, lang_id`.
 
 So the code here would become:
 
 ```nextflow
-.map { meta, file, lang_id ->
-    [meta + [lang: lang_id], file]
+.map { meta, greeting, lang_id ->
+    [meta + [lang: lang_id], greeting]
 }
 ```
 
-If you're having a hard time following why the `file` seems to be moving around in the `map` operation, imagine that instead of `[meta + [lang: lang_id], file]{:nextflow}`, that line reads `[new_map, file]`.
-This should make it more clear that we're simply leaving the `file` in its original place in second position in the tuple. We've just taken the `lang_id` value and folded it into the map that's in first position.
+If you're having a hard time following why `greeting` seems to be moving around in the `map` operation, imagine that instead of `[meta + [lang: lang_id], greeting]{:nextflow}`, that line reads `[new_map, greeting]`.
+This should make it more clear that we're simply leaving `greeting` in its original place in second position in the tuple. We've just taken the `lang_id` value and folded it into the map that's in first position.
 
-**And this brings us back to the `tuple val(meta), path(file)` channel structure!**
+**And this brings us back to the `[meta, file]` channel structure!**
 
 :::
 
@@ -287,7 +287,7 @@ nextflow run main.nf -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [serene_almeida] revision: 499675e1db
+Launching `main.nf` [serene_almeida] revision: 690ab32717
 
 [e3/30f2da] IDENTIFY_LANGUAGE (7) | 7 of 7, cached: 7 ✔
 [06/3e38e9] COWPY (5)             | 7 of 7, cached: 7 ✔
@@ -314,7 +314,7 @@ Outputs:
 ```
 
 Yep, that checks out!
-We've neatly reorganized the output of the process from `meta, file, lang_id` so that `lang_id` is now one of the keys in the meta map, and the channel's tuples fit the `meta, file` model once again.
+We've neatly reorganized the output of the process from `meta, greeting, lang_id` so that `lang_id` is now one of the keys in the meta map, and the channel's tuples fit the `meta, file` model once again.
 
 :::tip[Removing keys from a meta map]
 You can remove a key from a meta map using the Groovy [`subMap`](https://docs.groovy-lang.org/latest/html/groovy-jdk/java/util/Map.html#subMap(java.util.Collection)) method, which returns a new map containing only the keys you specify:
@@ -347,23 +347,19 @@ Adding a `lang_group` field will make that classification available downstream.
 We're going to use a second `map` operation with conditional logic to assign the language family:
 
 ```nextflow
-.map { meta, file ->
+.map { meta, greeting ->
 
     // conditional logic defining lang_group goes here
 
-    [meta + [lang_group: lang_group], file]
+    [meta + [lang_group: lang_group], greeting]
 }
 ```
 
-Here's the logic to apply:
+The conditional logic reads the language from the meta map, as `meta.lang`:
 
-- Start with `lang_group = 'unknown'` as the default.
-- If `meta.lang` is `'de'` or `'en'`, set `lang_group` to `'germanic'`.
-- Else if `meta.lang` is in `['fr', 'es', 'it']`, set `lang_group` to `'romance'`.
-
-:::tip
-You can access the value of `lang` within the map operation with `meta.lang`.
-:::
+- It starts with `lang_group = 'unknown'` as the default.
+- If `meta.lang` is `'de'` or `'en'`, it sets `lang_group` to `'germanic'`.
+- Else, if `meta.lang` is `'fr'`, `'es'` or `'it'`, it sets `lang_group` to `'romance'`.
 
 Make the following changes to the workflow:
 
@@ -373,8 +369,8 @@ Make the following changes to the workflow:
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
     IDENTIFY_LANGUAGE.out
-        .map { meta, file, lang_id ->
-            [meta + [lang: lang_id], file]
+        .map { meta, greeting, lang_id ->
+            [meta + [lang: lang_id], greeting]
         }
         .view()
 ```
@@ -383,10 +379,10 @@ Make the following changes to the workflow:
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
     ch_languages = IDENTIFY_LANGUAGE.out
-        .map { meta, file, lang_id ->
-            [meta + [lang: lang_id], file]
+        .map { meta, greeting, lang_id ->
+            [meta + [lang: lang_id], greeting]
         }
-        .map { meta, file ->
+        .map { meta, greeting ->
 
             def lang_group = "unknown"
             if (meta.lang in ["de", "en"]) {
@@ -396,7 +392,7 @@ Make the following changes to the workflow:
                 lang_group = "romance"
             }
 
-            [meta + [lang_group: lang_group], file]
+            [meta + [lang_group: lang_group], greeting]
         }
 
     ch_languages.view()
@@ -421,7 +417,7 @@ nextflow run main.nf -resume
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [gloomy_dubinsky] revision: 75467ede5f
+Launching `main.nf` [gloomy_dubinsky] revision: a01a1ff3a5
 
 [49/d83864] IDENTIFY_LANGUAGE (3) | 7 of 7, cached: 7 ✔
 [b2/2ea4f1] COWPY (6)             | 7 of 7, cached: 7 ✔
@@ -545,8 +541,8 @@ output {
 ```nextflow {3-5} title="main.nf" showLineNumbers startLineNumber=39 step="After"
 output {
     cowpy_art {
-        path { meta, file ->
-            file >> "${meta.lang_group}/${meta.lang}-${file.name}"
+        path { meta, art ->
+            art >> "${meta.lang_group}/${meta.lang}-${art.name}"
         }
     }
 }
@@ -566,7 +562,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [fabulous_gautier] revision: 542303bc8a
+Launching `main.nf` [fabulous_gautier] revision: 028eccae5a
 
 executor >  local (14)
 [22/67ea9e] IDENTIFY_LANGUAGE (1) | 7 of 7 ✔
@@ -602,7 +598,7 @@ results/
 ```
 
 The `path` closure in the `output {}` block receives each `[meta, file]` tuple.
-The `>>` operator publishes `file` to the target `"${meta.lang_group}/${meta.lang}-${file.name}"{:nextflow}`, combining the subdirectory (`lang_group`) and the renamed file (prefixed with `lang`) in a single expression.
+The `>>` operator publishes the cowpy art file, `art`, to the target `"${meta.lang_group}/${meta.lang}-${art.name}"{:nextflow}`, combining the subdirectory (`lang_group`) and the renamed file (prefixed with `lang`) in a single expression.
 Both pieces of metadata come from the enriched meta map built up in this part, and `COWPY` itself never needs to know either exists.
 
 ### Takeaway {#takeaway_3}

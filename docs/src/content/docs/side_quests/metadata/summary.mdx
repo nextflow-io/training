@@ -8,19 +8,19 @@ In this side quest, you've explored how to effectively work with metadata in Nex
 The "meta map + data file" tuple pattern is a core convention in Nextflow, offering several advantages over passing metadata as individual values:
 
 - The channel structure stays stable as the datasheet evolves
-- Process behavior can be customized per sample without hard-coding field names
+- Process behavior can be customized per item without hard-coding field names
 - Metadata is available throughout the pipeline for naming, grouping, and organizing outputs
 - Modules written to this interface are interchangeable, including nf-core modules
 
-### Key patterns
+## Key patterns
 
 1.  **Reading and structuring metadata:** Parse a CSV datasheet and create a meta map.
 
     ```nextflow
-    channel.fromPath('datasheet.csv')
+    channel.fromPath("./data/datasheet.csv")
         .splitCsv(header: true)
         .map { row ->
-            [ [id: row.id, character: row.character], row.greeting ]
+            [[id: row.id, character: row.character], row.greeting]
         }
     ```
 
@@ -28,16 +28,22 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
 
     ```nextflow
     // From a process output
-    .map { meta, file, lang ->
-        [ meta + [lang: lang], file ]
+    .map { meta, greeting, lang_id ->
+        [meta + [lang: lang_id], greeting]
     }
 
     // From conditional logic
-    .map { meta, file ->
+    .map { meta, greeting ->
+
         def lang_group = "unknown"
-        if (meta.lang in ["de", "en"]) { lang_group = "germanic" }
-        else if (meta.lang in ["fr", "es", "it"]) { lang_group = "romance" }
-        [ meta + [lang_group: lang_group], file ]
+        if (meta.lang in ["de", "en"]) {
+            lang_group = "germanic"
+        }
+        else if (meta.lang in ["fr", "es", "it"]) {
+            lang_group = "romance"
+        }
+
+        [meta + [lang_group: lang_group], greeting]
     }
     ```
 
@@ -52,8 +58,8 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
     ```nextflow
     output {
         cowpy_art {
-            path { meta, file ->
-                file >> "${meta.lang_group}/${meta.lang}-${file.name}"
+            path { meta, art ->
+                art >> "${meta.lang_group}/${meta.lang}-${art.name}"
             }
         }
     }
@@ -70,7 +76,7 @@ The "meta map + data file" tuple pattern is a core convention in Nextflow, offer
     }
     ```
 
-### Additional resources
+## Additional resources
 
 - [map operator](https://docs.seqera.io/nextflow/reference/operator#map)
 - [multiMap operator](https://www.nextflow.io/docs/latest/reference/operator.html#multimap)

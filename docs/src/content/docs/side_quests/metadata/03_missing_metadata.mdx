@@ -45,7 +45,7 @@ When Nextflow substitutes `${meta.character}{:nextflow}` into the command, the `
 ```console {7,12,17,29}
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [distraught_lorenz] revision: 542303bc8a
+Launching `main.nf` [distraught_lorenz] revision: 028eccae5a
 
 executor >  local (14)
 [b7/022eed] IDENTIFY_LANGUAGE (4) | 7 of 7 ✔
@@ -114,7 +114,7 @@ When the process script evaluates `${meta.character}{:nextflow}`, Nextflow liter
 ```console {7,12,17}
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [tiny_pesquet] revision: 542303bc8a
+Launching `main.nf` [tiny_pesquet] revision: 028eccae5a
 
 executor >  local (14)
 [24/807c75] IDENTIFY_LANGUAGE (6) | 7 of 7 ✔
@@ -229,7 +229,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [boring_colden] revision: 0a122f76e9
+Launching `main.nf` [boring_colden] revision: 2907ca2464
 
 # [!output stderr]
 Datasheet row 'sampleA' has no character
@@ -263,7 +263,7 @@ A process can also show in its interface that it needs a value, by taking it as 
     """
 ```
 ```nextflow title="main.nf" label="Workflow call"
-COWPY(ch_languages.map { meta, file -> [meta, meta.character, file] })
+COWPY(ch_languages.map { meta, greeting -> [meta, meta.character, file] })
 ```
 :::
 

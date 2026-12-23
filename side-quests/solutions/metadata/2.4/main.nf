@@ -14,10 +14,10 @@ workflow {
     // Run langid to identify the language of each greeting
     IDENTIFY_LANGUAGE(ch_datasheet)
     ch_languages = IDENTIFY_LANGUAGE.out
-        .map { meta, file, lang_id ->
-            [meta + [lang: lang_id], file]
+        .map { meta, greeting, lang_id ->
+            [meta + [lang: lang_id], greeting]
         }
-        .map { meta, file ->
+        .map { meta, greeting ->
 
             def lang_group = "unknown"
             if (meta.lang in ["de", "en"]) {
@@ -27,7 +27,7 @@ workflow {
                 lang_group = "romance"
             }
 
-            [meta + [lang_group: lang_group], file]
+            [meta + [lang_group: lang_group], greeting]
         }
 
     COWPY(ch_languages)
@@ -38,8 +38,8 @@ workflow {
 
 output {
     cowpy_art {
-        path { meta, file ->
-            file >> "${meta.lang_group}/${meta.lang}-${file.name}"
+        path { meta, art ->
+            art >> "${meta.lang_group}/${meta.lang}-${art.name}"
         }
     }
 }
