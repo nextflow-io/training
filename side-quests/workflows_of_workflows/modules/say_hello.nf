@@ -1,5 +1,5 @@
 /*
- * Use echo to print 'Hello World!' to a file
+ * Use echo to write a greeting to a file
  */
 process SAY_HELLO {
     tag "greeting ${name}"
