@@ -27,7 +27,7 @@ Let's update our workflow to use `channel.fromPath`.
 
 <CodeWalkthrough>
 
-```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+```nextflow {1-2,12} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     // Create a Path object from a string path
     myFile = file('data/Celine_rep1_fr.txt')
 
@@ -550,7 +550,7 @@ Let's update the workflow `main.nf` accordingly:
 
 <CodeWalkthrough>
 
-```nextflow {1-2,13} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
+```nextflow {1-2,14} title="main.nf" showLineNumbers startLineNumber=7 step="Before"
     // Load files with channel.fromPath
     ch_files = channel.fromPath('data/Celine_rep1_*.txt')
     ch_files.map { intro ->

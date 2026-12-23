@@ -27,6 +27,6 @@ workflow {
 
 output {
     analysis_results {
-        path { meta, stats -> "${meta.id}/${meta.repeat}" }
+        path { meta, _stats -> "${meta.id}/${meta.repeat}" }
     }
 }

@@ -2,7 +2,7 @@
 
 workflow {
     main:
-    // Create a Path object from a string path
+    // A path to a file, written as a string
     myFile = 'data/Celine_rep1_fr.txt'
 
     println "${myFile} is of class ${myFile.class}"

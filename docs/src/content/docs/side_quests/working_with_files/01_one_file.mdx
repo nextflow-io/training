@@ -18,6 +18,7 @@ Take a look at the workflow file `main.nf`:
 <Code code={startMain} lang="nextflow" title="main.nf" meta="showLineNumbers" />
 
 This is a mini-workflow (without any processes) that refers to a single file path in its workflow, then prints it to the console, along with its class.
+The `publish:` section and the `output {}` block are placeholders that you'll fill in Part 3, so until then each run ends with an empty `analysis_results:` line.
 
 :::info[What is `.class`?]{collapsed}
 
@@ -34,7 +35,7 @@ nextflow run main.nf
 # [!output]
  N E X T F L O W   ~  version 26.10.7
 
-Launching `main.nf` [nostalgic_faraday] revision: d593bd41d3
+Launching `main.nf` [nostalgic_faraday] revision: a2b9e0fe9e
 
 data/Celine_rep1_fr.txt is of class class java.lang.String
 
@@ -64,14 +65,14 @@ Edit the `main.nf` to wrap the string with `file()` as follows:
 
 <CodeWalkthrough>
 
-```nextflow {2} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
-    // Create a Path object from a string path
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=5 step="Before"
+    // A path to a file, written as a string
     myFile = 'data/Celine_rep1_fr.txt'
 
     println "${myFile} is of class ${myFile.class}"
 ```
 
-```nextflow {2} title="main.nf" showLineNumbers startLineNumber=5 step="After"
+```nextflow {1-2} title="main.nf" showLineNumbers startLineNumber=5 step="After"
     // Create a Path object from a string path
     myFile = file('data/Celine_rep1_fr.txt')
 

@@ -76,7 +76,7 @@ For the complete workflows, see `side-quests/solutions/working_with_files/`, wit
     ```nextflow
     output {
         analysis_results {
-            path { meta, stats -> "${meta.id}/${meta.repeat}" }
+            path { meta, _stats -> "${meta.id}/${meta.repeat}" }
         }
     }
     ```

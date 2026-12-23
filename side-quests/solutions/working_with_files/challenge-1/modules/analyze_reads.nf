@@ -1,5 +1,5 @@
 process ANALYZE_READS {
-    tag { meta.id }
+    tag "${meta.id}"
 
     input:
     tuple val(meta), path(reads)

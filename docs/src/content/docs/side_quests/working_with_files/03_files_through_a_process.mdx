@@ -51,7 +51,7 @@ For each file of the pair, the script reads the language from the file name, the
 The `export LC_ALL=C.UTF-8` line makes `wc -w` count the words of the Arabic introduction correctly, whatever locale your terminal uses.
 It doesn't assume that the original comes first: it relies on the file names, which matters when you add more pairs in section 2.
 
-The `tag` directive labels each task with the character's name in the console; it's written as a closure (`{ ... }`) because `meta` only exists once the task runs.
+The `tag` directive labels each task with the character's name in the console.
 We call the metadata map `meta` by convention; for a deeper dive into meta maps, see the [Metadata and meta maps](../metadata/index.mdx) side quest.
 
 With the `ANALYZE_PAIR` process imported and its code reviewed, we can add a call to it in the workflow.
@@ -198,14 +198,15 @@ workflow {
 
 output {
     analysis_results {
-        path { meta, stats -> "${meta.id}" }
+        path { meta, _stats -> "${meta.id}" }
     }
 }
 ```
 
 </CodeWalkthrough>
 
-The `path` closure in the `output {}` block receives each output item, here the metadata map and the report, which the closure calls `stats`, and returns the directory to publish it in.
+The `path` closure in the `output {}` block receives each output item, here the metadata map and the report, which the closure calls `_stats`, and returns the directory to publish it in.
+The `_` at the start of `_stats` marks a parameter the closure doesn't use; without it, the VS Code extension and `nextflow lint` warn about it.
 Here we use `meta.id` to organize results by character.
 
 Let's run this:
@@ -381,7 +382,7 @@ Make the following change to the `output {}` block:
 ```nextflow {3} title="main.nf" showLineNumbers startLineNumber=28 step="Before"
 output {
     analysis_results {
-        path { meta, stats -> "${meta.id}" }
+        path { meta, _stats -> "${meta.id}" }
     }
 }
 ```
@@ -389,7 +390,7 @@ output {
 ```nextflow {3} title="main.nf" showLineNumbers startLineNumber=28 step="After"
 output {
     analysis_results {
-        path { meta, stats -> "${meta.id}/${meta.repeat}" }
+        path { meta, _stats -> "${meta.id}/${meta.repeat}" }
     }
 }
 ```
