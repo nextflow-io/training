@@ -1,6 +1,8 @@
 #!/usr/bin/env nextflow
 
-params.input = 'greetings.csv'
+params {
+    input: Path = 'greetings.csv'
+}
 
 /**
  * Generate a random alphanumeric string

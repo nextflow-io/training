@@ -1,0 +1,122 @@
+---
+title: 'File Input Processing: Challenges'
+description: 'Two challenges that go beyond the File Input Processing side quest: applying its patterns to paired-end sequencing reads, and keeping files that have no partner.'
+---
+
+import challenge1 from '../../../../../../side-quests/solutions/working_with_files/challenge-1/main.nf?raw';
+
+The challenges on this page go beyond the [File Input Processing](index.mdx) side quest, in one of two ways: either by applying its patterns to a real-world case, or by changing its workflow with a Nextflow feature that the side quest does not cover.
+
+Each challenge starts from the workflow as it stands at the end of [Part 3](03_files_through_a_process.mdx).
+From the `side-quests/working_with_files` directory, copy it to a file of its own (`challenge-1.nf` or `challenge-2.nf`), and make your changes in that file, so that each challenge keeps its own work.
+Your own `main.nf` stays as it is.
+
+| Challenge                                                                  | What it adds                                          | Covered in depth in                                                                                     |
+| -------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [1. Pair sequencing reads](#challenge-1-pair-sequencing-reads)             | Applying the side quest's patterns to sequencing data | —                                                                                                       |
+| [2. Keep the files without a partner](#challenge-2-keep-the-files-without-a-partner) | The `size` option of `fromFilePairs`                  | [`fromFilePairs` reference](https://www.nextflow.io/docs/latest/reference/channel.html#fromfilepairs) |
+
+The solution files are in `../solutions/working_with_files/`, one directory per challenge.
+To run a solution directly, launch it from the `side-quests/working_with_files` directory:
+
+```bash
+nextflow run ../solutions/working_with_files/challenge-1/main.nf
+```
+
+---
+
+## Challenge 1: Pair sequencing reads
+
+This challenge uses only what the side quest covers, applied to a different kind of data.
+
+The `data/challenges` directory holds paired-end sequencing data from three patients, in compressed FASTQ files (`.fastq.gz`):
+
+```console
+patientA_rep1_normal_R1_001.fastq.gz
+patientA_rep1_normal_R2_001.fastq.gz
+patientA_rep1_tumor_R1_001.fastq.gz
+patientA_rep1_tumor_R2_001.fastq.gz
+...
+patientC_rep1_tumor_R2_001.fastq.gz
+```
+
+For each patient, there are samples of type `tumor` (typically from a tumor biopsy) and `normal` (from healthy tissue or blood); for patient A, there are two sets of technical replicates (repeats).
+Each sample was sequenced as pairs of reads, read from opposite ends of the same DNA fragments, and the two reads of each pair are in two files: `R1` for the first reads and `R2` for the second.
+
+The `modules/analyze_reads.nf` module provides an `ANALYZE_READS` process, which takes the same input as `ANALYZE_PAIR`, `tuple val(meta), path(reads)`, and reports the number of reads in each file.
+It expects a meta map with the fields `id`, `repeat` and `type`.
+
+Start from the workflow as it stands at the end of Part 3:
+
+```bash
+cp ../solutions/working_with_files/part3/main.nf challenge-1.nf
+```
+
+Change `challenge-1.nf` so that it:
+
+1. Pairs the `R1` and `R2` files of each sample from `data/challenges`
+2. Extracts the patient, repeat and sample type from each pair's identifier into a meta map with the fields `id`, `repeat` and `type`
+3. Runs `ANALYZE_READS` on each pair, instead of `ANALYZE_PAIR`
+4. Publishes each report in a directory for its sample type, then its patient, then its repeat, such as `results/tumor/patientA/2/`
+
+When you're done, the workflow should run `ANALYZE_READS` eight times, and the `results` directory should now also have a `normal` and a `tumor` directory.
+
+Along the way, look at the attributes of one of the files: these files have two extensions, so this is where `baseName` and `simpleName` differ.
+
+:::tip[Hint 1]{collapsed}
+
+The pattern for `fromFilePairs` lists the part of the name that differs between the two files of a pair, as `{en,fr}` did for the languages: here, `R1` or `R2`, as in `*_R{1,2}_001.fastq.gz`.
+The identifier of each pair is then the part of the name the pattern's `*` matches, such as `patientA_rep1_normal`.
+
+:::
+
+:::tip[Hint 2]{collapsed}
+
+`tokenize('_')` on `patientA_rep1_normal` gives three parts, the patient, the repeat and the sample type, which you can name in one destructuring assignment, as in Part 2.
+
+:::
+
+:::solution[Solution]{collapsed}
+
+Here is the complete workflow:
+
+<Code code={challenge1} lang="nextflow" title="challenge-1.nf" meta="showLineNumbers" />
+
+For `patientA_rep1_normal_R1_001.fastq.gz`, `baseName` is `patientA_rep1_normal_R1_001.fastq` and `simpleName` is `patientA_rep1_normal_R1_001`.
+
+:::
+
+---
+
+## Challenge 2: Keep the files without a partner
+
+In [Part 3](03_files_through_a_process.mdx), `fromFilePairs()` left out Dolly's introduction, because it has no translation to make a pair with.
+
+Start from the workflow as it stands at the end of Part 3:
+
+```bash
+cp ../solutions/working_with_files/part3/main.nf challenge-2.nf
+```
+
+Change `challenge-2.nf` so that Dolly's introduction is analyzed too, on its own, without changing `ANALYZE_PAIR`.
+When you're done, the workflow should run `ANALYZE_PAIR` eight times, and publish a report in `results/Dolly/1/`.
+
+:::tip[Hint]{collapsed}
+
+By default, `fromFilePairs()` emits only groups of exactly two files.
+Its [`size` option](https://www.nextflow.io/docs/latest/reference/channel.html#fromfilepairs) sets how many files a group must have.
+
+:::
+
+:::solution[Solution]{collapsed}
+
+Add `size: -1` to the `fromFilePairs()` call, which emits every group, whatever the number of files in it:
+
+```nextflow title="challenge-2.nf" showLineNumbers startLineNumber=8
+    // Load files with channel.fromFilePairs
+    ch_files = channel.fromFilePairs('data/*_{en,es,fr,it,ar}.txt', size: -1)
+```
+
+`ANALYZE_PAIR` loops over the files it receives, so it handles a group of one file as well as a pair.
+
+:::

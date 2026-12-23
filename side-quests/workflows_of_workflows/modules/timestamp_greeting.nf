@@ -1,5 +1,5 @@
 process TIMESTAMP_GREETING {
-    tag "adding timestamp to greeting"
+    tag "timestamping ${greeting_file}"
 
     input:
     path greeting_file

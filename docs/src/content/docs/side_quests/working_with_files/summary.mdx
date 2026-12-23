@@ -1,0 +1,95 @@
+---
+title: Summary
+description: 'A summary of the File Input Processing side quest: the file operations it covers and the patterns they make up.'
+---
+
+In this side quest, you've learned how to work with files in Nextflow, from a single file to whole collections of related files.
+You turned paths into Path objects, gave files to processes, loaded a file from the internet, read metadata from file names, grouped each introduction with its translation, and organized a process's outputs by that metadata.
+
+Applying these techniques in your own work will enable you to build more efficient and maintainable workflows, especially when working with large numbers of files with complex naming conventions.
+
+## Key patterns
+
+The snippets below show each pattern on its own.
+For the complete workflows, see `side-quests/solutions/working_with_files/`, with one directory per part.
+
+1.  **Basic file operations:** We created Path objects with `file()` and accessed file attributes like name, extension, and parent directory, learning the difference between strings and Path objects.
+
+    - Create a Path object with `file()`
+
+    ```nextflow
+    myFile = file('path/to/file.txt')
+    ```
+
+    - Get file attributes
+
+    ```nextflow
+    println myFile.name       // file.txt
+    println myFile.simpleName // file
+    println myFile.extension  // txt
+    println myFile.parent     // /full/path/to
+    ```
+
+2.  **Using remote files:** We learned how to transparently switch between local and remote files using URIs, demonstrating Nextflow's ability to handle files from various sources without changing workflow logic.
+
+    ```nextflow
+    myFile = file('path/to/file.txt')           // local file
+    myFile = file('https://path/to/file.txt')   // HTTPS (also http:// and ftp://)
+    myFile = file('s3://path/to/file.txt')      // Amazon S3
+    myFile = file('az://path/to/file.txt')      // Azure Blob Storage
+    myFile = file('gs://path/to/file.txt')      // Google Cloud Storage
+    ```
+
+3.  **Loading files with the `fromPath()` channel factory:** We created channels from file patterns with `channel.fromPath()` and viewed their file attributes.
+
+    ```nextflow
+    ch_files = channel.fromPath('data/Celine_rep1_*.txt')
+    ch_files.view { intro -> "Found file: $intro" }
+    ```
+
+4.  **Extracting metadata from file names:** We used `tokenize()` and `replace()` to extract and structure metadata from file names, converting them to organized maps.
+
+    ```nextflow
+    ch_files.map { intro ->
+        def (name, repeat, lang) = intro.simpleName.tokenize('_')
+        [[id: name, repeat: repeat.replace('rep', ''), lang: lang], intro]
+    }
+    ```
+
+5.  **Grouping related files with `channel.fromFilePairs()`:** We used `channel.fromFilePairs()` to group each introduction with its translation, and extracted the metadata from the pair's identifier.
+    Files without a partner are left out.
+
+    ```nextflow
+    ch_files = channel.fromFilePairs('data/*_{en,es,fr,it,ar}.txt')
+    ch_pairs = ch_files.map { key, intros ->
+        def (name, repeat) = key.tokenize('_')
+        tuple([id: name, repeat: repeat.replace('rep', '')], intros)
+    }
+    ```
+
+6.  **Using file operations in processes:** We gave each pair and its metadata to a process with a `tuple val(meta), path(intros)` input, and used the `output {}` block to organize the outputs based on the metadata.
+
+    ```nextflow
+    ANALYZE_PAIR(ch_pairs)
+    ```
+
+    ```nextflow
+    output {
+        analysis_results {
+            path { meta, _stats -> "${meta.id}/${meta.repeat}" }
+        }
+    }
+    ```
+
+## Additional resources
+
+- [Nextflow Documentation: Working with Files](https://www.nextflow.io/docs/latest/working-with-files.html)
+- [channel.fromPath](https://www.nextflow.io/docs/latest/reference/channel.html#frompath)
+- [channel.fromFilePairs](https://www.nextflow.io/docs/latest/reference/channel.html#fromfilepairs)
+
+## What's next?
+
+To go further, try the [File Input Processing challenges](working_with_files_challenges.mdx).
+The first applies what you learned here to paired-end sequencing reads; the second keeps the files that `fromFilePairs()` leaves out, with a Nextflow feature this side quest doesn't cover.
+
+Return to the [menu of Side Quests](../index.mdx) or click the button in the bottom right of the page to move on to the next topic in the list.

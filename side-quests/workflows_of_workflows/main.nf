@@ -2,7 +2,7 @@
 
 workflow {
     main:
-    names = channel.of('Alice', 'Bob', 'Charlie')
+    names = channel.of('Mateo', 'Raphael', 'Celine')
 
     publish:
     greetings = channel.empty()
