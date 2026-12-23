@@ -485,6 +485,7 @@ workflow {
 
 Inside the closure, the `workflow` object gives information about the run, such as when it ended, how long it took and whether it succeeded.
 The handler is defined before `validateInputs()`, so that it is in place even when validation stops the workflow.
+The `println ""` line is meant to leave a blank line before the summary, but with the default console display Nextflow redraws the progress lines over it, so you won't see it.
 
 Run the workflow, and you'll see the summary appear at the end:
 
