@@ -38,6 +38,15 @@ When winter comes and the snow gets deep, I walk slowly between the trees and lo
 
 The goal stays the same, a single report for the whole cohort; the report should now show each character's repeats separately.
 
+:::tip[Starting from here?]
+If you're joining at this part, copy the solution from the end of [Part 3](03_gather_and_report.mdx) into the `side-quests/splitting_and_grouping` directory to use as your starting point:
+
+```bash
+cp ../solutions/splitting_and_grouping/main.nf main.nf
+```
+
+:::
+
 ## 1. Run the workflow on the new datasheet
 
 Let's start by simply pointing the workflow at the new datasheet, and adding the `rep` field to the meta map:
@@ -516,7 +525,6 @@ In this part, you've learned:
 - **Multiple field joining**: How to add a field to the joining key with `subMap`, so it identifies each repeat
 - **Gathering in two levels**: How to group again with a smaller key, building a map of maps
 - **Duplicate map keys**: Why merging maps silently keeps only the last value for a key
-- **Failing on duplicate keys**: How `failOnDuplicate: true` turns a duplicate joining key into an error
 
 ## What's next?
 
