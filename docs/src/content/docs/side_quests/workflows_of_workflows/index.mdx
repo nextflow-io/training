@@ -15,7 +15,7 @@ You might end up copying and pasting these process sequences, leading to duplica
 One of the most powerful features of Nextflow is its ability to compose complex pipelines from smaller, reusable workflow modules.
 This modular approach makes pipelines easier to develop, test, and maintain.
 
-### Learning goals
+## Learning goals
 
 In this side quest, we'll explore how to develop workflow modules that can be tested and used separately, compose those modules into a larger pipeline, and manage data flow between modules.
 
@@ -29,7 +29,7 @@ By the end of this side quest, you'll be able to:
 
 These skills will help you build complex pipelines while maintaining clean, maintainable code structure.
 
-### Prerequisites
+## Prerequisites
 
 Before taking on this side quest you should:
 
@@ -38,15 +38,15 @@ Before taking on this side quest you should:
 
 ---
 
-## 0. Get started
+## Get started
 
-#### Open the training codespace
+### Open the training codespace
 
 If you haven't yet done so, make sure to open the training environment as described in the [Environment Setup](../../envsetup/index.mdx).
 
 <LaunchButtons />
 
-#### Move into the project directory
+### Move into the project directory
 
 Let's move into the directory where the files for this tutorial are located.
 
@@ -62,7 +62,7 @@ code .
 
 The editor opens with the project directory in focus.
 
-#### Explore the materials
+### Explore the materials
 
 The project directory holds a `main.nf` file that you will progressively update, two pre-written workflow scripts and the modules they use:
 
@@ -97,7 +97,7 @@ tree .
 
 The greetings are for three of the characters from Hello Nextflow: Mateo, Raphael and Celine.
 
-#### Your assignment
+### Your assignment
 
 Your challenge is to turn the two standalone workflows into composable ones, and compose them into a main workflow:
 
@@ -118,7 +118,7 @@ The first three steps belong to `GREETING_WORKFLOW`, and the last two belong to 
 
 Each workflow starts as a script you can run on its own; making it composable lets you wire it into a larger pipeline.
 
-#### Check that you're ready
+### Check that you're ready
 
 Think you're ready to dive in?
 
