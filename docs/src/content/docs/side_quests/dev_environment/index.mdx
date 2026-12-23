@@ -226,7 +226,7 @@ VS Code's auto-completion helps you write code faster and with fewer errors by s
 
 ### 3.1. Channel factories and operators
 
-In `basic_workflow.nf`, try typing `channel.` in the workflow block:
+In `basic_workflow.nf`, try typing `channel.` on a new line in the workflow block:
 
 ![Channel auto-completion](../img/autocomplete_channel.png "Channel factory suggestions in the workflow block")
 
@@ -311,7 +311,7 @@ Common errors in Nextflow syntax include:
 - **Incomplete blocks**: missing required sections in processes
 - **Invalid syntax**: malformed Nextflow code
 - **Typos in keywords**: misspelled process directives
-- **Channel mismatches**: type incompatibilities
+- **Wrong number of inputs**: calling a process with too many or too few channels
 
 The Nextflow language server lists these issues in the Problems panel.
 Check them early, rather than finding out about them when you run the pipeline.
@@ -363,7 +363,7 @@ include { COWPY } from './modules/cowpy.nf'
 
 If you mouse over a process name like `COWPY`, you'll see a popup with the module interface (inputs and outputs):
 
-![Go to definition](../img/syntax.png "The module interface popup for COWPY")
+![Hover popup](../img/syntax.png "The module interface popup for COWPY")
 
 This is particularly valuable when writing workflows, as it shows you the module interface without opening the module file.
 
@@ -530,15 +530,13 @@ Now press `Shift+Alt+F` (or `Shift+Option+F` on macOS) to format the document.
 VS Code immediately:
 
 - Restores the indentation, so the workflow structure is clear again
-- Aligns similar elements consistently
 - Removes unnecessary whitespace
-- Keeps readable line breaks
+- Splits the `.view` closure over three lines, with its body on its own indented line
 
 Automatic formatting doesn't resolve every code style issue.
 The Nextflow language server keeps your code tidy, but it also respects your preferences in some areas.
 
 There is currently no strict style enforcement for Nextflow, so the language server leaves you some flexibility.
-It does, however, consistently apply its formatting rules around method and function definitions.
 
 When you're done, run `git checkout basic_workflow.nf` to put the file back as it was.
 
