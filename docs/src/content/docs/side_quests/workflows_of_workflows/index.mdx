@@ -207,11 +207,11 @@ With a name, the workflow can be imported into other scripts.
 #### 1.2.2. Declare inputs with `take:`
 
 Replace the hardcoded channel declaration with a `take:` block that declares what inputs the workflow expects.
-The `take:` block goes before `main:`, and the `names_ch = channel.of(...)` line is removed.
+The `take:` block goes before `main:`, and the `names_ch = channel.of(...)` line and the blank line after it are removed.
 
 <CodeWalkthrough>
 
-```nextflow {3} title="workflows/greeting.nf" showLineNumbers startLineNumber=7 step="Before"
+```nextflow {3-4} title="workflows/greeting.nf" showLineNumbers startLineNumber=7 step="Before"
 workflow GREETING_WORKFLOW {
     main:
     names_ch = channel.of('Mateo', 'Raphael', 'Celine')
@@ -727,6 +727,8 @@ Applying these techniques in your own work will enable you to build more sophist
     ```nextflow
     workflow {
         // This is the entry point when the script is run
+        main:
+        input_ch = channel.of('Mateo', 'Raphael', 'Celine')
         NAMED_WORKFLOW(input_ch)
     }
     ```
